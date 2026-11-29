@@ -1598,6 +1598,1131 @@ function comparativeFor(noun) {
   }
 
   /* ============================================================
+     DIRECT & INVERSE PROPORTION
+     Ported from DP_WS.html and IP_WS.html.  These questions are
+     ordinary topics in the bank below, so they are mixed into the
+     sheet whenever it is regenerated.
+     ============================================================ */
+  const PROP_ITAL = s => '`' + s + '`';
+
+  const PROP_VAR_PAIRS = [
+    ['A','B'], ['C','D'], ['E','F'], ['P','Q'], ['R','S'],
+    ['G','H'], ['K','L'], ['M','N'], ['T','U'], ['V','W'],
+    ['x','y'], ['p','q'], ['u','v'], ['m','n'], ['a','b']
+  ];
+
+  const PROP_DP_CONTEXTS = (window.BANKS && window.BANKS.proportion &&
+                            window.BANKS.proportion.contexts) || [];
+  const PROP_IP_CONTEXTS = (window.BANKS && window.BANKS.inverseProportion &&
+                            window.BANKS.inverseProportion.contexts) || [
+    { id:'workers', Asym:'T', Bsym:'N',
+      stem:'The time, `T` hours, taken to build a wall is inversely proportional to the number of workers, `N`.',
+      kPool:[12,18,24,30,36,48,60,72,90,120],
+      bPool:[2,3,4,5,6,8,9,10,12] },
+    { id:'speed', Asym:'S', Bsym:'T',
+      stem:'The speed, `S` mph, of a car is inversely proportional to the time, `T` hours, taken for a journey of fixed distance.',
+      kPool:[60,90,120,150,180,240],
+      bPool:[2,3,4,5,6,8,10,12] },
+    { id:'food', Asym:'D', Bsym:'P',
+      stem:'The number of days, `D`, that a food supply lasts is inversely proportional to the number of people, `P`, sharing it.',
+      kPool:[60,90,120,180,240,360],
+      bPool:[2,3,4,5,6,8,10,12] },
+    { id:'water', Asym:'W', Bsym:'P',
+      stem:'The volume of water, `W` litres, that each person receives is inversely proportional to the number of people, `P`, sharing it.',
+      kPool:[60,90,120,180,240,360],
+      bPool:[2,3,4,5,6,8,10,12] },
+    { id:'rectangle', Asym:'b', Bsym:'h',
+      stem:'The base, `b` cm, of a rectangle with a fixed area is inversely proportional to its height, `h` cm.',
+      kPool:[24,36,48,60,72,96,120],
+      bPool:[2,3,4,5,6,8,10,12] },
+    { id:'battery', Asym:'H', Bsym:'P',
+      stem:'The number of hours, `H`, that a battery lasts is inversely proportional to the power, `P` watts, used.',
+      kPool:[60,90,120,180,240,360],
+      bPool:[2,3,4,5,6,8,10,12] },
+    { id:'gas', Asym:'P', Bsym:'V',
+      stem:'The pressure, `P` pascals, of a fixed amount of gas is inversely proportional to its volume, `V` m\u00B3.',
+      kPool:[60,90,120,180,240,360],
+      bPool:[2,3,4,5,6,8,10,12] }
+  ];
+
+  /* ---------- direct proportion ---------- */
+  const DP_FRAC_KS = [
+    { n:1, d:2 }, { n:1, d:3 }, { n:2, d:3 }, { n:1, d:4 },
+    { n:3, d:4 }, { n:1, d:5 }, { n:3, d:5 }, { n:4, d:5 },
+    { n:1, d:6 }, { n:5, d:6 }, { n:3, d:2 }, { n:5, d:4 },
+    { n:4, d:3 }
+  ];
+  const DP_FRAC_KS_PROPER = DP_FRAC_KS.filter(f => f.n < f.d);
+
+  function dpCoreInt(ranges) {
+    const k = ri(ranges.kMin, ranges.kMax);
+    const B0 = ri(ranges.B0Min, ranges.B0Max);
+    const A0 = k * B0;
+    let B1; do { B1 = ri(ranges.B1Min, ranges.B1Max); } while (B1 === B0);
+    const A1 = k * B1;
+    let B2; do { B2 = ri(ranges.B2Min, ranges.B2Max); } while (B2 === B0 || B2 === B1);
+    const A2 = k * B2;
+    return { isFrac:false, k:k, B0:B0, B1:B1, B2:B2, A0:A0, A1:A1, A2:A2 };
+  }
+  function dpCoreFrac() {
+    const f = pick(DP_FRAC_KS);
+    const n = f.n, d = f.d;
+    const pool = [];
+    for (let m = 1; m * d <= 12; m++) pool.push(m * d);
+    if (pool.length < 3) return null;
+    const chosen = [];
+    for (let i = 0; i < 3; i++) {
+      const idx = Math.floor(rng() * pool.length);
+      chosen.push(pool.splice(idx, 1)[0]);
+    }
+    const B0 = chosen[0], B1 = chosen[1], B2 = chosen[2];
+    return { isFrac:true, n:n, d:d, B0:B0, B1:B1, B2:B2,
+             A0:B0 * n / d, A1:B1 * n / d, A2:B2 * n / d };
+  }
+  function dpRandMultipleInRange(d, lo, hi) {
+    const first = Math.ceil(lo / d) * d;
+    const last = Math.floor(hi / d) * d;
+    if (first > last) return null;
+    const count = Math.floor((last - first) / d) + 1;
+    return first + d * Math.floor(rng() * count);
+  }
+  function dpCoreFracInRange(ranges) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const f = pick(DP_FRAC_KS_PROPER);
+      const n = f.n, d = f.d;
+      const B0 = dpRandMultipleInRange(d, ranges.B0Min, ranges.B0Max);
+      const B1 = dpRandMultipleInRange(d, ranges.B1Min, ranges.B1Max);
+      const B2 = dpRandMultipleInRange(d, ranges.B2Min, ranges.B2Max);
+      if (B0 === null || B1 === null || B2 === null) continue;
+      if (B0 === B1 || B1 === B2 || B0 === B2) continue;
+      return { isFrac:true, n:n, d:d, B0:B0, B1:B1, B2:B2,
+               A0:B0 * n / d, A1:B1 * n / d, A2:B2 * n / d };
+    }
+    return null;
+  }
+  function dpKString(data) {
+    return data.isFrac ? '\\frac{' + data.n + '}{' + data.d + '}' : String(data.k);
+  }
+  function dpSolution(As, Bs, data) {
+    const kStr = dpKString(data);
+    return [
+      T('For direct proportion, ' + As + ' \u00F7 ' + Bs + ' is constant.'),
+      T('k = ' + data.A0 + ' \u00F7 ' + data.B0 + ' = ' + kStr + '.'),
+      T('So ' + As + ' = ' + kStr + Bs + '.'),
+      T('(b) ' + As + ' = ' + kStr + ' \u00D7 ' + data.B1 + ' = ' + data.A1 + '.'),
+      T('(c) ' + Bs + ' = ' + data.A2 + ' \u00F7 ' + kStr + ' = ' + data.B2 + '.')
+    ];
+  }
+  function dpGenBare() {
+    const data = (rng() < 0.25 ? dpCoreFrac() : null) ||
+                 dpCoreInt({ kMin:2, kMax:12, B0Min:2, B0Max:9,
+                             B1Min:2, B1Max:12, B2Min:2, B2Max:12 });
+    const pair = pick(PROP_VAR_PAIRS);
+    const vA = pair[0], vB = pair[1];
+    const As = PROP_ITAL(vA), Bs = PROP_ITAL(vB);
+    const formula = As + ' = ' + dpKString(data) + Bs;
+    return Q('dp-bare|' + vA + vB + '|' +
+             (data.isFrac ? 'f' + data.n + '/' + data.d : data.k) + '|' + data.B0,
+      [
+        T(As + ' is directly proportional to ' + Bs + '.'),
+        T('When ' + As + ' = ' + data.A0 + ', ' + Bs + ' = ' + data.B0 + '.'),
+        T('(a)  Find a formula for ' + As + ' in terms of ' + Bs + '.'),
+        T('(b)  Find the value of ' + As + ' when ' + Bs + ' = ' + data.B1 + '.'),
+        T('(c)  Find the value of ' + Bs + ' when ' + As + ' = ' + data.A2 + '.')
+      ],
+      [
+        { blockIndex:2, text: formula },
+        { blockIndex:3, text: As + ' = ' + data.A1 },
+        { blockIndex:4, text: Bs + ' = ' + data.B2 }
+      ],
+      dpSolution(As, Bs, data));
+  }
+  function dpGenContext() {
+    if (!PROP_DP_CONTEXTS.length) return dpGenBare();
+    const ctx = pick(PROP_DP_CONTEXTS);
+    let data = null;
+    if (ctx.fracAllowed && rng() < 0.20) {
+      data = dpCoreFracInRange({
+        B0Min: ctx.B0[0], B0Max: ctx.B0[1],
+        B1Min: ctx.B1[0], B1Max: ctx.B1[1],
+        B2Min: ctx.B2[0], B2Max: ctx.B2[1]
+      });
+    }
+    if (!data) {
+      data = dpCoreInt({
+        kMin: ctx.k[0], kMax: ctx.k[1],
+        B0Min: ctx.B0[0], B0Max: ctx.B0[1],
+        B1Min: ctx.B1[0], B1Max: ctx.B1[1],
+        B2Min: ctx.B2[0], B2Max: ctx.B2[1]
+      });
+    }
+    const As = PROP_ITAL(ctx.Asym), Bs = PROP_ITAL(ctx.Bsym);
+    const formula = As + ' = ' + dpKString(data) + Bs;
+    return Q('dp-ctx|' + ctx.id + '|' +
+             (data.isFrac ? 'f' + data.n + '/' + data.d : data.k) + '|' + data.B0,
+      [
+        T(ctx.stem),
+        T('When ' + As + ' = ' + data.A0 + ', ' + Bs + ' = ' + data.B0 + '.'),
+        T('(a)  Find a formula for ' + As + ' in terms of ' + Bs + '.'),
+        T('(b)  Find the value of ' + As + ' when ' + Bs + ' = ' + data.B1 + '.'),
+        T('(c)  Find the value of ' + Bs + ' when ' + As + ' = ' + data.A2 + '.')
+      ],
+      [
+        { blockIndex:2, text: formula },
+        { blockIndex:3, text: As + ' = ' + data.A1 },
+        { blockIndex:4, text: Bs + ' = ' + data.B2 }
+      ],
+      dpSolution(As, Bs, data));
+  }
+  function dpGenTable() {
+    const k = pick([2,3,4,5,6,7,8,9,10]);
+    const pool = [2,3,4,5,6,7,8,9,10,11,12];
+    const xs = [];
+    while (xs.length < 3) {
+      const v = pick(pool);
+      if (xs.indexOf(v) === -1) xs.push(v);
+    }
+    const ys = xs.map(x => k * x);
+    const xRow = ['`x`', String(xs[0]), String(xs[1]), String(xs[2])];
+    const yRow = ['`y`', String(ys[0]), String(ys[1]), String(ys[2])];
+    function shuffled() {
+      const a = [0,1,2];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    if (rng() < 0.5) {
+      const cols = shuffled().slice(0, 2);
+      for (const i of cols) yRow[i+1] = '';
+    } else {
+      const xcol = ri(0, 2);
+      let ycol; do { ycol = ri(0, 2); } while (ycol === xcol);
+      xRow[xcol+1] = '';
+      yRow[ycol+1] = '';
+    }
+    const missing = [];
+    for (let i = 0; i < 3; i++) {
+      if (xRow[i+1] === '') missing.push('`x` = ' + xs[i]);
+      if (yRow[i+1] === '') missing.push('`y` = ' + ys[i]);
+    }
+    const sol = [T('For direct proportion, `y` \u00F7 `x` is constant.')];
+    let complete = -1;
+    for (let i = 0; i < 3; i++) {
+      if (xRow[i+1] !== '' && yRow[i+1] !== '') { complete = i; break; }
+    }
+    if (complete >= 0) {
+      sol.push(T('Using the complete pair: k = ' + ys[complete] + ' \u00F7 ' +
+                 xs[complete] + ' = ' + k + '.'));
+    }
+    for (let i = 0; i < 3; i++) {
+      if (xRow[i+1] === '') {
+        sol.push(T('`y` = ' + ys[i] + ', so `x` = ' + ys[i] + ' \u00F7 ' + k +
+                   ' = ' + xs[i] + '.'));
+      }
+      if (yRow[i+1] === '') {
+        sol.push(T('`x` = ' + xs[i] + ', so `y` = ' + k + ' \u00D7 ' + xs[i] +
+                   ' = ' + ys[i] + '.'));
+      }
+    }
+    return Q('dp-tbl|' + k + '|' + xs.join(',') + '|' +
+             xRow.map(v => v === '' ? '_' : v).join(',') + '|' +
+             yRow.map(v => v === '' ? '_' : v).join(','),
+      [
+        T('`y` is directly proportional to `x`.'),
+        T('Complete the table.'),
+        { type:'table', cols:4, rows: [xRow, yRow] }
+      ],
+      [{ blockIndex:2, text: missing.join(', ') }],
+      sol);
+  }
+
+  /* ---------- direct-proportion flagpoles ---------- */
+  const DP_FP_K_POOL = [
+    { p:1, q:1 }, { p:3, q:2 }, { p:2, q:1 }, { p:5, q:2 },
+    { p:1, q:2 }, { p:5, q:4 }, { p:7, q:4 }, { p:3, q:4 },
+    { p:4, q:3 }, { p:3, q:5 }, { p:4, q:5 }, { p:7, q:5 },
+    { p:8, q:5 }
+  ];
+  function dpFpStepFor(q) {
+    if (q === 1 || q === 2) return 0.2;
+    if (q === 3) return 0.3;
+    if (q === 4) return 0.4;
+    if (q === 5) return 0.5;
+    return 0.1;
+  }
+  function dpFpRound2(x) { return Math.round(x * 100) / 100; }
+  function dpFpFmt(x) { return String(dpFpRound2(x)); }
+  function dpFpKStr(p, q) {
+    const g = gcd(p, q);
+    const a = p / g, b = q / g;
+    return b === 1 ? String(a) : a + '/' + b;
+  }
+  function dpGenFlagpole() {
+    const kObj = pick(DP_FP_K_POOL);
+    const p = kObj.p, q = kObj.q;
+    const step = dpFpStepFor(q);
+    const minH = Math.ceil(1.2 / step) * step;
+    const maxH = Math.floor(6.0 / step) * step;
+    const nSteps = Math.round((maxH - minH) / step) + 1;
+    const heights = [];
+    let guard = 0;
+    while (heights.length < 3 && guard++ < 200) {
+      const idx = Math.floor(rng() * nSteps);
+      const h = dpFpRound2(minH + idx * step);
+      if (h > 0 && heights.indexOf(h) === -1) heights.push(h);
+    }
+    while (heights.length < 3) heights.push(dpFpRound2(heights[heights.length - 1] + step));
+    const shadows = heights.map(h => dpFpRound2(p * h / q));
+    const fullIdx = ri(0, 2);
+    const others = [0,1,2].filter(i => i !== fullIdx);
+    if (rng() < 0.5) others.reverse();
+    const hMissingIdx = others[0];
+    const sMissingIdx = others[1];
+    const poles = [];
+    for (let i = 0; i < 3; i++) {
+      const hUnknown = (i === hMissingIdx);
+      const sUnknown = (i === sMissingIdx);
+      poles.push({
+        label: ['A','B','C'][i],
+        height: heights[i],
+        heightLabel: hUnknown ? '?' : dpFpFmt(heights[i]) + ' m',
+        shadow: shadows[i],
+        shadowLabel: sUnknown ? '?' : dpFpFmt(shadows[i]) + ' m',
+        heightUnknown: hUnknown,
+        shadowUnknown: sUnknown
+      });
+    }
+    const hLabel = poles[hMissingIdx].label;
+    const sLabel = poles[sMissingIdx].label;
+    const full = poles[fullIdx];
+    const kStr = dpFpKStr(p, q);
+    const sol = [
+      T('The length of each shadow is directly proportional to the height of the flagpole.'),
+      T('Using flagpole ' + full.label + ': k = ' + dpFpFmt(full.shadow) + ' \u00F7 ' +
+        dpFpFmt(full.height) + ' = ' + kStr + '.'),
+      T('(a) Height of ' + hLabel + ' = ' + dpFpFmt(poles[hMissingIdx].shadow) +
+        ' \u00F7 (' + kStr + ') = ' + dpFpFmt(heights[hMissingIdx]) + ' m.'),
+      T('(b) Shadow of ' + sLabel + ' = (' + kStr + ') \u00D7 ' +
+        dpFpFmt(poles[sMissingIdx].height) + ' = ' + dpFpFmt(shadows[sMissingIdx]) + ' m.')
+    ];
+    return Q('dp-fp|' + p + '/' + q + '|' + heights.join(',') + '|' + hMissingIdx + sMissingIdx,
+      [
+        T('The diagram shows three flagpoles and their shadows. The length of each shadow is directly proportional to the height of the flagpole.'),
+        { type:'flagpole', poles: poles },
+        T('(a)  Find the height of flagpole ' + hLabel + '.'),
+        T('(b)  Find the length of the shadow of flagpole ' + sLabel + '.')
+      ],
+      [
+        { blockIndex:2, text: dpFpFmt(heights[hMissingIdx]) + ' m' },
+        { blockIndex:3, text: dpFpFmt(shadows[sMissingIdx]) + ' m' }
+      ],
+      sol);
+  }
+
+  /* ---------- direct-proportion graphs ---------- */
+  const DP_GRAPH_VAR_PAIRS = [
+    ['y','x'], ['y','x'], ['y','x'], ['y','x'],
+    ['P','Q'], ['A','B'], ['M','N'], ['R','S'],
+    ['T','V'], ['p','q'], ['u','v'], ['m','n'],
+    ['C','D'], ['E','F'], ['G','H'], ['K','L']
+  ];
+  const DP_GRAPH_INT_KS = [2,3,4,5,6];
+  const DP_GRAPH_FRAC_KS = [
+    { n:1, d:3 }, { n:2, d:3 }, { n:1, d:4 }, { n:3, d:4 },
+    { n:1, d:5 }, { n:2, d:5 }, { n:3, d:5 }, { n:4, d:5 },
+    { n:1, d:2 }, { n:3, d:2 }, { n:5, d:2 }, { n:5, d:3 },
+    { n:5, d:4 }, { n:4, d:3 }, { n:7, d:4 }, { n:7, d:5 }
+  ];
+  function dpGenGraph(index) {
+    const pair = pick(DP_GRAPH_VAR_PAIRS);
+    const vA = pair[0], vB = pair[1];
+    const pFrac = Math.max(0.12, Math.min(0.70, (index - 2) * 0.07 + 0.10));
+    let kObj, pointX, pointY, isInt;
+    if (rng() < pFrac) {
+      const f = pick(DP_GRAPH_FRAC_KS);
+      const n = f.n, d = f.d;
+      const mLo = Math.max(1, Math.ceil(2 / d));
+      const mHi = Math.max(mLo, Math.min(Math.floor(10 / d), Math.floor(20 / n)));
+      const m = ri(mLo, mHi);
+      pointX = d * m;
+      pointY = n * m;
+      kObj = { n:n, d:d };
+      isInt = false;
+    } else {
+      const k = pick(DP_GRAPH_INT_KS);
+      pointX = ri(2, 4);
+      pointY = k * pointX;
+      kObj = { n:k, d:1 };
+      isInt = true;
+    }
+    const As = PROP_ITAL(vA), Bs = PROP_ITAL(vB);
+    const kStr = isInt ? String(kObj.n) : '\\frac{' + kObj.n + '}{' + kObj.d + '}';
+    const formula = As + ' = ' + kStr + Bs;
+    return Q('dp-graph|' + vA + vB + '|' + kObj.n + '/' + kObj.d + '|' + pointX,
+      [
+        { type:'graph', labelY:vA, labelX:vB, k:kObj, pointX:pointX, pointY:pointY },
+        T('Write down an equation for ' + As + ' in terms of ' + Bs + '.')
+      ],
+      [{ blockIndex:1, text: formula }],
+      [
+        T('The graph is a straight line through the origin, so ' + As +
+          ' is directly proportional to ' + Bs + '.'),
+        T('It passes through (' + pointX + ', ' + pointY + '), so k = ' +
+          pointY + ' \u00F7 ' + pointX + ' = ' + kStr + '.'),
+        T('So ' + formula + '.')
+      ], { badge: 'NON-CALCULATOR' });
+  }
+
+  /* ---------- inverse proportion ---------- */
+  const IP_BARE_K_POOL = [12,18,24,30,36,40,48,60,72,90,120];
+  const IP_BARE_B_POOL = [2,3,4,5,6,8,9,10,12];
+  function ipDivisorsFor(k, pool) {
+    return pool.filter(function (b) { return k % b === 0; });
+  }
+  function ipInverseData(kPool, bPool) {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const k = pick(kPool);
+      const divs = ipDivisorsFor(k, bPool);
+      if (divs.length < 3) continue;
+      const chosen = [];
+      const pool = divs.slice();
+      for (let i = 0; i < 3; i++) {
+        const idx = Math.floor(rng() * pool.length);
+        chosen.push(pool.splice(idx, 1)[0]);
+      }
+      return { k:k, B0:chosen[0], B1:chosen[1], B2:chosen[2],
+               A0:k / chosen[0], A1:k / chosen[1], A2:k / chosen[2] };
+    }
+    return null;
+  }
+  function ipSolution(As, Bs, data) {
+    return [
+      T('For inverse proportion, ' + As + ' \u00D7 ' + Bs + ' is constant.'),
+      T('k = ' + data.A0 + ' \u00D7 ' + data.B0 + ' = ' + data.k + '.'),
+      T('So ' + As + ' = ' + data.k + '/' + Bs + '.'),
+      T('(b) ' + As + ' = ' + data.k + '/' + data.B1 + ' = ' + data.A1 + '.'),
+      T('(c) ' + Bs + ' = ' + data.k + '/' + data.A2 + ' = ' + data.B2 + '.')
+    ];
+  }
+  function ipGenBare() {
+    let data = ipInverseData(IP_BARE_K_POOL, IP_BARE_B_POOL);
+    if (!data) data = { k:12, B0:2, B1:3, B2:4, A0:6, A1:4, A2:3 };
+    const pair = pick(PROP_VAR_PAIRS);
+    const vA = pair[0], vB = pair[1];
+    const As = PROP_ITAL(vA), Bs = PROP_ITAL(vB);
+    const formula = As + ' = ' + data.k + '/' + Bs;
+    return Q('ip-bare|' + vA + vB + '|' + data.k + '|' + data.B0,
+      [
+        T(As + ' is inversely proportional to ' + Bs + '.'),
+        T('When ' + As + ' = ' + data.A0 + ', ' + Bs + ' = ' + data.B0 + '.'),
+        T('(a)  Find a formula for ' + As + ' in terms of ' + Bs + '.'),
+        T('(b)  Find the value of ' + As + ' when ' + Bs + ' = ' + data.B1 + '.'),
+        T('(c)  Find the value of ' + Bs + ' when ' + As + ' = ' + data.A2 + '.')
+      ],
+      [
+        { blockIndex:2, text: formula },
+        { blockIndex:3, text: As + ' = ' + data.A1 },
+        { blockIndex:4, text: Bs + ' = ' + data.B2 }
+      ],
+      ipSolution(As, Bs, data));
+  }
+  function ipGenContext() {
+    if (!PROP_IP_CONTEXTS.length) return ipGenBare();
+    const ctx = pick(PROP_IP_CONTEXTS);
+    const data = ipInverseData(ctx.kPool, ctx.bPool);
+    if (!data) return ipGenBare();
+    const As = PROP_ITAL(ctx.Asym), Bs = PROP_ITAL(ctx.Bsym);
+    const formula = As + ' = ' + data.k + '/' + Bs;
+    return Q('ip-ctx|' + ctx.id + '|' + data.k + '|' + data.B0,
+      [
+        T(ctx.stem),
+        T('When ' + As + ' = ' + data.A0 + ', ' + Bs + ' = ' + data.B0 + '.'),
+        T('(a)  Find a formula for ' + As + ' in terms of ' + Bs + '.'),
+        T('(b)  Find the value of ' + As + ' when ' + Bs + ' = ' + data.B1 + '.'),
+        T('(c)  Find the value of ' + Bs + ' when ' + As + ' = ' + data.A2 + '.')
+      ],
+      [
+        { blockIndex:2, text: formula },
+        { blockIndex:3, text: As + ' = ' + data.A1 },
+        { blockIndex:4, text: Bs + ' = ' + data.B2 }
+      ],
+      ipSolution(As, Bs, data));
+  }
+  const IP_TABLE_VAR_LETTERS = 'abcdefghijklmnpqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    .split('').filter(c => 'oOkK'.indexOf(c) === -1);
+  function ipTableVarPair() {
+    const vA = pick(IP_TABLE_VAR_LETTERS);
+    const baseA = vA.toLowerCase();
+    let vB;
+    do { vB = pick(IP_TABLE_VAR_LETTERS); } while (vB.toLowerCase() === baseA);
+    return [vA, vB];
+  }
+  function ipGenTable() {
+    const vars = ipTableVarPair();
+    const vx = vars[0], vy = vars[1];
+    let k = 12, xs = [2,3,4];
+    for (let attempt = 0; attempt < 200; attempt++) {
+      k = pick(IP_BARE_K_POOL);
+      const divs = ipDivisorsFor(k, IP_BARE_B_POOL);
+      if (divs.length >= 3) {
+        xs = [];
+        const pool = divs.slice();
+        for (let i = 0; i < 3; i++) {
+          const idx = Math.floor(rng() * pool.length);
+          xs.push(pool.splice(idx, 1)[0]);
+        }
+        break;
+      }
+    }
+    const ys = xs.map(x => k / x);
+    const xRow = ['`' + vx + '`', String(xs[0]), String(xs[1]), String(xs[2])];
+    const yRow = ['`' + vy + '`', String(ys[0]), String(ys[1]), String(ys[2])];
+    function shuffled() {
+      const a = [0,1,2];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    if (rng() < 0.5) {
+      const cols = shuffled().slice(0, 2);
+      for (const i of cols) yRow[i+1] = '';
+    } else {
+      const xcol = ri(0, 2);
+      let ycol; do { ycol = ri(0, 2); } while (ycol === xcol);
+      xRow[xcol+1] = '';
+      yRow[ycol+1] = '';
+    }
+    const missing = [];
+    const sol = [T('For inverse proportion, `' + vx + '` \u00D7 `' + vy + '` is constant.')];
+    let complete = -1;
+    for (let i = 0; i < 3; i++) {
+      if (xRow[i+1] !== '' && yRow[i+1] !== '') { complete = i; break; }
+    }
+    if (complete >= 0) {
+      sol.push(T('Using the complete pair: k = ' + xs[complete] + ' \u00D7 ' +
+                 ys[complete] + ' = ' + k + '.'));
+    }
+    for (let i = 0; i < 3; i++) {
+      if (xRow[i+1] === '') {
+        missing.push('`' + vx + '` = ' + xs[i]);
+        sol.push(T('`' + vy + '` = ' + ys[i] + ', so `' + vx + '` = ' + k + ' \u00F7 ' +
+                   ys[i] + ' = ' + xs[i] + '.'));
+      }
+      if (yRow[i+1] === '') {
+        missing.push('`' + vy + '` = ' + ys[i]);
+        sol.push(T('`' + vx + '` = ' + xs[i] + ', so `' + vy + '` = ' + k + ' \u00F7 ' +
+                   xs[i] + ' = ' + ys[i] + '.'));
+      }
+    }
+    return Q('ip-tbl|' + k + '|' + xs.join(',') + '|' +
+             xRow.map(v => v === '' ? '_' : v).join(',') + '|' +
+             yRow.map(v => v === '' ? '_' : v).join(','),
+      [
+        T('`' + vy + '` is inversely proportional to `' + vx + '`.'),
+        T('Complete the table.'),
+        { type:'table', cols:4, rows: [xRow, yRow] }
+      ],
+      [{ blockIndex:2, text: missing.join(', ') }],
+      sol);
+  }
+  const IP_GRAPH_VAR_PAIRS = [
+    ['y','x'], ['y','x'], ['y','x'], ['y','x'],
+    ['P','Q'], ['A','B'], ['M','N'], ['R','S'],
+    ['T','V'], ['p','q'], ['u','v'], ['m','n'],
+    ['C','D'], ['E','F'], ['G','H'], ['K','L']
+  ];
+  const IP_GRAPH_K_POOL = [12,18,24,30,36,40,48,60,72,90,120];
+  const IP_GRAPH_X_POOL = [2,3,4,5,6,8,10,12];
+  function ipGenGraph(index) {
+    const pair = pick(IP_GRAPH_VAR_PAIRS);
+    const vA = pair[0], vB = pair[1];
+    let k = 12, x0 = 3;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      k = pick(IP_GRAPH_K_POOL);
+      const options = IP_GRAPH_X_POOL.filter(function (x) {
+        return x <= k && k % x === 0;
+      });
+      if (options.length) { x0 = pick(options); break; }
+    }
+    const y0 = k / x0;
+    const As = PROP_ITAL(vA), Bs = PROP_ITAL(vB);
+    const formula = As + ' = ' + k + '/' + Bs;
+    return Q('ip-graph|' + vA + vB + '|' + k + '|' + x0,
+      [
+        { type:'graph', kind:'reciprocal', labelY:vA, labelX:vB, k:k, pointX:x0, pointY:y0 },
+        T('Write down an equation for ' + As + ' in terms of ' + Bs + '.')
+      ],
+      [{ blockIndex:1, text: formula }],
+      [
+        T('The graph is a reciprocal curve, so ' + As +
+          ' is inversely proportional to ' + Bs + '.'),
+        T('It passes through (' + x0 + ', ' + y0 + '), so k = ' + x0 +
+          ' \u00D7 ' + y0 + ' = ' + k + '.'),
+        T('So ' + formula + '.')
+      ], { badge: 'NON-CALCULATOR' });
+  }
+
+  /* ============================================================
+     REVERSE PERCENTAGES
+     ------------------------------------------------------------
+     Ported from Rev_Perc_WS.html.  The full range is covered:
+     money, counts and bare numbers in both directions, plus VAT,
+     compound growth/decay and measurement readings.  Percentage
+     changes that are multiples of 10 use the friendly 10% method
+     and are NON-CALCULATOR; awkward percentages are CALCULATOR
+     questions solved by dividing by the decimal multiplier.
+
+     The NON-CALCULATOR questions carry a `visual` worked solution
+     (the two-column 10% / 100% diagram) that is drawn beneath the
+     question in the worked-answers view.
+     ============================================================ */
+  const RPCT_DATA = (window.BANKS && window.BANKS.reversePercent) || {};
+  const RPCT_DEC = RPCT_DATA.decrease ||
+    { items: ['item'], templates: ['A {item} is reduced by {pct}% to {final}. Work out the original price.'] };
+  const RPCT_INC = RPCT_DATA.increase ||
+    { items: ['item'], templates: ['A {item} is increased by {pct}% to {final}. Work out the original price.'] };
+  const RPCT_COUNT_INC = RPCT_DATA.countIncrease || [];
+  const RPCT_COUNT_DEC = RPCT_DATA.countDecrease || [];
+  const RPCT_BARE_INC  = RPCT_DATA.bareIncrease || [];
+  const RPCT_BARE_DEC  = RPCT_DATA.bareDecrease || [];
+
+  const RPCT_CALC = RPCT_DATA.calculator || {};
+  const RPCT_CALC_PCTS = (RPCT_CALC.percentages && RPCT_CALC.percentages.length)
+    ? RPCT_CALC.percentages
+    : [4.5, 6, 7, 8, 9, 11, 12.5, 13, 14, 15, 16, 17.5, 18, 21, 22, 23, 27, 32, 37.5, 42];
+  const RPCT_CALC_DEC       = RPCT_CALC.decrease || RPCT_DEC;
+  const RPCT_CALC_INC       = RPCT_CALC.increase || RPCT_INC;
+  const RPCT_CALC_COUNT_INC = RPCT_CALC.countIncrease || RPCT_COUNT_INC;
+  const RPCT_CALC_COUNT_DEC = RPCT_CALC.countDecrease || RPCT_COUNT_DEC;
+  const RPCT_CALC_BARE_INC  = RPCT_CALC.bareIncrease || RPCT_BARE_INC;
+  const RPCT_CALC_BARE_DEC  = RPCT_CALC.bareDecrease || RPCT_BARE_DEC;
+  const RPCT_CALC_VAT       = RPCT_CALC.vat || null;
+
+  const RPCT_PERCENTAGES    = (window.BANKS && window.BANKS.percentages) || {};
+  const RPCT_COMPOUND_DATA  = RPCT_PERCENTAGES.compound || RPCT_DATA.compound || {};
+  const RPCT_COMPOUND_FALLBACK = {
+    years: [1, 2, 3],
+    growthRates: [4, 5, 6],
+    decayRates: [10, 12, 15],
+    growth: [
+      { id: 'savings', unit: 'money', min: 500, max: 6000,
+        templates: [
+          '{Name} invests some money in a savings account. The account earns compound interest at a rate of {rate}% per year. After {yearsText} the investment is worth {final}. Work out how much {Name} invested.'
+        ] }
+    ],
+    decay: [
+      { id: 'car', unit: 'money', min: 6000, max: 30000,
+        templates: [
+          'A car depreciates in value by {rate}% each year. After {yearsText} it is worth {final}. Work out the value of the car when it was new.'
+        ] }
+    ]
+  };
+  const RPCT_COMPOUND_BANK = (RPCT_COMPOUND_DATA.growth && RPCT_COMPOUND_DATA.growth.length)
+    ? RPCT_COMPOUND_DATA : RPCT_COMPOUND_FALLBACK;
+
+  const RPCT_READINGS_DATA = RPCT_PERCENTAGES.readings || RPCT_DATA.readings || {};
+  const RPCT_READING_FALLBACK = {
+    percentages: [5, 8, 10, 12, 15],
+    contexts: [
+      { id: 'thermometer', item: 'thermometer', quantity: 'temperature',
+        unit: '\u00B0C', glue: '', min: 15, max: 42, step: 0.5,
+        templates: [
+          'The {item} gives a reading that is {pct}% {direction} than the actual {quantity}. What is the actual {quantity} when the {item} shows {reading}?'
+        ] }
+    ]
+  };
+  const RPCT_READING_BANK = (RPCT_READINGS_DATA.contexts && RPCT_READINGS_DATA.contexts.length)
+    ? RPCT_READINGS_DATA : RPCT_READING_FALLBACK;
+
+  const RPCT_PCT_DEC = [10, 20, 30, 40, 50, 60];
+  const RPCT_PCT_INC = [10, 20, 30, 40, 50, 60];
+  const RPCT_NICE_TENS = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200
+  ];
+
+  function rpctInt(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function rpctMoney(n) { return CUR + rpctInt(n); }
+  function rpctMoneyCalc(n) {
+    const r = Math.round(n * 100) / 100;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return CUR + rpctInt(r);
+    const parts = r.toFixed(2).split('.');
+    return CUR + Number(parts[0]).toLocaleString('en-GB') + '.' + parts[1];
+  }
+  function rpctDecimal(n) {
+    const r = Math.round(n * 100) / 100;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return rpctInt(r);
+    const parts = r.toFixed(2).split('.');
+    let decimals = parts[1].replace(/0+$/, '');
+    if (!decimals) decimals = '0';
+    return Number(parts[0]).toLocaleString('en-GB') + '.' + decimals;
+  }
+  function rpctPct(p) { return String(Number(p.toFixed(2))); }
+  function rpctLcm(a, b) { return (a / gcd(a, b)) * b; }
+  function rpctFraction(pct, type) {
+    const tenths = Math.round(pct * 10);
+    const num = (type === 'decrease') ? (1000 - tenths) : (1000 + tenths);
+    const den = 1000;
+    const g = gcd(num, den);
+    return { num: num / g, den: den / g };
+  }
+  function rpctMultiplier(pct, type) {
+    return (type === 'decrease') ? (100 - pct) / 100 : (100 + pct) / 100;
+  }
+  function rpctMultStr(m) { return String(Number(m.toFixed(4))); }
+  function rpctPowerStr(m) { return String(Number(m.toFixed(6))); }
+  function rpctArticle(p) { return /^(8|11|18)/.test(String(p)) ? 'an' : 'a'; }
+  function rpctPickUnused(list, used) {
+    if (!list || !list.length) return null;
+    const free = list.filter(function (x) { return !used.has(x); });
+    const pool = free.length ? free : list;
+    return pool[Math.floor(rng() * pool.length)];
+  }
+  function rpctFill(tpl, data) {
+    let s = tpl;
+    if (data.item !== undefined) {
+      const item = data.item;
+      const vowelSound = /^[aeiou]/i.test(item) && !/^(uni|use|usu|utili|eu|one)/i.test(item);
+      const article = vowelSound ? 'an' : 'a';
+      const Article = article.charAt(0).toUpperCase() + article.slice(1);
+      s = s.replace(/\b(a|A) \{item\}/g, function (m, a) {
+        return (a === 'A' ? Article : article) + ' ' + item;
+      });
+      s = s.replace(/\{item\}/g, item);
+      s = s.replace(/\{Item\}/g, item.charAt(0).toUpperCase() + item.slice(1));
+    }
+    s = s.replace(/\{pct\}/g, String(data.pct));
+    if (data.rate !== undefined) s = s.replace(/\{rate\}/g, String(data.rate));
+    s = s.replace(/\{Name\}/g, (data.name !== undefined) ? String(data.name) : randomName());
+    if (data.yearsText !== undefined) s = s.replace(/\{yearsText\}/g, String(data.yearsText));
+    if (data.years !== undefined) s = s.replace(/\{years\}/g, String(data.years));
+    if (data.direction !== undefined) s = s.replace(/\{direction\}/g, String(data.direction));
+    if (data.quantity !== undefined) s = s.replace(/\{quantity\}/g, String(data.quantity));
+    if (data.reading !== undefined) s = s.replace(/\{reading\}/g, String(data.reading));
+    if (data.actual !== undefined) s = s.replace(/\{actual\}/g, String(data.actual));
+    s = s.replace(/\{final\}/g, String(data.final));
+    return s;
+  }
+  function rpctTens(pct, type) { return type === 'decrease' ? 10 - pct / 10 : 10 + pct / 10; }
+  function rpctPercentLeft(pct, type) { return type === 'decrease' ? 100 - pct : 100 + pct; }
+  function rpctVisual(type, pct, N, finalText, tenText, originalText, answerText) {
+    const percent = rpctPercentLeft(pct, type);
+    return {
+      type: type, pct: pct, percent: percent, divisor: N,
+      top: finalText, mid: tenText, bottom: originalText,
+      rightTop: percent + '%', rightMid: '10%', rightBottom: '100%',
+      answer: answerText
+    };
+  }
+  function rpctPickTen(lo, hi) {
+    const lowTen = lo / 10, highTen = hi / 10;
+    const pool = RPCT_NICE_TENS.filter(function (v) { return v >= lowTen && v <= highTen; });
+    if (pool.length) return pool[Math.floor(rng() * pool.length)];
+    const first = Math.ceil(lo / 10);
+    const last = Math.floor(hi / 10);
+    return first + Math.floor(rng() * Math.max(1, last - first + 1));
+  }
+  function rpctMoneyRange(item, type) {
+    const s = item.toLowerCase();
+    let lo = 30, hi = 250;
+    if (/bus fare|delivery charge/.test(s)) {
+      lo = 5; hi = 40;
+    } else if (/haircut|piano lesson|swimming lesson|music lesson|tennis lesson|driving lesson|gym class|tutoring session/.test(s)) {
+      lo = 10; hi = 80;
+    } else if (/cleaning service|garden service|window cleaning|dog grooming|waste collection/.test(s)) {
+      lo = 20; hi = 150;
+    } else if (/train ticket|train fare|bus pass|phone contract|gym membership|subscription|broadband package|mobile phone bill|storage unit|parking permit|repair|theatre ticket|cinema ticket|museum entry|leisure centre pass/.test(s)) {
+      lo = 20; hi = 300;
+    } else if (/insurance|utility bill|electricity bill|gas bill|water bill|season ticket|car service|boiler service|childcare bill|house survey|car mot|venue hire|photography session/.test(s)) {
+      lo = 80; hi = 800;
+    } else if (type === 'decrease') {
+      if (/laptop|phone|watch|camera|bicycle|bike|sofa|armchair|tv|tablet|games console|mountain bike|electric scooter|wardrobe|dining table|office chair|freezer|dishwasher|dryer|piano|sewing machine|printer|shed|patio set|lawn mower|robot vacuum|air conditioner|bed frame|coffee machine/.test(s)) {
+        lo = 100; hi = 800;
+      } else if (/guitar|desk|bookcase|vacuum cleaner|microwave|rug|wireless speaker|headphones|electric guitar|soundbar|projector|gaming chair|bedside table|air fryer|blender|food processor|garden bench|patio heater|drone/.test(s)) {
+        lo = 40; hi = 400;
+      } else {
+        lo = 20; hi = 200;
+      }
+    } else {
+      lo = 20; hi = 200;
+    }
+    return [lo, hi];
+  }
+  function rpctPickMoneyOriginal(item, type) {
+    const r = rpctMoneyRange(item, type);
+    return 10 * rpctPickTen(r[0], r[1]);
+  }
+  function rpctCountRange(entry) {
+    const t = entry.text.toLowerCase();
+    let lo = 100, hi = 800;
+    if (t.indexOf('students') !== -1) { lo = 200; hi = 1500; }
+    else if (t.indexOf('pupils') !== -1) { lo = 200; hi = 1500; }
+    else if (t.indexOf('members') !== -1) { lo = 80; hi = 900; }
+    else if (t.indexOf('village') !== -1) { lo = 200; hi = 2000; }
+    else if (t.indexOf('company') !== -1) { lo = 60; hi = 1200; }
+    else if (t.indexOf('followers') !== -1) { lo = 100; hi = 2000; }
+    else if (t.indexOf('tickets') !== -1) { lo = 50; hi = 1200; }
+    else if (t.indexOf('books') !== -1) { lo = 200; hi = 2000; }
+    else if (t.indexOf('visitors') !== -1) { lo = 100; hi = 1500; }
+    else if (t.indexOf('subscribers') !== -1) { lo = 100; hi = 2000; }
+    else if (t.indexOf('cars') !== -1) { lo = 100; hi = 2000; }
+    else if (t.indexOf('trees') !== -1) { lo = 100; hi = 2000; }
+    return [lo, hi];
+  }
+  function rpctPickCountOriginal(entry) {
+    const r = rpctCountRange(entry);
+    return 10 * rpctPickTen(r[0], r[1]);
+  }
+  function rpctSol(lines) {
+    return (lines || []).map(function (s) { return T(s); });
+  }
+  function rpctTrivial(q) {
+    return !!(q && q.meta && (q.meta.original % 50 === 0));
+  }
+  function rpctGenerate(fn, tries) {
+    let q = null;
+    const n = tries || 120;
+    for (let i = 0; i < n; i++) {
+      q = fn();
+      if (q && !rpctTrivial(q)) return q;
+    }
+    return q;
+  }
+
+  /* ---------- non-calculator (multiples of 10) ---------- */
+  function rpctGenMoney(type, usedItems, usedTemplates) {
+    const family = (type === 'decrease') ? RPCT_DEC : RPCT_INC;
+    const pct = pick((type === 'decrease') ? RPCT_PCT_DEC : RPCT_PCT_INC);
+    const N = rpctTens(pct, type);
+    const item = rpctPickUnused(family.items, usedItems) || 'item';
+    const tpl = rpctPickUnused(family.templates, usedTemplates) ||
+      'The price of a {item} changes by {pct}% to {final}. Work out the original price.';
+    usedItems.add(item);
+    usedTemplates.add(tpl);
+
+    const original = rpctPickMoneyOriginal(item, type);
+    const ten = original / 10;
+    const final = N * ten;
+    const finalText = rpctMoney(final);
+    const tenText = rpctMoney(ten);
+    const originalText = rpctMoney(original);
+
+    return Q('rpct-money|' + type + '|' + item + '|' + pct + '|' + original,
+      [T(rpctFill(tpl, { item: item, pct: pct, final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      null,
+      { badge: 'NON-CALCULATOR',
+        visual: rpctVisual(type, pct, N, finalText, tenText, originalText, originalText),
+        meta: { unit: 'money', original: original, final: final, pct: pct, type: type } });
+  }
+  function rpctGenCount(type, usedTemplates) {
+    const list = (type === 'decrease') ? RPCT_COUNT_DEC : RPCT_COUNT_INC;
+    if (!list.length) return rpctGenBare(type, new Set());
+    const entry = rpctPickUnused(list, usedTemplates) || list[0];
+    usedTemplates.add(entry);
+
+    const pct = pick((type === 'decrease') ? RPCT_PCT_DEC : RPCT_PCT_INC);
+    const N = rpctTens(pct, type);
+    const original = rpctPickCountOriginal(entry);
+    const ten = original / 10;
+    const final = N * ten;
+    const finalText = rpctInt(final);
+    const tenText = rpctInt(ten);
+    const originalText = rpctInt(original);
+    const answerText = originalText + ' ' + entry.unit;
+
+    return Q('rpct-count|' + type + '|' + entry.text + '|' + pct + '|' + original,
+      [T(rpctFill(entry.text, { pct: pct, final: finalText }))],
+      [{ blockIndex: 0, text: answerText }],
+      null,
+      { badge: 'NON-CALCULATOR',
+        visual: rpctVisual(type, pct, N, finalText, tenText, originalText, answerText),
+        meta: { unit: 'count', original: original, final: final, pct: pct, type: type } });
+  }
+  function rpctGenBare(type, usedTemplates) {
+    const list = (type === 'decrease') ? RPCT_BARE_DEC : RPCT_BARE_INC;
+    const entry = (list.length ? (rpctPickUnused(list, usedTemplates) || list[0])
+                               : { text: 'A number is changed by {pct}% to {final}. Work out the original number.' });
+    usedTemplates.add(entry);
+
+    const pct = pick((type === 'decrease') ? RPCT_PCT_DEC : RPCT_PCT_INC);
+    const N = rpctTens(pct, type);
+    const original = 10 * rpctPickTen(30, 800);
+    const ten = original / 10;
+    const final = N * ten;
+    const finalText = rpctInt(final);
+    const tenText = rpctInt(ten);
+    const originalText = rpctInt(original);
+
+    return Q('rpct-bare|' + type + '|' + pct + '|' + original + '|' + entry.text,
+      [T(rpctFill(entry.text, { pct: pct, final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      null,
+      { badge: 'NON-CALCULATOR',
+        visual: rpctVisual(type, pct, N, finalText, tenText, originalText, originalText),
+        meta: { unit: 'bare', original: original, final: final, pct: pct, type: type } });
+  }
+
+  /* ---------- calculator (awkward multipliers) ---------- */
+  function rpctCalcMoneyOriginal(frac, lo, hi) {
+    const unit = rpctLcm(frac.den, 100);
+    let first = Math.ceil((lo * 100) / unit);
+    let last  = Math.floor((hi * 100) / unit);
+    if (first > last) { first = Math.max(1, Math.round((lo * 100) / unit)); last = first; }
+    const k = first + Math.floor(rng() * (last - first + 1));
+    const cents = unit * k;
+    return { original: cents / 100, final: (cents * frac.num) / frac.den / 100 };
+  }
+  function rpctCalcIntegerOriginal(frac, lo, hi) {
+    let first = Math.ceil(lo / frac.den);
+    let last  = Math.floor(hi / frac.den);
+    if (first > last) { first = Math.max(1, Math.round(lo / frac.den)); last = first; }
+    const k = first + Math.floor(rng() * (last - first + 1));
+    const original = frac.den * k;
+    return { original: original, final: (original * frac.num) / frac.den };
+  }
+  function rpctCalcSolution(type, pct, finalText, originalText) {
+    const percent = rpctPercentLeft(pct, type);
+    const mult = rpctMultStr(rpctMultiplier(pct, type));
+    return [
+      '100% ' + (type === 'decrease' ? '-' : '+') + ' ' + rpctPct(pct) + '% = ' +
+        rpctPct(percent) + '%, so the multiplier is ' + mult + '.',
+      'Original = ' + finalText + ' \u00F7 ' + mult + ' = ' + originalText + '.'
+    ];
+  }
+  function rpctGenCalcMoney(type, usedItems, usedTemplates) {
+    const family = (type === 'decrease') ? RPCT_CALC_DEC : RPCT_CALC_INC;
+    const pct = pick(RPCT_CALC_PCTS);
+    const frac = rpctFraction(pct, type);
+    const item = rpctPickUnused(family.items, usedItems) || 'item';
+    const tpl = rpctPickUnused(family.templates, usedTemplates) ||
+      'A {item} changes by {pct}% to {final}. Work out the original price.';
+    usedItems.add(item);
+    usedTemplates.add(tpl);
+
+    const range = rpctMoneyRange(item, type);
+    const data = rpctCalcMoneyOriginal(frac, range[0], range[1]);
+    const finalText = rpctMoneyCalc(data.final);
+    const originalText = rpctMoneyCalc(data.original);
+
+    return Q('rpct-calc-money|' + type + '|' + item + '|' + pct + '|' + data.original,
+      [T(rpctFill(tpl, { item: item, pct: rpctPct(pct), final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      rpctSol(rpctCalcSolution(type, pct, finalText, originalText)),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'money', original: data.original, final: data.final, pct: pct, type: type } });
+  }
+  function rpctGenCalcCount(type, usedTemplates) {
+    const list = (type === 'decrease') ? RPCT_CALC_COUNT_DEC : RPCT_CALC_COUNT_INC;
+    const entry = (list.length ? (rpctPickUnused(list, usedTemplates) || list[0])
+                               : { unit: 'people',
+                                   text: 'A number changes by {pct}% to {final}. Work out the number before the change.' });
+    usedTemplates.add(entry);
+
+    const pct = pick(RPCT_CALC_PCTS);
+    const frac = rpctFraction(pct, type);
+    const range = rpctCountRange(entry);
+    const data = rpctCalcIntegerOriginal(frac, range[0], range[1]);
+    const finalText = rpctInt(data.final);
+    const originalText = rpctInt(data.original) + ' ' + entry.unit;
+
+    return Q('rpct-calc-count|' + type + '|' + entry.text + '|' + pct + '|' + data.original,
+      [T(rpctFill(entry.text, { pct: rpctPct(pct), final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      rpctSol(rpctCalcSolution(type, pct, finalText, originalText)),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'count', original: data.original, final: data.final, pct: pct, type: type } });
+  }
+  function rpctGenCalcBare(type, usedTemplates) {
+    const list = (type === 'decrease') ? RPCT_CALC_BARE_DEC : RPCT_CALC_BARE_INC;
+    const entry = (list.length ? (rpctPickUnused(list, usedTemplates) || list[0])
+                               : { text: 'A number changes by {pct}% to {final}. Work out the original number.' });
+    usedTemplates.add(entry);
+
+    const pct = pick(RPCT_CALC_PCTS);
+    const frac = rpctFraction(pct, type);
+    const data = rpctCalcIntegerOriginal(frac, 50, 1600);
+    const finalText = rpctInt(data.final);
+    const originalText = rpctInt(data.original);
+
+    return Q('rpct-calc-bare|' + type + '|' + pct + '|' + data.original + '|' + entry.text,
+      [T(rpctFill(entry.text, { pct: rpctPct(pct), final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      rpctSol(rpctCalcSolution(type, pct, finalText, originalText)),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'bare', original: data.original, final: data.final, pct: pct, type: type } });
+  }
+  function rpctGenCalcVAT(usedItems, usedTemplates) {
+    if (!RPCT_CALC_VAT || !RPCT_CALC_VAT.items || !RPCT_CALC_VAT.items.length) {
+      return rpctGenCalcMoney('increase', usedItems, usedTemplates);
+    }
+    const ratePool = (RPCT_CALC_VAT.rates && RPCT_CALC_VAT.rates.length) ? RPCT_CALC_VAT.rates : [17.5];
+    const rate = pick(ratePool);
+    const frac = rpctFraction(rate, 'increase');
+    const item = rpctPickUnused(RPCT_CALC_VAT.items, usedItems) || RPCT_CALC_VAT.items[0];
+    const tpl = rpctPickUnused(RPCT_CALC_VAT.templates, usedTemplates) ||
+      'A {item} costs {final} including VAT at {rate}%. Work out the price excluding VAT.';
+    usedItems.add(item);
+    usedTemplates.add(tpl);
+
+    const range = rpctMoneyRange(item, 'increase');
+    const data = rpctCalcMoneyOriginal(frac, range[0], range[1]);
+    const finalText = rpctMoneyCalc(data.final);
+    const originalText = rpctMoneyCalc(data.original);
+    const percent = rpctPercentLeft(rate, 'increase');
+    const mult = rpctMultStr(rpctMultiplier(rate, 'increase'));
+
+    return Q('rpct-vat|' + item + '|' + rate + '|' + data.original,
+      [T(rpctFill(tpl, { item: item, rate: rpctPct(rate), final: finalText }))],
+      [{ blockIndex: 0, text: originalText }],
+      rpctSol([
+        '100% + ' + rpctPct(rate) + '% = ' + rpctPct(percent) +
+          '%, so the multiplier is ' + mult + '.',
+        'Price excluding VAT = ' + finalText + ' \u00F7 ' + mult + ' = ' + originalText + '.'
+      ]),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'money', original: data.original, final: data.final, pct: rate, type: 'increase' } });
+  }
+  function rpctCompoundMult(rate, type, years) {
+    const baseRaw = (type === 'decay') ? (100 - rate) / 100 : (100 + rate) / 100;
+    const base = Math.round(baseRaw * 1e6) / 1e6;
+    const power = Math.round(Math.pow(base, years) * 1e6) / 1e6;
+    return { base: base, power: power };
+  }
+  function rpctPickCompoundContext(list, used, preferFinance) {
+    const free = list.filter(function (c) { return !used.has(c.id); });
+    const pool = free.length ? free : list;
+    if (preferFinance) {
+      const finance = pool.filter(function (c) { return c.finance; });
+      if (finance.length && rng() < 0.6) {
+        return finance[Math.floor(rng() * finance.length)];
+      }
+    }
+    return pool[Math.floor(rng() * pool.length)];
+  }
+  function rpctGenCompound(type, usedContexts) {
+    let list = (type === 'decay')
+      ? (RPCT_COMPOUND_BANK.decay || [])
+      : (RPCT_COMPOUND_BANK.growth || []);
+    const moneyOnly = list.filter(function (c) { return (c.unit || 'money') === 'money'; });
+    if (moneyOnly.length) list = moneyOnly;
+    if (!list.length) {
+      return rpctGenCalcMoney(type === 'decay' ? 'decrease' : 'increase', new Set(), new Set());
+    }
+
+    const ctx = rpctPickCompoundContext(list, usedContexts, type === 'growth');
+    usedContexts.add(ctx.id);
+
+    const ratePool = (ctx.rates && ctx.rates.length)
+      ? ctx.rates
+      : ((type === 'decay' ? RPCT_COMPOUND_BANK.decayRates : RPCT_COMPOUND_BANK.growthRates) || [4, 5, 6]);
+    const rate = pick(ratePool);
+    const yearsPool = (RPCT_COMPOUND_BANK.years && RPCT_COMPOUND_BANK.years.length)
+      ? RPCT_COMPOUND_BANK.years : [1, 2, 3];
+    const years = pick(yearsPool);
+    const mult = rpctCompoundMult(rate, type, years);
+    const yearsText = years + ' year' + (years === 1 ? '' : 's');
+
+    let principal = null, final = null;
+    for (let tries = 0; tries < 400; tries++) {
+      const p = 10 * rpctPickTen(ctx.min, ctx.max);
+      const f = Math.round(p * mult.power * 100) / 100;
+      const back = Math.round((f / mult.power) * 100) / 100;
+      if (Math.abs(back - p) < 0.005) { principal = p; final = f; break; }
+    }
+    if (principal === null) {
+      principal = 10 * rpctPickTen(ctx.min, ctx.max);
+      final = Math.round(principal * mult.power * 100) / 100;
+    }
+
+    const baseText = rpctPowerStr(mult.base);
+    const powerText = rpctPowerStr(mult.power);
+    const finalText = rpctMoneyCalc(final);
+    const originalText = rpctMoneyCalc(principal);
+    const name = randomName();
+    const tpl = pick(ctx.templates) ||
+      '{Name} invests some money at a rate of {rate}% per year compound interest. After {yearsText} the investment is worth {final}. Work out how much {Name} invested.';
+    const powerExpr = years === 1 ? baseText : baseText + (years === 2 ? '\u00B2' : '\u00B3');
+
+    return Q('rpct-compound|' + type + '|' + ctx.id + '|' + rate + '|' + years + '|' + principal,
+      [T(rpctFill(tpl, {
+        name: name, rate: rpctPct(rate), years: years,
+        yearsText: yearsText, final: finalText
+      }))],
+      [{ blockIndex: 0, text: originalText }],
+      rpctSol([
+        'The value is multiplied by ' + baseText + ' each year (' +
+          rpctArticle(rate) + ' ' + rpctPct(rate) + '% ' +
+          (type === 'decay' ? 'decrease' : 'increase') + ').',
+        years === 1
+          ? 'Multiplier = ' + powerText + '.'
+          : 'Multiplier for ' + yearsText + ' = ' + powerExpr + ' = ' + powerText + '.',
+        'Original value = ' + finalText + ' \u00F7 ' + powerText + ' = ' + originalText + '.'
+      ]),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'money', original: principal, final: final, pct: rate, type: type, years: years } });
+  }
+  function rpctGenReading(usedContexts) {
+    const list = (RPCT_READING_BANK && RPCT_READING_BANK.contexts) ? RPCT_READING_BANK.contexts : [];
+    if (!list.length) return rpctGenCalcMoney('increase', new Set(), new Set());
+
+    const free = list.filter(function (c) { return !usedContexts.has(c.id); });
+    const ctxPool = free.length ? free : list;
+    const ctx = ctxPool[Math.floor(rng() * ctxPool.length)];
+    usedContexts.add(ctx.id);
+
+    const pct = pick((RPCT_READING_BANK.percentages && RPCT_READING_BANK.percentages.length)
+      ? RPCT_READING_BANK.percentages : [5, 8, 10, 12, 15]);
+    const direction = (rng() < 0.5) ? 'higher' : 'lower';
+    const multRaw = (direction === 'higher') ? 1 + pct / 100 : 1 - pct / 100;
+    const mult = Math.round(multRaw * 1e6) / 1e6;
+    const step = ctx.step || 0.5;
+    const first = Math.ceil(ctx.min / step);
+    const last  = Math.floor(ctx.max / step);
+
+    let actual = null, reading = null;
+    for (let tries = 0; tries < 400; tries++) {
+      const k = first + Math.floor(rng() * Math.max(1, last - first + 1));
+      const a = Math.round(k * step * 100) / 100;
+      const r = Math.round(a * mult * 100) / 100;
+      const back = Math.round((r / mult) * 100) / 100;
+      if (Math.abs(back - a) < 0.005) { actual = a; reading = r; break; }
+    }
+    if (actual === null) {
+      const k = first + Math.floor(rng() * Math.max(1, last - first + 1));
+      actual = Math.round(k * step * 100) / 100;
+      reading = Math.round(actual * mult * 100) / 100;
+    }
+
+    const glue = (ctx.glue !== undefined) ? ctx.glue : ' ';
+    const unit = ctx.unit || '';
+    const readingText = rpctDecimal(reading) + glue + unit;
+    const actualText  = rpctDecimal(actual)  + glue + unit;
+    const multText = rpctMultStr(mult);
+    const name = randomName();
+    const tpl = pick(ctx.templates) ||
+      'The {item} gives a reading that is {pct}% {direction} than the actual {quantity}. What is the actual {quantity} when the {item} shows {reading}?';
+
+    return Q('rpct-reading|' + ctx.id + '|' + pct + '|' + direction + '|' + actual,
+      [T(rpctFill(tpl, {
+        name: name, pct: rpctPct(pct), direction: direction,
+        quantity: ctx.quantity, item: ctx.item, reading: readingText
+      }))],
+      [{ blockIndex: 0, text: actualText }],
+      rpctSol([
+        'The reading is ' + rpctPct(pct) + '% ' + direction +
+          ' than the actual ' + ctx.quantity + ', so the multiplier is ' + multText + '.',
+        'Actual ' + ctx.quantity + ' = ' + readingText + ' \u00F7 ' + multText + ' = ' + actualText + '.'
+      ]),
+      { badge: 'CALCULATOR',
+        meta: { unit: 'reading', original: actual, final: reading, pct: pct,
+                direction: direction, quantity: ctx.quantity } });
+  }
+
+  /* ============================================================
      THE TOPIC BANK
      ============================================================ */
   const TOPICS = [
@@ -1690,11 +2815,28 @@ function comparativeFor(noun) {
       const base = pick([40, 60, 80, 120, 200, 240, 300, 400, 500, 600]);
       const pct = pick([5, 10, 15, 20, 25, 30, 40, 50]);
       const inc = rng() < 0.5;
+
+      const PC = (window.BANKS && window.BANKS.percentChange) || null;
+      const items = (PC && Array.isArray(PC.items) && PC.items.length)
+        ? PC.items : ['a jacket', 'a ticket', 'a pair of trainers'];
+      const templates = (PC && Array.isArray(PC[inc ? 'increase' : 'decrease']) &&
+                         PC[inc ? 'increase' : 'decrease'].length)
+        ? PC[inc ? 'increase' : 'decrease'] : null;
+
       const ans = base * (100 + (inc ? pct : -pct)) / 100;
-      const ctx = inc
+      const name = randomName();
+      const fallback = inc
         ? 'A ticket costs ' + money(base) + '. The price is increased by ' + pct + '%. Work out the new price.'
         : 'A jacket costs ' + money(base) + '. In a sale the price is reduced by ' + pct + '%. Work out the new price.';
-      return Q('pc|' + base + '|' + pct + '|' + inc,
+      const ctx = templates
+        ? pick(templates)
+            .replace(/\{item\}/g, pick(items))
+            .replace(/\{amount\}/g, money(base))
+            .replace(/\{pct\}/g, String(pct))
+            .replace(/\{Name\}/g, name)
+        : fallback;
+
+      return Q('pc|' + base + '|' + pct + '|' + inc + '|' + ctx,
         [T(ctx)],
         [{ blockIndex: 0, text: money(ans) }]);
     }
@@ -2265,128 +3407,64 @@ function comparativeFor(noun) {
   },
 
   {
-    id: 'reverse-pct', strand: 'N', diff: 2,
+    id: 'reverse-pct-money', strand: 'N', diff: 2,
     gen() {
-      const R = (window.BANKS && window.BANKS.reversePercent) || null;
-      if (!R || !R.decrease || !R.increase) {
-        return Q('rpc-fail',
-                 [T('Reverse percentage data unavailable.')],
-                 [{ blockIndex: 0, text: '' }]);
-      }
-
-      /* 50/50 split between calculator and non-calculator variants.
-         Non-calculator versions use percentages with simple fraction
-         equivalents and an original that is a multiple of 20, so
-         every intermediate step is a whole number of pounds.
-         Calculator versions use awkward percentages and a wider
-         range of originals.  In both cases the final value is exact
-         to at most two decimal places, so nothing gets rounded away. */
-            const useCalc = rng() < 0.5;
-
-      let kind, pct, original;
-
-      if (useCalc) {
-        /* Calculator variant: any percentage, any original. */
-        kind = pick(['increase', 'decrease']);
-        pct  = pick([3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19,
-                     21, 22, 23, 24, 26, 27, 28, 29,
-                     7.5, 12.5, 17.5, 22.5]);
-        original = pick([60, 80, 100, 120, 140, 160, 180, 200, 220, 240,
-                         260, 280, 300, 320, 340, 360, 380, 400, 450, 500,
-                         550, 600, 650, 700, 750, 800]);
-      } else {
-        /* Non-calculator variant: a curated pool of (kind, pct, original)
-           triples chosen so the reverse division is a clean
-           multiply-by-a-fraction.  E.g. £36 after a 20% increase is
-           36 × 5/6 = £30, and £27 after a 10% discount is
-           27 × 10/9 = £30. */
-        const pool = [
-          /* 20% increase: ÷1.2 = ×5/6  → final is a multiple of 6 */
-          { kind: 'increase', pct: 20, orig:  30 },   // £36
-          { kind: 'increase', pct: 20, orig:  60 },   // £72
-          { kind: 'increase', pct: 20, orig:  90 },   // £108
-          { kind: 'increase', pct: 20, orig: 150 },   // £180
-          { kind: 'increase', pct: 20, orig: 300 },   // £360
-          /* 25% increase: ÷1.25 = ×4/5 → final is a multiple of 5 */
-          { kind: 'increase', pct: 25, orig:  40 },   // £50
-          { kind: 'increase', pct: 25, orig:  80 },   // £100
-          { kind: 'increase', pct: 25, orig: 120 },   // £150
-          { kind: 'increase', pct: 25, orig: 200 },   // £250
-          { kind: 'increase', pct: 25, orig: 400 },   // £500
-          /* 50% increase: ÷1.5 = ×2/3  → final is a multiple of 3 */
-          { kind: 'increase', pct: 50, orig:  40 },   // £60
-          { kind: 'increase', pct: 50, orig:  60 },   // £90
-          { kind: 'increase', pct: 50, orig: 100 },   // £150
-          { kind: 'increase', pct: 50, orig: 200 },   // £300
-          /* 100% increase: ÷2                                   */
-          { kind: 'increase', pct: 100, orig:  30 },  // £60
-          { kind: 'increase', pct: 100, orig:  50 },  // £100
-          { kind: 'increase', pct: 100, orig:  80 },  // £160
-          /* 10% decrease: ÷0.9 = ×10/9 → final is a multiple of 9 */
-          { kind: 'decrease', pct: 10, orig:  90 },   // £81
-          { kind: 'decrease', pct: 10, orig: 180 },   // £162
-          { kind: 'decrease', pct: 10, orig: 270 },   // £243
-          /* 20% decrease: ÷0.8 = ×5/4  → final is a multiple of 4 */
-          { kind: 'decrease', pct: 20, orig:  30 },   // £24
-          { kind: 'decrease', pct: 20, orig:  60 },   // £48
-          { kind: 'decrease', pct: 20, orig: 100 },   // £80
-          { kind: 'decrease', pct: 20, orig: 150 },   // £120
-          { kind: 'decrease', pct: 20, orig: 250 },   // £200
-          /* 25% decrease: ÷0.75 = ×4/3 → final is a multiple of 3 */
-          { kind: 'decrease', pct: 25, orig:  40 },   // £30
-          { kind: 'decrease', pct: 25, orig:  80 },   // £60
-          { kind: 'decrease', pct: 25, orig: 120 },   // £90
-          { kind: 'decrease', pct: 25, orig: 200 },   // £150
-          /* 50% decrease: ÷0.5 = ×2                              */
-          { kind: 'decrease', pct: 50, orig:  60 },   // £30
-          { kind: 'decrease', pct: 50, orig: 100 },   // £50
-          { kind: 'decrease', pct: 50, orig: 150 },   // £75
-          { kind: 'decrease', pct: 50, orig: 200 },   // £100
-          /* 75% decrease: ÷0.25 = ×4                             */
-          { kind: 'decrease', pct: 75, orig:  40 },   // £10
-          { kind: 'decrease', pct: 75, orig:  80 },   // £20
-          { kind: 'decrease', pct: 75, orig: 120 }    // £30
-        ];
-        const p1 = pool[Math.floor(rng() * pool.length)];
-        kind = p1.kind; pct = p1.pct; original = p1.orig;
-      }
-
-      const multiplier = kind === 'increase'
-        ? (1 + pct / 100)
-        : (1 - pct / 100);
-      const finalValue = Math.round(original * multiplier * 100) / 100;
-
-      /* Slot the numbers into a randomly chosen template. */
-      const bank     = R[kind];
-      const template = pick(bank.templates);
-      const item     = pick(bank.items);
-      const itemCap  = item.charAt(0).toUpperCase() + item.slice(1);
-
-      const stem = template
-        .replace(/\{item\}/g, item)
-        .replace(/\{Item\}/g, itemCap)
-        .replace(/\{pct\}/g, String(pct))
-        .replace(/\{final\}/g, money(finalValue));
-
-      const ans = money(original);
-
-      /* Worked solution — the final value is the given percentage of
-         the original, so we divide to recover the original. */
-      const pctRemaining = kind === 'increase' ? (100 + pct) : (100 - pct);
-      const multStr = String(Number(multiplier.toFixed(4)));
-
-      const sol = [
-        T(money(finalValue) + ' is ' + pctRemaining +
-          '% of the original price.'),
-        T('Original = ' + money(finalValue) + ' \u00F7 ' + multStr +
-          ' = ' + money(original))
-      ];
-
-      return Q('rpc|' + kind + '|' + pct + '|' + original,
-               [T(stem)],
-               [{ blockIndex: 0, text: ans }],
-               sol,
-               { badge: useCalc ? 'CALCULATOR' : 'NON-CALCULATOR' });
+      const type = pick(['increase', 'decrease']);
+      const useCalc = rng() < 0.5;
+      return rpctGenerate(function () {
+        return useCalc
+          ? rpctGenCalcMoney(type, new Set(), new Set())
+          : rpctGenMoney(type, new Set(), new Set());
+      });
+    }
+  },
+  {
+    id: 'reverse-pct-count', strand: 'N', diff: 2,
+    gen() {
+      const type = pick(['increase', 'decrease']);
+      const useCalc = rng() < 0.5;
+      return rpctGenerate(function () {
+        return useCalc
+          ? rpctGenCalcCount(type, new Set())
+          : rpctGenCount(type, new Set());
+      });
+    }
+  },
+  {
+    id: 'reverse-pct-bare', strand: 'N', diff: 2,
+    gen() {
+      const type = pick(['increase', 'decrease']);
+      const useCalc = rng() < 0.5;
+      return rpctGenerate(function () {
+        return useCalc
+          ? rpctGenCalcBare(type, new Set())
+          : rpctGenBare(type, new Set());
+      });
+    }
+  },
+  {
+    id: 'reverse-pct-vat', strand: 'N', diff: 2,
+    gen() {
+      return rpctGenerate(function () {
+        return rpctGenCalcVAT(new Set(), new Set());
+      });
+    }
+  },
+  {
+    id: 'reverse-pct-compound', strand: 'N', diff: 3,
+    gen() {
+      const type = rng() < 0.6 ? 'growth' : 'decay';
+      return rpctGenerate(function () {
+        return rpctGenCompound(type, new Set());
+      });
+    }
+  },
+  {
+    id: 'reverse-pct-reading', strand: 'N', diff: 2,
+    gen() {
+      return rpctGenerate(function () {
+        return rpctGenReading(new Set());
+      });
     }
   },
 
@@ -2912,13 +3990,45 @@ function comparativeFor(noun) {
       const sum = parts.reduce(function (a, b) { return a + b; }, 0);
       const unit = ri(2, 12);
       const total = sum * unit;
-      const names = three ? ['Amy', 'Ben', 'Cara'] : ['Amy', 'Ben'];
+
+      const namePool = ((window.BANKS && window.BANKS.names) || []).slice();
+      const fallbackNames = ['Alex', 'Sam', 'Jamie', 'Chris', 'Jordan'];
+      const chosenNames = [];
+      while (chosenNames.length < (three ? 3 : 2)) {
+        const pool = namePool.length ? namePool : fallbackNames;
+        const n = pick(pool);
+        if (chosenNames.indexOf(n) === -1) chosenNames.push(n);
+        if (chosenNames.length >= pool.length) break;
+      }
+      while (chosenNames.length < (three ? 3 : 2)) {
+        chosenNames.push(fallbackNames[chosenNames.length]);
+      }
+
+      const RS = (window.BANKS && window.BANKS.ratioShare) || null;
+      const allContexts = (RS && Array.isArray(RS.contexts) && RS.contexts.length)
+        ? RS.contexts : [
+            '{Name} and {Name2} share {total} in the ratio {a} : {b}. Work out how much each person gets.'
+          ];
+      const suitable = allContexts.filter(function (t) {
+        const hasThree = String(t).indexOf('{Name3}') >= 0 ||
+                         String(t).indexOf('{c}') >= 0;
+        return hasThree === three;
+      });
+      const template = pick(suitable.length ? suitable : allContexts);
+      const stem = String(template)
+        .replace(/\{Name\}/g, chosenNames[0])
+        .replace(/\{Name2\}/g, chosenNames[1])
+        .replace(/\{Name3\}/g, chosenNames[2] || '')
+        .replace(/\{total\}/g, money(total))
+        .replace(/\{a\}/g, String(parts[0]))
+        .replace(/\{b\}/g, String(parts[1]))
+        .replace(/\{c\}/g, String(parts[2] || ''));
+
       const shares = parts.map(function (p) { return p * unit; });
-      return Q('rs|' + parts.join(':') + '|' + total,
-        [T(names.join(', ') + ' share ' + money(total) + ' in the ratio ' +
-           parts.join(' : ') + '. Work out how much each person gets.')],
+      return Q('rs|' + parts.join(':') + '|' + total + '|' + stem,
+        [T(stem)],
         [{ blockIndex: 0,
-           text: names.map(function (n, i) { return n + ' ' + money(shares[i]); }).join(',  ') }]);
+           text: chosenNames.map(function (n, i) { return n + ' ' + money(shares[i]); }).join(',  ') }]);
     }
   },
   {
@@ -2955,42 +4065,86 @@ function comparativeFor(noun) {
       const target = base * mult;
       const ing = pick(dish.ingredients);
       const amount = pick(ing.pool);
+      const name = randomName();
 
-      return Q('rec|' + dish.name + '|' + ing.name + '|' + base + '|' + mult + '|' + amount,
-        [T('A recipe for ' + dish.name + ' for ' + base + ' people uses ' +
-           amount + ' ' + ing.unit + ' of ' + ing.name +
-           '. Work out how much ' + ing.name + ' is needed for ' + target + ' people.')],
+      return Q('rec|' + dish.name + '|' + ing.name + '|' + base + '|' + mult + '|' + amount + '|' + name,
+        [T(name + ' is making ' + dish.name + ' for ' + target + ' people. A recipe for ' +
+           base + ' people uses ' + amount + ' ' + ing.unit + ' of ' + ing.name +
+           '. Work out how much ' + ing.name + ' ' + name + ' needs.')],
         [{ blockIndex: 0, text: (amount * mult) + ' ' + ing.unit }]);
     }
   },
   {
     id: 'exchange', strand: 'R', diff: 2,
     gen() {
-      const ratePct = pick([105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 175, 180, 200]);
+      const EX = (window.BANKS && window.BANKS.exchange) || null;
+      const destinations = (EX && Array.isArray(EX.destinations) && EX.destinations.length)
+        ? EX.destinations : [{ country: 'France', currency: 'euros', symbol: '€',
+            ratePct: [105, 110, 115, 120, 125] }];
+      const contexts = (EX && Array.isArray(EX.contexts) && EX.contexts.length)
+        ? EX.contexts : [
+            'The exchange rate is {cur}1 = {sym}{rate}. Convert {amount} into {currency}.'
+          ];
+      const dest = pick(destinations);
+      const ratePct = pick(dest.ratePct);
       const gbp = pick([20, 40, 60, 80, 100, 120, 140, 160, 180, 200]);
       const ans = gbp * ratePct / 100;
-      return Q('ex|' + ratePct + '|' + gbp,
-        [T('The exchange rate is ' + CUR + '1 = €' + (ratePct / 100).toFixed(2) +
-           '. Convert ' + money(gbp) + ' into euros.')],
-        [{ blockIndex: 0, text: '€' + (Number.isInteger(ans) ? ans : ans.toFixed(2)) }]);
+      const rate = (ratePct / 100).toFixed(2);
+      const name = randomName();
+      const ctx = pick(contexts);
+
+      const stem = String(ctx)
+        .replace(/\{Name\}/g, name)
+        .replace(/\{country\}/g, dest.country)
+        .replace(/\{currency\}/g, dest.currency)
+        .replace(/\{sym\}/g, dest.symbol)
+        .replace(/\{rate\}/g, rate)
+        .replace(/\{cur\}/g, CUR)
+        .replace(/\{amount\}/g, money(gbp));
+
+      return Q('ex|' + dest.symbol + '|' + ratePct + '|' + gbp + '|' + stem,
+        [T(stem)],
+        [{ blockIndex: 0, text: dest.symbol +
+            (Number.isInteger(ans) ? ans : ans.toFixed(2)) }]);
     }
   },
   {
     id: 'speed', strand: 'R', diff: 2,
     gen() {
-      const speed = pick([30, 40, 45, 50, 60, 70, 80]);
-      const time = pick([1.5, 2, 2.5, 3, 4, 5]);
+      const S = (window.BANKS && window.BANKS.speed) || null;
+      const contexts = (S && Array.isArray(S.contexts) && S.contexts.length)
+        ? S.contexts : [
+            { id: 'car', subject: 'A car', verb: 'travels',
+              speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+              speeds: [30, 40, 45, 50, 60, 70, 80], times: [1.5, 2, 2.5, 3, 4, 5] }
+          ];
+      const ctx = pick(contexts);
+      const speed = pick(ctx.speeds);
+      const time = pick(ctx.times);
       const dist = speed * time;
-      if (rng() < 0.5) {
-        return Q('sp|' + dist + '|' + time,
-          [T('A car travels ' + dist + ' km in ' + time +
-             ' hours. Work out its average speed in km/h.')],
-          [{ blockIndex: 0, text: speed + ' km/h' }]);
+      const which = ri(0, 2);
+      const timeWord = time === 1 ? ctx.timeUnit.replace(/s$/, '') : ctx.timeUnit;
+      const timeText = time + ' ' + timeWord;
+
+      if (which === 0) {
+        return Q('sp|' + ctx.id + '|' + dist + '|' + time,
+          [T(ctx.subject + ' ' + ctx.verb + ' ' + dist + ' ' + ctx.distanceUnit +
+             ' in ' + timeText + '. Work out its average speed in ' +
+             ctx.speedUnit + '.')],
+          [{ blockIndex: 0, text: speed + ' ' + ctx.speedUnit }]);
       }
-      return Q('sd|' + speed + '|' + time,
-        [T('A cyclist travels at an average speed of ' + speed + ' km/h for ' + time +
-           ' hours. Work out the distance travelled.')],
-        [{ blockIndex: 0, text: dist + ' km' }]);
+      if (which === 1) {
+        return Q('sd|' + ctx.id + '|' + speed + '|' + time,
+          [T(ctx.subject + ' ' + ctx.verb + ' at an average speed of ' + speed + ' ' +
+             ctx.speedUnit + ' for ' + timeText +
+             '. Work out the distance travelled.')],
+          [{ blockIndex: 0, text: dist + ' ' + ctx.distanceUnit }]);
+      }
+      return Q('st|' + ctx.id + '|' + dist + '|' + speed,
+        [T(ctx.subject + ' ' + ctx.verb + ' ' + dist + ' ' + ctx.distanceUnit +
+           ' at an average speed of ' + speed + ' ' + ctx.speedUnit +
+           '. Work out the time taken, in ' + ctx.timeUnit + '.')],
+        [{ blockIndex: 0, text: timeText }]);
     }
   },
   {
@@ -3002,6 +4156,16 @@ function comparativeFor(noun) {
   {
     id: 'best-buy', strand: 'R', diff: 2,
     gen() {
+      const BB = (window.BANKS && window.BANKS.bestBuy) || null;
+      const items = (BB && Array.isArray(BB.items) && BB.items.length)
+        ? BB.items : [{ plur: 'pens', sing: 'pen' }];
+      const contexts = (BB && Array.isArray(BB.contexts) && BB.contexts.length)
+        ? BB.contexts : [{ a: 'Pack A', b: 'Pack B',
+            text: '{a} contains {qtyA} {items} and costs {priceA}. {b} contains ' +
+                  '{qtyB} {items} and costs {priceB}. Which pack is better value for money? Show your working.' }];
+      const item = pick(items);
+      const ctx = pick(contexts);
+
       const qtyA = pick([4, 6, 8, 10, 12]);
       const qtyB = pick([5, 6, 9, 10, 15]);
       const ppA = ri(20, 60);
@@ -3009,12 +4173,22 @@ function comparativeFor(noun) {
       if (ppA === ppB) ppB += 5;
       const priceA = qtyA * ppA / 100;
       const priceB = qtyB * ppB / 100;
-      const better = ppA < ppB ? 'Pack A' : 'Pack B';
+      const better = ppA < ppB ? ctx.a : ctx.b;
       const lo = Math.min(ppA, ppB), hi = Math.max(ppA, ppB);
-      return Q('bb|' + qtyA + '|' + ppA + '|' + qtyB + '|' + ppB,
-        [T('Pack A contains ' + qtyA + ' pens and costs ' + money(priceA) +
-           '. Pack B contains ' + qtyB + ' pens and costs ' + money(priceB) +
-           '. Which pack is better value for money? Show your working.')],
+      const name = randomName();
+
+      const stem = String(ctx.text)
+        .replace(/\{a\}/g, ctx.a)
+        .replace(/\{b\}/g, ctx.b)
+        .replace(/\{items\}/g, item.plur)
+        .replace(/\{qtyA\}/g, String(qtyA))
+        .replace(/\{qtyB\}/g, String(qtyB))
+        .replace(/\{priceA\}/g, money(priceA))
+        .replace(/\{priceB\}/g, money(priceB))
+        .replace(/\{Name\}/g, name);
+
+      return Q('bb|' + qtyA + '|' + ppA + '|' + qtyB + '|' + ppB + '|' + item.plur + '|' + stem,
+        [T(stem)],
         [{ blockIndex: 0, text: better + ' — ' + lo + 'p each vs ' + hi + 'p each' }]);
     }
   },
@@ -3090,64 +4264,84 @@ function comparativeFor(noun) {
   {
     id: 'area-shape', strand: 'G', diff: 2,
     gen() {
+      const G = (window.BANKS && window.BANKS.geometry) || null;
       const t = pick(['rect', 'tri', 'para', 'trap']);
       if (t === 'rect') {
+        const c = pick((G && G.rectangles) || [{ phrase: 'rectangle', unit: 'cm' }]);
         const l = ri(3, 15), w = ri(3, 15);
-        return Q('ar|' + l + '|' + w,
-          [T('A rectangle is ' + l + ' cm long and ' + w + ' cm wide. Work out its area.')],
-          [{ blockIndex: 0, text: (l * w) + ' cm²' }]);
+        return Q('ar|' + c.phrase + '|' + l + '|' + w,
+          [T('A ' + c.phrase + ' is ' + l + ' ' + c.unit + ' long and ' + w +
+             ' ' + c.unit + ' wide. Work out its area.')],
+          [{ blockIndex: 0, text: (l * w) + ' ' + c.unit + '²' }]);
       }
       if (t === 'tri') {
+        const c = pick((G && G.triangles) || [{ phrase: 'triangle', unit: 'cm' }]);
         const b = ri(4, 16), h = ri(3, 14);
-        return Q('atr|' + b + '|' + h,
-          [T('A triangle has a base of ' + b +
-             ' cm and a perpendicular height of ' + h + ' cm. Work out its area.')],
-          [{ blockIndex: 0, text: (b * h / 2) + ' cm²' }]);
+        return Q('atr|' + c.phrase + '|' + b + '|' + h,
+          [T('A ' + c.phrase + ' has a base of ' + b + ' ' + c.unit +
+             ' and a perpendicular height of ' + h + ' ' + c.unit +
+             '. Work out its area.')],
+          [{ blockIndex: 0, text: (b * h / 2) + ' ' + c.unit + '²' }]);
       }
       if (t === 'para') {
+        const c = pick((G && G.parallelograms) || [{ phrase: 'parallelogram', unit: 'cm' }]);
         const b = ri(4, 16), h = ri(3, 14);
-        return Q('ap|' + b + '|' + h,
-          [T('A parallelogram has a base of ' + b +
-             ' cm and a perpendicular height of ' + h + ' cm. Work out its area.')],
-          [{ blockIndex: 0, text: (b * h) + ' cm²' }]);
+        return Q('ap|' + c.phrase + '|' + b + '|' + h,
+          [T('A ' + c.phrase + ' has a base of ' + b + ' ' + c.unit +
+             ' and a perpendicular height of ' + h + ' ' + c.unit +
+             '. Work out its area.')],
+          [{ blockIndex: 0, text: (b * h) + ' ' + c.unit + '²' }]);
       }
-      const a = ri(3, 12), b = ri(4, 16), h = ri(3, 12);
-      return Q('atz|' + a + '|' + b + '|' + h,
-        [T('A trapezium has parallel sides of ' + a + ' cm and ' + b +
-           ' cm, and a height of ' + h + ' cm. Work out its area.')],
-        [{ blockIndex: 0, text: ((a + b) * h / 2) + ' cm²' }]);
+      const c = pick((G && G.trapezia) || [{ phrase: 'trapezium', unit: 'cm' }]);
+      let a, b;
+      do { a = ri(3, 12); b = ri(4, 16); } while (a === b);
+      const h = ri(3, 12);
+      return Q('atz|' + c.phrase + '|' + a + '|' + b + '|' + h,
+        [T('A ' + c.phrase + ' has parallel sides of ' + a + ' ' + c.unit +
+           ' and ' + b + ' ' + c.unit + ', and a height of ' + h + ' ' + c.unit +
+           '. Work out its area.')],
+        [{ blockIndex: 0, text: ((a + b) * h / 2) + ' ' + c.unit + '²' }]);
     }
   },
   {
     id: 'circle', strand: 'G', diff: 2,
     gen() {
-      const r = ri(3, 12);
+      const G = (window.BANKS && window.BANKS.geometry) || null;
+      const c = pick((G && G.circles) || [{ phrase: 'circle', unit: 'cm' }]);
+      const r = c.unit === 'm' ? ri(2, 10) : ri(3, 12);
       const wantArea = rng() < 0.5;
       const val = wantArea ? Math.PI * r * r : 2 * Math.PI * r;
       const v = Math.round(val * 100) / 100;
-      return Q('cir|' + r + '|' + wantArea,
-        [T('A circle has a radius of ' + r + ' cm. Work out its ' +
-           (wantArea ? 'area' : 'circumference') +
+      return Q('cir|' + c.phrase + '|' + r + '|' + wantArea,
+        [T('A ' + c.phrase + ' has a radius of ' + r + ' ' + c.unit +
+           '. Work out its ' + (wantArea ? 'area' : 'circumference') +
            ', giving your answer correct to 2 decimal places.')],
-        [{ blockIndex: 0, text: v + ' cm' + (wantArea ? '²' : '') }]);
+        [{ blockIndex: 0, text: v + ' ' + c.unit + (wantArea ? '²' : '') }]);
     }
   },
   {
     id: 'volume', strand: 'G', diff: 2,
     gen() {
+      const G = (window.BANKS && window.BANKS.geometry) || null;
       if (rng() < 0.5) {
+        const c = pick((G && G.cuboids) || [{ phrase: 'cuboid', unit: 'cm' }]);
         const l = ri(2, 12), w = ri(2, 12), h = ri(2, 12);
-        return Q('vc|' + l + '|' + w + '|' + h,
-          [T('A cuboid has dimensions ' + l + ' cm by ' + w + ' cm by ' + h +
-             ' cm. Work out its volume.')],
-          [{ blockIndex: 0, text: (l * w * h) + ' cm³' }]);
+        return Q('vc|' + c.phrase + '|' + l + '|' + w + '|' + h,
+          [T('A ' + c.phrase + ' has dimensions ' + l + ' ' + c.unit + ' by ' +
+             w + ' ' + c.unit + ' by ' + h + ' ' + c.unit +
+             '. Work out its volume.')],
+          [{ blockIndex: 0, text: (l * w * h) + ' ' + c.unit + '³' }],
+          null, { badge: 'NON-CALCULATOR' });
       }
+      const c = pick((G && G.cylinders) || [{ phrase: 'cylinder', unit: 'cm' }]);
       const r = ri(2, 8), h = ri(3, 12);
       const v = Math.round(Math.PI * r * r * h * 100) / 100;
-      return Q('vcy|' + r + '|' + h,
-        [T('A cylinder has a radius of ' + r + ' cm and a height of ' + h +
-           ' cm. Work out its volume, giving your answer correct to 2 decimal places.')],
-        [{ blockIndex: 0, text: v + ' cm³' }]);
+      return Q('vcy|' + c.phrase + '|' + r + '|' + h,
+        [T('A ' + c.phrase + ' has a radius of ' + r + ' ' + c.unit +
+           ' and a height of ' + h + ' ' + c.unit +
+           '. Work out its volume, giving your answer correct to 2 decimal places.')],
+        [{ blockIndex: 0, text: v + ' ' + c.unit + '³' }],
+        null, { badge: 'CALCULATOR' });
     }
   },
   {
@@ -3188,19 +4382,33 @@ function comparativeFor(noun) {
   {
     id: 'prob-basic', strand: 'P', diff: 1,
     gen() {
-      const r = ri(2, 12), b = ri(2, 12), g = ri(0, 8);
-      const total = r + b + g;
-      const colours = g > 0 ? ['red', 'blue', 'green'] : ['red', 'blue'];
-      const colour = pick(colours);
-      const count = colour === 'red' ? r : colour === 'blue' ? b : g;
-      const desc = colours.map(function (c) {
-        const n = c === 'red' ? r : c === 'blue' ? b : g;
-        return n + ' ' + c;
-      }).join(', ');
+      const QF = (window.BANKS && window.BANKS.quickFire) || null;
+      const PB = (QF && QF.probability) || null;
+      const bags = (PB && Array.isArray(PB.bagContexts) && PB.bagContexts.length)
+        ? PB.bagContexts : [{ container: 'bag', itemSingular: 'counter', itemPlural: 'counters' }];
+      const colourPool = (PB && Array.isArray(PB.colours) && PB.colours.length)
+        ? PB.colours : ['red', 'blue', 'green'];
+
+      const bag = pick(bags);
+      const useThree = rng() < 0.45;
+      const colours = shuffle(colourPool.slice()).slice(0, useThree ? 3 : 2);
+      const counts = colours.map(function () { return ri(2, 12); });
+      const targetIdx = ri(0, colours.length - 1);
+      const colour = colours[targetIdx];
+      const count = counts[targetIdx];
+      const total = counts.reduce(function (a, b) { return a + b; }, 0);
+
+      const parts = colours.map(function (c, i) {
+        return counts[i] + ' ' + c + ' ' + bag.itemPlural;
+      });
+      const desc = parts.length === 2
+        ? parts[0] + ' and ' + parts[1]
+        : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+
       const gg = gcd(count, total);
-      return Q('pb|' + r + '|' + b + '|' + g + '|' + colour,
-        [T('A bag contains ' + desc + ' counters. A counter is taken at random. ' +
-           'Work out the probability that it is ' + colour + '.')],
+      return Q('pb|' + bag.itemSingular + '|' + colours.join(',') + '|' + counts.join(',') + '|' + colour,
+        [T('A ' + bag.container + ' contains ' + desc + '. A ' + bag.itemSingular +
+           ' is taken at random. Work out the probability that it is ' + colour + '.')],
         [{ blockIndex: 0, text: fracStr(count / gg, total / gg) }]);
     }
   },
@@ -3288,18 +4496,24 @@ function comparativeFor(noun) {
   {
     id: 'two-way', strand: 'S', diff: 2,
     gen() {
+      const TW = (window.BANKS && window.BANKS.twoWay) || null;
+      const contexts = (TW && Array.isArray(TW.contexts) && TW.contexts.length)
+        ? TW.contexts : [{ stem: 'The two-way table shows how a group of students travel to school.',
+            row1: 'Boys', row2: 'Girls', col1: 'Walk', col2: 'Bus' }];
+      const ctx = pick(contexts);
+
       const bw = ri(5, 15), bb = ri(5, 15);
       const gw = ri(5, 15), gb = ri(5, 15);
-      return Q('tw|' + bw + '|' + bb + '|' + gw + '|' + gb, [
-        T('The two-way table shows how a group of students travel to school. ' +
-          'Complete the table.'),
+      const total1 = bw + bb, total2 = gw + gb;
+      return Q('tw|' + ctx.stem + '|' + bw + '|' + bb + '|' + gw + '|' + gb, [
+        T(ctx.stem + ' Complete the table.'),
         { type: 'table', cols: 4, boldRows: [0], rows: [
-          ['', 'Walk', 'Bus', 'Total'],
-          ['Boys', String(bw), String(bb), ''],
-          ['Girls', String(gw), String(gb), ''],
+          ['', ctx.col1, ctx.col2, 'Total'],
+          [ctx.row1, String(bw), String(bb), ''],
+          [ctx.row2, String(gw), String(gb), ''],
           ['Total', String(bw + gw), String(bb + gb), String(bw + bb + gw + gb)]
         ] }
-      ], [{ blockIndex: 0, text: (bw + bb) + ' and ' + (gw + gb) }]);
+      ], [{ blockIndex: 0, text: ctx.row1 + ': ' + total1 + ', ' + ctx.row2 + ': ' + total2 }]);
     }
   },
 
@@ -3408,7 +4622,11 @@ function comparativeFor(noun) {
 
       const bDiv = 100 / gcd(b, 100);
       const lcmAB = a * bDiv / gcd(a, bDiv);
-      const N = lcmAB * pick([2, 3, 4, 5, 6]);
+      const sizeChoices = [2, 3, 4, 5, 6].map(function (m) { return lcmAB * m; })
+        .filter(function (v) { return v >= 24 && v <= 160; });
+      const N = sizeChoices.length
+        ? pick(sizeChoices)
+        : lcmAB * pick([2, 3, 4, 5, 6]);
 
       const toX = N / a;
       const toY = N * b / 100;
@@ -3416,17 +4634,32 @@ function comparativeFor(noun) {
       const g = gcd(left, N);
       const ln = left / g, ld = N / g;
 
-      const names = [
-        pick(['Karen', 'Aisha', 'Priya', 'Maya', 'Sofia', 'Nadia', 'Ella']),
-        pick(['Andrew', 'Ben', 'Callum', 'Dev', 'Ethan', 'Freddie']),
-        pick(['Chris', 'Daniel', 'Ellis', 'Finn', 'Hassan', 'Isaac'])
-      ];
+      const namePool = ((window.BANKS && window.BANKS.names) || []).slice();
+      const names = [];
+      while (names.length < 3) {
+        const pool = namePool.length ? namePool : ['Alex', 'Sam', 'Jamie'];
+        const n = pick(pool);
+        if (names.indexOf(n) === -1) names.push(n);
+        if (names.length >= pool.length) break;
+      }
+      while (names.length < 3) names.push(['Alex', 'Sam', 'Jamie'][names.length]);
 
-      return Q('frem|' + N + '|' + a + '|' + b, [
-        T(names[0] + ' made ' + N + ' cakes.'),
-        T('She gives ' + fracStr(1, a) + ' of the cakes to ' + names[1] + '.'),
-        T('She gives ' + b + '% of the ' + N + ' cakes to ' + names[2] + '.'),
-        T('What fraction of the ' + N + ' cakes does she have left?')
+      const QF = (window.BANKS && window.BANKS.quickFire) || null;
+      const allCtx = (QF && Array.isArray(QF.remainingContexts) && QF.remainingContexts.length)
+        ? QF.remainingContexts : [];
+      const usable = allCtx.filter(function (c) {
+        return N >= (c.min || 24) && N <= (c.max || 160);
+      });
+      const ctx = usable.length ? pick(usable) : {
+        container: 'bag', itemSingular: 'sweet', itemPlural: 'sweets', verb: 'eats'
+      };
+      const where = ctx.container === 'tray' ? 'on a ' : 'in a ';
+
+      return Q('frem|' + N + '|' + a + '|' + b + '|' + ctx.itemPlural, [
+        T(names[0] + ' has ' + N + ' ' + ctx.itemPlural + ' ' + where + ctx.container + '.'),
+        T(names[0] + ' ' + ctx.verb + ' ' + fracStr(1, a) + ' of the ' + ctx.itemPlural + '.'),
+        T(names[0] + ' ' + ctx.verb + ' ' + b + '% of the ' + N + ' ' + ctx.itemPlural + '.'),
+        T('What fraction of the ' + N + ' ' + ctx.itemPlural + ' is left?')
       ], [
         { blockIndex: 3, text: fracStr(ln, ld) }
       ]);
@@ -3764,21 +4997,31 @@ function comparativeFor(noun) {
   {
     id: 'profit', strand: 'R', diff: 2,
     gen() {
-      const itemPairs = [
-        ['books', 'book'], ['pens', 'pen'], ['mugs', 'mug'],
-        ['keyrings', 'keyring'], ['notebooks', 'notebook'], ['pencils', 'pencil']
-      ];
-      const item = pick(itemPairs);
+      const QF = (window.BANKS && window.BANKS.quickFire) || null;
+      const items = (QF && Array.isArray(QF.profitItems) && QF.profitItems.length)
+        ? QF.profitItems : [
+            { plur: 'books', singular: 'book', costMin: 3, costMax: 7, sellMin: 5, sellMax: 11 },
+            { plur: 'pens', singular: 'pen', costMin: 1, costMax: 2, sellMin: 2, sellMax: 4 }
+          ];
+      const item = pick(items);
       const n = ri(5, 15);
-      const perItemCost = ri(2, 6);
-      const perItemSell = perItemCost + ri(1, 4);
+      const perItemCost = ri(item.costMin, item.costMax);
+      let perItemSell = ri(item.sellMin, item.sellMax);
+      if (perItemSell <= perItemCost) perItemSell = perItemCost + ri(1, 4);
+
       const totalCost = n * perItemCost;
       const profit = n * (perItemSell - perItemCost);
-      const name = pick(['Andy', 'Ben', 'Cara', 'Dev', 'Ella', 'Freddie', 'Grace', 'Hannah']);
-      return Q('pf|' + n + '|' + perItemCost + '|' + perItemSell + '|' + item[0], [
-        T(name + ' buys ' + n + ' ' + item[0] + ' for a total price of ' + money(totalCost) + '.'),
-        T('He sells each ' + item[1] + ' for ' + money(perItemSell) +
-          '. How much profit does he make?')
+      const name = randomName();
+      const P = (window.BANKS && window.BANKS.profit) || null;
+      const places = (P && Array.isArray(P.sellingPlaces) && P.sellingPlaces.length)
+        ? P.sellingPlaces : ['at a school fair'];
+      const place = pick(places);
+
+      return Q('pf|' + n + '|' + perItemCost + '|' + perItemSell + '|' + item.plur + '|' + place, [
+        T(name + ' buys ' + n + ' ' + item.plur + ' for a total price of ' +
+          money(totalCost) + ' to sell ' + place + '.'),
+        T('They sell each ' + item.singular + ' for ' + money(perItemSell) +
+          '. How much profit do they make?')
       ], [
         { blockIndex: 1, text: money(profit) }
       ]);
@@ -5140,51 +6383,140 @@ function comparativeFor(noun) {
 
       function fmt(x) { return String(Math.round(x * 1e6) / 1e6); }
       const variant = ri(0, 3);
+      const who = randomName();
 
       if (variant === 0) {
-        // ... (existing container variant)
+        /* Identical containers: bounds for the total. */
+        const ctx = pick(C.containers);
+        const size = pick(ctx.sizes);
+        const rounding = pick(ctx.roundings);
+        const count = pick(ctx.counts);
+        const lbInd = size - rounding / 2;
+        const ubInd = size + rounding / 2;
+        const lbTot = count * lbInd;
+        const ubTot = count * ubInd;
+        const quantity = ctx.quantity || (ctx.unit === 'g' ? 'mass' : 'volume');
+        const plural = ctx.plural || (ctx.noun + 's');
+
+        return Q('bnd-c|0|' + ctx.noun + '|' + size + '|' + rounding + '|' + count, [
+          T('Each ' + ctx.noun + ' contains ' + size + ' ' + ctx.unit +
+            ', to the nearest ' + rounding + ' ' + ctx.unit + '.'),
+          T(who + ' buys ' + count + ' identical ' + plural + '.'),
+          T('Work out the lower and upper bounds for the total ' + quantity + '.')
+        ], [
+          { blockIndex: 2,
+            text: 'LB ' + fmt(lbTot) + ' ' + ctx.unit +
+                  ',  UB ' + fmt(ubTot) + ' ' + ctx.unit }
+        ], [
+          T('Lower bound of one ' + ctx.noun + ' = ' + fmt(lbInd) + ' ' + ctx.unit + '.'),
+          T('Upper bound of one ' + ctx.noun + ' = ' + fmt(ubInd) + ' ' + ctx.unit + '.'),
+          T('LB of total = ' + count + ' × ' + fmt(lbInd) + ' = ' + fmt(lbTot) + ' ' + ctx.unit + '.'),
+          T('UB of total = ' + count + ' × ' + fmt(ubInd) + ' = ' + fmt(ubTot) + ' ' + ctx.unit + '.')
+        ], { badge: 'NON-CALCULATOR' });
       }
 
       if (variant === 1) {
-        // ... (existing runner variant)
+        /* Daily distance: least possible total. */
+        const ctx = pick(C.runners);
+        const d = pick(ctx.distances);
+        const days = ctx.days;
+        const lbDaily = d - 0.5;
+        const ubDaily = d + 0.5;
+        const lbTot = days * lbDaily;
+        const ubTot = days * ubDaily;
+        const unit = ctx.distanceUnit;
+        const roundingText = unit === 'miles' ? 'mile' : unit;
+        const verb = /cyclist/.test(ctx.name || '') ? 'cycles'
+                   : /walker/.test(ctx.name || '') ? 'walks' : 'runs';
+        const subject = ctx.name === 'cyclist' ? 'A cyclist'
+                      : ctx.name === 'walker' ? 'A walker' : 'A runner';
+
+        return Q('bnd-c|1|' + subject + '|' + d + '|' + days, [
+          T(subject + ' ' + verb + ' ' + d + ' ' + unit + ' each day, to the ' +
+            'nearest ' + roundingText + ', for ' + days + ' days.'),
+          T('Work out the least possible total distance.')
+        ], [
+          { blockIndex: 1, text: fmt(lbTot) + ' ' + unit }
+        ], [
+          T('Least distance each day = ' + fmt(lbDaily) + ' ' + unit + '.'),
+          T('Least possible total = ' + days + ' × ' + fmt(lbDaily) + ' = ' +
+            fmt(lbTot) + ' ' + unit + '.'),
+          T('(The greatest possible total would be ' + fmt(ubTot) + ' ' + unit + '.)')
+        ], { badge: 'NON-CALCULATOR' });
       }
 
       if (variant === 2) {
-        // ... (existing bag variant)
+        /* Several identical bags/containers vs a target amount. */
+        const ctx = pick(C.bags);
+        const size = pick(ctx.sizes);
+        const rounding = pick(ctx.roundings);
+        const count = pick(ctx.counts);
+        const target = pick(ctx.targets);
+        const unit = ctx.unit;
+        const plural = ctx.plural || (ctx.noun + 's');
+        const lbInd = size - rounding / 2;
+        const ubInd = size + rounding / 2;
+        const lbTot = count * lbInd;
+        const ubTot = count * ubInd;
+        const enough = lbTot >= target;
+
+        return Q('bnd-c|2|' + ctx.noun + '|' + size + '|' + rounding + '|' + count + '|' + target, [
+          T('Each ' + ctx.noun + ' contains ' + size + ' ' + unit +
+            ', to the nearest ' + rounding + ' ' + unit + '.'),
+          T(who + ' buys ' + count + ' identical ' + plural + ' and needs ' +
+            target + ' ' + unit + ' in total.'),
+          T('Is ' + who + ' certain to have enough? You must justify your answer.')
+        ], [
+          { blockIndex: 2, text: enough ? 'Yes' : 'No' }
+        ], [
+          T('Lower bound of one ' + ctx.noun + ' = ' + fmt(lbInd) + ' ' + unit + '.'),
+          T('Least possible total = ' + count + ' × ' + fmt(lbInd) + ' = ' +
+            fmt(lbTot) + ' ' + unit + '.'),
+          T('Greatest possible total = ' + count + ' × ' + fmt(ubInd) + ' = ' +
+            fmt(ubTot) + ' ' + unit + '.'),
+          T(enough
+            ? fmt(lbTot) + ' ≥ ' + target + ', so ' + who +
+              ' is certain to have enough.'
+            : fmt(lbTot) + ' < ' + target + ', so ' + who +
+              ' is not certain to have enough.')
+        ], { badge: 'NON-CALCULATOR' });
       }
 
-      // --- Variant 3: Bookshelf (Improved) ---
+      /* Variant 3: bookshelf — greatest count that will definitely fit. */
       const ctx = pick(C.books);
       let thick, shelf, ubThick, lbShelfCm, maxFit;
-      
-      // Ensure the capacity is reasonably large so the question makes sense
+
       do {
         thick = pick(ctx.thicknesses);
         shelf = pick(ctx.shelves);
         ubThick = thick + ctx.thicknessRounding / 2;
         lbShelfCm = (shelf - ctx.shelfRounding / 2) * 100; // Convert m to cm
         maxFit = Math.floor(lbShelfCm / ubThick);
-      } while (maxFit < 10); // Avoid trivial cases where the shelf fits almost nothing
+      } while (maxFit < 10);
 
-      const who = randomName();
       const qType = ri(0, 1); // 0 = Capacity, 1 = Sufficiency
+      const itemPlural = ctx.noun === 'DVD case' ? 'DVD cases'
+                       : ctx.noun === 'hardback book' ? 'hardback books'
+                       : 'paperback books';
 
       let questionText, answerText, solutionText;
 
       if (qType === 0) {
-        // Variant A: How many can fit? (User has more books than capacity)
-        const userBooks = maxFit + ri(5, 25); // Ensure user has more books
-        questionText = T(who + ' has ' + userBooks + ' of them. The bookshelf is ' + shelf + ' ' +
-                         ctx.shelfUnit + ' long, to the nearest cm.');
-        const prompt = T('What is the greatest number of these books ' + who + ' can definitely put on the bookshelf?');
+        const userBooks = maxFit + ri(5, 25);
+        questionText = T(who + ' has ' + userBooks + ' ' + itemPlural +
+                         '. The bookshelf is ' + shelf + ' ' + ctx.shelfUnit +
+                         ' long, to the nearest cm.');
+        const prompt = T('What is the greatest number of these books ' + who +
+                         ' can definitely put on the bookshelf?');
         answerText = String(maxFit);
         solutionText = [
           T('Upper bound of book thickness = ' + fmt(ubThick) + ' cm'),
           T('Lower bound of bookshelf length = ' + fmt(lbShelfCm) + ' cm'),
-          T(fmt(lbShelfCm) + ' ÷ ' + fmt(ubThick) + ' = ' + (lbShelfCm / ubThick).toFixed(2) + ' ...'),
+          T(fmt(lbShelfCm) + ' ÷ ' + fmt(ubThick) + ' = ' +
+            (lbShelfCm / ubThick).toFixed(2) + ' ...'),
           T('Greatest number of books = ' + maxFit + '.')
         ];
-        
+
         return Q('bnd-c|3a|' + ctx.noun + '|' + thick + '|' + shelf + '|' + userBooks, [
           T('A ' + ctx.noun + ' is ' + thick + ' ' + ctx.thicknessUnit +
             ' thick, to the nearest ' + ctx.thicknessRounding + ' ' + ctx.thicknessUnit + '.'),
@@ -5193,27 +6525,30 @@ function comparativeFor(noun) {
         ], [
           { blockIndex: 2, text: answerText }
         ], solutionText, { badge: 'CALCULATOR' });
-        
       } else {
-        // Variant B: Does he have enough space? (Randomize user books around capacity)
-        const userBooks = maxFit + ri(-15, 15); 
+        const userBooks = Math.max(1, maxFit + ri(-15, 15));
         const canFitAll = userBooks <= maxFit;
-        questionText = T(who + ' has ' + userBooks + ' of them. The bookshelf is ' + shelf + ' ' +
-                         ctx.shelfUnit + ' long, to the nearest cm.');
-        const prompt = T('Does ' + who + ' have enough space on the bookshelf to fit all of his books? You must justify your answer.');
+        questionText = T(who + ' has ' + userBooks + ' ' + itemPlural +
+                         '. The bookshelf is ' + shelf + ' ' + ctx.shelfUnit +
+                         ' long, to the nearest cm.');
+        const prompt = T('Does ' + who + ' have enough space on the bookshelf ' +
+                         'to fit all their books? You must justify your answer.');
         answerText = canFitAll ? 'Yes' : 'No';
-        
+
         solutionText = [
           T('Upper bound of book thickness = ' + fmt(ubThick) + ' cm'),
           T('Lower bound of bookshelf length = ' + fmt(lbShelfCm) + ' cm'),
-          T(fmt(lbShelfCm) + ' ÷ ' + fmt(ubThick) + ' = ' + (lbShelfCm / ubThick).toFixed(2) + ' ...'),
+          T(fmt(lbShelfCm) + ' ÷ ' + fmt(ubThick) + ' = ' +
+            (lbShelfCm / ubThick).toFixed(2) + ' ...'),
           T('Greatest number of books = ' + maxFit + '.'),
-          T(canFitAll 
-            ? who + ' has ' + userBooks + ', which is less than ' + maxFit + ', so they fit.'
-            : who + ' has ' + userBooks + ', which is more than ' + maxFit + ', so they do not fit.')
+          T(canFitAll
+            ? who + ' has ' + userBooks + ', which is no more than ' + maxFit +
+              ', so they fit.'
+            : who + ' has ' + userBooks + ', which is more than ' + maxFit +
+              ', so they do not fit.')
         ];
 
-                return Q('bnd-c|3b|' + ctx.noun + '|' + thick + '|' + shelf + '|' + userBooks, [
+        return Q('bnd-c|3b|' + ctx.noun + '|' + thick + '|' + shelf + '|' + userBooks, [
           T('A ' + ctx.noun + ' is ' + thick + ' ' + ctx.thicknessUnit +
             ' thick, to the nearest ' + ctx.thicknessRounding + ' ' + ctx.thicknessUnit + '.'),
           questionText,
@@ -5474,7 +6809,137 @@ function comparativeFor(noun) {
     }
   },
 
+  /* ---------------- DIRECT & INVERSE PROPORTION ---------------- */
+  { id: 'dp-bare', strand: 'R', diff: 2,
+    gen() { return dpGenBare(); } },
+  { id: 'dp-context', strand: 'R', diff: 2,
+    gen() { return dpGenContext(); } },
+  { id: 'dp-table', strand: 'R', diff: 2,
+    gen() { return dpGenTable(); } },
+  { id: 'dp-flagpole', strand: 'R', diff: 3,
+    gen() { return dpGenFlagpole(); } },
+  { id: 'dp-graph', strand: 'R', diff: 2,
+    gen() { return dpGenGraph(ri(0, 6)); } },
+  { id: 'ip-bare', strand: 'R', diff: 2,
+    gen() { return ipGenBare(); } },
+  { id: 'ip-context', strand: 'R', diff: 2,
+    gen() { return ipGenContext(); } },
+  { id: 'ip-table', strand: 'R', diff: 2,
+    gen() { return ipGenTable(); } },
+  { id: 'ip-graph', strand: 'R', diff: 2,
+    gen() { return ipGenGraph(ri(0, 6)); } },
+
   ];
+
+  /* Default badge for topics whose generated questions do not carry
+     one.  A question can still override this by setting q.badge or
+     q.calculator (as the mixed volume topic does). */
+  const TOPIC_BADGES = {
+    /* Number */
+    'bidmas': 'NON-CALCULATOR',
+    'round-dp': 'NON-CALCULATOR',
+    'round-sf': 'NON-CALCULATOR',
+    'frac-add': 'NON-CALCULATOR',
+    'frac-of': 'NON-CALCULATOR',
+    'pct-of': 'NON-CALCULATOR',
+    'pct-change': 'NON-CALCULATOR',
+    'compare-round-frac-dec': 'NON-CALCULATOR',
+    'classify-numbers': 'NON-CALCULATOR',
+    'frac-of-amount-remaining': 'NON-CALCULATOR',
+    'dec-to-frac': 'NON-CALCULATOR',
+    'simplify-fraction': 'NON-CALCULATOR',
+    'pct-to-frac': 'NON-CALCULATOR',
+    'add-brackets': 'NON-CALCULATOR',
+    'mult-div-powers-of-ten': 'NON-CALCULATOR',
+    'bidmas-four': 'NON-CALCULATOR',
+    'improper-to-mixed': 'NON-CALCULATOR',
+    'round-dp-multi': 'NON-CALCULATOR',
+    'pct-simple-multi': 'NON-CALCULATOR',
+    'simplify-fraction-multi': 'NON-CALCULATOR',
+    'list-factors': 'NON-CALCULATOR',
+    'order-decimals': 'NON-CALCULATOR',
+    'powers-basic': 'NON-CALCULATOR',
+    'pct-to-frac-multi': 'NON-CALCULATOR',
+    'insert-brackets-multi': 'NON-CALCULATOR',
+    /* Algebra */
+    'solve-linear': 'NON-CALCULATOR',
+    'expand-single': 'NON-CALCULATOR',
+    'expand-double': 'NON-CALCULATOR',
+    'factorise-single': 'NON-CALCULATOR',
+    'factorise-quad': 'NON-CALCULATOR',
+    'solve-ineq': 'NON-CALCULATOR',
+    'substitution': 'NON-CALCULATOR',
+    'nth-term': 'NON-CALCULATOR',
+    'gradient': 'NON-CALCULATOR',
+    'midpoint': 'NON-CALCULATOR',
+    'expand-single-letter': 'NON-CALCULATOR',
+    'simplify-product': 'NON-CALCULATOR',
+    'collect-like-terms': 'NON-CALCULATOR',
+    'solve-one-step-frac': 'NON-CALCULATOR',
+    'simplify-terms-mult-div': 'NON-CALCULATOR',
+    'solve-one-step': 'NON-CALCULATOR',
+    'function-machine-find': 'NON-CALCULATOR',
+    'function-machine-equation': 'NON-CALCULATOR',
+    'function-machine-solve': 'NON-CALCULATOR',
+    'seq-find-first-terms': 'NON-CALCULATOR',
+    'seq-next-two-and-rule': 'NON-CALCULATOR',
+    'seq-missing-numbers': 'NON-CALCULATOR',
+    'seq-nth-term-to-terms': 'NON-CALCULATOR',
+    'seq-nth-term-large': 'NON-CALCULATOR',
+    'seq-pattern-row': 'NON-CALCULATOR',
+    'gradient-grid': 'NON-CALCULATOR',
+    /* Ratio */
+    'ratio-share': 'NON-CALCULATOR',
+    'ratio-simplify': 'NON-CALCULATOR',
+    'recipe': 'NON-CALCULATOR',
+    'exchange': 'NON-CALCULATOR',
+    'speed': 'NON-CALCULATOR',
+    'best-buy': 'NON-CALCULATOR',
+    'profit': 'NON-CALCULATOR',
+    'recipe-scaling': 'NON-CALCULATOR',
+    /* Geometry */
+    'angle-triangle': 'NON-CALCULATOR',
+    'angle-straight': 'NON-CALCULATOR',
+    'angle-point': 'NON-CALCULATOR',
+    'angle-polygon': 'NON-CALCULATOR',
+    'area-shape': 'NON-CALCULATOR',
+    'circle': 'CALCULATOR',
+    'pythagoras': 'NON-CALCULATOR',
+    'units': 'NON-CALCULATOR',
+    'area-rect-diagram': 'NON-CALCULATOR',
+    'area-triangle-diagram': 'NON-CALCULATOR',
+    'units-cm-mm': 'NON-CALCULATOR',
+    'cuboid-3d': 'NON-CALCULATOR',
+    /* Probability */
+    'prob-basic': 'NON-CALCULATOR',
+    'prob-comp': 'NON-CALCULATOR',
+    'prob-expected': 'NON-CALCULATOR',
+    'spinner-table': 'NON-CALCULATOR',
+    'spinner-design': 'NON-CALCULATOR',
+    /* Statistics */
+    'averages': 'NON-CALCULATOR',
+    'two-way': 'NON-CALCULATOR',
+    /* Direct & inverse proportion */
+    'dp-bare': 'NON-CALCULATOR',
+    'dp-context': 'NON-CALCULATOR',
+    'dp-table': 'NON-CALCULATOR',
+    'dp-flagpole': 'NON-CALCULATOR',
+    'dp-graph': 'NON-CALCULATOR',
+    'ip-bare': 'NON-CALCULATOR',
+    'ip-context': 'NON-CALCULATOR',
+    'ip-table': 'NON-CALCULATOR',
+    'ip-graph': 'NON-CALCULATOR'
+  };
+
+  for (const topic of TOPICS) {
+    if (!TOPIC_BADGES[topic.id]) continue;
+    const origGen = topic.gen;
+    topic.gen = function () {
+      const q = origGen.call(this);
+      if (q && !q.badge && !q.calculator) q.badge = TOPIC_BADGES[topic.id];
+      return q;
+    };
+  }
 
 
 
@@ -5721,6 +7186,450 @@ function comparativeFor(noun) {
   function promptWidth(fs) {
     const numColW = fs * 1.6;
     return columnRuleX() - (MG + numColW);
+  }
+
+  /* ---- figure helpers for the proportion questions ---- */
+  function propEmitLabel(x, y, size, text, items) {
+    const padX = 2.5;
+    const padY = 1.4;
+    const w = textWidth(text, size, false);
+    const boxTop = y - size * 0.72 - padY;
+    const boxBot = y + size * 0.21 + padY;
+    items.push({ t: 'rect', x: x - padX, y: boxTop,
+                 w: w + padX * 2, h: boxBot - boxTop, grey: 1.0 });
+    items.push({ t: 'run', x: x, y: y, size: size,
+                 bold: false, italic: false, s: text });
+  }
+
+  const FP_POLE_W          = 2.4;
+  const FP_POLE_HIGHLIGHT  = 0.7;
+  const FP_CAP_W           = 5.5;
+  const FP_CAP_H           = 3.0;
+  const FP_FLAG_W          = 12.0;
+  const FP_FLAG_H          = 8.0;
+  const FP_POLE_VIS_MAX    = 85;
+  const FP_SHADOW_VIS_MAX  = 100;
+  const FP_SHADOW_ANGLE    = 14 * Math.PI / 180;
+  const FP_SHADOW_THICK_B  = 3.2;
+  const FP_SHADOW_THICK_T  = 1.6;
+  const FP_SHADOW_HOOK_L   = 6;
+  const FP_SHADOW_HOOK_W   = 2.2;
+  const FP_BASE_Y_STEP     = 8;
+  const FP_FIG_W_MAX       = 300;
+  const FP_HLABEL_GAP      = 4;
+  const FP_SLABEL_GAP      = 1.3;
+  const FP_LABEL_PADX      = 2.5;
+  const FP_LABEL_PADY      = 1.4;
+
+  function layoutFlagpole(x, y, block, fs, maxW) {
+    const poles = block.poles;
+    const labelFs = fs * 0.95;
+    const items = [];
+
+    const maxH = Math.max.apply(null, poles.map(p => p.height || 0));
+    const maxS = Math.max.apply(null, poles.map(p => p.shadowUnknown ? 0 : (p.shadow || 0)));
+    if (maxH <= 0) return { items: [], height: 0 };
+
+    const FIG_W = Math.min(maxW, FP_FIG_W_MAX);
+    const baseXfracs = [0.24, 0.52, 0.80];
+
+    const cosA  = Math.cos(FP_SHADOW_ANGLE);
+    const sinA  = Math.sin(FP_SHADOW_ANGLE);
+    const perpX = sinA;
+    const perpY = cosA;
+
+    const scaleH = FP_POLE_VIS_MAX / maxH;
+    const scaleS = maxS > 0 ? FP_SHADOW_VIS_MAX / maxS : 0;
+
+    const geom = [];
+    let minY = Infinity, maxY = -Infinity;
+    let minX = Infinity, maxX = -Infinity;
+
+    for (let i = 0; i < 3; i++) {
+      const pole = poles[i];
+      const visH = pole.height * scaleH;
+      const visS = pole.shadowUnknown
+        ? FP_SHADOW_VIS_MAX * 0.65
+        : pole.shadow * scaleS;
+
+      const baseX = baseXfracs[i] * FIG_W;
+      const baseY = FP_POLE_VIS_MAX + i * FP_BASE_Y_STEP;
+      const topY  = baseY - visH;
+      const tipX  = baseX - visS * cosA;
+      const tipY  = baseY + visS * sinA;
+
+      const hText = pole.label + ': ' + pole.heightLabel;
+      const hW    = textWidth(hText, labelFs, false);
+      const hLabelX = baseX - hW / 2;
+      const hLabelY = topY - FP_CAP_H - FP_HLABEL_GAP - labelFs * 0.25;
+
+      const sText = pole.shadowLabel;
+      const sW    = textWidth(sText, labelFs, false);
+      const sMidX = (baseX + tipX) / 2;
+      const sMidY = (baseY + tipY) / 2;
+      const sLabelX = sMidX - sW / 2;
+      const sLabelY = sMidY + labelFs * FP_SLABEL_GAP;
+
+      geom.push({
+        pole: pole, visH: visH, visS: visS, baseX: baseX, baseY: baseY,
+        topY: topY, tipX: tipX, tipY: tipY,
+        hText: hText, hLabelX: hLabelX, hLabelY: hLabelY,
+        sText: sText, sLabelX: sLabelX, sLabelY: sLabelY
+      });
+
+      const hTop   = hLabelY - labelFs * 0.72 - FP_LABEL_PADY;
+      const hLeft  = hLabelX - FP_LABEL_PADX;
+      const hRight = hLabelX + hW + FP_LABEL_PADX;
+      const sBot   = sLabelY + labelFs * 0.21 + FP_LABEL_PADY;
+      const sLeft  = sLabelX - FP_LABEL_PADX;
+      const sRight = sLabelX + sW + FP_LABEL_PADX;
+
+      if (hTop < minY) minY = hTop;
+      if (sBot > maxY) maxY = sBot;
+      if (tipY > maxY) maxY = tipY + 4;
+      if (hLeft < minX) minX = hLeft;
+      if (sLeft < minX) minX = sLeft;
+      if (tipX - 6 < minX) minX = tipX - 6;
+      if (hRight > maxX) maxX = hRight;
+      if (sRight > maxX) maxX = sRight;
+    }
+
+    const figH = maxY - minY;
+    const offX = x - minX;
+    const offY = y - minY;
+
+    for (let i = 0; i < 3; i++) {
+      const g = geom[i];
+      const baseX = g.baseX + offX;
+      const baseY = g.baseY + offY;
+      const tipX  = g.tipX + offX;
+      const tipY  = g.tipY + offY;
+
+      const bh = FP_SHADOW_THICK_B / 2;
+      const th = FP_SHADOW_THICK_T / 2;
+      const hx = tipX - cosA * FP_SHADOW_HOOK_L;
+      const hy = tipY + sinA * FP_SHADOW_HOOK_L;
+
+      items.push({ t: 'poly', grey: 0.62, pts: [
+        [baseX + perpX * bh, baseY + perpY * bh],
+        [tipX + perpX * th, tipY + perpY * th],
+        [hx + perpX * FP_SHADOW_HOOK_W, hy + perpY * FP_SHADOW_HOOK_W],
+        [hx - perpX * FP_SHADOW_HOOK_W, hy - perpY * FP_SHADOW_HOOK_W],
+        [tipX - perpX * th, tipY - perpY * th],
+        [baseX - perpX * bh, baseY - perpY * bh]
+      ]});
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const g = geom[i];
+      const baseX = g.baseX + offX;
+      const topY  = g.topY + offY;
+      const visH  = g.visH;
+
+      items.push({ t: 'rect', x: baseX - FP_POLE_W / 2, y: topY,
+                   w: FP_POLE_W, h: visH, grey: 0.18 });
+      items.push({ t: 'rect', x: baseX - FP_POLE_W / 2, y: topY,
+                   w: FP_POLE_HIGHLIGHT, h: visH, grey: 0.72 });
+      items.push({ t: 'rect', x: baseX - FP_CAP_W / 2, y: topY - FP_CAP_H,
+                   w: FP_CAP_W, h: FP_CAP_H, grey: 0.05 });
+      items.push({ t: 'poly', grey: 0.10, pts: [
+        [baseX + FP_POLE_W / 2, topY - FP_CAP_H - 1],
+        [baseX + FP_POLE_W / 2 + FP_FLAG_W, topY - FP_CAP_H + 1],
+        [baseX + FP_POLE_W / 2 + FP_FLAG_W, topY - FP_CAP_H + 1 + FP_FLAG_H],
+        [baseX + FP_POLE_W / 2, topY - FP_CAP_H - 1 + FP_FLAG_H]
+      ]});
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const g = geom[i];
+      propEmitLabel(g.hLabelX + offX, g.hLabelY + offY, labelFs, g.hText, items);
+      propEmitLabel(g.sLabelX + offX, g.sLabelY + offY, labelFs, g.sText, items);
+    }
+
+    return { items: items, height: figH };
+  }
+
+  /* ---- Reverse-percentage visual worked solution -------------------
+     A two-column 10% / 100% diagram.  Ported from Rev_Perc_WS.html.
+     It is drawn beneath the question in the worked-answers view.
+     --------------------------------------------------------------- */
+  function layoutVisualSolution(x, y, vis, fs, maxW, showAnswer) {
+    const items = [];
+    const valFs  = fs * 1.08;
+    const opFs   = fs * 0.90;
+    const headFs = fs;
+    const contentW = Math.min(maxW, 390);
+    const x0 = x + (maxW - contentW) / 2;
+    const leftC  = x0 + contentW * 0.30;
+    const rightC = x0 + contentW * 0.76;
+
+    const headLead = (vis.type === 'decrease')
+      ? vis.pct + '% off means 100% \u2212 ' + vis.pct + '% = '
+      : 'A ' + vis.pct + '% increase means 100% + ' + vis.pct + '% = ';
+    const headBold = vis.percent + '%' + (vis.type === 'decrease' ? ' left' : '');
+    const leadW = textWidth(headLead, headFs, false);
+    const boldW = textWidth(headBold, headFs, true);
+    const headY = y + headFs * 0.78;
+    const headX = x0 + Math.max(0, (contentW - (leadW + boldW)) / 2);
+
+    items.push({ t: 'text', x: headX, y: headY, size: headFs, bold: false, s: headLead });
+    items.push({ t: 'text', x: headX + leadW, y: headY, size: headFs, bold: true, s: headBold });
+
+    const topY = headY + 32;
+    const midY = topY + 34;
+    const botY = midY + 34;
+
+    function row(value, centre, yy, bold) {
+      const w = textWidth(value, valFs, !!bold);
+      items.push({ t: 'text', x: centre - w / 2, y: yy, size: valFs,
+                   bold: !!bold, s: value });
+      return w;
+    }
+
+    const wTopL = row(vis.top, leftC, topY, false);
+    const wMidL = row(vis.mid, leftC, midY, false);
+    const wBotL = row(vis.bottom, leftC, botY, true);
+    const wTopR = row(vis.rightTop, rightC, topY, false);
+    const wMidR = row(vis.rightMid, rightC, midY, false);
+    const wBotR = row(vis.rightBottom, rightC, botY, true);
+
+    function arrow(x1, y1, x2, y2, side, op) {
+      const bulge = side * 18;
+      const cx = x1 + bulge;
+      const cy = (y1 + y2) / 2;
+      const pts = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        const mt = 1 - t;
+        pts.push([
+          mt * mt * x1 + 2 * mt * t * cx + t * t * x2,
+          mt * mt * y1 + 2 * mt * t * cy + t * t * y2
+        ]);
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        items.push({ t: 'line', x1: pts[i][0], y1: pts[i][1],
+                     x2: pts[i + 1][0], y2: pts[i + 1][1],
+                     w: 0.7, col: [0, 0, 0] });
+      }
+      const pe = pts[pts.length - 1];
+      const pp = pts[pts.length - 2];
+      const dx = pe[0] - pp[0], dy = pe[1] - pp[1];
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const bx = pe[0] - ux * 5, by = pe[1] - uy * 5;
+      const nx = -uy, ny = ux;
+      items.push({ t: 'poly', col: [0, 0, 0], pts: [
+        [pe[0], pe[1]],
+        [bx + nx * 2.2, by + ny * 2.2],
+        [bx - nx * 2.2, by - ny * 2.2]
+      ]});
+
+      const opW = textWidth(op, opFs, false);
+      const opX = (side < 0)
+        ? Math.min(x1, x2) + bulge - 5 - opW
+        : Math.max(x1, x2) + bulge + 5;
+      const opY = (y1 + y2) / 2 + opFs * 0.35;
+      items.push({ t: 'text', x: opX, y: opY, size: opFs, bold: false, s: op });
+    }
+
+    const opStr = '\u00F7' + vis.divisor;
+
+    arrow(leftC - wTopL / 2 - 1, topY + valFs * 0.25,
+          leftC - wMidL / 2 - 1, midY - valFs * 0.9, -1, opStr);
+    arrow(leftC - wMidL / 2 - 1, midY + valFs * 0.25,
+          leftC - wBotL / 2 - 1, botY - valFs * 0.9, -1, '\u00D710');
+
+    arrow(rightC + wTopR / 2 + 1, topY + valFs * 0.25,
+          rightC + wMidR / 2 + 1, midY - valFs * 0.9, 1, opStr);
+    arrow(rightC + wMidR / 2 + 1, midY + valFs * 0.25,
+          rightC + wBotR / 2 + 1, botY - valFs * 0.9, 1, '\u00D710');
+
+    if (showAnswer === false) {
+      return { items: items, height: (botY - y) + fs * 0.5 };
+    }
+
+    const ansY = botY + 30;
+    const ansLabel = 'Answer: ';
+    const ansLabelW = textWidth(ansLabel, fs, false);
+    const ansValueW = textWidth(vis.answer, fs, true);
+    const ansX = x0 + (contentW - (ansLabelW + ansValueW)) / 2;
+    items.push({ t: 'text', x: ansX, y: ansY, size: fs, bold: false, s: ansLabel });
+    items.push({ t: 'text', x: ansX + ansLabelW, y: ansY, size: fs,
+                 bold: true, s: vis.answer });
+
+    return { items: items, height: (ansY - y) + fs * 0.5 };
+  }
+
+  const G_ARROW_L   = 6.0;
+  const G_ARROW_W   = 2.5;
+  const G_AXIS_W    = 1.0;
+  const G_LINE_W    = 1.8;
+  const G_DOT_R     = 2.2;
+  const G_PLOT_H    = 116;
+  const G_MAX_PLOTW = 200;
+  const G_TOP_PAD   = 18;
+  const G_BOT_PAD   = 14;
+  const G_RIGHT_PAD = 24;
+  const G_LEFT_PAD  = 4;
+
+  function graphVisualSlope(k) {
+    return Math.pow(k, 0.85);
+  }
+
+  function layoutGraph(x, y, block, fs, maxW) {
+    const items = [];
+    const labelFs = fs * 0.95;
+
+    const plotW = Math.max(110, Math.min(maxW - G_LEFT_PAD - G_RIGHT_PAD,
+                                         G_MAX_PLOTW));
+    const plotH = G_PLOT_H;
+    const figH  = G_TOP_PAD + plotH + G_BOT_PAD;
+
+    const ox = x + G_LEFT_PAD;
+    const oy = y + G_TOP_PAD + plotH;
+
+    const axisTopX   = ox,         axisTopY   = oy - plotH;
+    const axisRightX = ox + plotW, axisRightY = oy;
+
+    const AXIS_COL = [0, 0, 0];
+    const LINE_COL = [214, 26, 26];
+
+    items.push({ t: 'line', x1: ox, y1: oy, x2: axisTopX, y2: axisTopY,
+                 w: G_AXIS_W, col: AXIS_COL });
+    items.push({ t: 'line', x1: ox, y1: oy, x2: axisRightX, y2: axisRightY,
+                 w: G_AXIS_W, col: AXIS_COL });
+
+    items.push({ t: 'poly', col: AXIS_COL, pts: [
+      [axisTopX, axisTopY],
+      [axisTopX - G_ARROW_W, axisTopY + G_ARROW_L],
+      [axisTopX + G_ARROW_W, axisTopY + G_ARROW_L]
+    ]});
+    items.push({ t: 'poly', col: AXIS_COL, pts: [
+      [axisRightX, axisRightY],
+      [axisRightX - G_ARROW_L, axisRightY - G_ARROW_W],
+      [axisRightX - G_ARROW_L, axisRightY + G_ARROW_W]
+    ]});
+
+    const yLabW = textWidth(block.labelY, labelFs, false);
+    items.push({ t: 'run', x: ox - yLabW / 2, y: axisTopY - 6,
+                 size: labelFs, italic: true, s: block.labelY });
+    items.push({ t: 'run', x: axisRightX + 5, y: axisRightY + 6,
+                 size: labelFs, italic: true, s: block.labelX });
+
+    const k = (typeof block.k === 'number') ? block.k : block.k.n / block.k.d;
+    const m = graphVisualSlope(k);
+    const xLim = plotW * 0.95;
+    const yLim = plotH * 0.92;
+    let ex, ey;
+    if (m * xLim <= yLim) { ex = xLim; ey = m * xLim; }
+    else { ey = yLim; ex = yLim / m; }
+
+    items.push({ t: 'line', x1: ox, y1: oy, x2: ox + ex, y2: oy - ey,
+                 w: G_LINE_W, col: LINE_COL });
+
+    const tt = 0.52;
+    const px = ox + ex * tt;
+    const py = oy - ey * tt;
+
+    const dotPts = [];
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      dotPts.push([px + G_DOT_R * Math.cos(a), py + G_DOT_R * Math.sin(a)]);
+    }
+    items.push({ t: 'poly', col: [0, 0, 0], pts: dotPts });
+
+    const nrm = Math.sqrt(1 + m * m);
+    const d = G_DOT_R + 7;
+    items.push({ t: 'run',
+                 x: px + (m / nrm) * d + 3,
+                 y: py + (1 / nrm) * d,
+                 size: labelFs, bold: false,
+                 s: '(' + block.pointX + ', ' + block.pointY + ')' });
+
+    return { items: items, height: figH };
+  }
+
+  function layoutReciprocalGraph(x, y, block, fs, maxW) {
+    const items = [];
+    const labelFs = fs * 0.95;
+
+    const plotW = Math.max(110, Math.min(maxW - G_LEFT_PAD - G_RIGHT_PAD,
+                                         G_MAX_PLOTW));
+    const plotH = G_PLOT_H;
+    const figH  = G_TOP_PAD + plotH + G_BOT_PAD;
+
+    const ox = x + G_LEFT_PAD;
+    const oy = y + G_TOP_PAD + plotH;
+
+    const axisTopX   = ox,         axisTopY   = oy - plotH;
+    const axisRightX = ox + plotW, axisRightY = oy;
+
+    const AXIS_COL = [0, 0, 0];
+    const LINE_COL = [214, 26, 26];
+
+    items.push({ t: 'line', x1: ox, y1: oy, x2: axisTopX, y2: axisTopY,
+                 w: G_AXIS_W, col: AXIS_COL });
+    items.push({ t: 'line', x1: ox, y1: oy, x2: axisRightX, y2: axisRightY,
+                 w: G_AXIS_W, col: AXIS_COL });
+
+    items.push({ t: 'poly', col: AXIS_COL, pts: [
+      [axisTopX, axisTopY],
+      [axisTopX - G_ARROW_W, axisTopY + G_ARROW_L],
+      [axisTopX + G_ARROW_W, axisTopY + G_ARROW_L]
+    ]});
+    items.push({ t: 'poly', col: AXIS_COL, pts: [
+      [axisRightX, axisRightY],
+      [axisRightX - G_ARROW_L, axisRightY - G_ARROW_W],
+      [axisRightX - G_ARROW_L, axisRightY + G_ARROW_W]
+    ]});
+
+    const yLabW = textWidth(block.labelY, labelFs, false);
+    items.push({ t: 'run', x: ox - yLabW / 2, y: axisTopY - 6,
+                 size: labelFs, italic: true, s: block.labelY });
+    items.push({ t: 'run', x: axisRightX + 5, y: axisRightY + 6,
+                 size: labelFs, italic: true, s: block.labelX });
+
+    const k  = (typeof block.k === 'number') ? block.k : block.k.n / block.k.d;
+    const x0 = block.pointX;
+    const y0 = block.pointY;
+    const xMax = x0 * 4;
+    const yMax = y0 * 3;
+    const sx = plotW / xMax;
+    const sy = plotH / yMax;
+
+    const xStart = k / yMax;
+    const steps = 140;
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const xx = xStart + (xMax - xStart) * i / steps;
+      const yy = k / xx;
+      if (yy > yMax * 1.001) { prev = null; continue; }
+      const px = ox + xx * sx;
+      const py = oy - yy * sy;
+      if (px < ox - 0.5 || px > ox + plotW + 0.5 ||
+          py < oy - plotH - 0.5 || py > oy + 0.5) {
+        prev = null; continue;
+      }
+      if (prev) {
+        items.push({ t: 'line', x1: prev.x, y1: prev.y, x2: px, y2: py,
+                     w: G_LINE_W, col: LINE_COL });
+      }
+      prev = { x: px, y: py };
+    }
+
+    const px = ox + x0 * sx;
+    const py = oy - y0 * sy;
+    const dotPts = [];
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      dotPts.push([px + G_DOT_R * Math.cos(a), py + G_DOT_R * Math.sin(a)]);
+    }
+    items.push({ t: 'poly', col: [0, 0, 0], pts: dotPts });
+
+    propEmitLabel(px + 7, py - 8, labelFs,
+                  '(' + x0 + ', ' + y0 + ')', items);
+
+    return { items: items, height: figH };
   }
 
   function layoutTable(x, y, block, fs, maxW) {
@@ -6732,6 +8641,16 @@ function comparativeFor(noun) {
       const al = layoutAngleDiagram(x, cursor - fs * 0.4, block, fs, maxW);
       for (const it of al.items) items.push(it);
       cursor = cursor - fs * 0.4 + al.height + fs * 1.0;
+    } else if (block.type === 'graph') {
+      const gl = (block.kind === 'reciprocal')
+        ? layoutReciprocalGraph(x, cursor - fs * 0.4, block, fs, maxW)
+        : layoutGraph(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of gl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + gl.height + fs * 1.0;
+    } else if (block.type === 'flagpole') {
+      const fl = layoutFlagpole(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of fl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + fl.height + fs * 1.0;
     }
   }
   return cursor;
@@ -6773,7 +8692,21 @@ function comparativeFor(noun) {
       const pr = layoutPatternRow(0, 0, b, fs, maxW); leftH += pr.height + fs * 0.6;
     } else if (b.type === 'angle-diagram') {
       const al = layoutAngleDiagram(0, 0, b, fs, maxW); leftH += al.height + fs * 0.6;
+    } else if (b.type === 'graph') {
+      const gl = (b.kind === 'reciprocal')
+        ? layoutReciprocalGraph(0, 0, b, fs, maxW)
+        : layoutGraph(0, 0, b, fs, maxW);
+      leftH += gl.height + fs * 0.6;
+    } else if (b.type === 'flagpole') {
+      const fl = layoutFlagpole(0, 0, b, fs, maxW); leftH += fl.height + fs * 0.6;
     }
+  }
+
+  /* A reverse-percentage visual worked solution sits below the
+     question in the left column, but only in worked-answers mode. */
+  if (includeSolutions && q.visual) {
+    const vl = layoutVisualSolution(0, 0, q.visual, fs, maxW, false);
+    leftH += vl.height + fs * 0.4;
   }
 
   /* ---------- RIGHT COLUMN: answers, then optional solutions ---------- */
@@ -6886,8 +8819,15 @@ function comparativeFor(noun) {
                size: fs + 1, bold: true, s: (index + 1) + '.' });
 
   const baselines = [];
-  const cursor = drawQuestionBlocks(q.blocks, textX, contentTop + fs * 0.78,
+  let cursor = drawQuestionBlocks(q.blocks, textX, contentTop + fs * 0.78,
                                     fs, maxW, items, 'normal', baselines);
+
+  if (includeSolutions && q.visual) {
+    const vTop = cursor + fs * 0.3;
+    const vl = layoutVisualSolution(textX, vTop, q.visual, fs, maxW, false);
+    for (const it of vl.items) items.push(it);
+    cursor = vTop + vl.height + fs * 0.4;
+  }
 
   let maxAnswerY = contentTop + fs * 0.78;
   let hasRightContent = false;
@@ -7095,7 +9035,7 @@ if (q.answers && q.answers.length) {
 
   function layoutAnswerKey(opts) {
     const hasSolutions = opts.questions.some(function (q) {
-      return q.solution && q.solution.length > 0;
+      return (q.solution && q.solution.length > 0) || q.visual;
     });
     return hasSolutions ? layoutWorkedAnswers(opts) : layoutCompactAnswers(opts);
   }
@@ -7436,7 +9376,7 @@ function layoutWorkedAnswers(opts) {
       if (it.bold && it.italic) font = 'F4';
       else if (it.bold) font = 'F2';
       else if (it.italic) font = 'F3';
-      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+      ops.push('0 g BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
         it.x.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
         pdfEsc(it.s) + ') Tj ET');
     } else if (kind === 'line') {
@@ -7793,8 +9733,9 @@ function renderSheet() {
 
   function refreshCount() {
     const off = disabledSet();
+    const active = TOPICS.filter(function (t) { return !off.has(t.id); }).length;
     document.getElementById('tpCount').textContent =
-      (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+      active + ' of ' + TOPICS.length + ' topics enabled';
   }
 
   let regenTimer = null;
