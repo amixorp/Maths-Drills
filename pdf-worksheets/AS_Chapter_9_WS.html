@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 9 Binomial Expansion Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 9 Binomial Expansion</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="AS Chapter 9 — Binomial Expansion" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page</b> worksheet drawn from the AS binomial expansion topic bank.
+  Answers appear on the right when you click <b>Reveal answers</b>; the
+  <b>Answers PDF</b> includes full worked solutions.
+  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+function C(n,r){
+  if (r < 0 || r > n) return 0;
+  let v = 1;
+  for (let i = 0; i < r; i++) v = v * (n - i) / (i + 1);
+  return Math.round(v);
+}
+function binomTex(n,r){ return '\\binom{' + n + '}{' + r + '}'; }
+function fmtNum(v){ return String(parseFloat(v.toFixed(10))); }
+function fmtSigned(v){ return (v >= 0 ? ' + ' : ' ' + MINUS + ' ') + fmtNum(Math.abs(v)); }
+
+/* ============================================================
+   Binomial formatting helpers
+   ============================================================ */
+function linearTex(a,b){
+  const abs = Math.abs(b);
+  const body = abs === 1 ? 'x' : abs + 'x';
+  if (b > 0) return a + ' + ' + body;
+  if (b < 0) return a + ' ' + MINUS + ' ' + body;
+  return String(a);
+}
+function expansionCoeffs(a,b,n){
+  const out = [];
+  for (let p = 0; p <= n; p++)
+    out.push(C(n,p) * Math.pow(a, n-p) * Math.pow(b, p));
+  return out;
+}
+function termTex(c,p,first){
+  const abs = Math.abs(c);
+  const body = p === 0 ? '' : (p === 1 ? 'x' : 'x^' + p);
+  const coef = (abs === 1 && p > 0) ? '' : String(abs);
+  if (first) return (c < 0 ? MINUS : '') + coef + body;
+  return (c < 0 ? ' ' + MINUS + ' ' : ' + ') + coef + body;
+}
+function expansionTex(coeffs){
+  let s = '', first = true;
+  for (let p = 0; p < coeffs.length; p++){
+    const c = coeffs[p];
+    if (c === 0) continue;
+    s += termTex(c,p,first);
+    first = false;
+  }
+  return s || '0';
+}
+function coeffTermTex(a,b,n,r){
+  return binomTex(n,r) + '(' + a + ')^{' + (n-r) + '}(' + nStr(b) + 'x)^{' + r + '}';
+}
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      rx += approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  const lineH = fs*1.42;
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++)
+        emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
+      cursor += lines.length * lineH;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function measureQuestion(q, fs){
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  let h = 0;
+  if (q.difficulty >= 5) h += fs * 1.1 + 8;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    }
+    first = false;
+  }
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.6;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.difficulty >= 5) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
+
+    contentY += fs * 1.1 + 4;
+  }
+
+  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const rightW = PW - MG - rightX - 4;
+      const ansStr = q.answers.map(a => a.text).join('   ');
+      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      for (let j=0; j<lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   BINOMIAL EXPANSION QUESTION BANK
+   ============================================================ */
+
+/* 1. Expand (a + kx)^3 and use a coefficient condition (the classic form). */
+const tExpandConditionCubic = {
+  id: 'expand-condition-cubic', strand: 'S9', difficulty: 3,
+  gen(){
+    const a = pick([3,6,9]);
+    const m = a/3;
+    const kStr = (m === 1 ? '' : m) + '\\sqrt{3}';
+    const c0 = Math.pow(a,3);
+    const c1 = 3*a*a;
+    const c2 = 3*a;
+    return Q('ecc|' + a,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + kx)^3$, simplifying the terms. [4]'),
+        T('(ii) It is given that, in the expansion of $(' + a + ' + kx)^3$, the coefficient of $x^2$ is equal to the constant term. Find the possible values of $k$, giving your answers in an exact form. [2]') ],
+      [ { text:'(i) $' + c0 + ' + ' + c1 + 'kx + ' + c2 + 'k^2x^2 + k^3x^3$' },
+        { text:'(ii) $k = \\pm ' + kStr + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = 3$:'),
+        T('$(' + a + ' + kx)^3 = (' + a + ')^3 + \\binom{3}{1}(' + a + ')^2(kx) + \\binom{3}{2}(' + a + ')(kx)^2 + (kx)^3$ [M1]'),
+        T('$= ' + c0 + ' + ' + c1 + 'kx + ' + c2 + 'k^2x^2 + k^3x^3$ [A1 A1 A1]'),
+        T('(ii) The coefficient of $x^2$ is $' + c2 + 'k^2$ and the constant term is $' + c0 + '$.'),
+        T('Equating them: $' + c2 + 'k^2 = ' + c0 + '$ [M1]'),
+        T('$k^2 = ' + (c0/c2) + '$'),
+        T('$k = \\pm ' + kStr + '$ [A1]') ] );
+  }
+};
+
+/* 2. Expand a quartic and use it in a product with a linear factor. */
+const tExpandQuarticProduct = {
+  id: 'expand-quartic-product', strand: 'S9', difficulty: 3,
+  gen(){
+    const a = pick([1,2,3]);
+    const b = pick([2,3]);
+    const cMag = pick([1,2]);
+    let c = pick([1,-1]) * cMag;
+    const coeffs = expansionCoeffs(a,b,4);
+    let prodCoef = coeffs[2] + c*coeffs[1];
+    if (prodCoef === 0){ c = -c; prodCoef = coeffs[2] + c*coeffs[1]; }
+    const cBody = cMag === 1 ? 'x' : cMag + 'x';
+    const factor = c > 0 ? '1 + ' + cBody : '1 ' + MINUS + ' ' + cBody;
+    return Q('eqp|' + a + '|' + b + '|' + c,
+      [ T('(i) Find the binomial expansion of $(' + linearTex(a,b) + ')^4$, simplifying each term. [4]'),
+        T('(ii) Hence find the coefficient of $x^2$ in the expansion of $(' + linearTex(a,b) + ')^4(' + factor + ')$. [2]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $' + prodCoef + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = 4$:'),
+        T('$(' + linearTex(a,b) + ')^4 = (' + a + ')^4 + \\binom{4}{1}(' + a + ')^3(' + nStr(b) + 'x) + \\binom{4}{2}(' + a + ')^2(' + nStr(b) + 'x)^2 + \\binom{4}{3}(' + a + ')(' + nStr(b) + 'x)^3 + (' + nStr(b) + 'x)^4$ [M1]'),
+        T('$= ' + expansionTex(coeffs) + '$ [A1 A1 A1]'),
+        T('(ii) The $x^2$ term of the product is the constant term times the $x^2$ term, plus the $x$ term times the $x$ term of the factor:'),
+        T('coefficient $= ' + coeffs[2] + ' + (' + nStr(c) + ')(' + coeffs[1] + ') = ' + prodCoef + '$ [M1 A1]') ] );
+  }
+};
+
+/* 3. Single coefficient in a higher power. */
+const tCoefficientSpecific = {
+  id: 'coefficient-specific', strand: 'S9', difficulty: 3,
+  gen(){
+    const n = pick([4,5,6]);
+    let r = pick([2,3,4]);
+    if (r >= n) r = n-1;
+    const a = pick([1,2,3]);
+    const b = pick([2,3]) * pick([1,-1]);
+    const coef = C(n,r)*Math.pow(a,n-r)*Math.pow(b,r);
+    return Q('cs|' + n + '|' + r + '|' + a + '|' + b,
+      [ T('Find the coefficient of $x^' + r + '$ in the expansion of $(' + linearTex(a,b) + ')^' + n + '$. [3]') ],
+      [ { text:'$' + coef + '$' } ],
+      [ T('The general term is $\\binom{' + n + '}{r}(' + a + ')^{' + n + '-r}(' + nStr(b) + 'x)^r$.'),
+        T('For the $x^' + r + '$ term, take $r = ' + r + '$:'),
+        T('$' + coeffTermTex(a,b,n,r) + '$ [M1]'),
+        T('$= ' + C(n,r) + ' \\times ' + Math.pow(a,n-r) + ' \\times (' + nStr(b) + ')^{' + r + '}x^' + r + '$ [M1]'),
+        T('$= ' + coef + 'x^' + r + '$ [A1]'),
+        T('So the coefficient is $' + coef + '$.') ] );
+  }
+};
+
+/* 4. Reverse-engineer a and b from two coefficients. */
+const tReverseConstants = {
+  id: 'reverse-constants', strand: 'S9', difficulty: 4,
+  gen(){
+    const a = pick([1,2,3]);
+    const b = pick([2,3,4]);
+    const P = 4*Math.pow(a,3)*b;
+    const Qv = 6*Math.pow(a,2)*Math.pow(b,2);
+    return Q('rc|' + a + '|' + b,
+      [ T('In the expansion of $(a + bx)^4$, the coefficient of $x$ is $' + P + '$ and the coefficient of $x^2$ is $' + Qv + '$. Given that $a$ and $b$ are positive integers, find the values of $a$ and $b$. [4]') ],
+      [ { text:'$a = ' + a + ',\\ b = ' + b + '$' } ],
+      [ T('The coefficient of $x$ is $4a^3b$ and the coefficient of $x^2$ is $6a^2b^2$.'),
+        T('So $4a^3b = ' + P + '$ and $6a^2b^2 = ' + Qv + '$. [M1]'),
+        T('Dividing the second equation by the first:'),
+        T('$\\frac{6a^2b^2}{4a^3b} = \\frac{3b}{2a} = \\frac{' + Qv + '}{' + P + '}$ [M1]'),
+        T('$b = \\frac{2a \\times ' + Qv + '}{3 \\times ' + P + '} = \\frac{' + (2*Qv) + 'a}{' + (3*P) + '}$'),
+        T('Substitute into $4a^3b = ' + P + '$:'),
+        T('$4a^3 \\times \\frac{' + (2*Qv) + 'a}{' + (3*P) + '} = ' + P + '$, so $a^4 = \\frac{3 \\times ' + P + '^2}{8 \\times ' + Qv + '} = ' + Math.pow(a,4) + '$ [M1]'),
+        T('Since $a$ is a positive integer, $a = ' + a + '$.'),
+        T('Then $b = \\frac{' + (2*Qv) + ' \\times ' + a + '}{' + (3*P) + '} = ' + b + '$. [A1]') ] );
+  }
+};
+
+/* 5. Use a ratio of coefficients to find the unknown power n. */
+const tRatioN = {
+  id: 'ratio-n', strand: 'S9', difficulty: 4,
+  gen(){
+    let n,k,m;
+    do { n = pick([4,5,6,7,8]); k = pick([2,3,4]); m = k*(n-1)/2; }
+    while (!Number.isInteger(m));
+    const coef2 = C(n,2)*k*k;
+    return Q('rn|' + n + '|' + k,
+      [ T('(i) In the expansion of $(1 + ' + k + 'x)^n$, the coefficient of $x^2$ is $' + m + '$ times the coefficient of $x$. Given that $n$ is a positive integer, find $n$. [3]'),
+        T('(ii) Hence find the coefficient of $x^2$ in the expansion. [2]') ],
+      [ { text:'(i) $n = ' + n + '$' }, { text:'(ii) $' + coef2 + '$' } ],
+      [ T('(i) The coefficient of $x$ is $nk$ and the coefficient of $x^2$ is $\\binom{n}{2}k^2 = \\frac{n(n-1)}{2}k^2$. [M1]'),
+        T('Their ratio is $\\frac{\\frac{n(n-1)}{2}k^2}{nk} = \\frac{(n-1)k}{2} = ' + m + '$. [M1]'),
+        T('So $(n-1) \\times ' + k + ' = ' + (2*m) + '$, giving $n - 1 = ' + ((2*m)/k) + '$ and $n = ' + n + '$. [A1]'),
+        T('(ii) With $n = ' + n + '$, the coefficient of $x^2$ is $\\binom{' + n + '}{2}' + k + '^2 = ' + coef2 + '$. [M1 A1]') ] );
+  }
+};
+
+/* 6. Expand and substitute to estimate a decimal power. */
+const tEstimate = {
+  id: 'estimate', strand: 'S9', difficulty: 4,
+  gen(){
+    const n = pick([4,5,6,7]);
+    const sign = pick([1,-1]);
+    const x = 0.02*sign;
+    const t1 = n*x;
+    const t2 = C(n,2)*x*x;
+    const t3 = C(n,3)*x*x*x;
+    const val = 1 + t1 + t2 + t3;
+    const target = sign > 0 ? '1.02^' + n : '0.98^' + n;
+    const xStr = sign > 0 ? '0.02' : MINUS + '0.02';
+    return Q('est|' + n + '|' + sign,
+      [ T('(i) Find the first four terms, in ascending powers of $x$, of the binomial expansion of $(1 + x)^' + n + '$. [3]'),
+        T('(ii) Hence use your expansion, with a suitable value of $x$, to find an estimate for $' + target + '$, giving your answer to 4 decimal places. [3]') ],
+      [ { text:'(i) $1 + ' + n + 'x + ' + C(n,2) + 'x^2 + ' + C(n,3) + 'x^3 + \\ldots$' },
+        { text:'(ii) $' + val.toFixed(4) + '$' } ],
+      [ T('(i) Use the binomial theorem:'),
+        T('$(1 + x)^' + n + ' = 1 + ' + n + 'x + \\binom{' + n + '}{2}x^2 + \\binom{' + n + '}{3}x^3 + \\ldots$ [M1]'),
+        T('$= 1 + ' + n + 'x + ' + C(n,2) + 'x^2 + ' + C(n,3) + 'x^3 + \\ldots$ [A1 A1]'),
+        T('(ii) Take $x = ' + xStr + '$.'),
+        T('$1 + ' + n + '(' + xStr + ') + ' + C(n,2) + '(' + xStr + ')^2 + ' + C(n,3) + '(' + xStr + ')^3$ [M1]'),
+        T('$= 1' + fmtSigned(t1) + fmtSigned(t2) + fmtSigned(t3) + '$ [M1]'),
+        T('$= ' + val.toFixed(4) + '$ [A1]') ] );
+  }
+};
+
+/* 7. Constant term in an x + 1/x expansion. */
+const tConstantTerm = {
+  id: 'constant-term', strand: 'S9', difficulty: 5,
+  gen(){
+    const n = pick([4,6]);
+    const a = pick([2,3]);
+    const b = pick([2,3]);
+    const r = n/2;
+    const coef = C(n,r)*Math.pow(a,r)*Math.pow(b,r);
+    return Q('ct|' + n + '|' + a + '|' + b,
+      [ T('Find the constant term in the expansion of $\\left(' + a + 'x + \\frac{' + b + '}{x}\\right)^' + n + '$. [4]') ],
+      [ { text:'$' + coef + '$' } ],
+      [ T('The general term is $\\binom{' + n + '}{r}(' + a + 'x)^{' + n + '-r}\\left(\\frac{' + b + '}{x}\\right)^r$. [M1]'),
+        T('$= \\binom{' + n + '}{r}' + a + '^{' + n + '-r}' + b + '^r x^{' + n + '-2r}$ [M1]'),
+        T('For the constant term, the power of $x$ is zero: $' + n + ' - 2r = 0$, so $r = ' + r + '$. [A1]'),
+        T('Constant term $= \\binom{' + n + '}{' + r + '}' + a + '^{' + r + '}' + b + '^{' + r + '} = ' + C(n,r) + ' \\times ' + Math.pow(a,r) + ' \\times ' + Math.pow(b,r) + ' = ' + coef + '$. [A1]') ] );
+  }
+};
+
+/* 8. Work backwards from the first three terms. */
+const tReverseExpansion = {
+  id: 'reverse-expansion', strand: 'S9', difficulty: 4,
+  gen(){
+    const n = pick([3,4,5]);
+    const a = pick([2,3]);
+    const p = n*a;
+    const q = C(n,2)*a*a;
+    const coef3 = C(n,3)*Math.pow(a,3);
+    return Q('re|' + n + '|' + a,
+      [ T('(i) In the expansion of $(1 + ax)^n$, the first three terms, in ascending powers of $x$, are $1 + ' + p + 'x + ' + q + 'x^2$. Given that $n$ is a positive integer and $a$ is a positive constant, find the values of $a$ and $n$. [4]'),
+        T('(ii) Hence find the coefficient of $x^3$ in the expansion. [2]') ],
+      [ { text:'(i) $a = ' + a + ',\\ n = ' + n + '$' }, { text:'(ii) $' + coef3 + '$' } ],
+      [ T('(i) The first three terms are $1 + nax + \\binom{n}{2}a^2x^2$, so $na = ' + p + '$ and $\\frac{n(n-1)}{2}a^2 = ' + q + '$. [M1]'),
+        T('From $na = ' + p + '$, $a = \\frac{' + p + '}{n}$. Substituting:'),
+        T('$\\frac{n(n-1)}{2} \\times \\frac{' + p + '^2}{n^2} = \\frac{(n-1) \\times ' + p + '^2}{2n} = ' + q + '$. [M1]'),
+        T('$' + (2*q) + 'n = (n-1) \\times ' + (p*p) + '$, so $n(' + (p*p) + ' - ' + (2*q) + ') = ' + (p*p) + '$. [M1]'),
+        T('$n = \\frac{' + (p*p) + '}{' + (p*p - 2*q) + '} = ' + n + '$, and $a = \\frac{' + p + '}{' + n + '} = ' + a + '$. [A1]'),
+        T('(ii) The coefficient of $x^3$ is $\\binom{' + n + '}{3}a^3 = ' + C(n,3) + ' \\times ' + Math.pow(a,3) + ' = ' + coef3 + '$. [M1 A1]') ] );
+  }
+};
+
+/* 9. Quartic version of the coefficient-condition question. */
+const tExpandConditionQuartic = {
+  id: 'expand-condition-quartic', strand: 'S9', difficulty: 4,
+  gen(){
+    const a = pick([3,6]);
+    const c0 = Math.pow(a,4);
+    const c1 = 4*Math.pow(a,3);
+    const c2 = 6*Math.pow(a,2);
+    const c3 = 4*a;
+    const kSqTex = a === 3 ? '\\frac{3}{2}' : '6';
+    const kStr = a === 6 ? '\\sqrt{6}' : '\\sqrt{6}/2';
+    return Q('ecq|' + a,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + kx)^4$, simplifying the terms. [4]'),
+        T('(ii) It is given that, in the expansion of $(' + a + ' + kx)^4$, the coefficient of $x^2$ is equal to the constant term. Find the possible values of $k$, giving your answers in an exact form. [2]') ],
+      [ { text:'(i) $' + c0 + ' + ' + c1 + 'kx + ' + c2 + 'k^2x^2 + ' + c3 + 'k^3x^3 + k^4x^4$' },
+        { text:'(ii) $k = \\pm ' + kStr + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = 4$:'),
+        T('$(' + a + ' + kx)^4 = (' + a + ')^4 + \\binom{4}{1}(' + a + ')^3(kx) + \\binom{4}{2}(' + a + ')^2(kx)^2 + \\binom{4}{3}(' + a + ')(kx)^3 + (kx)^4$ [M1]'),
+        T('$= ' + c0 + ' + ' + c1 + 'kx + ' + c2 + 'k^2x^2 + ' + c3 + 'k^3x^3 + k^4x^4$ [A1 A1 A1]'),
+        T('(ii) The coefficient of $x^2$ is $' + c2 + 'k^2$ and the constant term is $' + c0 + '$.'),
+        T('$' + c2 + 'k^2 = ' + c0 + '$, so $k^2 = ' + kSqTex + '$. [M1]'),
+        T('$k = \\pm ' + kStr + '$. [A1]') ] );
+  }
+};
+
+/* 10. Find k from a given coefficient. */
+const tFindKGivenCoefficient = {
+  id: 'find-k-given-coefficient', strand: 'S9', difficulty: 3,
+  gen(){
+    const n = pick([4,5]);
+    const a = pick([2,3]);
+    const k = pick([2,3,4]);
+    const den = C(n,2)*Math.pow(a,n-2);
+    const target = den*k*k;
+    return Q('fkg|' + n + '|' + a + '|' + k,
+      [ T('Given that the coefficient of $x^2$ in the expansion of $(' + a + ' + kx)^' + n + '$ is $' + target + '$, find the possible values of $k$. [3]') ],
+      [ { text:'$k = \\pm ' + k + '$' } ],
+      [ T('The coefficient of $x^2$ is $\\binom{' + n + '}{2}' + a + '^{' + n + '-2}k^2 = ' + den + 'k^2$. [M1]'),
+        T('So $' + den + 'k^2 = ' + target + '$, giving $k^2 = ' + (k*k) + '$. [M1]'),
+        T('$k = \\pm ' + k + '$. [A1]') ] );
+  }
+};
+
+/* 11. Warm-up: recover n from a single binomial coefficient. */
+const tSolveNFromCoefficient = {
+  id: 'solve-n-from-coefficient', strand: 'S9', difficulty: 2,
+  gen(){
+    const n = pick([4,5,6,7,8]);
+    const M = C(n,2);
+    return Q('snc|' + n,
+      [ T('In the expansion of $(1 + x)^n$, the coefficient of $x^2$ is $' + M + '$. Given that $n$ is a positive integer, find $n$. [2]') ],
+      [ { text:'$n = ' + n + '$' } ],
+      [ T('The coefficient of $x^2$ is $\\binom{n}{2} = \\frac{n(n-1)}{2}$.'),
+        T('$\\frac{n(n-1)}{2} = ' + M + '$, so $n(n-1) = ' + (2*M) + '$. [M1]'),
+        T('$n^2 - n - ' + (2*M) + ' = 0$, giving $n = ' + n + '$ (since $n > 0$). [A1]') ] );
+  }
+};
+
+/* 12. Equate the coefficients of x^2 and x^3 to find k. */
+const tEqualCoefficientsFindK = {
+  id: 'equal-coefficients-find-k', strand: 'S9', difficulty: 4,
+  gen(){
+    const n = pick([5,6]);
+    const a = pick([2,3]);
+    const kNum = 3*a;
+    const kDen = n-2;
+    const g = gcd(kNum,kDen);
+    const kStr = (kDen/g === 1) ? String(kNum/g) : '\\frac{' + (kNum/g) + '}{' + (kDen/g) + '}';
+    const c2 = C(n,2)*Math.pow(a,n-2);
+    const c3 = C(n,3)*Math.pow(a,n-3);
+    return Q('ecfk|' + n + '|' + a,
+      [ T('In the expansion of $(' + a + ' + kx)^' + n + '$, the coefficients of $x^2$ and $x^3$ are equal. Given that $k \\ne 0$, find the value of $k$. [3]') ],
+      [ { text:'$k = ' + kStr + '$' } ],
+      [ T('The coefficient of $x^2$ is $\\binom{' + n + '}{2}' + a + '^{' + n + '-2}k^2 = ' + c2 + 'k^2$, and the coefficient of $x^3$ is $\\binom{' + n + '}{3}' + a + '^{' + n + '-3}k^3 = ' + c3 + 'k^3$. [M1]'),
+        T('Equating and dividing by $k^2$ (since $k \\ne 0$): $' + c2 + ' = ' + c3 + 'k$. [M1]'),
+        T('$k = ' + kStr + '$. [A1]') ] );
+  }
+};
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const TOPICS = [
+  tSolveNFromCoefficient,
+  tExpandConditionCubic,
+  tCoefficientSpecific,
+  tFindKGivenCoefficient,
+  tExpandQuarticProduct,
+  tReverseConstants,
+  tRatioN,
+  tEstimate,
+  tConstantTerm,
+  tReverseExpansion,
+  tExpandConditionQuartic,
+  tEqualCoefficientsFindK
+];
+
+const STRAND_LABEL = {
+  S9: 'Binomial Expansion'
+};
+
+/* ============================================================
+   Composition — fill 2 pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-9-binomial-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function activeTopics(){
+  const off = loadDisabled();
+  return TOPICS.filter(t => !off.has(t.id));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const usedTopics = new Set();
+  const out = [];
+  const order = strandOrder(activeTopics());
+  for (const topic of order){
+    if (usedTopics.has(topic.id)) continue;
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+
+    cand.difficulty = topic.difficulty || 1;
+    cand.topicId   = topic.id;
+
+    const trial = out.concat([cand]);
+    const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
+    if (testPages.length > 2 && out.length >= 8) break;
+    out.push(cand);
+    usedTopics.add(topic.id);
+    usedKeys.add(cand.key);
+    if (out.length >= 20) break;
+  }
+
+  out.sort((a, b) => a.difficulty - b.difficulty);
+
+  if (out.length === 0){
+    out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null));
+  }
+
+  return out;
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 9 — Binomial Expansion'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
+  downloadPDF(pages, 'as-chapter-9-binomial-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byStrand = {};
+  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  Object.keys(byStrand).sort().forEach(s => {
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    body.appendChild(head);
+    byStrand[s].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Solution:</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + renderMath(b.text) + '</div>';
+        }
+      }
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
