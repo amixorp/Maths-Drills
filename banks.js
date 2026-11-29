@@ -67,7 +67,26 @@ window.BANKS = {
     // Names with a wider reach
     'Aisha', 'Omar', 'Priya', 'Ravi', 'Mei', 'Kai', 'Nadia',
     'Yusuf', 'Anya', 'Diego', 'Sofia', 'Mateo', 'Leila',
-    'Idris', 'Amara', 'Hugo', 'Marta', 'Samir', 'Elena'
+    'Idris', 'Amara', 'Hugo', 'Marta', 'Samir', 'Elena',
+
+    // More UK names
+    'Arthur', 'Beatrice', 'Callum', 'Dylan', 'Elsie', 'Ethan',
+    'Eva', 'Ezra', 'Felicity', 'Gabriel', 'Harriet', 'Imogen',
+    'Isaac', 'Jasmine', 'Joseph', 'Lottie', 'Louie', 'Matilda',
+    'Muhammad', 'Nancy', 'Noah', 'Olive', 'Ralph', 'Riley',
+    'Ronan', 'Sienna', 'Stanley', 'Summer', 'Thomas', 'Zach',
+
+    // More names with a wider reach
+    'Abena', 'Adil', 'Amira', 'Arjun', 'Bilal', 'Chen', 'Dalia',
+    'Esther', 'Farah', 'Hana', 'Imani', 'Ines', 'Iqra', 'Jin',
+    'Kofi', 'Lara', 'Linh', 'Malik', 'Mina', 'Nia', 'Noor',
+    'Ola', 'Rosa', 'Saanvi', 'Tariq', 'Tomas', 'Yara', 'Zara',
+    'Zainab', 'Zi', 'Ayaan', 'Fatima', 'Hassan', 'Keisha',
+    'Kwame', 'Layla', 'Mariam', 'Nikhil', 'Sana', 'Thabo',
+
+    // Compound names (kept rare)
+    'Mohammed Ali', 'Ana Sofia', 'Jean-Luc', 'Maya Rose',
+    'Oscar James', 'Priya Anne'
   ],
 
   
@@ -634,43 +653,71 @@ window.BANKS.bounds = {
 
     /* (a) "N identical containers"; bounds on the total. */
     containers: [
-      { noun: 'pot of paint', unit: 'ml',
+      { noun: 'pot of paint', plural: 'pots of paint', quantity: 'volume', unit: 'ml',
         sizes:    [200, 300, 400, 500, 800],
         roundings: [10, 20, 50, 100],
         counts:   [3, 4, 5, 6, 8, 10] },
-      { noun: 'bottle of water', unit: 'ml',
+      { noun: 'bottle of water', plural: 'bottles of water', quantity: 'volume', unit: 'ml',
         sizes:    [250, 500, 750, 1000, 1500],
         roundings: [10, 25, 50, 100],
         counts:   [2, 3, 4, 5, 6] },
-      { noun: 'tin of beans', unit: 'g',
+      { noun: 'tin of beans', plural: 'tins of beans', quantity: 'mass', unit: 'g',
         sizes:    [200, 300, 400, 500],
         roundings: [10, 20, 50, 100],
+        counts:   [3, 4, 5, 6] },
+      { noun: 'carton of juice', plural: 'cartons of juice', quantity: 'volume', unit: 'ml',
+        sizes:    [200, 250, 330, 500, 1000],
+        roundings: [5, 10, 25, 50],
+        counts:   [3, 4, 5, 6, 8] },
+      { noun: 'bag of rice', plural: 'bags of rice', quantity: 'mass', unit: 'g',
+        sizes:    [250, 500, 750, 1000],
+        roundings: [10, 25, 50, 100],
+        counts:   [2, 3, 4, 5] },
+      { noun: 'box of tea bags', plural: 'boxes of tea bags', quantity: 'mass', unit: 'g',
+        sizes:    [100, 125, 200, 250, 400],
+        roundings: [5, 10, 25, 50],
         counts:   [3, 4, 5, 6] }
     ],
 
     /* (b) Daily distance over a week; least possible total. */
     runners: [
-      { distanceUnit: 'km',
+      { name: 'runner', distanceUnit: 'km',
         distances: [4, 5, 6, 7, 8, 9, 10, 12],
         days: 7 },
-      { distanceUnit: 'miles',
+      { name: 'runner', distanceUnit: 'miles',
         distances: [2, 3, 4, 5, 6, 8, 10],
+        days: 7 },
+      { name: 'cyclist', distanceUnit: 'km',
+        distances: [10, 12, 15, 18, 20, 24, 25, 30],
+        days: 7 },
+      { name: 'walker', distanceUnit: 'km',
+        distances: [3, 4, 5, 6, 7, 8, 9],
         days: 7 }
     ],
 
     /* (c) Bag of flour vs recipe target; yes/no on "definitely
        enough". */
     bags: [
-      { noun: 'bag of flour', unit: 'g',
+      { noun: 'bag of flour', plural: 'bags of flour', unit: 'g',
         sizes:    [200, 250, 300, 400, 500],
         roundings: [5, 10, 20, 25, 50],
         counts:   [3, 4, 5, 6],
         targets:  [600, 700, 740, 800, 1000, 1200, 1500] },
-      { noun: 'packet of sugar', unit: 'g',
+      { noun: 'packet of sugar', plural: 'packets of sugar', unit: 'g',
         sizes:    [250, 500, 750, 1000],
         roundings: [10, 25, 50, 100],
         counts:   [2, 3, 4, 5],
-        targets:  [1500, 2000, 2500, 3000, 4000] }
+        targets:  [1500, 2000, 2500, 3000, 4000] },
+      { noun: 'bag of potatoes', plural: 'bags of potatoes', unit: 'kg',
+        sizes:    [1.5, 2, 2.5, 5, 10],
+        roundings: [0.1, 0.5, 1],
+        counts:   [2, 3, 4, 5],
+        targets:  [6, 8, 10, 12, 15] },
+      { noun: 'tin of paint', plural: 'tins of paint', unit: 'litres',
+        sizes:    [1, 2, 2.5, 5],
+        roundings: [0.1, 0.5],
+        counts:   [2, 3, 4, 5],
+        targets:  [5, 6, 8, 10, 12] }
     ],
 
     /* (d) Bookshelf — max count that will definitely fit. */
@@ -682,7 +729,23 @@ window.BANKS.bounds = {
         shelfUnit: 'm',
         shelves: [0.80, 0.90, 1.00, 1.10, 1.20, 1.30, 1.40, 1.50],
         shelfRounding: 0.01,
-        count: 50 }
+        count: 50 },
+      { noun: 'hardback book',
+        thicknessUnit: 'cm',
+        thicknesses: [2.2, 2.5, 2.8, 3.0, 3.5, 4.0],
+        thicknessRounding: 0.1,
+        shelfUnit: 'm',
+        shelves: [0.90, 1.00, 1.10, 1.20, 1.30, 1.40],
+        shelfRounding: 0.01,
+        count: 40 },
+      { noun: 'DVD case',
+        thicknessUnit: 'cm',
+        thicknesses: [1.2, 1.4, 1.5, 1.6, 1.8],
+        thicknessRounding: 0.1,
+        shelfUnit: 'm',
+        shelves: [0.80, 0.90, 1.00, 1.10, 1.20],
+        shelfRounding: 0.01,
+        count: 60 }
     ]
   },
 
@@ -696,7 +759,302 @@ window.BANKS.bounds = {
       { u: 5,  d: '5 m' },
       { u: 10, d: '10 m' }
     ]
-  }
+  },
+
+  /* ---- Two-part limits-of-accuracy scenarios.  Used by
+     'bounds-show-that': part (a) completes an error interval, part
+     (b) verifies a "must be less than / greater than" claim about a
+     total.  Each entry supplies its own prose so the wording stays
+     natural for both the individual measurement and the claim. */
+  showThat: [
+    {
+      id: 'fence panel', noun: 'fence panel', plural: 'fence panels',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'cm', aStep: 10,
+      aValues: [140, 150, 160, 170, 180, 190, 200, 210],
+      aRoundingText: '10 cm', aHalfText: '5 cm',
+      aText: function (v) {
+        return 'The length of a fence panel is ' + v +
+               ' cm, to the nearest 10 cm.';
+      },
+      bUnit: 'm', bStep: 0.1,
+      bValues: [1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5],
+      bRoundingText: '10 cm', bHalfText: '5 cm = 0.05 m',
+      bText: function (v) {
+        return 'A different fence panel is ' + v +
+               ' m long, to the nearest 10 cm.';
+      },
+      counts: [3, 4, 5], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'wooden plank', noun: 'wooden plank', plural: 'wooden planks',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'cm', aStep: 10,
+      aValues: [120, 140, 160, 180, 200],
+      aRoundingText: '10 cm', aHalfText: '5 cm',
+      aText: function (v) {
+        return 'The length of a wooden plank is ' + v +
+               ' cm, to the nearest 10 cm.';
+      },
+      bUnit: 'm', bStep: 0.1,
+      bValues: [1.5, 2.0, 2.5, 3.0, 3.5],
+      bRoundingText: '10 cm', bHalfText: '5 cm = 0.05 m',
+      bText: function (v) {
+        return 'A different wooden plank is ' + v +
+               ' m long, to the nearest 10 cm.';
+      },
+      counts: [4, 5, 6], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'curtain pole', noun: 'curtain pole', plural: 'curtain poles',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'cm', aStep: 5,
+      aValues: [150, 155, 160, 165, 170],
+      aRoundingText: '5 cm', aHalfText: '2.5 cm',
+      aText: function (v) {
+        return 'The length of a curtain pole is ' + v +
+               ' cm, to the nearest 5 cm.';
+      },
+      bUnit: 'm', bStep: 0.05,
+      bValues: [1.8, 1.9, 2.0, 2.1, 2.2],
+      bRoundingText: '5 cm', bHalfText: '2.5 cm = 0.025 m',
+      bText: function (v) {
+        return 'A different curtain pole is ' + v +
+               ' m long, to the nearest 5 cm.';
+      },
+      counts: [3, 4], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'garden slab', noun: 'garden slab', plural: 'garden slabs',
+      label: 'mass', totalLabel: 'total mass',
+      aUnit: 'kg', aStep: 0.1,
+      aValues: [1.5, 2.0, 2.5, 3.0],
+      aRoundingText: '0.1 kg', aHalfText: '0.05 kg',
+      aText: function (v) {
+        return 'The mass of a garden slab is ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      bUnit: 'kg', bStep: 0.1,
+      bValues: [4.0, 4.5, 5.0, 5.5],
+      bRoundingText: '0.1 kg', bHalfText: '0.05 kg',
+      bText: function (v) {
+        return 'A different garden slab has a mass of ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      counts: [5, 6, 8], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'bag of sugar', noun: 'bag of sugar', plural: 'bags of sugar',
+      label: 'mass', totalLabel: 'total mass',
+      aUnit: 'kg', aStep: 0.1,
+      aValues: [0.8, 1.0, 1.2, 1.5],
+      aRoundingText: '0.1 kg', aHalfText: '0.05 kg',
+      aText: function (v) {
+        return 'The mass of a bag of sugar is ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      bUnit: 'kg', bStep: 0.1,
+      bValues: [2.0, 2.5, 3.0],
+      bRoundingText: '0.1 kg', bHalfText: '0.05 kg',
+      bText: function (v) {
+        return 'A different bag of sugar has a mass of ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      counts: [4, 5, 6], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'bottle of water', noun: 'bottle of water', plural: 'bottles of water',
+      label: 'volume', totalLabel: 'total volume',
+      aUnit: 'ml', aStep: 10,
+      aValues: [200, 250, 330, 500],
+      aRoundingText: '10 ml', aHalfText: '5 ml',
+      aText: function (v) {
+        return 'The volume of water in a bottle is ' + v +
+               ' ml, to the nearest 10 ml.';
+      },
+      bUnit: 'ml', bStep: 10,
+      bValues: [750, 1000, 1250, 1500],
+      bRoundingText: '10 ml', bHalfText: '5 ml',
+      bText: function (v) {
+        return 'A different bottle of water holds ' + v +
+               ' ml, to the nearest 10 ml.';
+      },
+      counts: [4, 5, 6], claimStep: 1, claim: 'less'
+    },
+    {
+      id: 'carton of juice', noun: 'carton of juice', plural: 'cartons of juice',
+      label: 'volume', totalLabel: 'total volume',
+      aUnit: 'ml', aStep: 10,
+      aValues: [200, 250, 330, 500],
+      aRoundingText: '10 ml', aHalfText: '5 ml',
+      aText: function (v) {
+        return 'The volume of juice in a carton is ' + v +
+               ' ml, to the nearest 10 ml.';
+      },
+      bUnit: 'ml', bStep: 10,
+      bValues: [750, 1000, 1500],
+      bRoundingText: '10 ml', bHalfText: '5 ml',
+      bText: function (v) {
+        return 'A different carton of juice holds ' + v +
+               ' ml, to the nearest 10 ml.';
+      },
+      counts: [3, 4, 5], claimStep: 1, claim: 'less'
+    },
+    {
+      id: 'stopwatch reading', noun: 'stopwatch reading',
+      plural: 'stopwatch readings',
+      label: 'time', totalLabel: 'total time',
+      aUnit: 'seconds', aStep: 0.1,
+      aValues: [1.4, 1.6, 1.8, 2.0, 2.2],
+      aRoundingText: '0.1 seconds', aHalfText: '0.05 seconds',
+      aText: function (v) {
+        return 'A stopwatch reading is ' + v +
+               ' seconds, to the nearest 0.1 seconds.';
+      },
+      bUnit: 'seconds', bStep: 0.1,
+      bValues: [4.5, 5.0, 5.5, 6.0],
+      bRoundingText: '0.1 seconds', bHalfText: '0.05 seconds',
+      bText: function (v) {
+        return 'A different stopwatch reading is ' + v +
+               ' seconds, to the nearest 0.1 seconds.';
+      },
+      counts: [4, 5, 6], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'pack of pasta', noun: 'pack of pasta', plural: 'packs of pasta',
+      label: 'mass', totalLabel: 'total mass',
+      aUnit: 'g', aStep: 10,
+      aValues: [400, 450, 500, 750],
+      aRoundingText: '10 g', aHalfText: '5 g',
+      aText: function (v) {
+        return 'The mass of a pack of pasta is ' + v +
+               ' g, to the nearest 10 g.';
+      },
+      bUnit: 'kg', bStep: 0.1,
+      bValues: [1.5, 2.0, 2.5],
+      bRoundingText: '100 g', bHalfText: '50 g = 0.05 kg',
+      bText: function (v) {
+        return 'A different pack of pasta has a mass of ' + v +
+               ' kg, to the nearest 100 g.';
+      },
+      counts: [4, 5, 6], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'brick', noun: 'brick', plural: 'bricks',
+      label: 'height', totalLabel: 'total height',
+      aUnit: 'cm', aStep: 0.5,
+      aValues: [6.0, 6.5, 7.0, 7.5],
+      aRoundingText: '5 mm', aHalfText: '2.5 mm',
+      aText: function (v) {
+        return 'The height of a brick is ' + v +
+               ' cm, to the nearest 5 mm.';
+      },
+      bUnit: 'cm', bStep: 0.5,
+      bValues: [7.0, 7.5, 8.0],
+      bRoundingText: '5 mm', bHalfText: '2.5 mm',
+      bText: function (v) {
+        return 'A different brick is ' + v +
+               ' cm high, to the nearest 5 mm.';
+      },
+      counts: [5, 6, 8, 10], claimStep: 1, claim: 'less'
+    },
+    {
+      id: 'roll of ribbon', noun: 'roll of ribbon', plural: 'rolls of ribbon',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'cm', aStep: 1,
+      aValues: [45, 50, 55, 60],
+      aRoundingText: '1 cm', aHalfText: '0.5 cm',
+      aText: function (v) {
+        return 'The length of a roll of ribbon is ' + v +
+               ' cm, to the nearest cm.';
+      },
+      bUnit: 'm', bStep: 0.1,
+      bValues: [1.2, 1.5, 1.8, 2.0],
+      bRoundingText: '10 cm', bHalfText: '5 cm = 0.05 m',
+      bText: function (v) {
+        return 'A different roll of ribbon is ' + v +
+               ' m long, to the nearest 10 cm.';
+      },
+      counts: [3, 4, 5], claimStep: 0.1, claim: 'less'
+    },
+    {
+      id: 'model railway track', noun: 'model railway track',
+      plural: 'model railway tracks',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'cm', aStep: 1,
+      aValues: [18, 20, 22, 25],
+      aRoundingText: '1 cm', aHalfText: '0.5 cm',
+      aText: function (v) {
+        return 'A model railway track is ' + v +
+               ' cm long, to the nearest cm.';
+      },
+      bUnit: 'cm', bStep: 1,
+      bValues: [30, 40, 50],
+      bRoundingText: '1 cm', bHalfText: '0.5 cm',
+      bText: function (v) {
+        return 'A different model railway track is ' + v +
+               ' cm long, to the nearest cm.';
+      },
+      counts: [5, 6], claimStep: 1, claim: 'less'
+    },
+    {
+      id: 'bag of flour', noun: 'bag of flour', plural: 'bags of flour',
+      label: 'mass', totalLabel: 'total mass',
+      aUnit: 'kg', aStep: 0.1,
+      aValues: [1.2, 1.5, 2.0, 2.5],
+      aRoundingText: '0.1 kg', aHalfText: '0.05 kg',
+      aText: function (v) {
+        return 'The mass of a bag of flour is ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      bUnit: 'kg', bStep: 0.1,
+      bValues: [2.0, 2.5, 3.0],
+      bRoundingText: '0.1 kg', bHalfText: '0.05 kg',
+      bText: function (v) {
+        return 'A different bag of flour has a mass of ' + v +
+               ' kg, to the nearest 0.1 kg.';
+      },
+      counts: [4, 5, 6], claimStep: 0.1, claim: 'greater'
+    },
+    {
+      id: 'water butt', noun: 'water butt', plural: 'water butts',
+      label: 'volume', totalLabel: 'total volume',
+      aUnit: 'litres', aStep: 5,
+      aValues: [150, 200, 250, 300],
+      aRoundingText: '5 litres', aHalfText: '2.5 litres',
+      aText: function (v) {
+        return 'The volume of water in a water butt is ' + v +
+               ' litres, to the nearest 5 litres.';
+      },
+      bUnit: 'litres', bStep: 5,
+      bValues: [200, 250, 300],
+      bRoundingText: '5 litres', bHalfText: '2.5 litres',
+      bText: function (v) {
+        return 'A different water butt holds ' + v +
+               ' litres of water, to the nearest 5 litres.';
+      },
+      counts: [3, 4], claimStep: 1, claim: 'greater'
+    },
+    {
+      id: 'cable drum', noun: 'cable drum', plural: 'cable drums',
+      label: 'length', totalLabel: 'total length',
+      aUnit: 'm', aStep: 1,
+      aValues: [40, 45, 50, 60],
+      aRoundingText: '1 m', aHalfText: '0.5 m',
+      aText: function (v) {
+        return 'The length of cable on a drum is ' + v +
+               ' m, to the nearest m.';
+      },
+      bUnit: 'm', bStep: 1,
+      bValues: [50, 60, 70],
+      bRoundingText: '1 m', bHalfText: '0.5 m',
+      bText: function (v) {
+        return 'A different drum holds ' + v +
+               ' m of cable, to the nearest m.';
+      },
+      counts: [4, 5], claimStep: 1, claim: 'greater'
+    }
+  ]
 };
 
 /* ============================================================
@@ -1515,7 +1873,10 @@ window.BANKS.reversePercent = {
       'In a sale, a {item} has {pct}% off. Its sale price is {final}. Work out the price before the sale.',
       'The price of a {item} falls by {pct}% to {final}. Work out the original price.',
       'After a {pct}% discount, a {item} costs {final}. Work out the price before the discount.',
-      'A {item} is sold for {final} after a {pct}% reduction. Work out its original price.'
+      'A {item} is sold for {final} after a {pct}% reduction. Work out its original price.',
+      '{Name} buys a {item} for {final} in a sale. The price had been reduced by {pct}%. Work out the original price.',
+      '{Name} pays {final} for a {item} after a {pct}% discount. Work out the price before the discount.',
+      'A {item} that {Name} wants costs {final} after a {pct}% reduction. Work out the original price.'
     ]
   },
 
@@ -1542,7 +1903,10 @@ window.BANKS.reversePercent = {
       'The price of a {item} increases by {pct}% to {final}. Work out the original price.',
       'A {item} now costs {final} after a {pct}% increase. Work out the price before the increase.',
       'After a {pct}% price rise, a {item} costs {final}. Work out the price before the rise.',
-      'The cost of a {item} rises by {pct}% to {final}. Work out the original cost.'
+      'The cost of a {item} rises by {pct}% to {final}. Work out the original cost.',
+      '{Name} pays {final} for a {item} after a {pct}% price rise. Work out the price before the rise.',
+      'A {item} that {Name} needs now costs {final} after a {pct}% increase. Work out the original price.',
+      '{Name} now pays {final} for a {item}. The price had gone up by {pct}%. Work out the price before the increase.'
     ]
   },
 
@@ -1722,6 +2086,176 @@ window.BANKS.repeatedPercent = {
 };
 
 /* ============================================================
+   COMPOUND INTEREST — content bank
+   ------------------------------------------------------------
+   Used by the compound-interest cases in Str235_WS.html.
+   Each template is a complete opening sentence.  The generator
+   appends the question and the nearest-penny instruction.
+
+   Placeholders:
+     {Name}    a random pupil name
+     {amount}  money already formatted with the chosen currency
+     {rate}    the annual percentage rate (a number)
+     {oneYear} money after one year (for oneYear templates)
+     {years}   number of years (for oneYear templates)
+
+   Add more entries to any list to increase the variety; the
+   generator falls back to its own inline list if this bank is
+   missing or incomplete.
+   ============================================================ */
+window.BANKS = window.BANKS || {};
+window.BANKS.compoundInterest = {
+  savings: [
+    { id: 'bond',
+      template: '{Name} invests {amount} in a fixed-rate savings bond. ' +
+                'The bond pays {rate}% compound interest each year.' },
+    { id: 'cinema',
+      template: 'A community cinema puts {amount} into a savings account ' +
+                'that earns {rate}% compound interest each year.' },
+    { id: 'house',
+      template: '{Name} invests {amount} towards a house deposit. The ' +
+                'investment earns {rate}% compound interest each year.' },
+    { id: 'charity',
+      template: 'A small charity invests {amount} in a bond paying {rate}% ' +
+                'compound interest each year.' },
+    { id: 'first-car',
+      template: '{Name} saves {amount} for a first car. The account pays ' +
+                '{rate}% compound interest each year.' },
+    { id: 'museum',
+      template: 'A museum invests {amount} in a savings account paying ' +
+                '{rate}% compound interest each year.' },
+    { id: 'business',
+      template: '{Name} puts {amount} of savings into a small business account ' +
+                'that pays {rate}% compound interest each year.' },
+    { id: 'university',
+      template: '{Name} saves {amount} for university. The savings account pays ' +
+                '{rate}% compound interest each year.' },
+    { id: 'community-garden',
+      template: 'A community garden invests {amount} in a fund paying {rate}% ' +
+                'compound interest each year.' },
+    { id: 'sports-club',
+      template: 'A sports club invests {amount} towards new equipment. The ' +
+                'account pays {rate}% compound interest each year.' }
+  ],
+
+  interest: [
+    { id: 'cycling',
+      template: 'A cycling club invests {amount} in an account paying ' +
+                '{rate}% compound interest each year.' },
+    { id: 'savings',
+      template: '{Name} leaves {amount} in a savings account that pays ' +
+                '{rate}% compound interest each year.' },
+    { id: 'wildlife',
+      template: 'A wildlife trust invests {amount} in a legacy fund paying ' +
+                '{rate}% compound interest each year.' },
+    { id: 'pta',
+      template: 'A school PTA invests {amount} for new library books. The ' +
+                'account pays {rate}% compound interest each year.' },
+    { id: 'choir',
+      template: 'A choir puts {amount} aside for a tour. The money earns ' +
+                '{rate}% compound interest each year.' },
+    { id: 'rainy-day',
+      template: '{Name} puts {amount} into a rainy-day fund paying {rate}% ' +
+                'compound interest each year.' },
+    { id: 'scouts',
+      template: 'A scout group invests {amount} towards a camping trip. The ' +
+                'account pays {rate}% compound interest each year.' },
+    { id: 'food-bank',
+      template: 'A food bank invests {amount} in a reserve fund paying {rate}% ' +
+                'compound interest each year.' },
+    { id: 'theatre',
+      template: 'A theatre group invests {amount} for a new production. The ' +
+                'money earns {rate}% compound interest each year.' },
+    { id: 'grandparent',
+      template: '{Name} puts {amount} aside for a grandchild. The account pays ' +
+                '{rate}% compound interest each year.' }
+  ],
+
+  /* Complete question stems for the "find the rate from one year,
+     then project further" cases.  The generator fills every
+     placeholder before appending the nearest-penny instruction. */
+  oneYear: [
+    { id: 'savings',
+      template: '{Name} puts {amount} into a savings account that pays ' +
+                'compound interest at a fixed rate. One year later the account ' +
+                'holds {oneYear}. Work out the value of the account {years} ' +
+                'years after the money was invested.' },
+    { id: 'community',
+      template: 'A community group invests {amount} in a savings account. ' +
+                'After one year the account contains {oneYear}. The account ' +
+                'pays compound interest at the same rate each year. Work out ' +
+                'the value of the investment {years} years after it was made.' },
+    { id: 'bond',
+      template: '{Name} opens a fixed-rate savings bond with {amount}. After ' +
+                'one year the bond is worth {oneYear}. Work out the value of ' +
+                'the bond {years} years after it was opened.' },
+    { id: 'charity',
+      template: 'A small charity puts {amount} into a savings account. One ' +
+                'year later the balance is {oneYear}. The account pays ' +
+                'compound interest at a fixed rate. Work out the balance ' +
+                '{years} years after the money was invested.' },
+    { id: 'museum',
+      template: 'A museum invests {amount} in a savings account. After one ' +
+                'year the investment is worth {oneYear}. Work out the value ' +
+                'of the investment {years} years after it was made.' },
+    { id: 'trip',
+      template: '{Name} saves {amount} for a school trip. One year later the ' +
+                'savings account holds {oneYear}. The account earns compound ' +
+                'interest at a fixed rate. Work out the value of the account ' +
+                '{years} years after the money was saved.' },
+    { id: 'business',
+      template: 'A small business invests {amount} in a savings account. After ' +
+                'one year the account holds {oneYear}. Work out the value of ' +
+                'the investment {years} years after it was made.' },
+    { id: 'sports-club',
+      template: 'A sports club puts {amount} into a savings account. One year ' +
+                'later the balance is {oneYear}. Work out the balance {years} ' +
+                'years after the money was invested.' },
+    { id: 'allotment',
+      template: 'An allotment society invests {amount} in a savings account. ' +
+                'After one year the investment is worth {oneYear}. Work out ' +
+                'the value of the investment {years} years after it was made.' }
+  ],
+
+  loans: [
+    { id: 'bike',
+      template: '{Name} borrows {amount} to buy a delivery bike. The loan ' +
+                'charges {rate}% compound interest each year.' },
+    { id: 'roof',
+      template: 'A youth club borrows {amount} to replace its roof. The loan ' +
+                'charges {rate}% compound interest each year.' },
+    { id: 'equipment',
+      template: 'A repair shop borrows {amount} for new equipment. The loan ' +
+                'charges {rate}% compound interest each year.' },
+    { id: 'greenhouse',
+      template: 'A community garden borrows {amount} for a new greenhouse. ' +
+                'The loan charges {rate}% compound interest each year.' },
+    { id: 'oven',
+      template: 'A small bakery borrows {amount} to buy a new oven. The loan ' +
+                'charges {rate}% compound interest each year.' },
+    { id: 'van',
+      template: '{Name} borrows {amount} to buy a second-hand van for a ' +
+                'delivery business. The loan charges {rate}% compound ' +
+                'interest each year.' },
+    { id: 'studio',
+      template: 'A music studio borrows {amount} for new recording equipment. ' +
+                'The loan charges {rate}% compound interest each year.' },
+    { id: 'stables',
+      template: 'A riding school borrows {amount} to repair its stables. The ' +
+                'loan charges {rate}% compound interest each year.' }
+  ],
+
+  collectibles: [
+    'rare vinyl record', 'first-edition comic', 'vintage watch',
+    'limited-edition pair of trainers', 'classic arcade machine',
+    'rare stamp', 'vintage camera', 'signed football shirt',
+    'antique pocket watch', 'rare book', 'vintage poster',
+    'signed cricket bat', 'old board game', 'rare coin',
+    'vintage train set', 'first-edition novel'
+  ]
+};
+
+/* ============================================================
    ITERATIVE PERCENTAGE CHANGE — content bank
    ------------------------------------------------------------
    Used by the 'pct-iteration' topic.  Generates questions of
@@ -1798,6 +2332,38 @@ window.BANKS.growthIteration = {
       template: 'A social media account has {start} followers. ' +
                 'The number of followers increases by {rate}% each week. ' +
                 'After how many weeks does the account first have more than {target} followers?'
+    },
+    {
+      id: 'books',
+      startPool: [500, 800, 1000, 1500, 2000],
+      ratePool: [5, 8, 10, 12, 15],
+      template: 'A school library has {start} books. The number of books increases ' +
+                'by {rate}% each year. After how many years does the library first ' +
+                'have more than {target} books?'
+    },
+    {
+      id: 'members',
+      startPool: [60, 80, 100, 120, 150],
+      ratePool: [10, 12, 15, 18, 20],
+      template: 'A swimming club has {start} members. The number of members grows ' +
+                'by {rate}% each year. After how many years does the club first ' +
+                'have more than {target} members?'
+    },
+    {
+      id: 'cycle-hire',
+      startPool: [300, 400, 500, 600, 800],
+      ratePool: [8, 10, 12, 15],
+      template: 'A cycle-hire scheme has {start} bicycles. The number of bicycles ' +
+                'increases by {rate}% each year. After how many years does the ' +
+                'scheme first have more than {target} bicycles?'
+    },
+    {
+      id: 'village',
+      startPool: [1200, 1500, 1800, 2000, 2500],
+      ratePool: [3, 4, 5, 6, 8],
+      template: 'The population of a village is {start}. It increases by {rate}% ' +
+                'each year. After how many years does the population first ' +
+                'exceed {target}?'
     }
   ],
 
@@ -1849,6 +2415,37 @@ window.BANKS.growthIteration = {
       template: 'A lake contains {start} fish. ' +
                 'The number of fish decreases by {rate}% each year due to pollution. ' +
                 'After how many years does the number of fish first fall below {target}?'
+    },
+    {
+      id: 'phone',
+      startPool: [500, 600, 800, 1000, 1200],
+      ratePool: [15, 20, 25, 30],
+      template: '{Name} buys a phone for £{start}. Its value falls by {rate}% ' +
+                'each year. After how many years is the phone worth less than £{target}?'
+    },
+    {
+      id: 'machinery',
+      startPool: [12000, 15000, 18000, 20000, 25000],
+      ratePool: [8, 10, 12, 15],
+      template: 'A factory buys a machine for £{start}. The value of the machine ' +
+                'falls by {rate}% each year. After how many years is it worth ' +
+                'less than £{target}?'
+    },
+    {
+      id: 'forest-fire',
+      startPool: [3000, 4000, 5000, 6000, 8000],
+      ratePool: [6, 8, 10, 12, 15],
+      template: 'A forest covers {start} hectares. A disease destroys {rate}% of ' +
+                'the trees each year. After how many years does the forest cover ' +
+                'less than {target} hectares?'
+    },
+    {
+      id: 'battery',
+      startPool: [800, 1000, 1200, 1500, 2000],
+      ratePool: [10, 12, 15, 20, 25],
+      template: 'A battery starts with {start} units of charge. The charge falls ' +
+                'by {rate}% each hour. After how many hours is the charge less ' +
+                'than {target} units?'
     }
   ]
 };
@@ -2040,5 +2637,701 @@ window.BANKS.contextualStandardForm = {
       avogadro:          6.02e23,
       atomsPerMolecule:  2
     }
+  ]
+};
+
+/* ============================================================
+   WORD PROBLEMS - everyday money contexts
+   ------------------------------------------------------------
+   Shared content for Foundation four-operation word problems.
+   Placeholders used by the worksheet generators:
+     {Name}   a pupil name
+     {amount} spending / earning amount
+     {total}  total cost
+     {price}  price of one ticket or item
+     {unit}   tickets / pupils / people / families / teams
+   ============================================================ */
+window.BANKS = window.BANKS || {};
+window.BANKS.wordProblems = {
+  shoppingItems: [
+    { phrase: 'a top',              min: 18, max: 32 },
+    { phrase: 'a pair of jeans',    min: 25, max: 45 },
+    { phrase: 'a belt',             min:  8, max: 15 },
+    { phrase: 'a hoodie',           min: 20, max: 35 },
+    { phrase: 'a scarf',            min:  6, max: 14 },
+    { phrase: 'a pair of trainers', min: 30, max: 60 },
+    { phrase: 'a cap',              min:  6, max: 12 },
+    { phrase: 'a rucksack',         min: 15, max: 35 },
+    { phrase: 'a pair of gloves',   min:  5, max: 12 },
+    { phrase: 'a jacket',           min: 25, max: 55 },
+    { phrase: 'a dress',            min: 20, max: 40 },
+    { phrase: 'a pair of shorts',   min: 12, max: 25 },
+    { phrase: 'a jumper',           min: 18, max: 35 },
+    { phrase: 'a shirt',            min: 12, max: 28 },
+    { phrase: 'a pair of boots',    min: 28, max: 55 },
+    { phrase: 'a hat',              min:  5, max: 14 },
+    { phrase: 'a pair of sandals',  min: 12, max: 26 }
+  ],
+
+  additionSettings: [
+    'is going on a school trip and needs some new clothes',
+    'is buying a present for a friend',
+    'is getting ready for a party',
+    'is packing for a weekend away',
+    'is shopping in town with friends',
+    'is buying clothes for the new school year',
+    'is shopping for a birthday present',
+    'is getting ready for a family wedding'
+  ],
+
+  earningContexts: [
+    'earned £{amount} washing cars',
+    'earned £{amount} walking dogs',
+    'earned £{amount} babysitting',
+    'earned £{amount} doing a paper round',
+    'was given £{amount} for a birthday',
+    'saved £{amount} from a weekend job',
+    'earned £{amount} mowing lawns',
+    'earned £{amount} helping at a café'
+  ],
+
+  purchaseItems: [
+    { plur: 'cinema tickets', min:  7, max: 13 },
+    { plur: 'books',          min:  5, max: 12 },
+    { plur: 'CDs',            min:  8, max: 15 },
+    { plur: 'computer games', min: 10, max: 20 },
+    { plur: 'magazines',      min:  3, max:  6 },
+    { plur: 'art pens',       min:  4, max:  8 },
+    { plur: 'phone cases',    min:  5, max: 10 },
+    { plur: 'pairs of socks', min:  3, max:  6 },
+    { plur: 'bus tickets',    min:  2, max:  5 },
+    { plur: 'ice creams',     min:  2, max:  4 },
+    { plur: 'pizza slices',   min:  2, max:  4 },
+    { plur: 'cinema snacks',  min:  3, max:  7 }
+  ],
+
+  smallItems: [
+    { plur: 'pens',      min: 25, max: 45 },
+    { plur: 'pencils',   min: 15, max: 30 },
+    { plur: 'stickers',  min: 10, max: 25 },
+    { plur: 'sweets',    min:  5, max: 15 },
+    { plur: 'marbles',   min: 10, max: 20 },
+    { plur: 'beads',     min:  8, max: 18 },
+    { plur: 'cards',     min: 20, max: 40 },
+    { plur: 'badges',    min: 15, max: 30 },
+    { plur: 'key rings', min: 30, max: 60 },
+    { plur: 'bookmarks', min: 10, max: 25 },
+    { plur: 'rulers',    min: 20, max: 40 },
+    { plur: 'erasers',   min: 10, max: 25 },
+    { plur: 'paint pots', min: 15, max: 30 },
+    { plur: 'glitter pens', min: 25, max: 50 }
+  ],
+
+  multiplicationSettings: [
+    'is making party bags for a birthday party',
+    'is running a stall at the school fair',
+    'is making gift bags for a charity event',
+    'is preparing craft packs for a holiday club',
+    'is helping at the summer fete',
+    'is putting together prizes for a raffle',
+    'is filling party boxes for a school disco',
+    'is sorting goody bags for a sports day'
+  ],
+
+  divisionContexts: [
+    { unit: 'tickets', singular: 'ticket',
+      text: '{Name} is organising a school disco. The hall and DJ cost £{total}. Tickets cost £{price} each. How many tickets must {Name} sell to cover the cost?' },
+    { unit: 'pupils', singular: 'pupil',
+      text: '{Name} is arranging a class trip to a theme park. The coach costs £{total}. Each pupil pays £{price}. How many pupils must go to cover the coach cost?' },
+    { unit: 'people', singular: 'person',
+      text: '{Name} is running a charity quiz night. The venue and prizes cost £{total}. Entry is £{price} per person. How many people must attend to cover the costs?' },
+    { unit: 'families', singular: 'family',
+      text: '{Name} is planning a community picnic. The marquee and music cost £{total}. Each family pays £{price}. How many families must attend to cover the costs?' },
+    { unit: 'teams', singular: 'team',
+      text: '{Name} is organising a sports tournament. The pitch hire and trophies cost £{total}. Each team pays £{price}. How many teams must enter to cover the costs?' },
+    { unit: 'tickets', singular: 'ticket',
+      text: '{Name} is organising a school fair. The bouncy castle and stalls cost £{total}. Raffle tickets cost £{price} each. How many tickets must be sold to cover the costs?' },
+    { unit: 'clubs', singular: 'club',
+      text: '{Name} is arranging a five-a-side football tournament. The pitch hire and referees cost £{total}. Each club pays £{price} to enter. How many clubs must enter to cover the costs?' },
+    { unit: 'pupils', singular: 'pupil',
+      text: '{Name} is planning a trip to a science museum. The coach costs £{total}. Each pupil pays £{price}. How many pupils must go to cover the coach cost?' },
+    { unit: 'people', singular: 'person',
+      text: '{Name} is organising a school quiz night. The hall and prizes cost £{total}. Each person pays £{price} to take part. How many people must take part to cover the costs?' }
+  ]
+};
+
+/* ============================================================
+   FOUNDATION NUMBER TOPICS - multiples, factors and rounding
+   ------------------------------------------------------------
+   Shared content for the Foundation revision sheet.
+   commonMultiplePairs are [first number, second number, limit].
+   commonFactorPairs are [first number, second number].
+   Headlines use {n}; the worksheet fills in a generated number.
+   ============================================================ */
+window.BANKS.foundationNumber = {
+  multipleNumbers: [6, 7, 8, 9, 11, 12, 15, 20, 25],
+  multipleLimits: [50, 60, 80, 100, 120, 130],
+
+  commonMultiplePairs: [
+    [9, 12, 100],
+    [6, 8, 100],
+    [8, 10, 100],
+    [10, 15, 100],
+    [12, 16, 100],
+    [6, 15, 100],
+    [8, 12, 100],
+    [9, 15, 100],
+    [14, 21, 100],
+    [20, 25, 130]
+  ],
+
+  factorNumbers: [
+    20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 50, 54, 56, 60
+  ],
+
+  commonFactorPairs: [
+    [20, 36],
+    [60, 24],
+    [18, 27],
+    [24, 36],
+    [16, 40],
+    [30, 45],
+    [28, 42],
+    [36, 48],
+    [45, 60],
+    [40, 56]
+  ],
+
+  factorChoices: [2, 3, 5, 7],
+
+  headlines: [
+    { text: 'Blues win with a majority of {n}!',          prefix: '', min:  2000, max:   90000 },
+    { text: '£{n} wasted by "red tape"!',                 prefix: '£', min: 250000, max: 7500000 },
+    { text: 'Moody goes to Real for €{n}!',               prefix: '€', min: 18000000, max: 45000000 },
+    { text: 'Number passing goes up by {n}!',             prefix: '', min:  1500, max:   85000 },
+    { text: 'New stadium costs £{n}!',                    prefix: '£', min: 45000000, max: 350000000 },
+    { text: 'Charity raises £{n} in a week!',             prefix: '£', min:  25000, max:  850000 },
+    { text: 'Record crowd of {n} at the final!',          prefix: '', min:  18000, max:   95000 },
+    { text: 'Village lottery winner scoops £{n}!',        prefix: '£', min:  50000, max: 1000000 }
+  ]
+};
+
+/* ============================================================
+   QUICK-FIRE FOUNDATION - extra everyday contexts
+   ------------------------------------------------------------
+   Shared content for the quick-fire topics on the Foundation
+   revision sheet. Values are deliberately small and realistic.
+   ============================================================ */
+window.BANKS.quickFire = {
+  algebraLetters: ['a', 'b', 'k', 'm', 'n', 'p', 'x', 'y'],
+
+  decimalFractions: [
+    0.2, 0.4, 0.5, 0.6, 0.7, 0.8,
+    0.15, 0.25, 0.35, 0.45, 0.65, 0.75
+  ],
+
+  percentages: [
+    5, 10, 15, 20, 25, 30, 35, 40, 45, 50,
+    55, 60, 65, 70, 75, 80, 85, 90, 95
+  ],
+
+  rectangleContexts: [
+    { noun: 'a school playground', unit: 'm' },
+    { noun: 'a classroom floor',   unit: 'm' },
+    { noun: 'a garden lawn',       unit: 'm' },
+    { noun: 'a book cover',        unit: 'cm' },
+    { noun: 'a phone screen',      unit: 'cm' },
+    { noun: 'a notebook cover',    unit: 'cm' },
+    { noun: 'a postcard',          unit: 'cm' },
+    { noun: 'a whiteboard',        unit: 'cm' },
+    { noun: 'a table top',         unit: 'cm' },
+    { noun: 'a swimming pool',     unit: 'm' },
+    { noun: 'a garden path',       unit: 'm' },
+    { noun: 'a classroom door',    unit: 'cm' },
+    { noun: 'a rug',               unit: 'cm' },
+    { noun: 'a photo',             unit: 'cm' }
+  ],
+
+  triangleContexts: [
+    { noun: 'a triangular piece of card', unit: 'cm' },
+    { noun: 'a sail',                     unit: 'm' },
+    { noun: 'a triangular flower bed',    unit: 'm' },
+    { noun: 'a flag',                     unit: 'cm' },
+    { noun: 'a triangular sandwich',      unit: 'cm' },
+    { noun: 'a roof gable',               unit: 'm' },
+    { noun: 'a triangular sign',          unit: 'cm' },
+    { noun: 'a piece of bunting',         unit: 'cm' }
+  ],
+
+  cuboidContexts: [
+    { noun: 'a small box',     unit: 'cm' },
+    { noun: 'a wooden block',  unit: 'cm' },
+    { noun: 'a jewellery box', unit: 'cm' },
+    { noun: 'a gift box',      unit: 'cm' },
+    { noun: 'a cereal box',    unit: 'cm' },
+    { noun: 'a shoe box',      unit: 'cm' },
+    { noun: 'a lunch box',     unit: 'cm' },
+    { noun: 'a storage crate', unit: 'cm' }
+  ],
+
+  profitItems: [
+    { plur: 'books',        singular: 'book',        costMin: 3, costMax: 7,  sellMin: 5,  sellMax: 11 },
+    { plur: 'mugs',         singular: 'mug',         costMin: 2, costMax: 5,  sellMin: 4,  sellMax: 8  },
+    { plur: 'T-shirts',     singular: 'T-shirt',     costMin: 4, costMax: 8,  sellMin: 7,  sellMax: 14 },
+    { plur: 'phone cases',  singular: 'phone case',  costMin: 2, costMax: 4,  sellMin: 4,  sellMax: 7  },
+    { plur: 'scarves',      singular: 'scarf',       costMin: 3, costMax: 6,  sellMin: 6,  sellMax: 10 },
+    { plur: 'notebooks',    singular: 'notebook',    costMin: 1, costMax: 3,  sellMin: 3,  sellMax: 6  },
+    { plur: 'candles',      singular: 'candle',      costMin: 2, costMax: 4,  sellMin: 4,  sellMax: 8  },
+    { plur: 'water bottles', singular: 'water bottle', costMin: 2, costMax: 5, sellMin: 5,  sellMax: 9  },
+    { plur: 'key rings',    singular: 'key ring',    costMin: 1, costMax: 2,  sellMin: 3,  sellMax: 5  },
+    { plur: 'pens',         singular: 'pen',         costMin: 1, costMax: 2,  sellMin: 2,  sellMax: 4  },
+    { plur: 'badges',       singular: 'badge',       costMin: 1, costMax: 2,  sellMin: 2,  sellMax: 4  },
+    { plur: 'bookmarks',    singular: 'bookmark',    costMin: 1, costMax: 2,  sellMin: 2,  sellMax: 4  },
+    { plur: 'key chains',   singular: 'key chain',   costMin: 1, costMax: 3,  sellMin: 3,  sellMax: 6  },
+    { plur: 'pencil cases', singular: 'pencil case', costMin: 2, costMax: 4,  sellMin: 4,  sellMax: 8  },
+    { plur: 'tote bags',    singular: 'tote bag',    costMin: 3, costMax: 6,  sellMin: 6,  sellMax: 12 },
+    { plur: 'phone stands', singular: 'phone stand', costMin: 1, costMax: 3,  sellMin: 3,  sellMax: 6  },
+    { plur: 'picture frames', singular: 'picture frame', costMin: 2, costMax: 5, sellMin: 5, sellMax: 9 },
+    { plur: 'plant pots',   singular: 'plant pot',   costMin: 1, costMax: 3,  sellMin: 3,  sellMax: 6  }
+  ],
+
+  baggedItems: [
+    { noun: 'carrots',  weightMin: 350, weightMax: 900,  priceMin: 55, priceMax: 110 },
+    { noun: 'potatoes', weightMin: 750, weightMax: 1500, priceMin: 85, priceMax: 160 },
+    { noun: 'apples',   weightMin: 500, weightMax: 900,  priceMin: 90, priceMax: 150 },
+    { noun: 'onions',   weightMin: 500, weightMax: 1000, priceMin: 60, priceMax: 120 },
+    { noun: 'oranges',  weightMin: 500, weightMax: 900,  priceMin: 85, priceMax: 140 },
+    { noun: 'lemons',   weightMin: 400, weightMax: 800,  priceMin: 70, priceMax: 130 },
+    { noun: 'tomatoes', weightMin: 400, weightMax: 800,  priceMin: 80, priceMax: 150 },
+    { noun: 'pears',    weightMin: 500, weightMax: 900,  priceMin: 90, priceMax: 160 },
+    { noun: 'sprouts',  weightMin: 400, weightMax: 800,  priceMin: 70, priceMax: 130 }
+  ],
+
+  producePrices: [
+    { noun: 'onions',   priceMin: 55,  priceMax: 95  },
+    { noun: 'potatoes', priceMin: 45,  priceMax: 85  },
+    { noun: 'carrots',  priceMin: 40,  priceMax: 80  },
+    { noun: 'apples',   priceMin: 95,  priceMax: 150 },
+    { noun: 'bananas',  priceMin: 70,  priceMax: 120 },
+    { noun: 'rice',     priceMin: 90,  priceMax: 160 },
+    { noun: 'lemons',   priceMin: 80,  priceMax: 140 },
+    { noun: 'tomatoes', priceMin: 100, priceMax: 180 },
+    { noun: 'pears',    priceMin: 90,  priceMax: 150 },
+    { noun: 'sprouts',  priceMin: 70,  priceMax: 120 }
+  ],
+
+  shopItems: {
+    cheap: [
+      { plur: 'newspapers', sing: 'newspaper', min: 55,  max: 80  },
+      { plur: 'pens',       sing: 'pen',       min: 80,  max: 150 },
+      { plur: 'magazines',  sing: 'magazine',  min: 120, max: 250 },
+      { plur: 'cards',      sing: 'card',      min: 150, max: 300 },
+      { plur: 'drinks',     sing: 'drink',     min: 90,  max: 180 },
+      { plur: 'sandwiches', sing: 'sandwich',  min: 200, max: 350 },
+      { plur: 'bottles of water', sing: 'bottle of water', min: 80, max: 150 },
+      { plur: 'packs of stickers', sing: 'pack of stickers', min: 100, max: 200 }
+    ],
+    dear: [
+      { plur: 'books',               sing: 'book',               min: 400,  max: 900  },
+      { plur: 'scarves',             sing: 'scarf',              min: 600,  max: 900  },
+      { plur: 'T-shirts',            sing: 'T-shirt',            min: 700,  max: 1200 },
+      { plur: 'pairs of shoes',      sing: 'pair of shoes',      min: 2500, max: 4000 },
+      { plur: 'rucksacks',           sing: 'rucksack',           min: 1500, max: 3000 },
+      { plur: 'pairs of headphones', sing: 'pair of headphones', min: 1200, max: 2500 },
+      { plur: 'jackets',             sing: 'jacket',             min: 2000, max: 4500 },
+      { plur: 'board games',         sing: 'board game',         min: 1500, max: 3000 },
+      { plur: 'pairs of trainers',   sing: 'pair of trainers',   min: 3000, max: 5500 },
+      { plur: 'watches',             sing: 'watch',              min: 3000, max: 6000 }
+    ]
+  },
+
+  shareContexts: [
+    'Share £{total} in the ratio {a} : {b}.',
+    '{Name} and {Name2} share £{total} in the ratio {a} : {b}. How much does each get?',
+    '{Name} and {Name2} win £{total} on a scratch card. They share it in the ratio {a} : {b}. How much does each receive?',
+    'A prize of £{total} is shared between two clubs in the ratio {a} : {b}. How much does each club get?',
+    '{Name} and {Name2} share a payment of £{total} in the ratio {a} : {b}. How much does each get?'
+  ],
+
+  modeContexts: [
+    { id: 'boysPractice', stem: 'The numbers of boys at ten different sports practices were as follows.', ask: 'Find the modal number of boys at a practice.', unit: 'boys', min: 5, max: 20 },
+    { id: 'testMarks', stem: 'The marks scored in a test were as follows.', ask: 'Find the modal number of marks scored.', unit: 'marks', min: 5, max: 20 },
+    { id: 'heights', stem: 'Here is a list of the heights of ten people.', ask: 'Find the modal height.', unit: 'cm', min: 150, max: 185, measure: true },
+    { id: 'ages', stem: 'The ages of a group of friends are as follows.', ask: 'Find the modal age.', unit: 'years', min: 16, max: 25 },
+    { id: 'goals', stem: 'The numbers of goals scored in ten hockey matches were as follows.', ask: 'Find the modal number of goals.', unit: 'goals', min: 0, max: 8 },
+    { id: 'books', stem: 'The numbers of books read by ten pupils last month were as follows.', ask: 'Find the modal number of books.', unit: 'books', min: 0, max: 10 },
+    { id: 'quizScores', stem: 'The scores in a class quiz were as follows.', ask: 'Find the modal score.', unit: 'points', min: 5, max: 20 },
+    { id: 'temperatures', stem: 'The midday temperatures, in °C, over ten days were as follows.', ask: 'Find the modal temperature.', unit: '°C', min: 5, max: 30 },
+    { id: 'pets', stem: 'The numbers of pets owned by ten pupils were as follows.', ask: 'Find the modal number of pets.', unit: 'pets', min: 0, max: 8 },
+    { id: 'siblings', stem: 'The numbers of brothers and sisters of ten pupils were as follows.', ask: 'Find the modal number of brothers and sisters.', unit: 'brothers and sisters', min: 0, max: 8 },
+    { id: 'homework', stem: 'The numbers of minutes spent on homework by ten pupils were as follows.', ask: 'Find the modal number of minutes.', unit: 'minutes', min: 10, max: 60, step: 5 },
+    { id: 'pages', stem: 'The numbers of pages read by ten pupils were as follows.', ask: 'Find the modal number of pages.', unit: 'pages', min: 5, max: 30 },
+    { id: 'shopping', stem: 'The amounts spent by ten pupils in a shop, in pence, were as follows.', ask: 'Find the modal amount spent.', unit: 'pence', min: 50, max: 300, step: 10 },
+    { id: 'exercise', stem: 'The numbers of minutes of exercise taken by ten pupils were as follows.', ask: 'Find the modal number of minutes.', unit: 'minutes', min: 10, max: 60, step: 5 }
+  ],
+
+  placeValueBases: [1200, 1500, 2400, 2700, 3600, 4800, 5200, 6400, 7500, 8100],
+  decimalMultipliers: [10, 20, 30, 40, 50, 60, 70, 80, 90],
+
+  /* Countable things for "fraction and percentage of an amount
+     remaining" questions. Each context supplies the container, the
+     item names, a verb that reads naturally for that item, and a
+     sensible total range. Keep totals small and friendly. */
+  remainingContexts: [
+    { container: 'bag',    itemSingular: 'sweet',     itemPlural: 'sweets',     verb: 'eats',   min: 24, max: 160 },
+    { container: 'tin',    itemSingular: 'biscuit',   itemPlural: 'biscuits',   verb: 'eats',   min: 24, max: 120 },
+    { container: 'box',    itemSingular: 'chocolate', itemPlural: 'chocolates', verb: 'eats',   min: 24, max:  96 },
+    { container: 'basket', itemSingular: 'apple',     itemPlural: 'apples',     verb: 'eats',   min: 24, max:  96 },
+    { container: 'bowl',   itemSingular: 'orange',    itemPlural: 'oranges',    verb: 'eats',   min: 24, max:  96 },
+    { container: 'bag',    itemSingular: 'marble',    itemPlural: 'marbles',    verb: 'takes',  min: 24, max: 160 },
+    { container: 'box',    itemSingular: 'sticker',   itemPlural: 'stickers',   verb: 'takes',  min: 24, max: 144 },
+    { container: 'packet', itemSingular: 'card',      itemPlural: 'cards',      verb: 'takes',  min: 24, max: 120 },
+    { container: 'jar',    itemSingular: 'button',    itemPlural: 'buttons',    verb: 'takes',  min: 24, max: 120 },
+    { container: 'drawer', itemSingular: 'pencil',    itemPlural: 'pencils',    verb: 'takes',  min: 24, max:  96 },
+    { container: 'box',    itemSingular: 'crayon',    itemPlural: 'crayons',    verb: 'takes',  min: 24, max: 120 },
+    { container: 'box',    itemSingular: 'magnet',    itemPlural: 'magnets',    verb: 'takes',  min: 24, max:  72 },
+    { container: 'tray',   itemSingular: 'seed',      itemPlural: 'seeds',      verb: 'plants', min: 24, max: 120 },
+    { container: 'bag',    itemSingular: 'balloon',   itemPlural: 'balloons',   verb: 'takes',  min: 24, max:  96 },
+    { container: 'basket', itemSingular: 'flower',    itemPlural: 'flowers',    verb: 'takes',  min: 24, max:  96 },
+    { container: 'tin',    itemSingular: 'chocolate', itemPlural: 'chocolates', verb: 'eats',   min: 24, max: 120 },
+    { container: 'box',    itemSingular: 'biscuit',   itemPlural: 'biscuits',   verb: 'eats',   min: 24, max: 120 },
+    { container: 'jar',    itemSingular: 'sweet',     itemPlural: 'sweets',     verb: 'takes',  min: 24, max: 160 },
+    { container: 'tray',   itemSingular: 'counter',   itemPlural: 'counters',   verb: 'takes',  min: 24, max: 120 },
+    { container: 'pot',     itemSingular: 'seed',     itemPlural: 'seeds',      verb: 'plants', min: 24, max: 120 },
+    { container: 'basket', itemSingular: 'egg',       itemPlural: 'eggs',       verb: 'takes',  min: 24, max:  96, step: 6 },
+    { container: 'bag',    itemSingular: 'badge',     itemPlural: 'badges',     verb: 'takes',  min: 24, max: 120 }
+  ],
+
+  probability: {
+    spinnerPatterns: [
+      { segments: 6, counts: [3, 2, 1] },
+      { segments: 7, counts: [4, 2, 1] },
+      { segments: 8, counts: [4, 3, 1] },
+      { segments: 8, counts: [5, 2, 1] },
+      { segments: 8, counts: [4, 2, 2] }
+    ],
+
+    spinnerLetters: ['A', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'P', 'Q', 'R', 'S', 'T'],
+    spinnerNumbers: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+    spinnerStyles: ['even', 'odd', 'greater', 'less'],
+
+    cardSets: [
+      { id: 'mixed1', cards: [
+        { colour: 'black', shape: 'square' },
+        { colour: 'white', shape: 'triangle' },
+        { colour: 'white', shape: 'rectangle' },
+        { colour: 'grey',  shape: 'triangle' },
+        { colour: 'black', shape: 'circle' },
+        { colour: 'grey',  shape: 'circle' },
+        { colour: 'white', shape: 'circle' }
+      ] },
+      { id: 'mixed2', cards: [
+        { colour: 'grey',  shape: 'square' },
+        { colour: 'black', shape: 'triangle' },
+        { colour: 'white', shape: 'square' },
+        { colour: 'black', shape: 'rectangle' },
+        { colour: 'white', shape: 'triangle' },
+        { colour: 'grey',  shape: 'circle' },
+        { colour: 'white', shape: 'circle' }
+      ] },
+      { id: 'mixed3', cards: [
+        { colour: 'white', shape: 'square' },
+        { colour: 'grey',  shape: 'square' },
+        { colour: 'black', shape: 'circle' },
+        { colour: 'white', shape: 'triangle' },
+        { colour: 'grey',  shape: 'triangle' },
+        { colour: 'black', shape: 'rectangle' },
+        { colour: 'black', shape: 'square' }
+      ] },
+      { id: 'mixed4', cards: [
+        { colour: 'black', shape: 'circle' },
+        { colour: 'white', shape: 'rectangle' },
+        { colour: 'grey',  shape: 'circle' },
+        { colour: 'white', shape: 'square' },
+        { colour: 'black', shape: 'triangle' },
+        { colour: 'grey',  shape: 'rectangle' },
+        { colour: 'white', shape: 'triangle' }
+      ] }
+    ],
+
+    ballContexts: [
+      { container: 'bag', itemSingular: 'ball', itemPlural: 'balls' },
+      { container: 'box', itemSingular: 'ball', itemPlural: 'balls' }
+    ],
+
+    bagContexts: [
+      { container: 'box',    itemSingular: 'cube',    itemPlural: 'cubes' },
+      { container: 'bag',    itemSingular: 'counter', itemPlural: 'counters' },
+      { container: 'bag',    itemSingular: 'marble',  itemPlural: 'marbles' },
+      { container: 'tin',    itemSingular: 'sweet',   itemPlural: 'sweets' },
+      { container: 'drawer', itemSingular: 'sock',    itemPlural: 'socks' },
+      { container: 'jar',    itemSingular: 'bead',    itemPlural: 'beads' },
+      { container: 'box',    itemSingular: 'button',  itemPlural: 'buttons' },
+      { container: 'bag',    itemSingular: 'ball',    itemPlural: 'balls' },
+      { container: 'box',    itemSingular: 'pencil',  itemPlural: 'pencils' },
+      { container: 'tin',    itemSingular: 'biscuit', itemPlural: 'biscuits' }
+    ],
+
+    colours: ['red', 'blue', 'green', 'yellow', 'purple', 'orange',
+              'pink', 'black', 'white', 'grey'],
+
+    mixedBags: [
+      { container: 'bag', itemSingular: 'cookie', itemPlural: 'cookies',
+        kinds: ['dark chocolate', 'raisin', 'white chocolate'],
+        groupLabel: 'a chocolate cookie', groupIndices: [0, 2] },
+      { container: 'bag', itemSingular: 'sweet', itemPlural: 'sweets',
+        kinds: ['strawberry', 'lemon', 'orange'],
+        groupLabel: 'a lemon or orange sweet', groupIndices: [1, 2] },
+      { container: 'box', itemSingular: 'pencil', itemPlural: 'pencils',
+        kinds: ['red', 'blue', 'green'],
+        groupLabel: 'a red or blue pencil', groupIndices: [0, 1] }
+    ]
+  }
+};
+
+/* ============================================================
+   WORDED CONTEXTS FOR GCSE HIGHER SHEETS
+   ------------------------------------------------------------
+   Shared by Str2357_WS.html.  These are deliberately plain
+   data: the worksheet picks an entry, fills the placeholders
+   and supplies the numbers.  Add entries freely.
+   ============================================================ */
+window.BANKS = window.BANKS || {};
+
+/* ---- Percentage change: shops, sales and price rises ---- */
+window.BANKS.percentChange = {
+  items: [
+    'a jacket', 'a coat', 'a pair of trainers', 'a ticket', 'a laptop',
+    'a phone', 'a bicycle', 'a camera', 'a rucksack', 'a desk',
+    'a dining table', 'an electric guitar', 'a games console',
+    'a pair of headphones', 'a TV', 'a microwave', 'a kettle',
+    'a sofa', 'a watch', 'a dress', 'a hoodie', 'a pair of jeans',
+    'a pair of boots', 'an electric scooter', 'a skateboard',
+    'a tent', 'a sleeping bag', 'a bookshelf', 'a coffee machine',
+    'an air fryer', 'a printer', 'a monitor', 'a smart speaker'
+  ],
+
+  increase: [
+    'A shop raises the price of {item} from {amount} by {pct}%. Work out the new price.',
+    '{Name} wants to buy {item} priced at {amount}. The price goes up by {pct}% before they buy it. Work out the new price.',
+    'The price of {item} rises from {amount} by {pct}%. Work out the new price.',
+    'A supplier adds {pct}% to the price of {item}, which was {amount}. Work out the new price.',
+    'The cost of {item} increases by {pct}% from {amount}. Work out the new cost.'
+  ],
+
+  decrease: [
+    'In a sale, the price of {item} is reduced from {amount} by {pct}%. Work out the sale price.',
+    'A shop reduces the price of {item} by {pct}%. The original price was {amount}. Work out the sale price.',
+    '{Name} buys {item} in a sale. The original price was {amount} and there is {pct}% off. Work out how much {Name} pays.',
+    'The price of {item} falls by {pct}% from {amount}. Work out the new price.',
+    'After a {pct}% discount, {item} that cost {amount} is sold. Work out the sale price.'
+  ]
+};
+
+/* ---- Ratio sharing: named people and everyday prizes ---- */
+window.BANKS.ratioShare = {
+  contexts: [
+    '{Name} and {Name2} share {total} in the ratio {a} : {b}. Work out how much each person gets.',
+    '{Name} and {Name2} win {total} on a scratch card and share it in the ratio {a} : {b}. Work out how much each person receives.',
+    'A prize of {total} is shared between {Name} and {Name2} in the ratio {a} : {b}. Work out how much each person gets.',
+    '{Name} and {Name2} are paid {total} for a weekend job. They share the money in the ratio {a} : {b}. Work out how much each person receives.',
+    '{Name}, {Name2} and {Name3} share {total} in the ratio {a} : {b} : {c}. Work out how much each person gets.',
+    '{Name}, {Name2} and {Name3} win {total} in a competition. They share the prize in the ratio {a} : {b} : {c}. Work out how much each person receives.',
+    'Three friends, {Name}, {Name2} and {Name3}, are paid {total} for a job. They share the money in the ratio {a} : {b} : {c}. How much does each person get?',
+    'A club has {total} to share between three helpers, {Name}, {Name2} and {Name3}. They share it in the ratio {a} : {b} : {c}. How much does each helper receive?'
+  ]
+};
+
+/* ---- Speed, distance and time ---- */
+window.BANKS.speed = {
+  contexts: [
+    { id: 'car', subject: 'A car', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [30, 40, 45, 50, 60, 70, 80],
+      times: [1.5, 2, 2.5, 3, 4, 5] },
+    { id: 'cyclist', subject: 'A cyclist', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [12, 15, 18, 20, 24, 25],
+      times: [1, 1.5, 2, 2.5, 3, 4] },
+    { id: 'train', subject: 'A train', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [60, 75, 80, 90, 100, 120],
+      times: [1, 1.5, 2, 2.5, 3] },
+    { id: 'bus', subject: 'A bus', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [30, 40, 45, 50, 60],
+      times: [1, 1.5, 2, 2.5, 3] },
+    { id: 'van', subject: 'A delivery van', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [40, 45, 50, 55, 60, 70],
+      times: [1, 1.5, 2, 2.5, 3] },
+    { id: 'runner', subject: 'A runner', verb: 'runs',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [8, 10, 12, 14, 16],
+      times: [0.5, 1, 1.5, 2, 2.5] },
+    { id: 'ferry', subject: 'A ferry', verb: 'sails',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [15, 20, 25, 30, 35],
+      times: [2, 3, 4, 5] },
+    { id: 'lorry', subject: 'A lorry', verb: 'travels',
+      speedUnit: 'km/h', distanceUnit: 'km', timeUnit: 'hours',
+      speeds: [50, 55, 60, 65, 70],
+      times: [1.5, 2, 2.5, 3, 4] }
+  ]
+};
+
+/* ---- Best value for money ---- */
+window.BANKS.bestBuy = {
+  items: [
+    { plur: 'pens', sing: 'pen' },
+    { plur: 'pencils', sing: 'pencil' },
+    { plur: 'notebooks', sing: 'notebook' },
+    { plur: 'erasers', sing: 'eraser' },
+    { plur: 'highlighters', sing: 'highlighter' },
+    { plur: 'glue sticks', sing: 'glue stick' },
+    { plur: 'cereal bars', sing: 'cereal bar' },
+    { plur: 'juice cartons', sing: 'juice carton' },
+    { plur: 'apples', sing: 'apple' },
+    { plur: 'tea bags', sing: 'tea bag' },
+    { plur: 'biscuits', sing: 'biscuit' },
+    { plur: 'yoghurts', sing: 'yoghurt' },
+    { plur: 'oranges', sing: 'orange' },
+    { plur: 'packs of stickers', sing: 'pack of stickers' }
+  ],
+
+  contexts: [
+    { a: 'Pack A', b: 'Pack B',
+      text: '{a} contains {qtyA} {items} and costs {priceA}. {b} contains {qtyB} {items} and costs {priceB}. Which pack is better value for money? Show your working.' },
+    { a: 'Shop A', b: 'Shop B',
+      text: '{a} sells {qtyA} {items} for {priceA}. {b} sells {qtyB} {items} for {priceB}. Which shop is better value for money? Show your working.' },
+    { a: 'Deal A', b: 'Deal B',
+      text: '{a} is {qtyA} {items} for {priceA}. {b} is {qtyB} {items} for {priceB}. Which deal is better value? Show your working.' },
+    { a: 'The standard pack', b: 'The large pack',
+      text: 'A shop sells {items} in two sizes. {a} has {qtyA} and costs {priceA}. {b} has {qtyB} and costs {priceB}. Which pack is better value for money? Show your working.' },
+    { a: 'The small box', b: 'the family box',
+      text: '{a} contains {qtyA} {items} and costs {priceA}. {b} contains {qtyB} {items} and costs {priceB}. Which box is better value? Show your working.' }
+  ]
+};
+
+/* ---- Two-way tables ---- */
+window.BANKS.twoWay = {
+  contexts: [
+    { stem: 'The two-way table shows how a group of students travel to school.',
+      row1: 'Boys', row2: 'Girls', col1: 'Walk', col2: 'Bus' },
+    { stem: 'The two-way table shows how a group of students travel to school.',
+      row1: 'Year 7', row2: 'Year 8', col1: 'Cycle', col2: 'Walk' },
+    { stem: 'The two-way table shows the pets owned by a group of students.',
+      row1: 'Year 7', row2: 'Year 8', col1: 'Cat', col2: 'Dog' },
+    { stem: 'The two-way table shows the clubs chosen by a group of students.',
+      row1: 'Boys', row2: 'Girls', col1: 'Football', col2: 'Chess' },
+    { stem: 'The two-way table shows the instruments played by a group of students.',
+      row1: 'Year 10', row2: 'Year 11', col1: 'Guitar', col2: 'Drums' },
+    { stem: 'The two-way table shows the lunches chosen by a group of students.',
+      row1: 'Boys', row2: 'Girls', col1: 'Packed lunch', col2: 'School dinner' },
+    { stem: 'The two-way table shows the languages studied by a group of students.',
+      row1: 'Year 9', row2: 'Year 10', col1: 'French', col2: 'Spanish' },
+    { stem: 'The two-way table shows how a group of students keep fit.',
+      row1: 'Boys', row2: 'Girls', col1: 'Swimming', col2: 'Running' }
+  ]
+};
+
+/* ---- Geometry worded contexts ---- */
+window.BANKS.geometry = {
+  rectangles: [
+    { phrase: 'rectangular school playground', unit: 'm' },
+    { phrase: 'rectangular garden lawn', unit: 'm' },
+    { phrase: 'rectangular classroom floor', unit: 'm' },
+    { phrase: 'rectangular book cover', unit: 'cm' },
+    { phrase: 'rectangular phone screen', unit: 'cm' },
+    { phrase: 'rectangular table top', unit: 'cm' },
+    { phrase: 'rectangular swimming pool', unit: 'm' },
+    { phrase: 'rectangular garden path', unit: 'm' },
+    { phrase: 'rectangular rug', unit: 'cm' },
+    { phrase: 'rectangular whiteboard', unit: 'cm' }
+  ],
+  triangles: [
+    { phrase: 'triangular flag', unit: 'cm' },
+    { phrase: 'triangular sandwich', unit: 'cm' },
+    { phrase: 'triangular flower bed', unit: 'm' },
+    { phrase: 'triangular sail', unit: 'm' },
+    { phrase: 'triangular piece of card', unit: 'cm' },
+    { phrase: 'triangular roof gable', unit: 'm' },
+    { phrase: 'triangular sign', unit: 'cm' },
+    { phrase: 'triangular piece of bunting', unit: 'cm' }
+  ],
+  parallelograms: [
+    { phrase: 'parallelogram-shaped field', unit: 'm' },
+    { phrase: 'parallelogram-shaped tile', unit: 'cm' },
+    { phrase: 'parallelogram-shaped sign', unit: 'cm' },
+    { phrase: 'parallelogram-shaped garden bed', unit: 'm' }
+  ],
+  trapezia: [
+    { phrase: 'trapezium-shaped garden', unit: 'm' },
+    { phrase: 'trapezium-shaped field', unit: 'm' },
+    { phrase: 'trapezium-shaped tile', unit: 'cm' },
+    { phrase: 'trapezium-shaped piece of card', unit: 'cm' }
+  ],
+  circles: [
+    { phrase: 'circular pizza', unit: 'cm' },
+    { phrase: 'circular garden pond', unit: 'm' },
+    { phrase: 'circular table top', unit: 'cm' },
+    { phrase: 'circular clock face', unit: 'cm' },
+    { phrase: 'circular flower bed', unit: 'm' },
+    { phrase: 'circular window', unit: 'cm' },
+    { phrase: 'circular rug', unit: 'cm' },
+    { phrase: 'circular swimming pool', unit: 'm' }
+  ],
+  cuboids: [
+    { phrase: 'storage crate', unit: 'cm' },
+    { phrase: 'fish tank', unit: 'cm' },
+    { phrase: 'shoe box', unit: 'cm' },
+    { phrase: 'cereal box', unit: 'cm' },
+    { phrase: 'wooden block', unit: 'cm' },
+    { phrase: 'gift box', unit: 'cm' },
+    { phrase: 'lunch box', unit: 'cm' }
+  ],
+  cylinders: [
+    { phrase: 'water tank', unit: 'cm' },
+    { phrase: 'tin of soup', unit: 'cm' },
+    { phrase: 'storage drum', unit: 'cm' },
+    { phrase: 'wooden log', unit: 'cm' },
+    { phrase: 'cake tin', unit: 'cm' },
+    { phrase: 'plant pot', unit: 'cm' }
+  ]
+};
+
+/* ---- Currency exchange ---- */
+window.BANKS.exchange = {
+  destinations: [
+    { country: 'France', currency: 'euros', symbol: '€',
+      ratePct: [105, 108, 110, 112, 115, 118, 120, 125] },
+    { country: 'Spain', currency: 'euros', symbol: '€',
+      ratePct: [105, 108, 110, 112, 115, 118, 120, 125] },
+    { country: 'Italy', currency: 'euros', symbol: '€',
+      ratePct: [105, 108, 110, 112, 115, 118, 120, 125] },
+    { country: 'the USA', currency: 'US dollars', symbol: '$',
+      ratePct: [115, 120, 125, 130, 135, 140, 145] },
+    { country: 'Switzerland', currency: 'Swiss francs', symbol: 'CHF',
+      ratePct: [105, 110, 115, 120, 125, 130] },
+    { country: 'Canada', currency: 'Canadian dollars', symbol: 'C$',
+      ratePct: [160, 165, 170, 175, 180, 185] },
+    { country: 'Australia', currency: 'Australian dollars', symbol: 'A$',
+      ratePct: [180, 185, 190, 195, 200, 205] }
+  ],
+
+  contexts: [
+    '{Name} is going on holiday to {country}. The exchange rate is {cur}1 = {sym}{rate}. Convert {amount} into {currency}.',
+    'Before a trip to {country}, {Name} changes {amount} into {currency}. The exchange rate is {cur}1 = {sym}{rate}. How much does {Name} receive?',
+    'A bank advertises {cur}1 = {sym}{rate} for holidays to {country}. {Name} exchanges {amount}. How many {currency} does {Name} get?',
+    '{Name} is saving for a holiday to {country}. The exchange rate is {cur}1 = {sym}{rate}. How many {currency} does {amount} buy?'
+  ]
+};
+
+/* ---- Profit / selling contexts ---- */
+window.BANKS.profit = {
+  sellingPlaces: [
+    'at a school fair', 'at a car boot sale', 'at a craft market',
+    'online', 'at a summer fete', 'at a charity event',
+    'at a weekend market', 'at a school disco', 'at a local festival'
   ]
 };

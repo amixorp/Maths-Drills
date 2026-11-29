@@ -6813,6 +6813,125 @@ function comparativeFor(noun) {
     }
   },
 
+  /* ============================================================
+     TWO-PART LIMITS OF ACCURACY — error interval, then "show that"
+     ------------------------------------------------------------
+     Part (a) completes the error interval for a rounded measurement.
+     Part (b) uses the upper (or lower) bound of a total to verify a
+     claim, with mark-by-mark working.  Contexts live in banks.js
+     (BANKS.bounds.showThat).
+     ============================================================ */
+  {
+    id: 'bounds-show-that', strand: 'N', diff: 2,
+    gen() {
+      function fmt(x) { return String(Math.round(x * 1e9) / 1e9); }
+
+      const fallback = [{
+        id: 'fence panel', noun: 'fence panel', plural: 'fence panels',
+        label: 'length', totalLabel: 'total length',
+        aUnit: 'cm', aStep: 10,
+        aValues: [140, 150, 160, 170, 180, 190, 200, 210],
+        aRoundingText: '10 cm', aHalfText: '5 cm',
+        aText: function (v) {
+          return 'The length of a fence panel is ' + v +
+                 ' cm, to the nearest 10 cm.';
+        },
+        bUnit: 'm', bStep: 0.1,
+        bValues: [1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5],
+        bRoundingText: '10 cm', bHalfText: '5 cm = 0.05 m',
+        bText: function (v) {
+          return 'A different fence panel is ' + v +
+                 ' m long, to the nearest 10 cm.';
+        },
+        counts: [3, 4, 5], claimStep: 0.1, claim: 'less'
+      }];
+
+      const bank = (window.BANKS && window.BANKS.bounds &&
+                    window.BANKS.bounds.showThat) || [];
+      const s = pick(bank.length ? bank : fallback);
+
+      const vA = pick(s.aValues);
+      const vB = pick(s.bValues);
+      const n = pick(s.counts);
+      const who = randomName();
+      const nWord = ['zero', 'one', 'two', 'three', 'four', 'five',
+                     'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
+
+      const halfA = s.aStep / 2;
+      const halfB = s.bStep / 2;
+      const lbA = vA - halfA;
+      const ubA = vA + halfA;
+      const lbB = vB - halfB;
+      const ubB = vB + halfB;
+      const lbTot = n * lbB;
+      const ubTot = n * ubB;
+
+      const step = s.claimStep;
+      const eps = 1e-9;
+      let target, claimPhrase;
+      if (s.claim === 'greater') {
+        target = Math.floor((lbTot - eps) / step) * step;
+        if (target >= lbTot - eps) target -= step;
+        claimPhrase = 'must be greater than';
+      } else {
+        target = Math.ceil((ubTot + eps) / step) * step;
+        if (target <= ubTot + eps) target += step;
+        claimPhrase = 'must be less than';
+      }
+      target = Math.round(target * 1e9) / 1e9;
+
+      const answerA = fmt(lbA) + ' ' + s.aUnit + ' \u2264 ' + s.label +
+                      ' < ' + fmt(ubA) + ' ' + s.aUnit;
+      const answerB = s.claim === 'greater'
+        ? 'LB of total = ' + fmt(lbTot) + ' ' + s.bUnit + ' > ' +
+          fmt(target) + ' ' + s.bUnit + ', so ' + who + ' is correct.'
+        : 'UB of total = ' + fmt(ubTot) + ' ' + s.bUnit + ' < ' +
+          fmt(target) + ' ' + s.bUnit + ', so ' + who + ' is correct.';
+
+      const sol = [
+        T('(a)  Half of ' + s.aRoundingText + ' is ' + s.aHalfText + '.'),
+        T('B1  Lower bound = ' + fmt(vA) + ' \u2212 ' + fmt(halfA) + ' = ' +
+          fmt(lbA) + ' ' + s.aUnit + '.'),
+        T('B1  Upper bound = ' + fmt(vA) + ' + ' + fmt(halfA) + ' = ' +
+          fmt(ubA) + ' ' + s.aUnit + '.'),
+        T('Error interval: ' + fmt(lbA) + ' \u2264 ' + s.label + ' < ' +
+          fmt(ubA) + ' ' + s.aUnit + '.'),
+        T('(b)  Half of ' + s.bRoundingText + ' is ' + s.bHalfText + '.')
+      ];
+      if (s.claim === 'greater') {
+        sol.push(T('M1  Lower bound of one ' + s.noun + ' = ' + fmt(vB) +
+                   ' \u2212 ' + fmt(halfB) + ' = ' + fmt(lbB) + ' ' +
+                   s.bUnit + '.'));
+        sol.push(T('A1  ' + n + ' × ' + fmt(lbB) + ' = ' + fmt(lbTot) + ' ' +
+                   s.bUnit + ', and ' + fmt(lbTot) + ' > ' + fmt(target) +
+                   ' ' + s.bUnit + '.'));
+      } else {
+        sol.push(T('M1  Upper bound of one ' + s.noun + ' = ' + fmt(vB) +
+                   ' + ' + fmt(halfB) + ' = ' + fmt(ubB) + ' ' +
+                   s.bUnit + '.'));
+        sol.push(T('A1  ' + n + ' × ' + fmt(ubB) + ' = ' + fmt(ubTot) + ' ' +
+                   s.bUnit + ', and ' + fmt(ubTot) + ' < ' + fmt(target) +
+                   ' ' + s.bUnit + '.'));
+      }
+      sol.push(T('So ' + who + ' is correct.'));
+
+      return Q('bst|' + s.id + '|' + vA + '|' + vB + '|' + n + '|' + who, [
+        T(s.aText(vA)),
+        T('(a)  Complete the error interval.   [2 marks]'),
+        T('        Answer  ______ ' + s.aUnit + ' \u2264 ' + s.label +
+          ' < ______ ' + s.aUnit),
+        T('(b)  ' + s.bText(vB)),
+        T(who + ' says that the ' + s.totalLabel + ' of ' + nWord +
+          ' of these ' + s.plural + ' ' + claimPhrase + ' ' +
+          fmt(target) + ' ' + s.bUnit + '.'),
+        T('Show that ' + who + ' is correct.   [2 marks]')
+      ], [
+        { blockIndex: 2, text: answerA },
+        { blockIndex: 5, text: answerB }
+      ], sol, { badge: 'CALCULATOR' });
+    }
+  },
+
   /* ---------------- DIRECT & INVERSE PROPORTION ---------------- */
   { id: 'dp-bare', strand: 'R', diff: 2,
     gen() { return dpGenBare(); } },
@@ -6865,6 +6984,7 @@ function comparativeFor(noun) {
     'powers-basic': 'NON-CALCULATOR',
     'pct-to-frac-multi': 'NON-CALCULATOR',
     'insert-brackets-multi': 'NON-CALCULATOR',
+    'bounds-show-that': 'CALCULATOR',
     /* Algebra */
     'solve-linear': 'NON-CALCULATOR',
     'expand-single': 'NON-CALCULATOR',
@@ -9380,9 +9500,30 @@ function layoutWorkedAnswers(opts) {
       if (it.bold && it.italic) font = 'F4';
       else if (it.bold) font = 'F2';
       else if (it.italic) font = 'F3';
-      ops.push('0 g BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
-        it.x.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
-        pdfEsc(it.s) + ') Tj ET');
+
+      /* ≤ and ≥ are not in WinAnsi.  Emit them from the standard
+         Symbol font (F5) so error intervals stay correct in the PDF. */
+      if (it.s.indexOf('\u2264') !== -1 || it.s.indexOf('\u2265') !== -1) {
+        const parts = it.s.split(/([\u2264\u2265])/);
+        let cx = it.x;
+        for (const part of parts) {
+          if (!part) continue;
+          if (part === '\u2264' || part === '\u2265') {
+            ops.push('0 g BT /F5 ' + it.size.toFixed(2) + ' Tf ' +
+              cx.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
+              (part === '\u2264' ? '\\243' : '\\263') + ') Tj ET');
+          } else {
+            ops.push('0 g BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+              cx.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
+              pdfEsc(part) + ') Tj ET');
+          }
+          cx += textWidth(part, it.size, it.bold);
+        }
+      } else {
+        ops.push('0 g BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+          it.x.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
+          pdfEsc(it.s) + ') Tj ET');
+      }
     } else if (kind === 'line') {
       ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
         it.x1.toFixed(2) + ' ' + (PH - it.y1).toFixed(2) + ' m ' +
@@ -9406,10 +9547,10 @@ function layoutWorkedAnswers(opts) {
 }
   function assemblePDF(pagesItems, opts) {
     const N = pagesItems.length;
-    const maxObj = 6 + 2 * N;
+    const maxObj = 7 + 2 * N;
     const objects = [];
     const kidRefs = [];
-    for (let i = 0; i < N; i++) kidRefs.push((8 + 2 * i) + ' 0 R');
+    for (let i = 0; i < N; i++) kidRefs.push((9 + 2 * i) + ' 0 R');
 
     objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
     objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
@@ -9417,14 +9558,15 @@ function layoutWorkedAnswers(opts) {
     objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
     objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
     objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+    objects[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>';
 
     for (let i = 0; i < N; i++) {
       const stream = contentStream(pagesItems[i], opts);
-      const streamObj = 7 + 2 * i;
-      const pageObj = 8 + 2 * i;
+      const streamObj = 8 + 2 * i;
+      const pageObj = 9 + 2 * i;
       objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
       objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
-                         '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+                         '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >> >> ' +
                          '/Contents ' + streamObj + ' 0 R >>';
     }
 
