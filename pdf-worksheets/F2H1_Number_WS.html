@@ -1598,7 +1598,145 @@ function comparativeFor(noun) {
         { badge: 'NON-CALCULATOR' });
     });
 
+    /* 13-15. Simplify algebraic fractions using the laws of indices. */
+    cases.push(function () { return genIndexFraction(0); });
+    cases.push(function () { return genIndexFraction(1); });
+    cases.push(function () {
+      return genIndexFraction(rng() < 0.5 ? 2 : 3);
+    });
+
     return pick(cases)();
+  }
+
+  /* ============================================================
+     ALGEBRAIC FRACTION INDEX LAWS
+     ------------------------------------------------------------
+     Quotients such as 15a^3b^5 / 3ab^2, with the expression shown
+     as a stacked fraction.  Variants include a single letter, a
+     power of a power over a product, and a power of a product.
+     ============================================================ */
+  function genIndexFraction(variant) {
+    const v = function (letter) { return '`' + letter + '`'; };
+    const X = function (n) {
+      return (typeof n === 'number' && n > 1)
+        ? '\uE002' + n + '\uE002' : '';
+    };
+    const letters = 'abcdefgkmnpqrstwxyz'.split('');
+    function twoLetters() {
+      const a = pick(letters);
+      let b;
+      do { b = pick(letters); } while (b === a);
+      return [a, b];
+    }
+    function mono(coeff, factors) {
+      let s = coeff === 1 ? '' : String(coeff);
+      for (const f of factors) {
+        if (f[1] <= 0) continue;
+        s += v(f[0]) + X(f[1]);
+      }
+      return s;
+    }
+    function frac(num, den) {
+      return '\\frac{' + num + '}{' + den + '}';
+    }
+
+    if (variant === 0) {
+      const pair = twoLetters();
+      const l1 = pair[0], l2 = pair[1];
+      const k = pick([2, 3, 4, 5]);
+      const c2 = pick([2, 3, 4, 5]);
+      const c1 = k * c2;
+      const e1a = ri(3, 6), e1b = ri(1, e1a - 1);
+      const e2a = ri(2, 6);
+      const e2b = (rng() < 0.4) ? e2a : ri(1, e2a - 1);
+      const num = mono(c1, [[l1, e1a], [l2, e2a]]);
+      const den = mono(c2, [[l1, e1b], [l2, e2b]]);
+      const ans = mono(k, [[l1, e1a - e1b], [l2, e2a - e2b]]);
+      const sol = [
+        T('Divide the coefficients: ' + c1 + ' ÷ ' + c2 + ' = ' + k + '.'),
+        T('For ' + l1 + ': ' + e1a + ' ' + MINUS + ' ' + e1b + ' = ' +
+          (e1a - e1b) + '.')
+      ];
+      if (e2a !== e2b) {
+        sol.push(T('For ' + l2 + ': ' + e2a + ' ' + MINUS + ' ' + e2b +
+          ' = ' + (e2a - e2b) + '.'));
+      } else {
+        sol.push(T('The ' + l2 + ' terms cancel because ' + e2a + ' ' +
+          MINUS + ' ' + e2b + ' = 0.'));
+      }
+      sol.push(T('So ' + frac(num, den) + ' = ' + ans + '.'));
+      return Q('ix|frac|' + l1 + l2 + '|' + c1 + '|' + c2 + '|' +
+               e1a + '|' + e1b + '|' + e2a + '|' + e2b,
+        [T('Simplify the following.'), T(frac(num, den))],
+        [{ blockIndex: 1, text: ans }], sol,
+        { badge: 'NON-CALCULATOR' });
+    }
+
+    if (variant === 1) {
+      const l = pick(letters);
+      const k = pick([2, 3, 4, 5]);
+      const c2 = pick([2, 3, 4, 5, 6]);
+      const c1 = k * c2;
+      const e1 = ri(4, 7), e2 = ri(1, e1 - 1);
+      const num = mono(c1, [[l, e1]]);
+      const den = mono(c2, [[l, e2]]);
+      const ans = mono(k, [[l, e1 - e2]]);
+      return Q('ix|frac1|' + l + '|' + c1 + '|' + c2 + '|' + e1 + '|' + e2,
+        [T('Simplify the following.'), T(frac(num, den))],
+        [{ blockIndex: 1, text: ans }],
+        [
+          T('Divide the coefficients: ' + c1 + ' ÷ ' + c2 + ' = ' + k + '.'),
+          T('Subtract the indices: ' + e1 + ' ' + MINUS + ' ' + e2 + ' = ' +
+            (e1 - e2) + '.'),
+          T('So ' + frac(num, den) + ' = ' + ans + '.')
+        ], { badge: 'NON-CALCULATOR' });
+    }
+
+    if (variant === 2) {
+      const l = pick(letters);
+      let p, q, s, e;
+      do {
+        p = ri(2, 4); q = ri(2, 4); s = ri(2, 6);
+        e = p * q - (1 + s);
+      } while (e < 1 || p * q > 12);
+      const num = '(' + v(l) + X(p) + ')' + X(q);
+      const den = v(l) + ' × ' + v(l) + X(s);
+      const ans = mono(1, [[l, e]]);
+      return Q('ix|frac2|' + l + '|' + p + '|' + q + '|' + s,
+        [T('Simplify the following.'), T(frac(num, den))],
+        [{ blockIndex: 1, text: ans }],
+        [
+          T('Power of a power: ' + p + ' × ' + q + ' = ' + (p * q) + '.'),
+          T('In the denominator: 1 + ' + s + ' = ' + (1 + s) + '.'),
+          T('Subtract the indices: ' + (p * q) + ' ' + MINUS + ' ' +
+            (1 + s) + ' = ' + e + '.'),
+          T('So ' + frac(num, den) + ' = ' + ans + '.')
+        ], { badge: 'NON-CALCULATOR' });
+    }
+
+    const pair = twoLetters();
+    const l1 = pair[0], l2 = pair[1];
+    const a1 = ri(2, 3), a2 = ri(2, 3), p = ri(2, 3);
+    const b1 = ri(1, a1 * p - 1);
+    const b2 = ri(1, a2 * p - 1);
+    const e1 = a1 * p - b1;
+    const e2 = a2 * p - b2;
+    const num = '(' + v(l1) + X(a1) + v(l2) + X(a2) + ')' + X(p);
+    const den = mono(1, [[l1, b1], [l2, b2]]);
+    const ans = mono(1, [[l1, e1], [l2, e2]]);
+    return Q('ix|frac3|' + l1 + l2 + '|' + a1 + '|' + a2 + '|' + p +
+             '|' + b1 + '|' + b2,
+      [T('Simplify the following.'), T(frac(num, den))],
+      [{ blockIndex: 1, text: ans }],
+      [
+        T('Raise each index in the numerator: ' + a1 + ' × ' + p + ' = ' +
+          (a1 * p) + ' and ' + a2 + ' × ' + p + ' = ' + (a2 * p) + '.'),
+        T('For ' + l1 + ': ' + (a1 * p) + ' ' + MINUS + ' ' + b1 + ' = ' +
+          e1 + '.'),
+        T('For ' + l2 + ': ' + (a2 * p) + ' ' + MINUS + ' ' + b2 + ' = ' +
+          e2 + '.'),
+        T('So ' + frac(num, den) + ' = ' + ans + '.')
+      ], { badge: 'NON-CALCULATOR' });
   }
 
   /* ============================================================
@@ -1786,6 +1924,7 @@ function comparativeFor(noun) {
       const v = pick(pool);
       if (xs.indexOf(v) === -1) xs.push(v);
     }
+    xs.sort((a, b) => a - b);
     const ys = xs.map(x => k * x);
     const xRow = ['`x`', String(xs[0]), String(xs[1]), String(xs[2])];
     const yRow = ['`y`', String(ys[0]), String(ys[1]), String(ys[2])];
@@ -2080,6 +2219,7 @@ function comparativeFor(noun) {
         break;
       }
     }
+    xs.sort((a, b) => a - b);
     const ys = xs.map(x => k / x);
     const xRow = ['`' + vx + '`', String(xs[0]), String(xs[1]), String(xs[2])];
     const yRow = ['`' + vy + '`', String(ys[0]), String(ys[1]), String(ys[2])];
@@ -7223,13 +7363,16 @@ function comparativeFor(noun) {
        \uE001 — empty answer box (drawn as a square at superscript position)
      Everything else is emitted as ordinary text runs. */
     function emitMarkedText(x0, y, size, text, italic, bold, items, type) {
-    const parts = text.split(/([\uE000\uE001\uE002])/);
+    const parts = text.split(/([\uE000\uE001\uE002`])/);
     let rx = x0;
     let superscript = false;
+    let useItalic = italic;
     for (let pi = 0; pi < parts.length; pi++) {
       const part = parts[pi];
       if (part === '') continue;
-           if (part === '\uE000') {
+           if (part === '`') {
+        useItalic = !useItalic;
+      } else if (part === '\uE000') {
         const thinSize = size * THIN_SPACE_FACTOR;
         items.push({ t: type, x: rx, y: y, size: thinSize,
                      bold: false, italic: false, s: ' ' });
@@ -7251,7 +7394,7 @@ function comparativeFor(noun) {
         const useSize = superscript ? size * 0.7 : size;
         const useY    = superscript ? y - size * 0.42 : y;
         items.push({ t: type, x: rx, y: useY, size: useSize,
-                     bold: bold, italic: italic, s: part,
+                     bold: bold, italic: useItalic, s: part,
                      isSuper: superscript });
         rx += textWidth(part, useSize, bold);
       }
@@ -7274,13 +7417,13 @@ function comparativeFor(noun) {
         const innerW = Math.max(nw, dw);
         const totalW = innerW + 0.20 * size;
         const barW = innerW + 0.08 * size;
-        items.push({ t: textType, x: rx + (totalW - nw) / 2,
-                   y: y - 0.32 * size, size: sub, bold: false, italic: false, s: run.num });
+        emitMarkedText(rx + (totalW - nw) / 2, y - 0.32 * size, sub,
+                       run.num, false, false, items, textType);
         items.push({ t: barType,
                    x1: rx + (totalW - barW) / 2, y1: y - 0.12 * size,
                    x2: rx + (totalW + barW) / 2, y2: y - 0.12 * size, w: 0.5 });
-        items.push({ t: textType, x: rx + (totalW - dw) / 2,
-                   y: y + 0.44 * size, size: sub, bold: false, italic: false, s: run.den });
+        emitMarkedText(rx + (totalW - dw) / 2, y + 0.44 * size, sub,
+                       run.den, false, false, items, textType);
         rx += totalW;
       } else {
       rx = emitMarkedText(rx, y, size, run.text, run.italic, false, items, textType);
