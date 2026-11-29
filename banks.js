@@ -3335,3 +3335,149 @@ window.BANKS.profit = {
     'at a weekend market', 'at a school disco', 'at a local festival'
   ]
 };
+
+/* ============================================================
+   SUCCESSIVE PERCENTAGE CHECKS — content bank
+   ------------------------------------------------------------
+   Used by F2H1_Number_WS.html.  Each context supplies a realistic
+   opening sentence plus a pool of starting values and percentage
+   pairs.  The generator applies the two changes in turn and asks
+   the pupil to check a rounded threshold.
+
+   Placeholders in `template`:
+     {start}   starting amount or count (formatted by the sheet)
+     {verb1}   increase or decrease
+     {rate1}   first percentage
+     {verb2}   increase or decrease
+     {rate2}   second percentage
+
+   Placeholders in `asks`:
+     {quantity}    noun phrase, e.g. "the number of passengers"
+     {threshold}   rounded threshold (formatted by the sheet)
+     {Name}        a random pupil name
+     {comparison}  more or less (for the "show that" wording)
+   ============================================================ */
+window.BANKS = window.BANKS || {};
+window.BANKS.successivePercent = {
+  asks: [
+    { id: 'more', weight: 5,
+      text: 'Is {quantity} next year more than {threshold}?' },
+    { id: 'claim', weight: 3,
+      text: '{Name} says that {quantity} next year will be more than ' +
+            '{threshold}. Is {Name} correct?' },
+    { id: 'show', weight: 2,
+      text: 'Show that {quantity} next year will be {comparison} than ' +
+            '{threshold}.' }
+  ],
+
+  contexts: [
+    { id: 'bus-route',
+      startPool: [60000, 75000, 90000],
+      ratePairs: [[3, 8], [4, 6], [5, 7], [2, 9]],
+      quantity: 'the number of passengers',
+      unit: 'passengers',
+      template: 'A bus route had {start} passengers last year. The number ' +
+                'of passengers was predicted to {verb1} by {rate1}% this ' +
+                'year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'school-library',
+      startPool: [40000, 50000, 60000],
+      ratePairs: [[2, 5], [3, 4], [6, 5], [4, 7]],
+      quantity: 'the number of library loans',
+      unit: 'loans',
+      template: 'A school library lent {start} books last year. The ' +
+                'librarian expects the number of loans to {verb1} by ' +
+                '{rate1}% this year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'repair-cafe',
+      startPool: [20000, 25000, 30000],
+      ratePairs: [[4, 6], [5, 8], [3, 7], [2, 9]],
+      quantity: 'the number of repairs',
+      unit: 'repairs',
+      template: 'A repair cafe fixed {start} items last year. Volunteers ' +
+                'hope the number of repairs will {verb1} by {rate1}% this ' +
+                'year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'bottle-bank',
+      startPool: [80000, 100000, 120000],
+      ratePairs: [[3, 5], [4, 6], [2, 8], [7, 4]],
+      quantity: 'the number of bottles collected',
+      unit: 'bottles',
+      template: 'A bottle bank collected {start} bottles last year. The ' +
+                'council predicts the number collected to {verb1} by ' +
+                '{rate1}% this year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'wildlife-visitors',
+      startPool: [30000, 40000, 50000],
+      ratePairs: [[5, 6], [4, 8], [3, 10], [2, 7]],
+      quantity: 'the number of visitors',
+      unit: 'visitors',
+      template: 'A wildlife reserve had {start} visitors last year. The ' +
+                'trust expects visitor numbers to {verb1} by {rate1}% this ' +
+                'year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'bike-hire',
+      startPool: [45000, 60000, 75000],
+      ratePairs: [[5, 7], [4, 9], [6, 3], [2, 8]],
+      quantity: 'the number of journeys',
+      unit: 'journeys',
+      template: 'A bike-hire scheme recorded {start} journeys last year. ' +
+                'The operator predicts journeys to {verb1} by {rate1}% this ' +
+                'year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'food-bank',
+      startPool: [20000, 24000, 30000],
+      ratePairs: [[4, 6], [5, 8], [3, 7], [2, 9]],
+      quantity: 'the number of food parcels',
+      unit: 'parcels',
+      template: 'A food bank gave out {start} food parcels last year. ' +
+                'Organisers expect the number of parcels to {verb1} by ' +
+                '{rate1}% this year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'theatre-tickets',
+      startPool: [50000, 60000, 80000],
+      ratePairs: [[2, 6], [4, 5], [3, 8], [5, 7]],
+      quantity: 'the number of tickets sold',
+      unit: 'tickets',
+      template: 'A theatre sold {start} tickets last year. The manager ' +
+                'expects ticket sales to {verb1} by {rate1}% this year and ' +
+                'then {verb2} by {rate2}% next year.' },
+
+    { id: 'online-orders',
+      startPool: [70000, 90000, 120000],
+      ratePairs: [[3, 5], [4, 6], [2, 9], [5, 7]],
+      quantity: 'the number of orders',
+      unit: 'orders',
+      template: 'An online shop received {start} orders last year. The ' +
+                'owner expects the number of orders to {verb1} by {rate1}% ' +
+                'this year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'bat-colony',
+      startPool: [8000, 10000, 12000],
+      ratePairs: [[6, 8], [5, 10], [4, 7], [3, 9]],
+      quantity: 'the number of bats',
+      unit: 'bats',
+      template: 'A bat colony was counted at {start} bats last year. ' +
+                'Conservationists expect the colony to {verb1} by {rate1}% ' +
+                'this year and then {verb2} by {rate2}% next year.' },
+
+    { id: 'cinema-admissions',
+      startPool: [60000, 75000, 90000],
+      ratePairs: [[4, 7], [3, 6], [5, 8], [2, 5]],
+      quantity: 'the number of admissions',
+      unit: 'admissions',
+      template: 'A cinema had {start} admissions last year. The manager ' +
+                'predicts admissions to {verb1} by {rate1}% this year and ' +
+                'then {verb2} by {rate2}% next year.' },
+
+    { id: 'village-fete',
+      startPool: [20000, 25000, 30000],
+      ratePairs: [[4, 6], [5, 8], [3, 7]],
+      money: true,
+      quantity: 'the amount raised',
+      unit: '',
+      template: 'A village fete raised {start} last year. The organisers ' +
+                'expect the amount raised to {verb1} by {rate1}% this year ' +
+                'and then {verb2} by {rate2}% next year.' }
+  ]
+};

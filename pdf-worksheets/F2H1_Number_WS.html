@@ -2867,6 +2867,178 @@ function comparativeFor(noun) {
   }
 
   /* ============================================================
+     SUCCESSIVE PERCENTAGE THRESHOLD CHECKS
+     ------------------------------------------------------------
+     Two percentage changes are applied one after the other and the
+     pupil decides whether the result clears a rounded threshold.
+     The opening sentence, starting values and rate pairs come from
+     BANKS.successivePercent; the wording of the question varies
+     between "Is it more than...?", "Is [Name] correct?" and
+     "Show that...".  Each solution is marked M1, M1, A1.
+     ============================================================ */
+  function genSuccessivePercentCheck() {
+    const fallbackCtx = {
+      id: 'bus-route',
+      startPool: [90000],
+      ratePairs: [[3, 8]],
+      quantity: 'the number of passengers',
+      unit: 'passengers',
+      template: 'A bus route had {start} passengers last year. The number ' +
+                'of passengers was predicted to {verb1} by {rate1}% this ' +
+                'year and then {verb2} by {rate2}% next year.'
+    };
+    const fallbackAsks = [
+      { id: 'more', weight: 5,
+        text: 'Is {quantity} next year more than {threshold}?' },
+      { id: 'claim', weight: 3,
+        text: '{Name} says that {quantity} next year will be more than ' +
+              '{threshold}. Is {Name} correct?' },
+      { id: 'show', weight: 2,
+        text: 'Show that {quantity} next year will be {comparison} than ' +
+              '{threshold}.' }
+    ];
+
+    const bank = (window.BANKS && window.BANKS.successivePercent) || null;
+    const contexts = (bank && Array.isArray(bank.contexts) && bank.contexts.length)
+      ? bank.contexts : [fallbackCtx];
+    const asks = (bank && Array.isArray(bank.asks) && bank.asks.length)
+      ? bank.asks : fallbackAsks;
+
+    function fill(text, values) {
+      return String(text).replace(/\{(\w+)\}/g, function (all, key) {
+        return Object.prototype.hasOwnProperty.call(values, key)
+          ? String(values[key]) : all;
+      });
+    }
+    function weightedPick(list) {
+      let total = 0;
+      for (const item of list) total += (item.weight || 1);
+      let r = rng() * total;
+      for (const item of list) {
+        r -= (item.weight || 1);
+        if (r <= 0) return item;
+      }
+      return list[list.length - 1];
+    }
+    function fmtCount(x) {
+      const r = Math.round(x * 100) / 100;
+      return Number.isInteger(r) ? String(r) : r.toFixed(2);
+    }
+    function thresholdStep(x) {
+      const m = Math.abs(x);
+      if (m >= 1000000) return 10000;
+      if (m >= 100000) return 1000;
+      if (m >= 10000) return 100;
+      if (m >= 1000) return 10;
+      return 1;
+    }
+
+    const ctx = pick(contexts);
+    const startPool = (Array.isArray(ctx.startPool) && ctx.startPool.length)
+      ? ctx.startPool : fallbackCtx.startPool;
+    const ratePairs = (Array.isArray(ctx.ratePairs) && ctx.ratePairs.length)
+      ? ctx.ratePairs : fallbackCtx.ratePairs;
+    const directionPairs = [
+      ['increase', 'increase'], ['increase', 'increase'],
+      ['increase', 'increase'], ['increase', 'decrease'],
+      ['decrease', 'increase'], ['decrease', 'decrease']
+    ];
+
+    let data = null;
+    for (let attempt = 0; attempt < 800; attempt++) {
+      const start = pick(startPool);
+      const pair = pick(ratePairs);
+      const r1 = pair[0], r2 = pair[1];
+      const dirs = pick(directionPairs);
+      const dir1 = dirs[0], dir2 = dirs[1];
+      const m1 = dir1 === 'increase' ? 1 + r1 / 100 : 1 - r1 / 100;
+      const m2 = dir2 === 'increase' ? 1 + r2 / 100 : 1 - r2 / 100;
+      const mid = start * m1;
+      const final = mid * m2;
+      if (!isFinite(final) || final <= 0) continue;
+      if (ctx.money) {
+        if (Math.abs(final - Math.round(final * 100) / 100) > 1e-6) continue;
+      } else if (Math.abs(final - Math.round(final)) > 1e-6) {
+        continue;
+      }
+
+      const step = thresholdStep(final);
+      const lower = Math.floor((final + 1e-9) / step) * step;
+      const upper = lower + step;
+      let threshold;
+      if (Math.abs(lower - final) < 1e-9) threshold = upper;
+      else threshold = rng() < 0.5 ? lower : upper;
+      if (!(threshold > 0)) continue;
+
+      data = { start: start, r1: r1, r2: r2, dir1: dir1, dir2: dir2,
+               m1: m1, m2: m2, mid: mid, final: final, threshold: threshold };
+      break;
+    }
+    if (!data) {
+      const start = 90000, m1 = 1.03, m2 = 1.08;
+      const mid = start * m1, final = mid * m2;
+      data = { start: start, r1: 3, r2: 8, dir1: 'increase',
+               dir2: 'increase', m1: m1, m2: m2, mid: mid,
+               final: final, threshold: 100000 };
+    }
+
+    const startText = ctx.money ? money(data.start) : fmtCount(data.start);
+    const midText = ctx.money ? money(data.mid) : fmtCount(data.mid);
+    const finalText = ctx.money ? money(data.final) : fmtCount(data.final);
+    const thresholdText = ctx.money ? money(data.threshold)
+                                    : fmtCount(data.threshold);
+    const m1Text = String(Number(data.m1.toFixed(4)));
+    const m2Text = String(Number(data.m2.toFixed(4)));
+    const isMore = data.final > data.threshold + 1e-9;
+    const name = randomName();
+    const ask = weightedPick(asks);
+    const comparison = isMore ? 'more' : 'less';
+
+    const opening = fill(ctx.template || fallbackCtx.template, {
+      start: startText, verb1: data.dir1, rate1: data.r1,
+      verb2: data.dir2, rate2: data.r2
+    });
+    const askText = fill(ask.text, {
+      quantity: ctx.quantity || 'the number',
+      threshold: thresholdText, Name: name, comparison: comparison
+    });
+
+    const sol = [
+      T('M1  First change: ' + startText + ' × ' + m1Text + ' = ' +
+        midText + '.'),
+      T('M1  Second change: ' + midText + ' × ' + m2Text + ' = ' +
+        finalText + '.')
+    ];
+    if (ask.id === 'claim') {
+      sol.push(T('A1  ' + finalText + (isMore ? ' > ' : ' < ') +
+                 thresholdText + ', so ' + name + ' is ' +
+                 (isMore ? 'correct' : 'not correct') + '.'));
+    } else if (ask.id === 'show') {
+      sol.push(T('A1  ' + finalText + (isMore ? ' > ' : ' < ') +
+                 thresholdText + ', as required.'));
+    } else {
+      sol.push(T('A1  ' + finalText + (isMore ? ' > ' : ' < ') +
+                 thresholdText + ', so the answer is ' +
+                 (isMore ? 'yes' : 'no') + '.'));
+    }
+
+    const answerText = ask.id === 'show'
+      ? finalText + (isMore ? ' > ' : ' < ') + thresholdText
+      : (isMore ? 'Yes' : 'No') + ', ' + finalText +
+        (ctx.unit ? ' ' + ctx.unit : '');
+
+    return Q('spc|' + ctx.id + '|' + data.start + '|' + data.r1 + '|' +
+             data.r2 + '|' + data.dir1 + '|' + data.dir2 + '|' +
+             data.threshold + '|' + ask.id, [
+      T(opening),
+      T(askText),
+      T('You must show your working.   [3 marks]')
+    ], [
+      { blockIndex: 0, text: answerText }
+    ], sol, { badge: 'NON-CALCULATOR' });
+  }
+
+  /* ============================================================
      THE TOPIC BANK
      ============================================================ */
   const TOPICS = [
@@ -3970,6 +4142,13 @@ function comparativeFor(noun) {
                [{ blockIndex: 0, text: periodPl(n) }],
                solution,
                { badge: 'CALCULATOR' });
+    }
+  },
+
+  {
+    id: 'successive-pct-check', strand: 'N', diff: 3,
+    gen() {
+      return genSuccessivePercentCheck();
     }
   },
 
