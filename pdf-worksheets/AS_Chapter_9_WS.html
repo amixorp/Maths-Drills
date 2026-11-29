@@ -509,6 +509,17 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   const qH = measureQuestion(q, fs);
   items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
 
+  /* WS badge — small red marker for questions with a worked solution */
+  items.push({
+    t: 'text',
+    x: MG,
+    y: qTop + qH - 3,
+    size: 5,
+    bold: true,
+    s: 'WS',
+    color: [200, 30, 30]
+  });
+
   if (revealState && q.answers && q.answers.length) {
       const rightX = ruleX + 8;
       const rightW = PW - MG - rightX - 4;
