@@ -127,7 +127,7 @@
 <p class="hint no-print">
   Generates a <b>two-page</b> worksheet drawn from the AS binomial expansion topic bank.
   Answers appear on the right when you click <b>Reveal answers</b>; the
-  <b>Answers PDF</b> includes full worked solutions.
+  <b>Answers PDF</b> includes full worked solutions and exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
 
@@ -155,6 +155,23 @@ function Q(key, blocks, answers, solution, opts){
   const q = { key, blocks, answers: answers||[], solution: solution||null };
   if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
   return q;
+}
+function ms(part, code, desc, guidance){ return { part:part, code:code, desc:desc, guidance:guidance }; }
+function firstThreeMarkScheme(p,q,n,A,B,C2){
+  return [
+    ms('(i)','M1',
+      'Attempt at least the first two terms — products of a binomial coefficient with the correct powers of $' + p + '$ and $' + q + 'x$',
+      'The binomial coefficient must be $' + n + '$, so $\\binom{' + n + '}{1}$ alone is not enough. Allow the expansion written as $k(1 + ' + (q===p ? 'x' : '\\frac{' + q + '}{' + p + '}x') + ')^' + n + '$ for any $k$.'),
+    ms('(i)','A1',
+      'Obtain $' + A + ' + ' + B + 'x$',
+      'Allow $' + p + '^{' + n + '}$ written as a power; allow the terms given as a list rather than joined by $+$.'),
+    ms('(i)','M1',
+      'Attempt the third term — product of the binomial coefficient with the correct powers of $' + p + '$ and $' + q + 'x$',
+      'The binomial coefficient must be $' + C(n,2) + '$, so $\\binom{' + n + '}{2}$ alone is not enough. Allow $(' + q + 'x)^2$ written as $' + (q*q) + 'x^2$. A correct third-term coefficient implies M1 unless an error is seen.'),
+    ms('(i)','A1',
+      'Obtain $' + C2 + 'x^2$',
+      'A0 if an otherwise correct expansion is subsequently spoiled by an incorrect simplification.')
+  ];
 }
 function C(n,r){
   if (r < 0 || r > n) return 0;
@@ -1151,6 +1168,345 @@ const tFirstThreeArea = {
   }
 };
 
+/* 16. The classic two-part form: first three terms, then a squared factor fixes c. */
+const FIRST_THREE_QUAD = [
+  { p:2, q:5, n:6, a:3, c:-11 },
+  { p:2, q:3, n:6, a:3, c:-7 },
+  { p:2, q:3, n:5, a:2, c:4 },
+  { p:3, q:2, n:5, a:2, c:-2 },
+  { p:2, q:5, n:5, a:2, c:-6 },
+  { p:3, q:2, n:6, a:2, c:5 },
+  { p:2, q:5, n:6, a:2, c:-9 },
+  { p:3, q:5, n:5, a:2, c:-3 },
+  { p:2, q:3, n:6, a:2, c:5 },
+  { p:3, q:2, n:5, a:3, c:-2 }
+];
+
+const tFirstThreeQuad = {
+  id:'first-three-quad', strand:'S9', difficulty:4,
+  gen(){
+    const v = pick(FIRST_THREE_QUAD);
+    const p=v.p, q=v.q, n=v.n, a=v.a, c=v.c;
+    const A = Math.pow(p,n);
+    const B = n*Math.pow(p,n-1)*q;
+    const C2 = C(n,2)*Math.pow(p,n-2)*q*q;
+    const K = a*a*B + 2*a*c*A;
+    const cStr = nStr(c);
+    const bin = linearTex(p,q);
+    return Q('ftq|'+p+'|'+q+'|'+n+'|'+a+'|'+c,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the expansion of $(' + bin + ')^' + n + '$. [4]'),
+        T('(ii) In the expansion of $(' + a + ' + cx)^2(' + bin + ')^' + n + '$, the coefficient of $x$ is $' + K + '$. Find the value of $c$. [3]') ],
+      [ { text:'(i) $' + A + ' + ' + B + 'x + ' + C2 + 'x^2$' },
+        { text:'(ii) $c = ' + cStr + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = ' + n + '$:'),
+        T('$(' + bin + ')^' + n + ' = ' + p + '^{' + n + '} + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(' + q + 'x) + \\ldots$ [M1]'),
+        T('$= ' + A + ' + ' + B + 'x$ [A1]'),
+        T('Third term: $\\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(' + q + 'x)^2 = ' + C(n,2) + ' \\times ' + Math.pow(p,n-2) + ' \\times ' + (q*q) + 'x^2 = ' + C2 + 'x^2$ [M1] [A1]'),
+        T('So $(' + bin + ')^' + n + ' = ' + A + ' + ' + B + 'x + ' + C2 + 'x^2 + \\ldots$'),
+        T('(ii) $(' + a + ' + cx)^2 = ' + (a*a) + ' + ' + (2*a) + 'cx + c^2x^2$ [M1*]'),
+        T('The $x$ term of the product is $' + (a*a) + ' \\times ' + B + 'x + ' + (2*a) + 'cx \\times ' + A + '$. [M1*]'),
+        T('$' + (a*a*B) + ' + ' + (2*a*A) + 'c = ' + K + '$ [M1d*]'),
+        T('$' + (2*a*A) + 'c = ' + nStr(K - a*a*B) + '$'),
+        T('$c = ' + cStr + '$ [A1]') ],
+      { markScheme: firstThreeMarkScheme(p,q,n,A,B,C2).concat([
+          ms('(ii)','M1*',
+            'Expand the first bracket and attempt at least one relevant product',
+            'The expansion of the first bracket need not be correct but must be attempted. Do not award if the response merely uses $' + (a*a*B) + ' + ' + (2*a*A) + 'c$ without forming a product.'),
+          ms('(ii)','M1d*',
+            'Equate the sum of the two relevant terms to $' + K + '$ and attempt to solve for $c$',
+            'Must use only the two relevant terms. M0 if additional terms are included. BOD if the presence of $x$ is inconsistent within the equation.'),
+          ms('(ii)','A1',
+            'Obtain $c = ' + cStr + '$',
+            'A0 for $c = ' + cStr + 'x$.')
+        ]),
+        msNote: 'If expanding brackets: mark as above, but must consider all $' + n + '$ brackets for the M marks (allow irrelevant terms to be discarded).' } );
+  }
+};
+
+/* 17. The same algebra inside a cuboid model: square cross-section times a power length. */
+const FIRST_THREE_QUAD_VOLUME = [
+  { p:2, q:3, n:5, a:2, c:4 },
+  { p:3, q:2, n:5, a:3, c:-2 },
+  { p:2, q:3, n:5, a:3, c:2 },
+  { p:3, q:2, n:5, a:2, c:3 },
+  { p:2, q:5, n:5, a:3, c:-2 },
+  { p:3, q:5, n:5, a:2, c:-2 }
+];
+
+const tFirstThreeQuadVolume = {
+  id:'first-three-quad-volume', strand:'S9', difficulty:4,
+  gen(){
+    const v = pick(FIRST_THREE_QUAD_VOLUME);
+    const p=v.p, q=v.q, n=v.n, a=v.a, c=v.c;
+    const A = Math.pow(p,n);
+    const B = n*Math.pow(p,n-1)*q;
+    const C2 = C(n,2)*Math.pow(p,n-2)*q*q;
+    const K = a*a*B + 2*a*c*A;
+    const X2 = a*a*C2 + 2*a*c*B + c*c*A;
+    const cStr = nStr(c);
+    const bin = linearTex(p,q);
+    return Q('ftqv|'+p+'|'+q+'|'+n+'|'+a+'|'+c,
+      [ T('A storage tank is modelled as a cuboid. Its square cross-section has side $(' + a + ' + cx)$ metres and its length is $(' + bin + ')^' + n + '$ metres, where $x$ is small and positive.'),
+        T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the expansion of $(' + bin + ')^' + n + '$. [4]'),
+        T('(ii) The volume of the tank is $(' + a + ' + cx)^2(' + bin + ')^' + n + '$ cubic metres. The coefficient of $x$ in the volume is $' + K + '$. Find the value of $c$. [3]'),
+        T('(iii) Hence find the coefficient of $x^2$ in the volume. [2]') ],
+      [ { text:'(i) $' + A + ' + ' + B + 'x + ' + C2 + 'x^2$' },
+        { text:'(ii) $c = ' + cStr + '$' },
+        { text:'(iii) $' + X2 + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = ' + n + '$:'),
+        T('$(' + bin + ')^' + n + ' = ' + p + '^{' + n + '} + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(' + q + 'x) + \\ldots$ [M1]'),
+        T('$= ' + A + ' + ' + B + 'x$ [A1]'),
+        T('Third term: $\\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(' + q + 'x)^2 = ' + C2 + 'x^2$ [M1] [A1]'),
+        T('(ii) Expand the cross-section factor: $(' + a + ' + cx)^2 = ' + (a*a) + ' + ' + (2*a) + 'cx + c^2x^2$. [M1*]'),
+        T('The $x$ term of the volume is $' + (a*a) + ' \\times ' + B + 'x + ' + (2*a) + 'cx \\times ' + A + '$. [M1*]'),
+        T('$' + (a*a*B) + ' + ' + (2*a*A) + 'c = ' + K + '$ [M1d*]'),
+        T('$' + (2*a*A) + 'c = ' + nStr(K - a*a*B) + '$, so $c = ' + cStr + '$. [A1]'),
+        T('(iii) Coefficient of $x^2 = ' + (a*a) + ' \\times ' + C2 + ' + ' + (2*a) + 'c \\times ' + B + ' + c^2 \\times ' + A + '$. [M1]'),
+        T('With $c = ' + cStr + '$: $' + (a*a) + '(' + C2 + ') + ' + (2*a) + '(' + cStr + ')(' + B + ') + (' + cStr + ')^2(' + A + ') = ' + X2 + '$. [A1]') ],
+      { markScheme: firstThreeMarkScheme(p,q,n,A,B,C2).concat([
+          ms('(ii)','M1*',
+            'Expand the squared factor and attempt at least one relevant product',
+            'The expansion of the squared factor need not be fully correct but must be attempted.'),
+          ms('(ii)','M1d*',
+            'Equate the sum of the two relevant terms to $' + K + '$ and solve for $c$',
+            'Must use only the two relevant terms.'),
+          ms('(ii)','A1',
+            'Obtain $c = ' + cStr + '$',
+            'A0 for an answer left as $' + cStr + 'x$.'),
+          ms('(iii)','M1',
+            'Form the coefficient of $x^2$ as the sum of the three relevant products',
+            'Look for $' + (a*a) + ' \\times$ the $x^2$-coefficient, $' + (2*a) + 'c \\times$ the $x$-coefficient and $c^2 \\times$ the constant term.'),
+          ms('(iii)','A1',
+            'Obtain $' + X2 + '$',
+            'Follow through their value of $c$ from part (ii).')
+        ]) } );
+  }
+};
+
+/* 18. Same structure, but the coefficient of x^2 gives a quadratic in c. */
+const FIRST_THREE_QUAD_X2 = [
+  { p:2, q:3, n:4, a:2, c0:4, c1:-28 },
+  { p:2, q:5, n:4, a:1, c0:4, c1:-24 },
+  { p:2, q:5, n:4, a:2, c0:2, c1:-42 },
+  { p:2, q:3, n:4, a:3, c0:4, c1:-40 },
+  { p:2, q:3, n:4, a:1, c0:6, c1:-18 },
+  { p:2, q:3, n:5, a:1, c0:5, c1:-20 },
+  { p:2, q:3, n:5, a:2, c0:3, c1:-33 },
+  { p:2, q:5, n:5, a:1, c0:5, c1:-30 },
+  { p:2, q:2, n:5, a:3, c0:6, c1:-36 }
+];
+
+const tFirstThreeQuadX2 = {
+  id:'first-three-quad-x2', strand:'S9', difficulty:5,
+  gen(){
+    const v = pick(FIRST_THREE_QUAD_X2);
+    const p=v.p, q=v.q, n=v.n, a=v.a, c0=v.c0, c1=v.c1;
+    const A = Math.pow(p,n);
+    const B = n*Math.pow(p,n-1)*q;
+    const C2 = C(n,2)*Math.pow(p,n-2)*q*q;
+    const K = a*a*C2 + 2*a*c0*B + A*c0*c0;
+    const S = c0 + c1;
+    const P = c0 * c1;
+    const bin = linearTex(p,q);
+    return Q('ftqx2|'+p+'|'+q+'|'+n+'|'+a+'|'+c0+'|'+c1,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the expansion of $(' + bin + ')^' + n + '$. [4]'),
+        T('(ii) In the expansion of $(' + a + ' + cx)^2(' + bin + ')^' + n + '$, the coefficient of $x^2$ is $' + K + '$. Given that $c > 0$, find the value of $c$. [4]') ],
+      [ { text:'(i) $' + A + ' + ' + B + 'x + ' + C2 + 'x^2$' },
+        { text:'(ii) $c = ' + c0 + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = ' + n + '$:'),
+        T('$(' + bin + ')^' + n + ' = ' + p + '^{' + n + '} + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(' + q + 'x) + \\ldots$ [M1]'),
+        T('$= ' + A + ' + ' + B + 'x$ [A1]'),
+        T('Third term: $\\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(' + q + 'x)^2 = ' + C2 + 'x^2$ [M1] [A1]'),
+        T('(ii) $(' + a + ' + cx)^2 = ' + (a*a) + ' + ' + (2*a) + 'cx + c^2x^2$. [M1]'),
+        T('Coefficient of $x^2 = ' + (a*a) + ' \\times ' + C2 + ' + ' + (2*a) + 'c \\times ' + B + ' + c^2 \\times ' + A + '$. [M1]'),
+        T('$' + A + 'c^2 + ' + (2*a*B) + 'c' + fmtSigned(a*a*C2 - K) + ' = 0$ [M1]'),
+        T('Divide by $' + A + '$: $c^2' + fmtSigned(S) + 'c' + fmtSigned(P) + ' = 0$.'),
+        T('$(c - ' + c0 + ')(c + ' + Math.abs(c1) + ') = 0$ [M1]'),
+        T('$c = ' + c0 + '$ or $c = ' + nStr(c1) + '$; since $c > 0$, $c = ' + c0 + '$. [A1]') ],
+      { markScheme: firstThreeMarkScheme(p,q,n,A,B,C2).concat([
+          ms('(ii)','M1',
+            'Expand the squared factor and form the coefficient of $x^2$ as a three-term expression',
+            'Look for the constant times the $x^2$ term, twice the cross product, and the square of the $x$ coefficient times the constant term of the expansion.'),
+          ms('(ii)','M1',
+            'Set the coefficient equal to $' + K + '$ and form a quadratic equation in $c$',
+            'A correct quadratic such as $' + A + 'c^2 + ' + (2*a*B) + 'c' + fmtSigned(a*a*C2 - K) + ' = 0$ earns this mark.'),
+          ms('(ii)','M1',
+            'Solve the quadratic by factorising or using the formula',
+            'Allow $c^2' + fmtSigned(S) + 'c' + fmtSigned(P) + ' = 0$ after division by $' + A + '$.'),
+          ms('(ii)','A1',
+            'Obtain $c = ' + c0 + '$ and reject the other root',
+            'A0 if both roots are given as the answer without rejecting $c = ' + nStr(c1) + '$.')
+        ]) } );
+  }
+};
+
+/* 19. Reverse the usual direction: recover n and q from the first three terms, then find c. */
+const FIRST_THREE_REVERSE = [
+  { n:6, q:5, a:3, c:-7 },
+  { n:5, q:3, a:2, c:-4 },
+  { n:4, q:3, a:3, c:5 },
+  { n:5, q:2, a:3, c:-6 },
+  { n:6, q:2, a:2, c:3 },
+  { n:6, q:3, a:2, c:-5 },
+  { n:5, q:4, a:2, c:7 },
+  { n:4, q:5, a:3, c:-4 },
+  { n:6, q:4, a:3, c:2 },
+  { n:4, q:2, a:2, c:-3 }
+];
+
+const tFirstThreeReverse = {
+  id:'first-three-reverse', strand:'S9', difficulty:5,
+  gen(){
+    const v = pick(FIRST_THREE_REVERSE);
+    const n=v.n, q=v.q, a=v.a, c=v.c;
+    const B = n*q;
+    const C2 = C(n,2)*q*q;
+    const K = a*a*B + 2*a*c;
+    const cStr = nStr(c);
+    return Q('ftr|'+n+'|'+q+'|'+a+'|'+c,
+      [ T('(i) The first three terms, in ascending powers of $x$, of the expansion of $(1 + qx)^n$ are $1 + ' + B + 'x + ' + C2 + 'x^2$. Given that $n$ is a positive integer and $q$ is a positive constant, find the values of $n$ and $q$. [4]'),
+        T('(ii) Using your values of $n$ and $q$, the coefficient of $x$ in the expansion of $(' + a + ' + cx)^2(1 + qx)^n$ is $' + K + '$. Find the value of $c$. [3]') ],
+      [ { text:'(i) $n = ' + n + ',\\ q = ' + q + '$' },
+        { text:'(ii) $c = ' + cStr + '$' } ],
+      [ T('(i) The coefficient of $x$ is $nq$, so $nq = ' + B + '$. [M1]'),
+        T('The coefficient of $x^2$ is $\\binom{n}{2}q^2$, so $\\binom{n}{2}q^2 = ' + C2 + '$. [M1]'),
+        T('Divide the second equation by the first: $\\frac{(n-1)q}{2} = \\frac{' + C2 + '}{' + B + '}$.'),
+        T('With $q = \\frac{' + B + '}{n}$: $\\frac{(n-1) \\times ' + B + '}{2n} = \\frac{' + C2 + '}{' + B + '}$, so $(n-1) \\times ' + B + '^2 = 2n \\times ' + C2 + '$. [M1]'),
+        T('$n = \\frac{' + B + '^2}{' + B + '^2 - ' + (2*C2) + '} = ' + n + '$, and $q = \\frac{' + B + '}{' + n + '} = ' + q + '$. [A1]'),
+        T('(ii) $(' + a + ' + cx)^2 = ' + (a*a) + ' + ' + (2*a) + 'cx + c^2x^2$. [M1]'),
+        T('Coefficient of $x = ' + (a*a) + ' \\times ' + B + ' + ' + (2*a) + 'c = ' + (a*a*B) + ' + ' + (2*a) + 'c$. [M1]'),
+        T('$' + (a*a*B) + ' + ' + (2*a) + 'c = ' + K + '$, so $c = ' + cStr + '$. [A1]') ],
+      { markScheme: [
+          ms('(i)','M1',
+            'Equate the coefficient of $x$ to $nq$',
+            'Accept $nq = ' + B + '$.'),
+          ms('(i)','M1',
+            'Equate the coefficient of $x^2$ to $\\binom{n}{2}q^2$',
+            'Accept $\\frac{n(n-1)}{2}q^2 = ' + C2 + '$.'),
+          ms('(i)','M1',
+            'Eliminate $q$ by dividing the two equations and form an equation in $n$',
+            'Look for $(n-1) \\times ' + B + '^2 = 2n \\times ' + C2 + '$ or an equivalent quadratic in $n$.'),
+          ms('(i)','A1',
+            'Obtain $n = ' + n + '$ and $q = ' + q + '$',
+            'Both values are needed for this mark.'),
+          ms('(ii)','M1',
+            'Expand the squared factor and identify the relevant products',
+            'The constant term of $(1 + qx)^n$ is $1$.'),
+          ms('(ii)','M1',
+            'Form the equation $' + (a*a) + ' \\times ' + B + ' + ' + (2*a) + 'c = ' + K + '$',
+            'A correct two-term equation is required.'),
+          ms('(ii)','A1',
+            'Obtain $c = ' + cStr + '$',
+            'A0 for an answer left as $' + cStr + 'x$.')
+        ] } );
+  }
+};
+
+/* 20. An inequality twist: for which c is the coefficient of x positive? */
+const FIRST_THREE_INEQ = [
+  { p:2, q:3, n:4, a:2 },
+  { p:2, q:5, n:5, a:2 },
+  { p:3, q:2, n:5, a:3 },
+  { p:3, q:3, n:5, a:2 },
+  { p:3, q:3, n:5, a:3 },
+  { p:3, q:2, n:6, a:2 },
+  { p:2, q:2, n:5, a:3 },
+  { p:3, q:5, n:5, a:3 },
+  { p:2, q:3, n:6, a:3 },
+  { p:2, q:3, n:4, a:3 }
+];
+
+const tFirstThreeInequality = {
+  id:'first-three-inequality', strand:'S9', difficulty:5,
+  gen(){
+    const v = pick(FIRST_THREE_INEQ);
+    const p=v.p, q=v.q, n=v.n, a=v.a;
+    const A = Math.pow(p,n);
+    const B = n*Math.pow(p,n-1)*q;
+    const C2 = C(n,2)*Math.pow(p,n-2)*q*q;
+    const t = -a*B/(2*A);
+    const tStr = nStr(t);
+    const bin = linearTex(p,q);
+    return Q('fti|'+p+'|'+q+'|'+n+'|'+a,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the expansion of $(' + bin + ')^' + n + '$. [4]'),
+        T('(ii) Given that the coefficient of $x$ in the expansion of $(' + a + ' + cx)^2(' + bin + ')^' + n + '$ is positive, find the range of possible values of $c$. [3]') ],
+      [ { text:'(i) $' + A + ' + ' + B + 'x + ' + C2 + 'x^2$' },
+        { text:'(ii) $c > ' + tStr + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = ' + n + '$:'),
+        T('$(' + bin + ')^' + n + ' = ' + p + '^{' + n + '} + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(' + q + 'x) + \\ldots$ [M1]'),
+        T('$= ' + A + ' + ' + B + 'x$ [A1]'),
+        T('Third term: $\\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(' + q + 'x)^2 = ' + C2 + 'x^2$ [M1] [A1]'),
+        T('(ii) $(' + a + ' + cx)^2 = ' + (a*a) + ' + ' + (2*a) + 'cx + c^2x^2$. [M1]'),
+        T('Coefficient of $x = ' + (a*a) + ' \\times ' + B + ' + ' + (2*a) + 'c \\times ' + A + ' = ' + (a*a*B) + ' + ' + (2*a*A) + 'c$. [M1]'),
+        T('For this to be positive: $' + (a*a*B) + ' + ' + (2*a*A) + 'c > 0$.'),
+        T('$' + (2*a*A) + 'c > ' + nStr(-a*a*B) + '$, so $c > ' + tStr + '$. [A1]'),
+        T('Since $' + (2*a*A) + ' > 0$, the inequality sign does not change.') ],
+      { markScheme: firstThreeMarkScheme(p,q,n,A,B,C2).concat([
+          ms('(ii)','M1',
+            'Expand the squared factor and form the coefficient of $x$',
+            'Look for $' + (a*a*B) + ' + ' + (2*a*A) + 'c$.'),
+          ms('(ii)','M1',
+            'Set up the inequality $' + (a*a*B) + ' + ' + (2*a*A) + 'c > 0$',
+            'M0 if the coefficient is equated to zero instead of an inequality being formed.'),
+          ms('(ii)','A1',
+            'Obtain $c > ' + tStr + '$',
+            'Do not award if the inequality is reversed. Division by $' + (2*a*A) + '$ is valid because it is positive.')
+        ]) } );
+  }
+};
+
+/* 21. A cubed factor: the same first-three-terms start, but a richer product. */
+const FIRST_THREE_CUBIC = [
+  { p:2, q:3, n:6, a:3, c:-3 },
+  { p:2, q:3, n:5, a:2, c:-4 },
+  { p:2, q:3, n:6, a:2, c:-5 },
+  { p:3, q:2, n:5, a:2, c:-2 },
+  { p:2, q:5, n:5, a:3, c:-4 },
+  { p:3, q:2, n:5, a:2, c:3 },
+  { p:2, q:3, n:5, a:3, c:-2 },
+  { p:2, q:2, n:6, a:3, c:-3 },
+  { p:3, q:5, n:5, a:2, c:-3 },
+  { p:3, q:3, n:5, a:2, c:-2 }
+];
+
+const tFirstThreeCubic = {
+  id:'first-three-cubic', strand:'S9', difficulty:4,
+  gen(){
+    const v = pick(FIRST_THREE_CUBIC);
+    const p=v.p, q=v.q, n=v.n, a=v.a, c=v.c;
+    const A = Math.pow(p,n);
+    const B = n*Math.pow(p,n-1)*q;
+    const C2 = C(n,2)*Math.pow(p,n-2)*q*q;
+    const K = a*a*a*B + 3*a*a*c*A;
+    const cStr = nStr(c);
+    const bin = linearTex(p,q);
+    return Q('ftc|'+p+'|'+q+'|'+n+'|'+a+'|'+c,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the expansion of $(' + bin + ')^' + n + '$. [4]'),
+        T('(ii) In the expansion of $(' + a + ' + cx)^3(' + bin + ')^' + n + '$, the coefficient of $x$ is $' + K + '$. Find the value of $c$. [3]') ],
+      [ { text:'(i) $' + A + ' + ' + B + 'x + ' + C2 + 'x^2$' },
+        { text:'(ii) $c = ' + cStr + '$' } ],
+      [ T('(i) Use the binomial theorem with $n = ' + n + '$:'),
+        T('$(' + bin + ')^' + n + ' = ' + p + '^{' + n + '} + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(' + q + 'x) + \\ldots$ [M1]'),
+        T('$= ' + A + ' + ' + B + 'x$ [A1]'),
+        T('Third term: $\\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(' + q + 'x)^2 = ' + C2 + 'x^2$ [M1] [A1]'),
+        T('(ii) $(' + a + ' + cx)^3 = ' + (a*a*a) + ' + ' + (3*a*a) + 'cx + \\ldots$ [M1*]'),
+        T('The $x$ term of the product is $' + (a*a*a) + ' \\times ' + B + 'x + ' + (3*a*a) + 'cx \\times ' + A + '$. [M1*]'),
+        T('$' + (a*a*a*B) + ' + ' + (3*a*a*A) + 'c = ' + K + '$ [M1d*]'),
+        T('$' + (3*a*a*A) + 'c = ' + nStr(K - a*a*a*B) + '$, so $c = ' + cStr + '$. [A1]') ],
+      { markScheme: firstThreeMarkScheme(p,q,n,A,B,C2).concat([
+          ms('(ii)','M1*',
+            'Expand the cubed factor and attempt at least one relevant product',
+            'The expansion of the cubed factor need not be fully correct but must be attempted.'),
+          ms('(ii)','M1d*',
+            'Equate the sum of the two relevant terms to $' + K + '$ and solve for $c$',
+            'Must use only the two relevant terms.'),
+          ms('(ii)','A1',
+            'Obtain $c = ' + cStr + '$',
+            'A0 for an answer left as $' + cStr + 'x$.')
+        ]) } );
+  }
+};
+
 /* ============================================================
    Registry
    ============================================================ */
@@ -1169,7 +1525,13 @@ const TOPICS = [
   tEqualCoefficientsFindK,
   tFirstThreeLinear,
   tFirstThreeLinearX2,
-  tFirstThreeArea
+  tFirstThreeArea,
+  tFirstThreeQuad,
+  tFirstThreeQuadVolume,
+  tFirstThreeQuadX2,
+  tFirstThreeReverse,
+  tFirstThreeInequality,
+  tFirstThreeCubic
 ];
 
 const STRAND_LABEL = {
@@ -1283,6 +1645,32 @@ function renderMath(text) {
       html += esc(p);
     }
   }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
   return html;
 }
 
@@ -1512,12 +1900,15 @@ function printAnswersHTML(){
     if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
 
     if (showSolution){
-      entry += '<div class="qa-sol-label">Solution:</div>';
+      entry += '<div class="qa-sol-label">Worked solution</div>';
       for (const b of q.solution){
         if (b.type === 'text'){
-          entry += '<div class="qa-sol-step">' + renderMath(b.text) + '</div>';
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
         }
       }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
     }
     entry += '</div></div>';
     entriesHTML += entry;
@@ -1541,6 +1932,16 @@ function printAnswersHTML(){
     '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
     '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
     '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
     '  .katex { font-size: 1.03em; }\n' +
     '  @media screen {\n' +
     '    body { background: #eef2f7; }\n' +
