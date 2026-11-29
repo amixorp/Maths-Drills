@@ -202,6 +202,13 @@ function expansionTex(coeffs){
 function coeffTermTex(a,b,n,r){
   return binomTex(n,r) + '(' + a + ')^{' + (n-r) + '}(' + nStr(b) + 'x)^{' + r + '}';
 }
+function fracTex(num, den){
+  if (den < 0){ num = -num; den = -den; }
+  const g = gcd(num, den) || 1;
+  num /= g; den /= g;
+  if (den === 1) return String(num);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
 
 /* ============================================================
    Text measurement (Helvetica widths × 1000)
@@ -1011,6 +1018,139 @@ const tEqualCoefficientsFindK = {
   }
 };
 
+/* 13. First three terms, then a linear factor fixes the coefficient of x. */
+const FIRST_THREE_LINEAR = [
+  { n:6, p:2, an:2, ad:3, r:3, s:-5 },
+  { n:6, p:2, an:1, ad:2, r:4, s:-5 },
+  { n:6, p:2, an:3, ad:4, r:2, s:-3 },
+  { n:6, p:2, an:1, ad:1, r:3, s:-3 },
+  { n:5, p:2, an:3, ad:2, r:3, s:-5 },
+  { n:6, p:2, an:4, ad:3, r:2, s:-3 },
+  { n:6, p:2, an:5, ad:2, r:2, s:-3 },
+  { n:5, p:2, an:5, ad:2, r:2, s:-3 },
+  { n:6, p:2, an:3, ad:4, r:2, s:-4 },
+  { n:5, p:2, an:1, ad:1, r:3, s:-3 },
+  { n:6, p:2, an:1, ad:2, r:2, s:3 },
+  { n:5, p:2, an:3, ad:4, r:2, s:3 },
+  { n:5, p:2, an:2, ad:3, r:3, s:-4 },
+  { n:5, p:3, an:2, ad:3, r:3, s:-3 },
+  { n:5, p:3, an:1, ad:1, r:4, s:-5 }
+];
+
+const tFirstThreeLinear = {
+  id: 'expand-first-three-linear', strand: 'S9', difficulty: 4,
+  gen(){
+    const v = pick(FIRST_THREE_LINEAR);
+    const n = v.n, p = v.p, r = v.r, s = v.s;
+    const a = v.an / v.ad;
+    const E = n * Math.pow(p, n-1);
+    const c2 = C(n,2) * Math.pow(p, n-2);
+    const pPow = Math.pow(p, n);
+    const target = Math.round(r*E*a + s*pPow);
+    const aStr = fracTex(v.an, v.ad);
+    return Q('ftl|' + n + '|' + v.an + '|' + v.ad + '|' + r + '|' + s,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the binomial expansion of $(' + p + ' + ax)^' + n + '$. [4]'),
+        T('(ii) In the expansion of $(' + linearTex(r,s) + ')(' + p + ' + ax)^' + n + '$, the coefficient of $x$ is $' + target + '$. Find the value of $a$. [3]') ],
+      [ { text:'(i) $' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$' },
+        { text:'(ii) $a = ' + aStr + '$' } ],
+      [ T('(i) Using the binomial theorem,'),
+        T('$(' + p + ' + ax)^' + n + ' = ' + pPow + ' + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(ax) + \\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(ax)^2 + \\ldots$ [B1]'),
+        T('$= ' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$ [B1 M1 A1]'),
+        T('(ii) The $x$ term of the product comes from the constant term of $' + linearTex(r,s) + '$ multiplying the $x$ term of the expansion, together with the $x$ term of $' + linearTex(r,s) + '$ multiplying the constant term.'),
+        T('Coefficient of $x = ' + r + '(' + E + 'a) + (' + nStr(s) + ')(' + pPow + ') = ' + (r*E) + 'a' + fmtSigned(s*pPow) + '$ [M1]'),
+        T('Setting this equal to $' + target + '$: $' + (r*E) + 'a' + fmtSigned(s*pPow) + ' = ' + target + '$ [A1]'),
+        T('$' + (r*E) + 'a = ' + (target - s*pPow) + '$, so $a = ' + aStr + '$. [A1]') ] );
+  }
+};
+
+/* 14. First three terms, then a linear factor fixes the coefficient of x^2. */
+const FIRST_THREE_LINEAR_X2 = [
+  { n:5, p:2, an:1, ad:2, r:4, s:2 },
+  { n:5, p:2, an:1, ad:2, r:2, s:3 },
+  { n:5, p:2, an:2, ad:3, r:3, s:4 },
+  { n:5, p:2, an:1, ad:2, r:2, s:2 },
+  { n:5, p:2, an:1, ad:2, r:3, s:3 },
+  { n:6, p:2, an:2, ad:3, r:3, s:5 },
+  { n:6, p:2, an:1, ad:2, r:4, s:5 },
+  { n:6, p:2, an:3, ad:4, r:4, s:5 },
+  { n:5, p:2, an:3, ad:4, r:2, s:2 },
+  { n:5, p:2, an:3, ad:4, r:2, s:3 },
+  { n:5, p:3, an:2, ad:3, r:3, s:2 },
+  { n:5, p:3, an:1, ad:2, r:3, s:5 }
+];
+
+const tFirstThreeLinearX2 = {
+  id: 'expand-first-three-linear-x2', strand: 'S9', difficulty: 5,
+  gen(){
+    const v = pick(FIRST_THREE_LINEAR_X2);
+    const n = v.n, p = v.p, r = v.r, s = v.s;
+    const a = v.an / v.ad;
+    const E = n * Math.pow(p, n-1);
+    const c2 = C(n,2) * Math.pow(p, n-2);
+    const pPow = Math.pow(p, n);
+    const A = r * c2;
+    const B = s * E;
+    const target = Math.round(A*a*a + B*a);
+    const aStr = fracTex(v.an, v.ad);
+    const bNum = 2*s*p, bDen = r*(n-1);
+    const r2Num = -(v.an*bDen + bNum*v.ad), r2Den = v.ad*bDen;
+    const r2Str = fracTex(r2Num, r2Den);
+    const absR2Str = fracTex(-r2Num, r2Den);
+    return Q('ftlx2|' + n + '|' + v.an + '|' + v.ad + '|' + r + '|' + s,
+      [ T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the binomial expansion of $(' + p + ' + ax)^' + n + '$. [4]'),
+        T('(ii) In the expansion of $(' + linearTex(r,s) + ')(' + p + ' + ax)^' + n + '$, the coefficient of $x^2$ is $' + target + '$. Given that $a > 0$, find the value of $a$. [4]') ],
+      [ { text:'(i) $' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$' },
+        { text:'(ii) $a = ' + aStr + '$' } ],
+      [ T('(i) Using the binomial theorem,'),
+        T('$(' + p + ' + ax)^' + n + ' = ' + pPow + ' + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(ax) + \\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(ax)^2 + \\ldots$ [B1]'),
+        T('$= ' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$ [B1 M1 A1]'),
+        T('(ii) The $x^2$ term of the product is the constant term of $' + linearTex(r,s) + '$ times the $x^2$ term of the expansion, plus the $x$ term of $' + linearTex(r,s) + '$ times the $x$ term of the expansion.'),
+        T('Coefficient of $x^2 = ' + r + '(' + c2 + 'a^2) + (' + s + ')(' + E + 'a) = ' + A + 'a^2 + ' + B + 'a$ [M1]'),
+        T('Set equal to $' + target + '$: $' + A + 'a^2 + ' + B + 'a - ' + target + ' = 0$ [A1]'),
+        T('This factorises as $' + A + '(a - ' + aStr + ')(a + ' + absR2Str + ') = 0$. [M1]'),
+        T('So $a = ' + aStr + '$ or $a = ' + r2Str + '$; since $a > 0$, $a = ' + aStr + '$. [A1]') ] );
+  }
+};
+
+/* 15. Contextual area model chaining the expansion, a and the x^2 coefficient. */
+const FIRST_THREE_AREA = [
+  { n:5, p:2, an:5, ad:2, r:2, s:-3 },
+  { n:6, p:2, an:5, ad:2, r:2, s:-3 },
+  { n:6, p:2, an:1, ad:1, r:3, s:-3 }
+];
+
+const tFirstThreeArea = {
+  id: 'expand-first-three-area', strand: 'S9', difficulty: 4,
+  gen(){
+    const v = pick(FIRST_THREE_AREA);
+    const n = v.n, p = v.p, r = v.r, s = v.s;
+    const a = v.an / v.ad;
+    const E = n * Math.pow(p, n-1);
+    const c2 = C(n,2) * Math.pow(p, n-2);
+    const pPow = Math.pow(p, n);
+    const target = Math.round(r*E*a + s*pPow);
+    const x2 = Math.round(r*c2*a*a + s*E*a);
+    const aStr = fracTex(v.an, v.ad);
+    return Q('fta|' + n + '|' + v.an + '|' + v.ad + '|' + r + '|' + s,
+      [ T('A rectangular solar panel has width modelled by $(' + p + ' + ax)^' + n + '$ metres and length modelled by $(' + linearTex(r,s) + ')$ metres, where $x$ is small and $a$ is a positive constant. The coefficient of $x$ in the expression for the area of the panel is $' + target + '$.'),
+        T('(i) Find and simplify the first three terms, in ascending powers of $x$, of the binomial expansion of $(' + p + ' + ax)^' + n + '$. [4]'),
+        T('(ii) Hence find the value of $a$. [3]'),
+        T('(iii) Hence find the coefficient of $x^2$ in the expression for the area of the panel. [2]') ],
+      [ { text:'(i) $' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$' },
+        { text:'(ii) $a = ' + aStr + '$' },
+        { text:'(iii) $' + x2 + '$' } ],
+      [ T('(i) Using the binomial theorem,'),
+        T('$(' + p + ' + ax)^' + n + ' = ' + pPow + ' + \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}(ax) + \\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}(ax)^2 + \\ldots$ [B1]'),
+        T('$= ' + pPow + ' + ' + E + 'ax + ' + c2 + 'a^2x^2$ [B1 M1 A1]'),
+        T('(ii) Area $= (' + linearTex(r,s) + ')(' + p + ' + ax)^' + n + '$.'),
+        T('So the coefficient of $x$ is $' + r + '(' + E + 'a) + (' + nStr(s) + ')(' + pPow + ') = ' + (r*E) + 'a' + fmtSigned(s*pPow) + '$. [M1]'),
+        T('Set equal to $' + target + '$: $' + (r*E) + 'a' + fmtSigned(s*pPow) + ' = ' + target + '$. [A1]'),
+        T('$' + (r*E) + 'a = ' + (target - s*pPow) + '$, so $a = ' + aStr + '$. [A1]'),
+        T('(iii) The coefficient of $x^2$ in the area is $' + r + '(' + c2 + 'a^2) + (' + nStr(s) + ')(' + E + 'a)$. [M1]'),
+        T('With $a = ' + aStr + '$: $' + r + '(' + c2 + ' \\times ' + aStr + '^2) + (' + nStr(s) + ')(' + E + ' \\times ' + aStr + ') = ' + x2 + '$. [A1]') ] );
+  }
+};
+
 /* ============================================================
    Registry
    ============================================================ */
@@ -1026,7 +1166,10 @@ const TOPICS = [
   tConstantTerm,
   tReverseExpansion,
   tExpandConditionQuartic,
-  tEqualCoefficientsFindK
+  tEqualCoefficientsFindK,
+  tFirstThreeLinear,
+  tFirstThreeLinearX2,
+  tFirstThreeArea
 ];
 
 const STRAND_LABEL = {
@@ -1103,6 +1246,10 @@ function generateSheet(){
   }
 
   out.sort((a, b) => a.difficulty - b.difficulty);
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
 
   if (out.length === 0){
     out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
