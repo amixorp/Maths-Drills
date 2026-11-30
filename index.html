@@ -209,6 +209,25 @@
     outline-offset:2px;
   }
 
+  /* amber variant — makes the animated number machines stand out */
+  a.ws-link.standout{
+    border-color:#fcd34d;
+    background:#fffbeb;
+    color:#78350f;
+  }
+  a.ws-link.standout:hover{
+    background:#fef3c7;
+    border-color:#f59e0b;
+    box-shadow:0 6px 16px rgba(217,119,6,.18);
+  }
+  a.ws-link.standout:focus-visible{
+    outline:2.5px solid #f59e0b;
+    outline-offset:2px;
+  }
+  a.ws-link.standout .ws-title{ color:#78350f; }
+  a.ws-link.standout .ws-chevron{ color:#f59e0b; }
+  a.ws-link.standout:hover .ws-chevron{ color:#b45309; }
+
   .ws-body{
     flex:1;
     min-width:0;
@@ -519,6 +538,15 @@
           <span class="ws-body">
             <span class="ws-title">Number Machines</span>
             <span class="ws-desc">Solve number machines.</span>
+          </span>
+          <span class="ws-chevron" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li>
+        <a class="ws-link standout" href="Number_Machine_Animated.html">
+          <span class="ws-body">
+            <span class="ws-title">Number Machines Animated</span>
+            <span class="ws-desc">Watch number machines work, step by step.</span>
           </span>
           <span class="ws-chevron" aria-hidden="true">→</span>
         </a>
