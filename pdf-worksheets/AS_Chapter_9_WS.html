@@ -228,6 +228,71 @@ function fracTex(num, den){
 }
 
 /* ============================================================
+   Helpers for the quadratic-substitution family
+   ============================================================ */
+function polyVarTex(u, v, vname){
+  const linPart = (Math.abs(u) === 1 ? '' : Math.abs(u)) + vname;
+  const sqPart  = (Math.abs(v) === 1 ? '' : Math.abs(v)) + vname + '^2';
+  return (u < 0 ? MINUS : '') + linPart + (v < 0 ? ' ' + MINUS + ' ' : ' + ') + sqPart;
+}
+function yPolyTex(u, v){ return polyVarTex(u, v, 'y'); }
+function linYTex(r, s){
+  const body = (Math.abs(s) === 1 ? '' : Math.abs(s)) + 'y';
+  if (s > 0) return r + ' + ' + body;
+  if (s < 0) return r + ' ' + MINUS + ' ' + body;
+  return String(r);
+}
+function parenNum(x){ return x < 0 ? '(' + nStr(x) + ')' : String(x); }
+function addTerm(c, body){
+  if (c === 0) return '';
+  const coef = Math.abs(c) === 1 ? '' : Math.abs(c);
+  return (c > 0 ? ' + ' : ' ' + MINUS + ' ') + coef + body;
+}
+function plusTerm(c, body){
+  if (c === 0) return '';
+  return ' + ' + (Math.abs(c) === 1 ? '' : Math.abs(c)) + body;
+}
+function binomialProductTex(a, n){
+  const terms = [];
+  for (let p = 0; p <= n; p++){
+    if (p === 0){ terms.push(String(Math.pow(a, n))); continue; }
+    if (p === n){ terms.push('x^{' + n + '}'); continue; }
+    const ap = n - p;
+    const aPart = ap === 1 ? String(a) : a + '^{' + ap + '}';
+    const xPart = p === 1 ? 'x' : 'x^{' + p + '}';
+    terms.push(C(n, p) + ' \\times ' + aPart + xPart);
+  }
+  return terms.join(' + ');
+}
+function fullExpansionSolution(a, n){
+  const coeffs = expansionCoeffs(a, 1, n);
+  return [
+    T('Using the binomial theorem with $n = ' + n + '$:'),
+    T('$(' + a + ' + x)^{' + n + '} = ' + binomialProductTex(a, n) + '$ [M1 M1]'),
+    T('$= ' + expansionTex(coeffs) + '$ [A1 A1]')
+  ];
+}
+function fullExpansionMarkScheme(a, n){
+  const bc = [];
+  for (let p = 0; p <= n; p++) bc.push(C(n, p));
+  const need = n - 1;
+  return [
+    ms('(i)', 'M1',
+      'Attempt expansion resulting in at least $' + n + '$ terms \u2014 products of powers of $' + a + '$ and $x$',
+      'Each term must be an attempt at a product, including a binomial coefficient if used. Powers of $' + a + '$ and $x$ must be intended to sum to $' + n + '$ within each term.'),
+    ms('(i)', 'M1d*',
+      'Attempt to use the correct numerical binomial coefficients',
+      'At least $' + n + '$ correct from ' + bc.join(', ') + '. The coefficient must be used in an attempt at the relevant term; $\\binom{' + n + '}{1}$ alone is not enough.'),
+    ms('(i)', 'A1',
+      'Obtain at least $' + need + '$ correct simplified terms',
+      'Terms may be linked by $+$ or given as a list.'),
+    ms('(i)', 'A1',
+      'Obtain a fully correct expansion',
+      'Terms must be linked by $+$, not commas. A0 if an otherwise correct expansion is subsequently spoiled by an incorrect simplification.')
+  ];
+}
+
+/* ============================================================
    Text measurement (Helvetica widths × 1000)
    ============================================================ */
 const W_REG = [
@@ -1508,6 +1573,255 @@ const tFirstThreeCubic = {
 };
 
 /* ============================================================
+   Quadratic-substitution family: expand (a + x)^n, then use it
+   with x = uy + vy^2 to read off a coefficient of the resulting
+   expansion. Based on the classic "hence" exam question.
+   ============================================================ */
+
+/* 22. The classic form: coefficient of y^3 after substituting a quadratic. */
+const SUB_QUAD_CORE = [
+  { a:2, n:5, u:3, v:1 },
+  { a:2, n:5, u:2, v:1 },
+  { a:2, n:5, u:1, v:1 },
+  { a:3, n:5, u:2, v:1 },
+  { a:2, n:6, u:2, v:1 },
+  { a:3, n:4, u:2, v:1 },
+  { a:2, n:4, u:3, v:1 },
+  { a:2, n:5, u:2, v:2 },
+  { a:3, n:5, u:1, v:2 },
+  { a:2, n:5, u:3, v:2 },
+  { a:3, n:6, u:1, v:1 }
+];
+
+const tSubQuadraticY3 = {
+  id:'sub-quadratic-y3', strand:'S9', difficulty:4,
+  gen(){
+    const {a, n, u, v} = pick(SUB_QUAD_CORE);
+    const coeffs = expansionCoeffs(a, 1, n);
+    const c2 = coeffs[2], c3 = coeffs[3];
+    const fromX2 = c2 * (2*u*v);
+    const fromX3 = c3 * (u*u*u);
+    const total  = fromX2 + fromX3;
+    const q = yPolyTex(u, v);
+    return Q('sq3|' + a + '|' + n + '|' + u + '|' + v,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + x)^{' + n + '}$, simplifying the terms. [4]'),
+        T('(ii) Hence find the coefficient of $y^3$ in the expansion of $(' + a + ' + ' + q + ')^{' + n + '}$. [3]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $' + total + '$' } ],
+      fullExpansionSolution(a, n).concat([
+        T('(ii) Substitute $x = ' + q + '$ into the expansion. The $x^4$ term and higher start at $y^4$, so only the $x^2$ and $x^3$ terms can produce a $y^3$ term. [M1]'),
+        T('$x^2 = (' + q + ')^2 = ' + (u*u) + 'y^2' + addTerm(2*u*v, 'y^3') + ' + \\ldots$ and $x^3 = (' + q + ')^3 = ' + (u*u*u) + 'y^3 + \\ldots$'),
+        T('So the coefficient of $y^3$ is $' + c2 + ' \\times ' + parenNum(2*u*v) + ' + ' + c3 + ' \\times ' + (u*u*u) + ' = ' + nStr(fromX2) + fmtSigned(fromX3) + '$. [A1]'),
+        T('$= ' + nStr(total) + '$. [A1]')
+      ]),
+      { markScheme: fullExpansionMarkScheme(a, n).concat([
+          ms('(ii)','M1',
+            'Attempt to use $x = ' + q + '$ in at least one relevant term and expand',
+            'Replace $x$ by $' + q + '$ in at least one relevant term and attempt the expansion, including the relevant numerical coefficient from part (i) or from a restart.'),
+          ms('(ii)','A1',
+            'Obtain one of $' + nStr(fromX2) + 'y^3$ or $' + nStr(fromX3) + 'y^3$',
+            'May be seen with other terms, including $y^3$.'),
+          ms('(ii)','A1',
+            'Obtain $' + nStr(total) + '$ (or $' + nStr(total) + 'y^3$)',
+            'Ignore terms involving powers other than $y^3$.')
+        ]),
+        msNote: 'If expanding brackets: mark as above, but all $' + n + '$ brackets must be considered, allowing irrelevant terms to be discarded.' } );
+  }
+};
+
+/* 23. Richer: the coefficient of y^4, needing three contributions. */
+const SUB_QUAD_Y4 = [
+  { a:2, n:5, u:3, v:1 },
+  { a:2, n:5, u:2, v:1 },
+  { a:3, n:4, u:2, v:1 },
+  { a:2, n:6, u:2, v:1 },
+  { a:3, n:5, u:1, v:2 },
+  { a:2, n:4, u:3, v:1 },
+  { a:2, n:5, u:2, v:3 }
+];
+
+const tSubQuadraticY4 = {
+  id:'sub-quadratic-y4', strand:'S9', difficulty:5,
+  gen(){
+    const {a, n, u, v} = pick(SUB_QUAD_Y4);
+    const coeffs = expansionCoeffs(a, 1, n);
+    const c2 = coeffs[2], c3 = coeffs[3], c4 = coeffs[4];
+    const fromX2 = c2 * (v*v);
+    const fromX3 = c3 * (3*u*u*v);
+    const fromX4 = c4 * Math.pow(u, 4);
+    const total  = fromX2 + fromX3 + fromX4;
+    const q = yPolyTex(u, v);
+    return Q('sq4|' + a + '|' + n + '|' + u + '|' + v,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + x)^{' + n + '}$, simplifying the terms. [4]'),
+        T('(ii) Hence find the coefficient of $y^4$ in the expansion of $(' + a + ' + ' + q + ')^{' + n + '}$. [4]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $' + total + '$' } ],
+      fullExpansionSolution(a, n).concat([
+        T('(ii) Substitute $x = ' + q + '$ into the expansion. Only the $x^2$, $x^3$ and $x^4$ terms can produce a $y^4$ term. [M1]'),
+        T('$x^2 = ' + (u*u) + 'y^2' + plusTerm(2*u*v, 'y^3') + plusTerm(v*v, 'y^4') + ' + \\ldots$'),
+        T('$x^3 = ' + (u*u*u) + 'y^3' + plusTerm(3*u*u*v, 'y^4') + ' + \\ldots$ and $x^4 = ' + Math.pow(u, 4) + 'y^4 + \\ldots$'),
+        T('So the coefficient of $y^4$ is $' + c2 + ' \\times ' + (v*v) + ' + ' + c3 + ' \\times ' + (3*u*u*v) + ' + ' + c4 + ' \\times ' + Math.pow(u, 4) + '$. [M1]'),
+        T('$= ' + nStr(fromX2) + fmtSigned(fromX3) + fmtSigned(fromX4) + '$. [A1]'),
+        T('$= ' + nStr(total) + '$. [A1]')
+      ]),
+      { markScheme: fullExpansionMarkScheme(a, n).concat([
+          ms('(ii)','M1',
+            'Attempt to use $x = ' + q + '$ and identify at least one relevant term',
+            'Replace $x$ by $' + q + '$ and expand; only the $x^2$, $x^3$ and $x^4$ terms can contribute to $y^4$.'),
+          ms('(ii)','M1',
+            'Form the coefficient of $y^4$ as the sum of three relevant products',
+            'Look for the $x^2$ contribution $' + c2 + ' \\times ' + (v*v) + '$, the $x^3$ contribution $' + c3 + ' \\times ' + (3*u*u*v) + '$ and the $x^4$ contribution $' + c4 + ' \\times ' + Math.pow(u, 4) + '$.'),
+          ms('(ii)','A1',
+            'Obtain at least two of the three contributions correctly',
+            'The three contributions are $' + nStr(fromX2) + '$, $' + nStr(fromX3) + '$ and $' + nStr(fromX4) + '$.'),
+          ms('(ii)','A1',
+            'Obtain $' + nStr(total) + '$',
+            'Ignore terms involving powers other than $y^4$.')
+        ]) } );
+  }
+};
+
+/* 24. Reverse angle: given the coefficient of y^3, recover the unknown k. */
+const SUB_QUAD_REVERSE = [
+  { a:2, n:5, u:3, k:1 },
+  { a:2, n:5, u:3, k:2 },
+  { a:2, n:5, u:2, k:3 },
+  { a:3, n:4, u:2, k:3 },
+  { a:2, n:4, u:3, k:2 },
+  { a:2, n:6, u:2, k:2 },
+  { a:3, n:5, u:1, k:4 },
+  { a:2, n:5, u:1, k:3 }
+];
+
+const tSubQuadraticReverse = {
+  id:'sub-quadratic-reverse', strand:'S9', difficulty:4,
+  gen(){
+    const {a, n, u, k} = pick(SUB_QUAD_REVERSE);
+    const coeffs = expansionCoeffs(a, 1, n);
+    const c2 = coeffs[2], c3 = coeffs[3];
+    const kCoef = 2*c2*u;
+    const fixed = c3*u*u*u;
+    const target = kCoef*k + fixed;
+    const qSym = (u === 1 ? 'y' : u + 'y') + ' + ky^2';
+    return Q('sqr|' + a + '|' + n + '|' + u + '|' + k,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + x)^{' + n + '}$, simplifying the terms. [4]'),
+        T('(ii) In the expansion of $(' + a + ' + ' + qSym + ')^{' + n + '}$, the coefficient of $y^3$ is $' + target + '$. Find the value of the constant $k$. [3]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $k = ' + k + '$' } ],
+      fullExpansionSolution(a, n).concat([
+        T('(ii) Write $x = ' + qSym + '$. The $x^4$ term and higher start at $y^4$, so only the $x^2$ and $x^3$ terms can produce a $y^3$ term.'),
+        T('$x^2 = \\ldots + ' + (2*u) + 'k\\,y^3 + \\ldots$ and $x^3 = ' + (u*u*u) + 'y^3 + \\ldots$'),
+        T('So the coefficient of $y^3$ is $' + kCoef + 'k + ' + fixed + '$. [M1]'),
+        T('$' + kCoef + 'k + ' + fixed + ' = ' + target + '$, so $' + kCoef + 'k = ' + (target - fixed) + '$. [M1]'),
+        T('$k = ' + k + '$. [A1]')
+      ]),
+      { markScheme: fullExpansionMarkScheme(a, n).concat([
+          ms('(ii)','M1',
+            'Form an expression for the coefficient of $y^3$ in terms of $k$',
+            'Allow $' + kCoef + 'k + ' + fixed + '$, or an equivalent unsimplified form. Only the $x^2$ and $x^3$ terms are relevant.'),
+          ms('(ii)','M1',
+            'Equate the coefficient to $' + target + '$ and solve for $k$',
+            'Accept $' + kCoef + 'k = ' + (target - fixed) + '$ or equivalent.'),
+          ms('(ii)','A1',
+            'Obtain $k = ' + k + '$',
+            'A0 if the answer is left in terms of $y$.')
+        ]) } );
+  }
+};
+
+/* 25. Applied angle: a decreasing quadratic model, coefficient of t^3. */
+const SUB_QUAD_CONTEXT = [
+  { a:2, n:5, u:4, v:-1 },
+  { a:2, n:6, u:3, v:-1 },
+  { a:2, n:5, u:3, v:-1 },
+  { a:2, n:4, u:3, v:-1 }
+];
+
+const tSubQuadraticContext = {
+  id:'sub-quadratic-context', strand:'S9', difficulty:4,
+  gen(){
+    const {a, n, u, v} = pick(SUB_QUAD_CONTEXT);
+    const coeffs = expansionCoeffs(a, 1, n);
+    const c2 = coeffs[2], c3 = coeffs[3];
+    const fromX2 = c2 * (2*u*v);
+    const fromX3 = c3 * (u*u*u);
+    const total  = fromX2 + fromX3;
+    const qt = polyVarTex(u, v, 't');
+    return Q('sqc|' + a + '|' + n + '|' + u + '|' + v,
+      [ T('A biologist models the number of bacteria, in millions, in a culture by $N = (' + a + ' + x)^{' + n + '}$, where $x = ' + qt + '$ and $t$ is the time in hours after a nutrient is added, with $t$ small.'),
+        T('(i) Find the binomial expansion of $(' + a + ' + x)^{' + n + '}$, simplifying the terms. [4]'),
+        T('(ii) Hence find the coefficient of $t^3$ in the expansion of $N$. [3]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $' + total + '$' } ],
+      fullExpansionSolution(a, n).concat([
+        T('(ii) Substitute $x = ' + qt + '$ into the expansion. Only the $x^2$ and $x^3$ terms can produce a $t^3$ term. [M1]'),
+        T('$x^2 = (' + qt + ')^2 = ' + (u*u) + 't^2' + addTerm(2*u*v, 't^3') + ' + \\ldots$ and $x^3 = (' + qt + ')^3 = ' + (u*u*u) + 't^3 + \\ldots$'),
+        T('So the coefficient of $t^3$ is $' + c2 + ' \\times ' + parenNum(2*u*v) + ' + ' + c3 + ' \\times ' + (u*u*u) + ' = ' + nStr(fromX2) + fmtSigned(fromX3) + '$. [A1]'),
+        T('$= ' + nStr(total) + '$, so the $t^3$ coefficient in the model is $' + nStr(total) + '$. [A1]')
+      ]),
+      { markScheme: fullExpansionMarkScheme(a, n).concat([
+          ms('(ii)','M1',
+            'Attempt to use $x = ' + qt + '$ in at least one relevant term and expand',
+            'Replace $x$ by $' + qt + '$ and attempt the expansion, including the relevant numerical coefficient from part (i).'),
+          ms('(ii)','A1',
+            'Obtain one of $' + nStr(fromX2) + 't^3$ or $' + nStr(fromX3) + 't^3$',
+            'The negative $t^2$ term must be handled correctly.'),
+          ms('(ii)','A1',
+            'Obtain $' + nStr(total) + '$',
+            'Ignore terms involving powers other than $t^3$.')
+        ]) } );
+  }
+};
+
+/* 26. Product angle: multiply by a linear factor before reading off y^3. */
+const SUB_QUAD_PRODUCT = [
+  { a:2, n:5, u:3, v:1, r:1, s:2 },
+  { a:2, n:5, u:2, v:1, r:2, s:1 },
+  { a:3, n:4, u:2, v:1, r:1, s:2 },
+  { a:2, n:4, u:3, v:1, r:1, s:3 },
+  { a:2, n:6, u:2, v:1, r:2, s:1 },
+  { a:3, n:5, u:1, v:2, r:1, s:2 }
+];
+
+const tSubQuadraticProduct = {
+  id:'sub-quadratic-product', strand:'S9', difficulty:5,
+  gen(){
+    const {a, n, u, v, r, s} = pick(SUB_QUAD_PRODUCT);
+    const coeffs = expansionCoeffs(a, 1, n);
+    const c1 = coeffs[1], c2 = coeffs[2], c3 = coeffs[3];
+    const p2 = c1*v + c2*(u*u);
+    const p3 = c2*(2*u*v) + c3*(u*u*u);
+    const total = r*p3 + s*p2;
+    const q = yPolyTex(u, v);
+    return Q('sqp|' + a + '|' + n + '|' + u + '|' + v + '|' + r + '|' + s,
+      [ T('(i) Find the binomial expansion of $(' + a + ' + x)^{' + n + '}$, simplifying the terms. [4]'),
+        T('(ii) Hence find the coefficient of $y^3$ in the expansion of $(' + linYTex(r, s) + ')(' + a + ' + ' + q + ')^{' + n + '}$. [4]') ],
+      [ { text:'(i) $' + expansionTex(coeffs) + '$' },
+        { text:'(ii) $' + total + '$' } ],
+      fullExpansionSolution(a, n).concat([
+        T('(ii) Let $P(y) = (' + a + ' + ' + q + ')^{' + n + '}$. Only the $x^2$ and $x^3$ terms of the original expansion can produce a $y^3$ term, so the $y^3$ coefficient of $P$ is $' + c2 + ' \\times ' + parenNum(2*u*v) + ' + ' + c3 + ' \\times ' + (u*u*u) + ' = ' + nStr(p3) + '$. [M1]'),
+        T('The $y^2$ coefficient of $P$ comes from the $x$ and $x^2$ terms: $' + c1 + ' \\times ' + v + ' + ' + c2 + ' \\times ' + (u*u) + ' = ' + nStr(p2) + '$. [A1]'),
+        T('In $(' + linYTex(r, s) + ')P(y)$ the $y^3$ coefficient is $' + r + '(' + nStr(p3) + ') + ' + s + '(' + nStr(p2) + ')$. [M1]'),
+        T('$= ' + nStr(total) + '$. [A1]')
+      ]),
+      { markScheme: fullExpansionMarkScheme(a, n).concat([
+          ms('(ii)','M1',
+            'Attempt to find the $y^2$ or $y^3$ coefficient of $P(y)$',
+            'Only the $x$ and $x^2$ terms give $y^2$; only the $x^2$ and $x^3$ terms give $y^3$.'),
+          ms('(ii)','M1',
+            'Form the $y^3$ coefficient of the product using the relevant pair of terms',
+            'Look for $' + r + ' \\times$ the $y^3$ coefficient plus $' + s + ' \\times$ the $y^2$ coefficient.'),
+          ms('(ii)','A1',
+            'Obtain both $' + nStr(p3) + '$ and $' + nStr(p2) + '$',
+            'These are the $y^3$ and $y^2$ coefficients of $P(y)$ respectively.'),
+          ms('(ii)','A1',
+            'Obtain $' + nStr(total) + '$',
+            'Follow through their values of the two coefficients.')
+        ]) } );
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -1531,7 +1845,12 @@ const TOPICS = [
   tFirstThreeQuadX2,
   tFirstThreeReverse,
   tFirstThreeInequality,
-  tFirstThreeCubic
+  tFirstThreeCubic,
+  tSubQuadraticY3,
+  tSubQuadraticY4,
+  tSubQuadraticReverse,
+  tSubQuadraticContext,
+  tSubQuadraticProduct
 ];
 
 const STRAND_LABEL = {
