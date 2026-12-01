@@ -202,6 +202,25 @@ function textWidth(str, size, bold){
 /* ============================================================
    Run parsing + emission
    ============================================================ */
+function splitItalic(text){
+  const out=[]; let i=0;
+  while(i<text.length){
+    if (/[A-Za-z]/.test(text[i])){
+      let j=i+1;
+      while(j<text.length && /[A-Za-z]/.test(text[j])) j++;
+      const word=text.slice(i,j);
+      const italic = /^[A-Z]{2,}$/.test(word) || /^[xyh]$/.test(word) || /^[B-HJ-Z]$/.test(word);
+      out.push({kind:'text', text:word, italic:italic});
+      i=j;
+    } else {
+      let j=i+1;
+      while(j<text.length && !/[A-Za-z]/.test(text[j])) j++;
+      out.push({kind:'text', text:text.slice(i,j), italic:false});
+      i=j;
+    }
+  }
+  return out;
+}
 function parseRuns(text){
   const runs=[]; let i=0;
   while(i<text.length){
@@ -216,8 +235,8 @@ function parseRuns(text){
     if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
     if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
 
-    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
-    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+    if (next === -1){ if (i<text.length) runs.push(...splitItalic(text.slice(i))); break; }
+    if (next > i) runs.push(...splitItalic(text.slice(i,next)));
 
     if (kind==='math'){
       const close = text.indexOf('$', next+1);
@@ -227,12 +246,12 @@ function parseRuns(text){
         runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
         i = close+1;
       } else {
-        runs.push({kind:'text', text: text.slice(next), italic:false});
+        runs.push(...splitItalic(text.slice(next)));
         break;
       }
     } else if (kind==='tick'){
       const close = text.indexOf('`', next+1);
-      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      if (close===-1){ runs.push(...splitItalic(text.slice(next))); break; }
       runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
       i = close+1;
     } else if (kind==='sqrt'){
@@ -249,7 +268,7 @@ function parseRuns(text){
       const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
       const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
       if (o1===-1||c1===-1||o2===-1||c2===-1){
-        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+        runs.push(...splitItalic(text.slice(next))); break;
       }
       runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
       i = c2+1;
@@ -352,43 +371,45 @@ function emitRuns(runs, x0, y, size, items, variant){
   let rx = x0;
   for (let i = 0; i < runs.length; i++){
     const run = runs[i];
-    let prefix = '';
+    let prefix = '', prefixW = 0;
     if (i > 0 && run.prefix) {
       prefix = ' ';
-      rx += textWidth(' ', size, false);
+      prefixW = textWidth(' ', size, false);
     }
 
     if (run.kind==='math'){
       items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
-      rx += approxMathWidth(run.inner, size, false);
+      rx += prefixW + approxMathWidth(run.inner, size, false);
     } else if (run.kind==='frac'){
       if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const fx = rx + prefixW;
       const sub = size*0.7;
       const nw = textWidth(run.num, sub, false);
       const dw = textWidth(run.den, sub, false);
       const innerW = Math.max(nw, dw);
       const totalW = innerW + 0.20*size;
       const barW = innerW + 0.08*size;
-      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+      items.push({ t: textType, x: fx + (totalW-nw)/2, y: y - 0.32*size,
         size: sub, bold:false, italic:false, s: run.num });
       items.push({ t: barType,
-        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
-        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
-      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        x1: fx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: fx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: fx + (totalW-dw)/2, y: y + 0.44*size,
         size: sub, bold:false, italic:false, s: run.den });
-      rx += totalW;
+      rx = fx + totalW;
     } else if (run.kind==='sqrt'){
       if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sx = rx + prefixW;
       const innerW = textWidth(run.inner, size, false);
       const totalW = innerW + size * 0.4;
-      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
-      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
-      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
-      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
-      rx += totalW;
+      items.push({ t: barType, x1: sx, y1: y, x2: sx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: sx + size*0.15, y1: y - size*0.5, x2: sx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: sx + size*0.3, y1: y + size*0.1, x2: sx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: sx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx = sx + totalW;
     } else {
       items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
-      rx += textWidth(run.text, size, false);
+      rx += prefixW + textWidth(run.text, size, false);
     }
   }
   return rx;
@@ -632,6 +653,7 @@ function cleanLatexForPdf(text){
 }
 function pdfEsc(s){
   s = cleanLatexForPdf(s);
+  s = s.replace(/\u2212/g, '-');
   let out='';
   for (let i=0;i<s.length;i++){
     const ch = s[i]; const code = ch.charCodeAt(0);
@@ -828,6 +850,54 @@ function areaTwoSidesSolutions(b, c, S){
   return out;
 }
 
+/* Bisector of the interior angle at V. u1 and u2 are unit vectors along
+   the two sides. For angles close to 180 degrees u1+u2 becomes tiny, so
+   fall back to a perpendicular and orient it towards the triangle centre. */
+function interiorBisector(V, A, B, cen){
+  const u1 = uvec(A.x - V.x, A.y - V.y);
+  const u2 = uvec(B.x - V.x, B.y - V.y);
+  let bx = u1.x + u2.x, by = u1.y + u2.y;
+  let bl = Math.hypot(bx, by);
+  if (bl < 1e-4){
+    bx = -u1.y; by = u1.x;
+    if ((bx*(cen.x - V.x) + by*(cen.y - V.y)) < 0){ bx = -bx; by = -by; }
+    bl = Math.hypot(bx, by) || 1;
+  }
+  return { u1:u1, u2:u2, b:{ x:bx/bl, y:by/bl } };
+}
+
+/* Distance along a ray from V before it reaches segment AB. */
+function raySegDist(V, dx, dy, A, B){
+  const ex = A.x - V.x, ey = A.y - V.y;
+  const rx = B.x - A.x, ry = B.y - A.y;
+  const den = dx*ry - dy*rx;
+  if (Math.abs(den) < 1e-9) return Infinity;
+  return (ex*ry - ey*rx) / den;
+}
+
+/* Place an angle label just beyond the arc, inside the angle when there is
+   room, otherwise just outside the vertex. Keeps the text inside the viewBox. */
+function angleLabelPos(V, u1, u2, angRad, r, w, size, dOpp, vbW, vbH, cen){
+  const half = size*0.5, pad = 2.5, gap = 5, edgeGap = 4;
+  const bis = interiorBisector(V,
+    { x:V.x + u1.x, y:V.y + u1.y },
+    { x:V.x + u2.x, y:V.y + u2.y }, cen);
+  let bx = bis.b.x, by = bis.b.y;
+  const sinHalf = Math.max(0.06, Math.sin(Math.max(0.02, Math.min(Math.PI - 0.02, angRad))/2));
+  const dWedge = (w/2 + pad)/sinHalf;
+  const dArc = r + half + gap;
+  const dIn = Math.max(dWedge, dArc);
+  const dMax = isFinite(dOpp) ? dOpp - half - edgeGap : Infinity;
+  const inside = dIn <= dMax;
+  let d = inside ? dIn : Math.max(dArc, 27);
+  let dx = inside ? bx : -bx, dy = inside ? by : -by;
+  let cx = V.x + dx*d, cy = V.y + dy*d;
+  cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, cx));
+  cy = Math.max(size*0.55 + 2, Math.min(vbH - size*0.55 - 2, cy));
+  return { x:cx, y:cy, Vx:V.x, Vy:V.y, dx:dx, dy:dy,
+           d:d, dMax:dMax, inside:inside };
+}
+
 /* ============================================================
    TRIANGLE DIAGRAM BUILDER
    Produces a self-contained vector diagram block. Coordinates are
@@ -867,6 +937,36 @@ function makeTriDiagram(tri, opts){
   const cen = { x:(P[0].x+P[1].x+P[2].x)/3, y:(P[0].y+P[1].y+P[2].y)/3 };
 
   const items = [];
+  const labelBoxes = [];
+  function boxAt(x, baseline, w, size){
+    return { x:x, y:baseline - size*0.80, w:w, h:size*1.05 };
+  }
+  function boxFree(b, pad){
+    pad = pad || 1.5;
+    if (b.x < 2 || b.y < 2 || b.x + b.w > vbW - 2 || b.y + b.h > vbH - 2) return false;
+    for (const a of labelBoxes){
+      if (b.x < a.x + a.w + pad && b.x + b.w + pad > a.x &&
+          b.y < a.y + a.h + pad && b.y + b.h + pad > a.y) return false;
+    }
+    return true;
+  }
+  function boxHitsSeg(b, s){
+    const N = 24;
+    for (let k = 0; k <= N; k++){
+      const X = s.x1 + (s.x2 - s.x1)*k/N, Y = s.y1 + (s.y2 - s.y1)*k/N;
+      if (X >= b.x && X <= b.x + b.w && Y >= b.y && Y <= b.y + b.h) return true;
+    }
+    return false;
+  }
+  let altObstacle = null;
+  if (opts.altitude !== undefined && opts.altitude !== null){
+    const ai = opts.altitude, aj = (ai+1)%3, ak = (ai+2)%3;
+    const ap = P[ai], aq1 = P[aj], aq2 = P[ak];
+    const avx = aq2.x - aq1.x, avy = aq2.y - aq1.y;
+    const at = ((ap.x - aq1.x)*avx + (ap.y - aq1.y)*avy) / (avx*avx + avy*avy);
+    if (at >= 0 && at <= 1)
+      altObstacle = { x1:ap.x, y1:ap.y, x2:aq1.x + avx*at, y2:aq1.y + avy*at };
+  }
   const pairs = [[0,1],[1,2],[0,2]];
   for (const pr of pairs)
     items.push({ kind:'line', x1:P[pr[0]].x, y1:P[pr[0]].y,
@@ -879,6 +979,7 @@ function makeTriDiagram(tri, opts){
     const w = textWidth(L[i], 10, false);
     items.push({ kind:'text', x: cx - w/2, y: cy + 3.5, size:10,
                  text:L[i], italic:true });
+    labelBoxes.push(boxAt(cx - w/2, cy + 3.5, w, 10));
   }
 
   /* side labels */
@@ -890,13 +991,29 @@ function makeTriDiagram(tri, opts){
     let nx = q.y - p.y, ny = -(q.x - p.x);
     const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
     if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
-    const off = 14;
-    const cx = mx + nx*off, cy = my + ny*off;
     const txt = sideLabels[key];
     const isVar = /^[a-zA-Z]$/.test(txt);
     const w = textWidth(txt, 10, false);
+    const need = (w/2)*Math.abs(nx) + 5*Math.abs(ny) + 3;
+    const base = Math.max(14, need);
+    let cx = mx + nx*base, cy = my + ny*base, box = boxAt(cx - w/2, cy + 3.5, w, 10);
+    let placed = false;
+    for (const off of [base, base+5, base+10, base+16, base+22]){
+      for (const sft of [0, 9, -9, 18, -18]){
+        const tx = mx + nx*off - ny*sft, ty = my + ny*off + nx*sft;
+        const b = boxAt(tx - w/2, ty + 3.5, w, 10);
+        if (boxFree(b)){ cx = tx; cy = ty; box = b; placed = true; break; }
+      }
+      if (placed) break;
+    }
+    if (!boxFree(box)){
+      cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, cx));
+      cy = Math.max(10.5, Math.min(vbH - 4.5, cy));
+      box = boxAt(cx - w/2, cy + 3.5, w, 10);
+    }
     items.push({ kind:'text', x: cx - w/2, y: cy + 3.5, size:10,
                  text: txt, italic: isVar });
+    labelBoxes.push(box);
   }
 
   /* angle arcs, right-angle marks, angle labels */
@@ -921,7 +1038,14 @@ function makeTriDiagram(tri, opts){
       items.push({ kind:'line', x1:a1.x, y1:a1.y, x2:a2.x, y2:a2.y, w:0.9 });
       items.push({ kind:'line', x1:a2.x, y1:a2.y, x2:a3.x, y2:a3.y, w:0.9 });
     } else {
-      const r = Math.max(11, Math.min(20, 0.22*Math.min(d1v, d2v)));
+      const bis = interiorBisector(P[i], P[j], P[k], cen);
+      const dOpp = raySegDist(P[i], bis.b.x, bis.b.y, P[j], P[k]);
+      let r = Math.max(11, Math.min(20, 0.22*Math.min(d1v, d2v)));
+      if (isFinite(dOpp) && dOpp > 0){
+        const rFit = dOpp - 18.5;
+        if (rFit >= 3) r = Math.min(r, rFit);
+        else r = Math.min(r, Math.max(2.5, dOpp*0.22));
+      }
       const a1 = Math.atan2(u1.y, u1.x), a2 = Math.atan2(u2.y, u2.x);
       let delta = a2 - a1;
       while (delta > Math.PI) delta -= 2*Math.PI;
@@ -935,13 +1059,46 @@ function makeTriDiagram(tri, opts){
         prev = pt;
       }
       if (angleLabels[key]){
-        const b = uvec(u1.x + u2.x, u1.y + u2.y);
-        const cx = P[i].x + b.x*(r + 13), cy = P[i].y + b.y*(r + 13);
         const txt = angleLabels[key];
         const isVar = /^[a-zA-Z]$/.test(txt);
         const w = textWidth(txt, 9.5, false);
-        items.push({ kind:'text', x: cx - w/2, y: cy + 3.2, size:9.5,
+        const pos = angleLabelPos(P[i], u1, u2, Math.abs(delta), r, w, 9.5,
+                                  dOpp, vbW, vbH, cen);
+        const bx = pos.dx, by = pos.dy, px = -by, py = bx;
+        const maxD = pos.inside && isFinite(pos.dMax) ? Math.max(pos.d, pos.dMax) : Infinity;
+        const cands = [{ x:pos.x, y:pos.y }];
+        for (const dd of [3, 6, 10, 14]){
+          const d2 = Math.min(pos.d + dd, maxD);
+          cands.push({ x:pos.Vx + bx*d2, y:pos.Vy + by*d2 });
+        }
+        for (const t of [w*0.6 + 2, -(w*0.6 + 2), w + 5, -(w + 5)]){
+          const d2 = Math.min(pos.d + 2, maxD);
+          cands.push({ x:pos.Vx + bx*d2 + px*t, y:pos.Vy + by*d2 + py*t });
+        }
+        const dOut = Math.max(r + 9.5*0.5 + 2, 27);
+        for (const extra of [0, 6]){
+          for (const t of [0, w*0.6 + 2, -(w*0.6 + 2), w + 5, -(w + 5)]){
+            cands.push({ x:pos.Vx - bx*(dOut + extra) + px*t,
+                         y:pos.Vy - by*(dOut + extra) + py*t });
+          }
+        }
+        let chosen = null;
+        for (const c of cands){
+          const cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, c.x));
+          const cy = Math.max(9.5*0.55 + 2, Math.min(vbH - 9.5*0.55 - 2, c.y));
+          const b = boxAt(cx - w/2, cy + 3.2, w, 9.5);
+          if (boxFree(b) && !(altObstacle && boxHitsSeg(b, altObstacle))){
+            chosen = { cx:cx, cy:cy, b:b }; break;
+          }
+        }
+        if (!chosen){
+          const cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, pos.x));
+          const cy = Math.max(9.5*0.55 + 2, Math.min(vbH - 9.5*0.55 - 2, pos.y));
+          chosen = { cx:cx, cy:cy, b:boxAt(cx - w/2, cy + 3.2, w, 9.5) };
+        }
+        items.push({ kind:'text', x: chosen.cx - w/2, y: chosen.cy + 3.2, size:9.5,
                      text: txt, italic: isVar });
+        labelBoxes.push(chosen.b);
       }
     }
   }
@@ -975,11 +1132,27 @@ function makeTriDiagram(tri, opts){
         let px = -(foot.y - p.y), py = foot.x - p.x;
         const pl = Math.hypot(px, py) || 1; px /= pl; py /= pl;
         if ((cen.x - mid.x)*px + (cen.y - mid.y)*py < 0){ px = -px; py = -py; }
-        const cx = mid.x + px*10, cy = mid.y + py*10;
         const txt = opts.altitudeLabel;
         const w = textWidth(txt, 10, false);
+        let cx = mid.x + px*10, cy = mid.y + py*10;
+        let box = boxAt(cx - w/2, cy + 3.5, w, 10), placed = false;
+        for (const sv of [0, -22, 22, -34, 34, -14, 14]){
+          for (const off of [10, 14, 18, -10, -14]){
+            const tx = mid.x + px*off + toV.x*sv;
+            const ty = mid.y + py*off + toV.y*sv;
+            const b = boxAt(tx - w/2, ty + 3.5, w, 10);
+            if (boxFree(b)){ cx = tx; cy = ty; box = b; placed = true; break; }
+          }
+          if (placed) break;
+        }
+        if (!placed){
+          cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, cx));
+          cy = Math.max(10.5, Math.min(vbH - 4.5, cy));
+          box = boxAt(cx - w/2, cy + 3.5, w, 10);
+        }
         items.push({ kind:'text', x:cx - w/2, y:cy + 3.5, size:10,
                      text:txt, italic:true });
+        labelBoxes.push(box);
       }
     }
   }
@@ -1053,11 +1226,13 @@ function makeTriDiagram(tri, opts){
       prev = pt;
     }
     if (ca.label){
-      const b = uvec(u1.x + u2.x, u1.y + u2.y);
-      const cx = at.x + b.x*(r + 15), cy = at.y + b.y*(r + 15);
+      const bis = interiorBisector(at, pa, pb, cen);
       const txt = ca.label;
       const isVar = /^[a-zA-Z]$/.test(txt);
       const w = textWidth(txt, 9.5, false);
+      let cx = at.x + bis.b.x*(r + 15), cy = at.y + bis.b.y*(r + 15);
+      cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, cx));
+      cy = Math.max(9.5*0.55 + 2, Math.min(vbH - 9.5*0.55 - 2, cy));
       items.push({ kind:'text', x: cx - w/2, y: cy + 3.2, size:9.5,
                    text: txt, italic: isVar });
     }
@@ -2156,6 +2331,423 @@ const tCevianRatio = {
   }
 };
 
+const COS_X_LINEAR_CASES = [
+  { a:3, b:8,  c:3, A:60 },
+  { a:1, b:8,  c:3, A:60 },
+  { a:2, b:8,  c:2, A:60 },
+  { a:3, b:15, c:3, A:60 },
+  { a:2, b:15, c:3, A:60 },
+  { a:4, b:16, c:4, A:60 },
+  { a:1, b:5,  c:3, A:120 },
+  { a:2, b:5,  c:2, A:120 },
+  { a:3, b:8,  c:3, A:120 },
+  { a:1, b:7,  c:4, A:120 },
+  { a:2, b:9,  c:4, A:120 },
+  { a:4, b:15, c:8, A:120 }
+];
+
+const COS_X_QUADRATIC_CASES = [
+  { a:3, b:7,  A:60 },
+  { a:8, b:13, A:60 },
+  { a:7, b:13, A:60 },
+  { a:5, b:7,  A:60 },
+  { a:7, b:13, A:90 },
+  { a:1, b:5,  A:90 },
+  { a:3, b:15, A:90 },
+  { a:7, b:17, A:90 },
+  { a:4, b:20, A:90 },
+  { a:1, b:13, A:120 },
+  { a:2, b:7,  A:120 },
+  { a:6, b:21, A:120 },
+  { a:4, b:14, A:120 }
+];
+
+const COS_X_ALL_CASES = [
+  { p:-3, q:2,  r:1,  A:60, x:6 },
+  { p:-2, q:3,  r:2,  A:60, x:5 },
+  { p:-4, q:3,  r:1,  A:60, x:12 },
+  { p:-3, q:4,  r:2,  A:60, x:11 },
+  { p:-6, q:1,  r:-1, A:60, x:14 },
+  { p:-1, q:1,  r:3,  A:120, x:4,  other:-1 },
+  { p:0,  q:2,  r:4,  A:120, x:3,  other:-2 },
+  { p:-3, q:1,  r:5,  A:120, x:9,  other:-1 },
+  { p:-2, q:2,  r:6,  A:120, x:8,  other:-2 },
+  { p:-1, q:3,  r:7,  A:120, x:7,  other:-3 },
+  { p:0,  q:4,  r:8,  A:120, x:6,  other:-4 },
+  { p:-4, q:2,  r:8,  A:120, x:13, other:-2 },
+  { p:-5, q:1,  r:7,  A:120, x:14, other:-1 }
+];
+
+const COS_X_APPLIED_CASES = [
+  { a:3, b:8,  c:3, A:60 },
+  { a:1, b:8,  c:3, A:60 },
+  { a:2, b:15, c:3, A:60 },
+  { a:3, b:15, c:3, A:60 },
+  { a:4, b:16, c:4, A:60 },
+  { a:1, b:5,  c:3, A:120 },
+  { a:3, b:8,  c:3, A:120 },
+  { a:1, b:7,  c:4, A:120 }
+];
+
+const COS_X_CONTEXTS = [
+  { label:'A triangular garden', noun:'garden' },
+  { label:'A triangular plot of land', noun:'plot' },
+  { label:'A triangular flower bed', noun:'flower bed' },
+  { label:'A triangular solar panel', noun:'panel' },
+  { label:'A triangular sail', noun:'sail' }
+];
+
+function xExpr(p){
+  if (p === 0) return 'x';
+  return '(x ' + (p > 0 ? '+' : MINUS) + ' ' + Math.abs(p) + ')';
+}
+function numStr(n){
+  return n < 0 ? MINUS + Math.abs(n) : String(n);
+}
+function valStr(n){
+  return String(Number(n.toFixed(6)));
+}
+function linExpr(r, s){
+  let out;
+  if (r === 0) return numStr(s);
+  out = (r === 1 ? 'x' : (r === -1 ? MINUS + 'x' : numStr(r) + 'x'));
+  if (s !== 0) out += (s > 0 ? ' + ' + s : ' ' + MINUS + ' ' + Math.abs(s));
+  return out;
+}
+function cosLatex(A){
+  if (A === 60) return '\\frac{1}{2}';
+  if (A === 120) return MINUS + '\\frac{1}{2}';
+  return '0';
+}
+function cosVal(A){
+  return A === 60 ? 0.5 : (A === 120 ? -0.5 : 0);
+}
+
+const tCosineFindX = {
+  id:'cosine-find-x', strand:'S3', difficulty:4,
+  gen(){
+    const v = pick(COS_X_LINEAR_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const vi = ri(0,2), vj = (vi+1)%3, vk = (vi+2)%3;
+    const swap = pick([false,true]);
+    const av = swap ? {i:vi,j:vk} : {i:vi,j:vj};
+    const af = swap ? {i:vi,j:vj} : {i:vi,j:vk};
+    const opp = {i:vj,j:vk};
+    const varName = sideName(L, av.i, av.j);
+    const fixName = sideName(L, af.i, af.j);
+    const oppName = sideName(L, opp.i, opp.j);
+    const angName = angleName(L, vi);
+    const ca = cosVal(v.A);
+    const xval = (v.a*v.a + v.b*v.b - v.c*v.c + 2*v.a*v.b*ca) /
+                 (2*(v.c + v.a + v.b*ca));
+    const xStr = valStr(xval);
+    const per = 2*xval + v.b + v.c - v.a;
+    const perStr = valStr(per);
+    const R2 = -2*v.a - 2*v.b*ca;
+    const C = v.a*v.a + v.b*v.b + 2*v.a*v.b*ca;
+    const D = 2*(v.c + v.a + v.b*ca);
+    const N = v.a*v.a + v.b*v.b - v.c*v.c + 2*v.a*v.b*ca;
+    const blocks = [
+      T('In triangle ' + triName(L) + ', ' + varName + ' = ' + xExpr(-v.a) + ' ' + unit + ', ' + fixName + ' = ' + v.b + ' ' + unit + ', ' + oppName + ' = ' + xExpr(v.c) + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the value of x. [3]'),
+      T('(ii) Hence find the perimeter of triangle ' + triName(L) + '. [2]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + xStr + '$' },
+      { text:'(ii) $' + perStr + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + oppName + '^2 = ' + varName + '^2 + ' + fixName + '^2 ' + MINUS + ' 2 \\times ' + varName + ' \\times ' + fixName + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$\\cos ' + v.A + '^\\circ = ' + cosLatex(v.A) + '$, so'),
+      T('$(x + ' + v.c + ')^2 = (x ' + MINUS + ' ' + v.a + ')^2 + ' + v.b + '^2 ' + MINUS + ' 2(x ' + MINUS + ' ' + v.a + ')(' + v.b + ')\\cos ' + v.A + '^\\circ$'),
+      T('$' + linExpr(2*v.c, v.c*v.c) + ' = ' + linExpr(R2, C) + '$ [M1]'),
+      T('$' + linExpr(D, 0) + ' = ' + N + '$'),
+      T('$x = ' + xStr + '$ [A1]'),
+      T('(ii) The side lengths are $' + valStr(xval - v.a) + '$, $' + v.b + '$ and $' + valStr(xval + v.c) + '$ ' + unit + '.'),
+      T('Perimeter $= ' + valStr(xval - v.a) + ' + ' + v.b + ' + ' + valStr(xval + v.c) + '$ [M1]'),
+      T('$= ' + perStr + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the cosine rule with the correct sides and angle',
+        'Must use $' + oppName + '^2 = ' + varName + '^2 + ' + fixName + '^2 ' + MINUS + ' 2 \\times ' + varName + ' \\times ' + fixName + ' \\cos ' + v.A + '^\\circ$ in the correct arrangement.'),
+      ms('(i)','M1',
+        'Simplify to a linear equation in $x$',
+        'Allow the $x^2$ terms to cancel; a slip in arithmetic is allowed if the method is correct.'),
+      ms('(i)','A1',
+        'Obtain $x = ' + xStr + '$',
+        'Must be exactly ' + xStr + '.'),
+      ms('(ii)','M1',
+        'Substitute $x$ into the three side lengths and add',
+        'Allow follow through from their value of $x$.'),
+      ms('(ii)','A1',
+        'Obtain ' + perStr + ' ' + unit,
+        'Allow a value consistent with their $x$.')
+    ];
+    return Q('cfx|' + v.a + '|' + v.b + '|' + v.c + '|' + v.A + '|' + vi + '|' + (swap?1:0) + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const tCosineFindXQuadratic = {
+  id:'cosine-find-x-quadratic', strand:'S3', difficulty:5,
+  gen(){
+    const v = pick(COS_X_QUADRATIC_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const vi = ri(0,2), vj = (vi+1)%3, vk = (vi+2)%3;
+    const swap = pick([false,true]);
+    const av = swap ? {i:vi,j:vk} : {i:vi,j:vj};
+    const af = swap ? {i:vi,j:vj} : {i:vi,j:vk};
+    const opp = {i:vj,j:vk};
+    const xName = sideName(L, av.i, av.j);
+    const xaName = sideName(L, af.i, af.j);
+    const bName = sideName(L, opp.i, opp.j);
+    const angName = angleName(L, vi);
+    const ca = cosVal(v.A);
+    const k = 1 - ca;
+    const Lcoef = 2*k;
+    const Acoef = 2*k, Bcoef = 2*v.a*k, Ccoef = v.a*v.a - v.b*v.b;
+    const disc = Bcoef*Bcoef - 4*Acoef*Ccoef;
+    const xval = (-Bcoef + Math.sqrt(disc))/(2*Acoef);
+    const xStr = valStr(xval);
+    const P = xval*(xval + v.a);
+    const area = 0.5 * xval * (xval + v.a) * Math.sin(deg2rad(v.A));
+    const areaStr = sig3(area);
+    const blocks = [
+      T('In triangle ' + triName(L) + ', ' + xName + ' = x ' + unit + ', ' + xaName + ' = ' + xExpr(v.a) + ' ' + unit + ', ' + bName + ' = ' + v.b + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the value of x. [4]'),
+      T('(ii) Hence find the area of triangle ' + triName(L) + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + xStr + '$' },
+      { text:'(ii) $' + areaStr + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + bName + '^2 = ' + xName + '^2 + ' + xaName + '^2 ' + MINUS + ' 2 \\times ' + xName + ' \\times ' + xaName + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$\\cos ' + v.A + '^\\circ = ' + cosLatex(v.A) + '$, so'),
+      T('$' + v.b + '^2 = x^2 + (x + ' + v.a + ')^2 ' + MINUS + ' 2x(x + ' + v.a + ')\\cos ' + v.A + '^\\circ$'),
+      T('$' + (Lcoef === 1 ? '' : Lcoef) + 'x^2 + ' + (2*v.a*k) + 'x ' + MINUS + ' ' + (v.b*v.b - v.a*v.a) + ' = 0$ [M1]'),
+      T('$x^2 + ' + linExpr(v.a, -P) + ' = 0$'),
+      T('$(x ' + MINUS + ' ' + xStr + ')(x + ' + valStr(xval + v.a) + ') = 0$ [M1]'),
+      T('$x = ' + xStr + '$ (the other root is negative) [A1]'),
+      T('(ii) The sides meeting at ' + angName + ' have lengths $' + xStr + '$ ' + unit + ' and $' + valStr(xval + v.a) + '$ ' + unit + '.'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + xStr + ' \\times ' + valStr(xval + v.a) + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + areaStr + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the cosine rule with the correct sides and angle',
+        'Must use $' + bName + '^2 = ' + xName + '^2 + ' + xaName + '^2 ' + MINUS + ' 2 \\times ' + xName + ' \\times ' + xaName + ' \\cos ' + v.A + '^\\circ$ in the correct arrangement.'),
+      ms('(i)','M1',
+        'Form a quadratic equation in $x$',
+        'Allow a correct unsimplified quadratic.'),
+      ms('(i)','M1',
+        'Factorise and solve the quadratic',
+        'The roots should be $x = ' + xStr + '$ and $x = ' + numStr(-(xval + v.a)) + '$.'),
+      ms('(i)','A1',
+        'Obtain $x = ' + xStr + '$',
+        'Reject the negative root.'),
+      ms('(ii)','M1',
+        'Use the area formula with the two sides meeting at ' + angName,
+        'Must include $\\frac{1}{2}$ and use $\\sin ' + v.A + '^\\circ$.'),
+      ms('(ii)','A1',
+        'Obtain ' + areaStr + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + areaStr + '.')
+    ];
+    return Q('cfxq|' + v.a + '|' + v.b + '|' + v.A + '|' + vi + '|' + (swap?1:0) + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const tCosineFindXAllSides = {
+    id:'cosine-find-x-all-sides', strand:'S3', difficulty:5,
+  gen(){
+    const v = pick(COS_X_ALL_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const vi = ri(0,2), vj = (vi+1)%3, vk = (vi+2)%3;
+    const swap = pick([false,true]);
+    const a1 = swap ? {i:vi,j:vk} : {i:vi,j:vj};
+    const a2 = swap ? {i:vi,j:vj} : {i:vi,j:vk};
+    const opp = {i:vj,j:vk};
+    const n1 = sideName(L, a1.i, a1.j);
+    const n2 = sideName(L, a2.i, a2.j);
+    const n3 = sideName(L, opp.i, opp.j);
+    const angName = angleName(L, vi);
+    const xval = v.x;
+    const xStr = valStr(xval);
+    const per = 3*xval + v.p + v.q + v.r;
+    const perStr = valStr(per);
+    const blocks = [
+      T('In triangle ' + triName(L) + ', ' + n1 + ' = ' + xExpr(v.p) + ' ' + unit + ', ' + n2 + ' = ' + xExpr(v.q) + ' ' + unit + ', ' + n3 + ' = ' + xExpr(v.r) + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the value of x. [5]'),
+      T('(ii) Hence find the perimeter of triangle ' + triName(L) + '. [2]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + xStr + '$' },
+      { text:'(ii) $' + perStr + '$ ' + unit }
+    ];
+    let solution, markScheme;
+    if (v.A === 60){
+      const sPQ = v.p + v.q;
+      const cPQ = v.p*v.p + v.q*v.q - v.p*v.q;
+      const Dlin = 2*v.r - v.p - v.q;
+      const Nlin = cPQ - v.r*v.r;
+      solution = [
+        T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+        T('$' + n3 + '^2 = ' + n1 + '^2 + ' + n2 + '^2 ' + MINUS + ' 2 \\times ' + n1 + ' \\times ' + n2 + ' \\times \\cos 60^\\circ$ [M1]'),
+        T('$\\cos 60^\\circ = \\frac{1}{2}$, so'),
+        T('$' + xExpr(v.r) + '^2 = ' + xExpr(v.p) + '^2 + ' + xExpr(v.q) + '^2 ' + MINUS + ' 2' + xExpr(v.p) + xExpr(v.q) + '\\cos 60^\\circ$ [M1]'),
+        T('$' + linExpr(2*v.r, v.r*v.r) + ' = ' + linExpr(sPQ, cPQ) + '$ [M1]'),
+        T('$' + linExpr(Dlin, 0) + ' = ' + Nlin + '$ [M1]'),
+        T('$x = ' + xStr + '$ [A1]'),
+        T('(ii) The side lengths are $' + valStr(xval + v.p) + '$, $' + valStr(xval + v.q) + '$ and $' + valStr(xval + v.r) + '$ ' + unit + '.'),
+        T('Perimeter $= ' + valStr(xval + v.p) + ' + ' + valStr(xval + v.q) + ' + ' + valStr(xval + v.r) + '$ [M1]'),
+        T('$= ' + perStr + '$ ' + unit + ' [A1]')
+      ];
+      markScheme = [
+        ms('(i)','M1',
+          'Use the cosine rule with the correct sides and angle',
+          'Must use $' + n3 + '^2 = ' + n1 + '^2 + ' + n2 + '^2 ' + MINUS + ' 2 \\times ' + n1 + ' \\times ' + n2 + ' \\cos 60^\\circ$.'),
+        ms('(i)','M1',
+          'Substitute the expressions in $x$ correctly',
+          'Allow a correct unsimplified equation.'),
+        ms('(i)','M1',
+          'Expand and cancel the $x^2$ terms',
+          'The equation should reduce to a linear equation.'),
+        ms('(i)','M1',
+          'Solve the resulting linear equation',
+          'Allow a slip in arithmetic if the method is correct.'),
+        ms('(i)','A1',
+          'Obtain $x = ' + xStr + '$',
+          'Must be exactly ' + xStr + '.'),
+        ms('(ii)','M1',
+          'Substitute $x$ into the three side lengths and add',
+          'Allow follow through from their value of $x$.'),
+        ms('(ii)','A1',
+          'Obtain ' + perStr + ' ' + unit,
+          'Allow a value consistent with their $x$.')
+      ];
+    } else {
+      const sPQ = v.p + v.q;
+      const Bq = 3*sPQ - 2*v.r;
+      const Cq = v.p*v.p + v.q*v.q + v.p*v.q - v.r*v.r;
+      const other = v.other;
+      solution = [
+        T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+        T('$' + n3 + '^2 = ' + n1 + '^2 + ' + n2 + '^2 ' + MINUS + ' 2 \\times ' + n1 + ' \\times ' + n2 + ' \\times \\cos 120^\\circ$ [M1]'),
+        T('$\\cos 120^\\circ = ' + MINUS + '\\frac{1}{2}$, so'),
+        T('$' + xExpr(v.r) + '^2 = ' + xExpr(v.p) + '^2 + ' + xExpr(v.q) + '^2 ' + MINUS + ' 2' + xExpr(v.p) + xExpr(v.q) + '\\cos 120^\\circ$ [M1]'),
+        T('$2x^2 ' + (Bq < 0 ? MINUS : '+') + ' ' + Math.abs(Bq) + 'x ' + (Cq < 0 ? MINUS : '+') + ' ' + Math.abs(Cq) + ' = 0$ [M1]'),
+        T('$2(x ' + MINUS + ' ' + xStr + ')(x + ' + Math.abs(other) + ') = 0$ [M1]'),
+        T('$x = ' + xStr + '$ (the other root is negative) [A1]'),
+        T('(ii) The side lengths are $' + valStr(xval + v.p) + '$, $' + valStr(xval + v.q) + '$ and $' + valStr(xval + v.r) + '$ ' + unit + '.'),
+        T('Perimeter $= ' + valStr(xval + v.p) + ' + ' + valStr(xval + v.q) + ' + ' + valStr(xval + v.r) + '$ [M1]'),
+        T('$= ' + perStr + '$ ' + unit + ' [A1]')
+      ];
+      markScheme = [
+        ms('(i)','M1',
+          'Use the cosine rule with the correct sides and angle',
+          'Must use $' + n3 + '^2 = ' + n1 + '^2 + ' + n2 + '^2 ' + MINUS + ' 2 \\times ' + n1 + ' \\times ' + n2 + ' \\cos 120^\\circ$.'),
+        ms('(i)','M1',
+          'Substitute the expressions in $x$ correctly',
+          'Allow a correct unsimplified equation.'),
+        ms('(i)','M1',
+          'Form a quadratic equation in $x$',
+          'Allow a correct unsimplified quadratic.'),
+        ms('(i)','M1',
+          'Factorise and solve the quadratic',
+          'The roots should be $x = ' + xStr + '$ and $x = ' + numStr(other) + '$.'),
+        ms('(i)','A1',
+          'Obtain $x = ' + xStr + '$',
+          'Reject the negative root.'),
+        ms('(ii)','M1',
+          'Substitute $x$ into the three side lengths and add',
+          'Allow follow through from their value of $x$.'),
+        ms('(ii)','A1',
+          'Obtain ' + perStr + ' ' + unit,
+          'Allow a value consistent with their $x$.')
+      ];
+    }
+    return Q('cfxa|' + v.p + '|' + v.q + '|' + v.r + '|' + v.A + '|' + vi + '|' + (swap?1:0) + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const tCosineFindXApplied = {
+  id:'cosine-find-x-applied', strand:'S4', difficulty:4,
+  gen(){
+    const v = pick(COS_X_APPLIED_CASES);
+    const ctx = pick(COS_X_CONTEXTS);
+    const L = newTriLabels();
+    const unit = 'm';
+    const vi = ri(0,2), vj = (vi+1)%3, vk = (vi+2)%3;
+    const swap = pick([false,true]);
+    const av = swap ? {i:vi,j:vk} : {i:vi,j:vj};
+    const af = swap ? {i:vi,j:vj} : {i:vi,j:vk};
+    const opp = {i:vj,j:vk};
+    const varName = sideName(L, av.i, av.j);
+    const fixName = sideName(L, af.i, af.j);
+    const oppName = sideName(L, opp.i, opp.j);
+    const angName = angleName(L, vi);
+    const ca = cosVal(v.A);
+    const xval = (v.a*v.a + v.b*v.b - v.c*v.c + 2*v.a*v.b*ca) /
+                 (2*(v.c + v.a + v.b*ca));
+    const xStr = valStr(xval);
+    const area = 0.5 * (xval - v.a) * v.b * Math.sin(deg2rad(v.A));
+    const areaStr = sig3(area);
+    const R2 = -2*v.a - 2*v.b*ca;
+    const C = v.a*v.a + v.b*v.b + 2*v.a*v.b*ca;
+    const D = 2*(v.c + v.a + v.b*ca);
+    const N = v.a*v.a + v.b*v.b - v.c*v.c + 2*v.a*v.b*ca;
+    const blocks = [
+      T(ctx.label + ' ' + triName(L) + ' has ' + varName + ' = ' + xExpr(-v.a) + ' ' + unit + ', ' + fixName + ' = ' + v.b + ' ' + unit + ' and ' + oppName + ' = ' + xExpr(v.c) + ' ' + unit + '.'),
+      T(angName.charAt(0).toUpperCase() + angName.slice(1) + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the value of x. [3]'),
+      T('(ii) Find the area of the ' + ctx.noun + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + xStr + '$' },
+      { text:'(ii) $' + areaStr + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + oppName + '^2 = ' + varName + '^2 + ' + fixName + '^2 ' + MINUS + ' 2 \\times ' + varName + ' \\times ' + fixName + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$\\cos ' + v.A + '^\\circ = ' + cosLatex(v.A) + '$, so'),
+      T('$(x + ' + v.c + ')^2 = (x ' + MINUS + ' ' + v.a + ')^2 + ' + v.b + '^2 ' + MINUS + ' 2(x ' + MINUS + ' ' + v.a + ')(' + v.b + ')\\cos ' + v.A + '^\\circ$'),
+      T('$' + linExpr(2*v.c, v.c*v.c) + ' = ' + linExpr(R2, C) + '$ [M1]'),
+      T('$' + linExpr(D, 0) + ' = ' + N + '$'),
+      T('$x = ' + xStr + '$ [A1]'),
+      T('(ii) The two sides meeting at ' + angName + ' have lengths $' + valStr(xval - v.a) + '$ ' + unit + ' and $' + v.b + '$ ' + unit + '.'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + valStr(xval - v.a) + ' \\times ' + v.b + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + areaStr + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the cosine rule with the correct sides and angle',
+        'Must use $' + oppName + '^2 = ' + varName + '^2 + ' + fixName + '^2 ' + MINUS + ' 2 \\times ' + varName + ' \\times ' + fixName + ' \\cos ' + v.A + '^\\circ$ in the correct arrangement.'),
+      ms('(i)','M1',
+        'Simplify to a linear equation in $x$',
+        'Allow the $x^2$ terms to cancel; a slip in arithmetic is allowed if the method is correct.'),
+      ms('(i)','A1',
+        'Obtain $x = ' + xStr + '$',
+        'Must be exactly ' + xStr + '.'),
+      ms('(ii)','M1',
+        'Use the area formula with the two sides meeting at ' + angName,
+        'Must include $\\frac{1}{2}$ and use $\\sin ' + v.A + '^\\circ$.'),
+      ms('(ii)','A1',
+        'Obtain ' + areaStr + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + areaStr + '.')
+    ];
+    return Q('cfxap|' + v.a + '|' + v.b + '|' + v.c + '|' + v.A + '|' + vi + '|' + (swap?1:0) + '|' + COS_X_CONTEXTS.indexOf(ctx),
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
 /* ============================================================
    Registry
    ============================================================ */
@@ -2171,7 +2763,11 @@ const TOPICS = [
   tCevianCore,
   tCevianSplitArea,
   tCevianAngleSplit,
-  tCevianRatio
+  tCevianRatio,
+  tCosineFindX,
+  tCosineFindXQuadratic,
+  tCosineFindXAllSides,
+  tCosineFindXApplied
 ];
 
 const STRAND_LABEL = {
@@ -2365,11 +2961,13 @@ function drawHTML(pagesItems){
             && Math.abs(currentGroup.y - it.y) < 1
             && !it.noMerge && !currentGroup.noMerge
             && currentGroup.size === it.size
+            && !!currentGroup.bold === !!it.bold
+            && !!currentGroup.italic === !!it.italic
             && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
           currentGroup.s += it.s;
         } else {
           if (currentGroup) grouped.push(currentGroup);
-          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge, bold: it.bold, italic: it.italic };
         }
       } else {
         if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
