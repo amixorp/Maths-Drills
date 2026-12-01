@@ -2748,6 +2748,262 @@ const tCosineFindXApplied = {
   }
 };
 
+function xSide(coef, off){
+  let s = (coef === 1 ? 'x' : coef + 'x');
+  if (off > 0) s += ' + ' + off;
+  else if (off < 0) s += ' ' + MINUS + ' ' + Math.abs(off);
+  return s;
+}
+function constMinusX(c, coef){
+  return c + ' ' + MINUS + ' ' + (coef === 1 ? 'x' : coef + 'x');
+}
+
+const AREA_X_TWO_CASES = [
+  { A:30,  pOff:0,  qConst:22, qCoef:2, S:15 },
+  { A:30,  pOff:0,  qConst:20, qCoef:2, S:12 },
+  { A:30,  pOff:-1, qConst:20, qCoef:2, S:10 },
+  { A:30,  pOff:-2, qConst:18, qCoef:2, S:6  },
+  { A:30,  pOff:0,  qConst:26, qCoef:2, S:21 },
+  { A:150, pOff:0,  qConst:22, qCoef:2, S:15 },
+  { A:150, pOff:-1, qConst:20, qCoef:2, S:10 },
+  { A:150, pOff:-2, qConst:18, qCoef:2, S:6  }
+];
+
+const tAreaFindXTwoValues = {
+  id:'area-find-x-two-values', strand:'S1', difficulty:5,
+  gen(){
+    const v = pick(AREA_X_TWO_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const pq = sideName(L,0,1);
+    const pr = sideName(L,0,2);
+    const qr = sideName(L,1,2);
+    const angP = angleName(L,0);
+    const sinA = Math.sin(deg2rad(v.A));
+    const K = Math.round(2*v.S/sinA);
+    const Aq = v.qCoef;
+    const Bq = v.pOff*v.qCoef - v.qConst;
+    const Cq = K - v.pOff*v.qConst;
+    const roots = [(-Bq - Math.sqrt(Bq*Bq - 4*Aq*Cq))/(2*Aq),
+                   (-Bq + Math.sqrt(Bq*Bq - 4*Aq*Cq))/(2*Aq)].sort((a,b)=>a-b);
+    const x1 = Math.round(roots[0]), x2 = Math.round(roots[1]);
+    const p1 = x1 + v.pOff, p2 = x2 + v.pOff;
+    const q1 = v.qConst - v.qCoef*x1, q2 = v.qConst - v.qCoef*x2;
+    const r1 = Math.sqrt(p1*p1 + q1*q1 - 2*p1*q1*Math.cos(deg2rad(v.A)));
+    const r2 = Math.sqrt(p2*p2 + q2*q2 - 2*p2*q2*Math.cos(deg2rad(v.A)));
+    const r1s = sig3(r1), r2s = sig3(r2);
+    const pExpr = xSide(1, v.pOff);
+    const qExpr = constMinusX(v.qConst, v.qCoef);
+    const quad = (Aq === 1 ? '' : Aq) + 'x^2 ' + (Bq < 0 ? MINUS : '+') + ' ' +
+                 Math.abs(Bq) + 'x ' + (Cq < 0 ? MINUS : '+') + ' ' + Math.abs(Cq);
+    const fac = (Aq === 1 ? '' : Aq) + '(x ' + MINUS + ' ' + x1 + ')(x ' + MINUS + ' ' + x2 + ')';
+    const blocks = [
+      T('The area of triangle ' + triName(L) + ' is ' + v.S + ' ' + areaUnit(unit) + '.'),
+      T(pq + ' = ' + pExpr + ' ' + unit + ', ' + pr + ' = ' + qExpr + ' ' + unit + ' and ' + angP + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the possible values of $x$. [4]'),
+      T('(ii) Hence find the possible lengths of ' + qr + ', giving your answers correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + x1 + '$ or $x = ' + x2 + '$' },
+      { text:'(ii) $' + r1s + '$ ' + unit + ' or $' + r2s + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Using the area formula with the two given sides:'),
+      T('$\\frac{1}{2} \\times (' + pExpr + ') \\times (' + qExpr + ') \\times \\sin ' + v.A + '^\\circ = ' + v.S + '$ [M1]'),
+      T('$(' + pExpr + ')(' + qExpr + ') = \\frac{2 \\times ' + v.S + '}{\\sin ' + v.A + '^\\circ} = ' + K + '$ [M1]'),
+      T('$' + quad + ' = 0$'),
+      T('$' + fac + ' = 0$ [M1]'),
+      T('$x = ' + x1 + '$ or $x = ' + x2 + '$ [A1]'),
+      T('(ii) For $x = ' + x1 + '$, the two given sides are $' + p1 + '$ and $' + q1 + '$ ' + unit + '.'),
+      T('$' + qr + '^2 = ' + p1 + '^2 + ' + q1 + '^2 ' + MINUS + ' 2 \\times ' + p1 + ' \\times ' + q1 + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + qr + ' = ' + r1s + '$ [A1]'),
+      T('For $x = ' + x2 + '$, the two given sides are $' + p2 + '$ and $' + q2 + '$ ' + unit + '.'),
+      T('$' + qr + '^2 = ' + p2 + '^2 + ' + q2 + '^2 ' + MINUS + ' 2 \\times ' + p2 + ' \\times ' + q2 + ' \\times \\cos ' + v.A + '^\\circ$'),
+      T('$' + qr + ' = ' + r2s + '$ [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the area formula with the two given sides',
+        'Must include $\\frac{1}{2}$ and $\\sin ' + v.A + '^\\circ$.'),
+      ms('(i)','M1',
+        'Form an equation in $x$',
+        'Multiply the two side expressions and set the product equal to $\\frac{2 \\times ' + v.S + '}{\\sin ' + v.A + '^\\circ}$.'),
+      ms('(i)','M1',
+        'Solve the resulting quadratic',
+        'Allow a correct unsimplified quadratic.'),
+      ms('(i)','A1',
+        'Obtain both $x = ' + x1 + '$ and $x = ' + x2 + '$',
+        'Both values are required.'),
+      ms('(ii)','M1',
+        'Use the cosine rule with the sides for at least one value of $x$',
+        'A correct unsimplified expression is acceptable.'),
+      ms('(ii)','A1',
+        'Obtain one correct length',
+        'Either $' + r1s + '$ or $' + r2s + '$.'),
+      ms('(ii)','A1',
+        'Obtain both lengths $' + r1s + '$ and $' + r2s + '$',
+        'Allow values rounding to those shown.')
+    ];
+    return Q('atx|' + v.pOff + '|' + v.qConst + '|' + v.qCoef + '|' + v.A + '|' + v.S + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const COS_X_TWO_CASES = [
+  { r1:3,  r2:5,  b:7  },
+  { r1:7,  r2:8,  b:13 },
+  { r1:6,  r2:10, b:14 },
+  { r1:5,  r2:16, b:19 },
+  { r1:9,  r2:15, b:21 },
+  { r1:14, r2:16, b:26 },
+  { r1:12, r2:20, b:28 },
+  { r1:21, r2:24, b:39 }
+];
+
+const tCosineFindXTwoValues = {
+  id:'cosine-find-x-two-values', strand:'S3', difficulty:5,
+  gen(){
+    const v = pick(COS_X_TWO_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const c = v.r1 + v.r2;
+    const pq = sideName(L,0,1);
+    const pr = sideName(L,0,2);
+    const qr = sideName(L,1,2);
+    const angP = angleName(L,0);
+    const area1 = 0.5*c*v.r1*Math.sin(deg2rad(60));
+    const area2 = 0.5*c*v.r2*Math.sin(deg2rad(60));
+    const area1s = sig3(area1), area2s = sig3(area2);
+    const diff = c*c - v.b*v.b;
+    const blocks = [
+      T('In triangle ' + triName(L) + ', ' + pq + ' = ' + c + ' ' + unit + ', ' + pr + ' = x ' + unit + ', ' + qr + ' = ' + v.b + ' ' + unit + ' and ' + angP + ' = 60\u00B0.'),
+      T('(i) Find the possible values of $x$. [4]'),
+      T('(ii) Hence find the possible areas of triangle ' + triName(L) + ', giving your answers correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + v.r1 + '$ or $x = ' + v.r2 + '$' },
+      { text:'(ii) $' + area1s + '$ ' + areaUnit(unit) + ' or $' + area2s + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + qr + '^2 = ' + pq + '^2 + ' + pr + '^2 ' + MINUS + ' 2 \\times ' + pq + ' \\times ' + pr + ' \\times \\cos 60^\\circ$ [M1]'),
+      T('$\\cos 60^\\circ = \\frac{1}{2}$, so'),
+      T('$' + v.b + '^2 = ' + c + '^2 + x^2 ' + MINUS + ' ' + c + 'x$ [M1]'),
+      T('$x^2 ' + MINUS + ' ' + c + 'x + ' + diff + ' = 0$'),
+      T('$(x ' + MINUS + ' ' + v.r1 + ')(x ' + MINUS + ' ' + v.r2 + ') = 0$ [M1]'),
+      T('$x = ' + v.r1 + '$ or $x = ' + v.r2 + '$ [A1]'),
+      T('(ii) Using the area formula with sides $' + pq + '$ and $' + pr + '$:'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + c + ' \\times ' + v.r1 + ' \\times \\sin 60^\\circ$ [M1]'),
+      T('$= ' + area1s + '$ ' + areaUnit(unit) + ' [A1]'),
+      T('For $x = ' + v.r2 + '$:'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + c + ' \\times ' + v.r2 + ' \\times \\sin 60^\\circ$'),
+      T('$= ' + area2s + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the cosine rule with the correct sides and angle',
+        'Must use $' + qr + '^2 = ' + pq + '^2 + ' + pr + '^2 ' + MINUS + ' 2 \\times ' + pq + ' \\times ' + pr + ' \\cos 60^\\circ$.'),
+      ms('(i)','M1',
+        'Substitute $\\cos 60^\\circ = \\frac{1}{2}$ and form a quadratic in $x$',
+        'Allow a correct unsimplified quadratic.'),
+      ms('(i)','M1',
+        'Factorise and solve the quadratic',
+        'The roots are $x = ' + v.r1 + '$ and $x = ' + v.r2 + '$.'),
+      ms('(i)','A1',
+        'Obtain both $x = ' + v.r1 + '$ and $x = ' + v.r2 + '$',
+        'Both values are required.'),
+      ms('(ii)','M1',
+        'Use the area formula with sides $' + pq + '$ and $' + pr + '$',
+        'Must include $\\frac{1}{2}$ and $\\sin 60^\\circ$.'),
+      ms('(ii)','A1',
+        'Obtain one correct area',
+        'Either $' + area1s + '$ or $' + area2s + '$.'),
+      ms('(ii)','A1',
+        'Obtain both areas',
+        'Allow values rounding to those shown.')
+    ];
+    return Q('cstx|' + v.r1 + '|' + v.r2 + '|' + v.b + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const SINE_X_TWO_CASES = [
+  { A:30, a:7,  b:9  },
+  { A:30, a:8,  b:10 },
+  { A:30, a:12, b:14 },
+  { A:25, a:7,  b:9  },
+  { A:35, a:9,  b:12 },
+  { A:40, a:10, b:13 },
+  { A:45, a:10, b:13 }
+];
+
+const tSineFindXTwoValues = {
+  id:'sine-find-x-two-values', strand:'S2', difficulty:5,
+  gen(){
+    const v = pick(SINE_X_TWO_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const qLetter = L[1], rLetter = L[2];
+    const pq = sideName(L,0,1);
+    const pr = sideName(L,0,2);
+    const qr = sideName(L,1,2);
+    const angP = angleName(L,0);
+    const angQ = angleName(L,1);
+    const angR = angleName(L,2);
+    const sinX = v.b * Math.sin(deg2rad(v.A)) / v.a;
+    const x1 = rad2deg(Math.asin(sinX));
+    const x2 = 180 - x1;
+    const R1 = 180 - v.A - x1;
+    const R2 = 180 - v.A - x2;
+    const c1 = v.a * Math.sin(deg2rad(R1)) / Math.sin(deg2rad(v.A));
+    const c2 = v.a * Math.sin(deg2rad(R2)) / Math.sin(deg2rad(v.A));
+    const x1s = sig3(x1), x2s = sig3(x2);
+    const c1s = sig3(c1), c2s = sig3(c2);
+    const blocks = [
+      T('In triangle ' + triName(L) + ', ' + angP + ' = ' + v.A + '\u00B0, ' + qr + ' = ' + v.a + ' ' + unit + ', ' + pr + ' = ' + v.b + ' ' + unit + ' and ' + angQ + ' = x.'),
+      T('(i) Find the possible values of $x$, giving your answers correct to 3 significant figures. [3]'),
+      T('(ii) Hence find the possible lengths of ' + pq + ', giving your answers correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $x = ' + x1s + '^\\circ$ or $x = ' + x2s + '^\\circ$' },
+      { text:'(ii) $' + c1s + '$ ' + unit + ' or $' + c2s + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Using the sine rule, with ' + pr + ' opposite ' + angQ + ' and ' + qr + ' opposite ' + angP + ':'),
+      T('$\\frac{\\sin x}{' + v.b + '} = \\frac{\\sin ' + v.A + '^\\circ}{' + v.a + '}$ [M1]'),
+      T('$\\sin x = \\frac{' + v.b + ' \\sin ' + v.A + '^\\circ}{' + v.a + '} = ' + sig3(sinX) + '$ [M1]'),
+      T('$x = ' + x1s + '^\\circ$ or $x = 180^\\circ ' + MINUS + ' ' + x1s + '^\\circ = ' + x2s + '^\\circ$ [A1]'),
+      T('(ii) For each value of $x$, the third angle is $' + rLetter + ' = 180^\\circ ' + MINUS + ' ' + v.A + '^\\circ ' + MINUS + ' x$. [M1]'),
+      T('Using the sine rule again: $' + pq + ' = \\frac{' + v.a + ' \\sin ' + rLetter + '}{\\sin ' + v.A + '^\\circ}$. [M1]'),
+      T('For $x = ' + x1s + '^\\circ$: $' + pq + ' = ' + c1s + '$. [A1]'),
+      T('For $x = ' + x2s + '^\\circ$: $' + pq + ' = ' + c2s + '$.'),
+      T('So the possible lengths are $' + c1s + '$ ' + unit + ' and $' + c2s + '$ ' + unit + ' (3 s.f.).')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the sine rule with the correct pairing',
+        'Pair ' + pr + ' with ' + angQ + ' and ' + qr + ' with ' + angP + '.'),
+      ms('(i)','M1',
+        'Rearrange to find $\\sin x$',
+        'Allow a correct expression for $\\sin x$.'),
+      ms('(i)','A1',
+        'Obtain both $' + x1s + '^\\circ$ and $' + x2s + '^\\circ$',
+        'Both the acute and obtuse values are required.'),
+      ms('(ii)','M1',
+        'Find the third angle for each possible triangle',
+        'Use $180^\\circ ' + MINUS + ' ' + v.A + '^\\circ ' + MINUS + ' x$.'),
+      ms('(ii)','M1',
+        'Use the sine rule again to find ' + pq,
+        'A correct pairing is required.'),
+      ms('(ii)','A1',
+        'Obtain both $' + c1s + '$ ' + unit + ' and $' + c2s + '$ ' + unit,
+        'Allow values rounding to those shown.')
+    ];
+    return Q('sntx|' + v.A + '|' + v.a + '|' + v.b + '|' + unit,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
 /* ============================================================
    Registry
    ============================================================ */
@@ -2767,7 +3023,10 @@ const TOPICS = [
   tCosineFindX,
   tCosineFindXQuadratic,
   tCosineFindXAllSides,
-  tCosineFindXApplied
+  tCosineFindXApplied,
+  tAreaFindXTwoValues,
+  tCosineFindXTwoValues,
+  tSineFindXTwoValues
 ];
 
 const STRAND_LABEL = {
