@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AS Chapter 11 Triangle Rules Worksheet Generator</title>
+<title>AS Chapter 6 - Triangle Geometry</title>
+<meta name="description" content="AS Chapter 6 - Triangle Geometry worksheet generator with worked solutions.">
+<meta property="og:title" content="AS Chapter 6 - Triangle Geometry">
+<meta property="og:description" content="Automatically-generated triangle geometry questions with worked solutions.">
+<meta property="og:type" content="website">
 <!-- KaTeX (local copy, sibling folder) -->
 <link rel="stylesheet" href="../katex/katex.min.css">
 <script defer src="../katex/katex.min.js"></script>
@@ -88,9 +92,9 @@
 <body>
 
 <div class="toolbar no-print">
-  <span class="tb-title">AS Chapter 11 &mdash; Sine &amp; Cosine Rules</span>
+  <span class="tb-title">AS Chapter 6 &mdash; Triangle Geometry</span>
   <label>Sheet title
-    <input id="titleInput" type="text" value="AS Chapter 11 &mdash; Sine &amp; Cosine Rules" spellcheck="false">
+    <input id="titleInput" type="text" value="AS Chapter 6 &mdash; Triangle Geometry" spellcheck="false">
   </label>
   <label>Seed
     <input id="seedInput" type="number" min="0" step="1" value="">
@@ -2415,7 +2419,7 @@ let currentQuestions = [];
 let lastSheetPages = [];
 let revealState = false;
 
-function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 11 \u2014 Sine & Cosine Rules'; }
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 6 \u2014 Triangle Geometry'; }
 
 function renderSheet(){
   const sx = window.scrollX, sy = window.scrollY;
@@ -2474,7 +2478,7 @@ document.getElementById('regenBtn').addEventListener('click', () => {
 document.getElementById('dlBtn').addEventListener('click', () => {
   if (!currentQuestions.length) return;
   const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
-  downloadPDF(pages, 'as-chapter-11-triangles-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+  downloadPDF(pages, 'as-chapter-6-triangles-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
 });
 document.getElementById('dlAnsBtn').addEventListener('click', () => {
   printAnswersHTML();
