@@ -134,7 +134,7 @@
 </div>
 
 <p class="hint no-print">
-  Generates a <b>two-page</b> worksheet on the sine rule, cosine rule and area of a triangle.
+  Generates a <b>two-page</b> worksheet on the sine rule, cosine rule, area of a triangle and bearings.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -3005,6 +3005,489 @@ const tSineFindXTwoValues = {
 };
 
 /* ============================================================
+   BEARINGS AND COASTLINE QUESTIONS
+   ============================================================ */
+
+const BEARING_LABELS = [
+  ['A','B','C'], ['P','Q','R'], ['D','E','F'], ['S','T','U'],
+  ['K','L','M'], ['X','Y','Z'], ['F','G','H'], ['U','V','W']
+];
+const BEARING_NOUNS = ['ship','yacht','fishing boat','sailing boat','motor cruiser'];
+const COAST_AB = [2, 2.4, 3, 3.5, 4, 4.5, 5, 6, 8];
+const COAST_BC = [1.5, 2, 2.5, 3, 4, 5];
+const COAST_BEARINGS = [25,30,35,40,45,50,55,60,65,70,105,110,115,120,130,140];
+const REVERSE_AB = [3, 4, 5, 6, 8];
+const REVERSE_AC = [2, 2.5, 3, 4, 5];
+const REVERSE_BEARINGS = [100,105,110,115,120,125,130,135,140,145];
+
+function newBearingLabels(){ return pick(BEARING_LABELS).slice(); }
+function norm360(d){ d = d % 360; return d < 0 ? d + 360 : d; }
+function bearingTo(ax, ay, bx, by){ return norm360(rad2deg(Math.atan2(bx - ax, by - ay))); }
+function gvStr(x){ return String(Number(x.toFixed(2))); }
+function sf3clean(x){ return String(sig3(x)).replace(/\.0+$/, ''); }
+function bearingText(d){ return String(Math.round(d)).padStart(3, '0'); }
+
+/* A bearing diagram is built from world coordinates (x = east, y = north)
+   and then mapped into a compact viewBox. The coastline is the y-axis;
+   A and B lie on it and C is the offshore point. */
+function makeBearingDiagram(world, opts){
+  opts = opts || {};
+  const L = opts.labels || ['A','B','C'];
+  const A = world.A, B = world.B, C = world.C;
+  const minXw = Math.min(0, C.x);
+  const maxXw = Math.max(0, C.x);
+  const minYw = Math.min(A.y, B.y, C.y);
+  const maxYw = Math.max(A.y, B.y, C.y);
+  const bw = Math.max(1e-6, maxXw - minXw);
+  const bh = Math.max(1e-6, maxYw - minYw);
+  const maxDrawW = 158, maxDrawH = 92;
+  const sc = Math.min(maxDrawW / bw, maxDrawH / bh);
+  const cW = bw * sc, cH = bh * sc;
+  const left = (250 - cW) / 2;
+  const top = 30;
+  const mapX = function(x){ return left + (x - minXw) * sc; };
+  const mapY = function(y){ return top + (maxYw - y) * sc; };
+  const P = {
+    A: { x: mapX(A.x), y: mapY(A.y) },
+    B: { x: mapX(B.x), y: mapY(B.y) },
+    C: { x: mapX(C.x), y: mapY(C.y) }
+  };
+  const vbW = 250;
+  const vbH = top + cH + 16;
+  const cen = { x:(P.A.x + P.B.x + P.C.x)/3, y:(P.A.y + P.B.y + P.C.y)/3 };
+  const items = [];
+  const labelBoxes = [];
+
+  function textBox(text, cx, baseline, size){
+    const w = textWidth(text, size, false);
+    return { x:cx - w/2, y:baseline - size*0.8, w:w, h:size*1.05 };
+  }
+  function boxFree(b, pad){
+    pad = pad || 1.5;
+    if (b.x < 2 || b.y < 2 || b.x + b.w > vbW - 2 || b.y + b.h > vbH - 2) return false;
+    for (let i = 0; i < labelBoxes.length; i++){
+      const a = labelBoxes[i];
+      if (b.x < a.x + a.w + pad && b.x + b.w + pad > a.x &&
+          b.y < a.y + a.h + pad && b.y + b.h + pad > a.y) return false;
+    }
+    return true;
+  }
+  function addLine(x1, y1, x2, y2, w){
+    items.push({ kind:'line', x1:x1, y1:y1, x2:x2, y2:y2, w:w });
+  }
+  function addText(text, cx, baseline, size, italic){
+    const w = textWidth(text, size, false);
+    items.push({ kind:'text', x:cx - w/2, y:baseline, size:size,
+                 text:text, italic:!!italic });
+    labelBoxes.push(textBox(text, cx, baseline, size));
+  }
+
+  const coastX = mapX(0);
+  const topPointY = mapY(maxYw);
+  const bottomPointY = mapY(minYw);
+  const coastTop = Math.max(16, topPointY - 22);
+  const coastBot = Math.min(vbH - 4, bottomPointY + 12);
+  addLine(coastX, coastBot, coastX, coastTop, 1.0);
+  addLine(coastX, coastTop, coastX - 3.4, coastTop + 8, 0.9);
+  addLine(coastX, coastTop, coastX + 3.4, coastTop + 8, 0.9);
+  const nw = textWidth('N', 10, false);
+  items.push({ kind:'text', x:coastX - nw/2, y:coastTop - 2, size:10,
+               text:'N', italic:false });
+  labelBoxes.push({ x:coastX - nw/2, y:coastTop - 10,
+                    w:nw, h:10.5 });
+
+  addLine(P.A.x, P.A.y, P.C.x, P.C.y, 1.0);
+  addLine(P.B.x, P.B.y, P.C.x, P.C.y, 1.0);
+
+  const sideSign = C.x >= 0 ? -1 : 1;
+  for (let i = 0; i < 2; i++){
+    const key = i === 0 ? 'A' : 'B';
+    addText(L[i], coastX + sideSign * 12, P[key].y + 3.5, 10, true);
+  }
+
+  let ux = P.C.x - cen.x, uy = P.C.y - cen.y;
+  const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  const cw = textWidth(L[2], 10, false);
+  let ccx = P.C.x + ux * 14;
+  let ccy = P.C.y + uy * 14 + 3.5;
+  ccx = Math.max(cw/2 + 3, Math.min(vbW - cw/2 - 3, ccx));
+  ccy = Math.max(11, Math.min(vbH - 4, ccy));
+  addText(L[2], ccx, ccy, 10, true);
+
+  const sideLabels = opts.sideLabels || [];
+  for (const sl of sideLabels){
+    const a = P[sl.a], b = P[sl.b];
+    const mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+    let nx = b.y - a.y, ny = -(b.x - a.x);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
+    const w = textWidth(sl.text, 10, false);
+    const base = Math.max(13, (w/2)*Math.abs(nx) + 5*Math.abs(ny) + 3);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dl = Math.hypot(dx, dy) || 1;
+    const ux2 = dx/dl, uy2 = dy/dl;
+    let chosen = null;
+    for (const off of [base, base + 5, base + 10, base + 15]){
+      for (const sh of [0, 9, -9, 18, -18]){
+        const tx = mx + nx*off + ux2*sh;
+        const ty = my + ny*off + uy2*sh;
+        const bx = textBox(sl.text, tx, ty + 3.5, 10);
+        if (boxFree(bx)){ chosen = { x:tx, y:ty + 3.5 }; break; }
+      }
+      if (chosen) break;
+    }
+    if (!chosen){
+      const tx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, mx + nx*base));
+      const ty = Math.max(11, Math.min(vbH - 4, my + ny*base + 3.5));
+      chosen = { x:tx, y:ty };
+    }
+    addText(sl.text, chosen.x, chosen.y, 10, false);
+  }
+
+  const arcs = opts.arcs || [];
+  for (const arc of arcs){
+    const at = P[arc.at];
+    const f = { x:mapX(arc.from.x), y:mapY(arc.from.y) };
+    const t = { x:mapX(arc.to.x), y:mapY(arc.to.y) };
+    const u1 = uvec(f.x - at.x, f.y - at.y);
+    const u2 = uvec(t.x - at.x, t.y - at.y);
+    const d1 = gap2(at, f), d2 = gap2(at, t);
+    const r = Math.max(9, Math.min(21, 0.23*Math.min(d1, d2)));
+    const a1 = Math.atan2(u1.y, u1.x), a2 = Math.atan2(u2.y, u2.x);
+    let delta = a2 - a1;
+    while (delta > Math.PI) delta -= 2*Math.PI;
+    while (delta < -Math.PI) delta += 2*Math.PI;
+    let prev = null;
+    for (let k = 0; k <= 18; k++){
+      const aa = a1 + delta*(k/18);
+      const pt = { x:at.x + Math.cos(aa)*r, y:at.y + Math.sin(aa)*r };
+      if (prev) addLine(prev.x, prev.y, pt.x, pt.y, 0.9);
+      prev = pt;
+    }
+    if (arc.label){
+      const bis = interiorBisector(at, f, t, cen);
+      const w = textWidth(arc.label, 9.5, false);
+      const perp = { x:-bis.b.y, y:bis.b.x };
+      let chosen = null;
+      for (const dd of [r + 13, r + 18, r + 23]){
+        for (const sh of [0, -1, 1, -2, 2]){
+          const tx = at.x + bis.b.x*dd + perp.x*sh*((w/2) + 2);
+          const ty = at.y + bis.b.y*dd + perp.y*sh*((w/2) + 2);
+          const cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, tx));
+          const cy = Math.max(10, Math.min(vbH - 4, ty));
+          const bx = textBox(arc.label, cx, cy + 3.2, 9.5);
+          if (boxFree(bx)){ chosen = { x:cx, y:cy + 3.2 }; break; }
+        }
+        if (chosen) break;
+      }
+      if (!chosen){
+        const cx = Math.max(w/2 + 2, Math.min(vbW - w/2 - 2, at.x + bis.b.x*(r + 13)));
+        const cy = Math.max(10, Math.min(vbH - 4, at.y + bis.b.y*(r + 13) + 3.2));
+        chosen = { x:cx, y:cy };
+      }
+      addText(arc.label, chosen.x, chosen.y, 9.5, false);
+    }
+  }
+
+  return { type:'diagram', vbW:vbW, vbH:vbH, items:items };
+}
+
+/* 20. Classic coastal problem: A due north of B, ship C at a
+       given bearing and distance from B. Find the third side,
+       the bearing from A, then the distance offshore. */
+const tCoastalBearing = {
+  id:'coastal-bearing', strand:'S6', difficulty:4,
+  gen(){
+    const L = newBearingLabels();
+    const AB = pick(COAST_AB);
+    const BC = pick(COAST_BC);
+    const theta = pick(COAST_BEARINGS);
+    const unit = 'km';
+    const noun = pick(BEARING_NOUNS);
+    const A = { x:0, y:AB }, B = { x:0, y:0 };
+    const C = { x:BC*Math.sin(deg2rad(theta)), y:BC*Math.cos(deg2rad(theta)) };
+    const AC = gap2(A, C);
+    const angB = Math.acos(clamp01((AB*AB + BC*BC - AC*AC)/(2*AB*BC)));
+    const angA = Math.acos(clamp01((AB*AB + AC*AC - BC*BC)/(2*AB*AC)));
+    const angB3 = sf3clean(rad2deg(angB));
+    const angA3 = sf3clean(rad2deg(angA));
+    const bearingAC = bearingTo(A.x, A.y, C.x, C.y);
+    const bearing3 = sf3clean(bearingAC);
+    const dist = Math.abs(C.x);
+    const AC3 = sig3(AC), dist3 = sig3(dist);
+    const east = C.x >= 0;
+    const L0 = L[0], L1 = L[1], L2 = L[2];
+    const tri = L0 + L1 + L2;
+    const angleAtA = 'angle ' + L1 + L0 + L2;
+    const angleAtB = 'angle ' + L0 + L1 + L2;
+
+    const diagram = makeBearingDiagram({ A:A, B:B, C:C }, {
+      labels:L,
+      sideLabels:[
+        { a:'A', b:'B', text:gvStr(AB) + ' ' + unit },
+        { a:'B', b:'C', text:gvStr(BC) + ' ' + unit }
+      ],
+      arcs:[ { at:'B', from:{ x:B.x, y:B.y + 1 }, to:{ x:C.x, y:C.y },
+               label:theta + '\u00B0' } ]
+    });
+    const blocks = [
+      diagram,
+      T('The diagram shows two points ' + L0 + ' and ' + L1 + ' on a straight coastline, with ' + L0 + ' being ' + gvStr(AB) + ' ' + unit + ' due north of ' + L1 + '.'),
+      T('A stationary ' + noun + ' is at point ' + L2 + ', on a bearing of ' + bearingText(theta) + '\u00B0 and at a distance of ' + gvStr(BC) + ' ' + unit + ' from ' + L1 + '.'),
+      T('(i) Find the distance ' + L0 + L2 + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the bearing of ' + L2 + ' from ' + L0 + '. [3]'),
+      T('(iii) Find the shortest distance from the ' + noun + ' to the coastline, giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + AC3 + '$ ' + unit },
+      { text:'(ii) $' + bearing3 + '^\\circ$' },
+      { text:'(iii) $' + dist3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) In triangle ' + tri + ', ' + angleAtB + ' is the angle between the coastline and ' + L1 + L2 + '.'),
+      T('Since ' + L0 + ' is due north of ' + L1 + ', ' + angleAtB + ' = ' + angB3 + '\u00B0.'),
+      T('Using the cosine rule:'),
+      T('$' + L0 + L2 + '^2 = ' + gvStr(AB) + '^2 + ' + gvStr(BC) + '^2 - 2 \\times ' + gvStr(AB) + ' \\times ' + gvStr(BC) + ' \\times \\cos ' + angB3 + '^\\circ$ [M1]'),
+      T('$' + L0 + L2 + ' = ' + AC3 + '$ ' + unit + ' [A1]'),
+      T('(ii) Using the cosine rule in triangle ' + tri + ' to find ' + angleAtA + ':'),
+      T('$\\cos(\\angle ' + L1 + L0 + L2 + ') = \\frac{' + gvStr(AB) + '^2 + ' + AC3 + '^2 - ' + gvStr(BC) + '^2}{2 \\times ' + gvStr(AB) + ' \\times ' + AC3 + '}$ [M1]'),
+      T('$\\angle ' + L1 + L0 + L2 + ' = ' + angA3 + '^\\circ$ [A1]'),
+      T('Since ' + L2 + ' is ' + (east ? 'east' : 'west') + ' of the line ' + L0 + L1 + ', the bearing of ' + L2 + ' from ' + L0 + ' is $180^\\circ ' + (east ? MINUS : '+') + ' ' + angA3 + '^\\circ = ' + bearing3 + '^\\circ$. [A1ft]'),
+      T('(iii) The shortest distance is the perpendicular distance from ' + L2 + ' to the coastline.'),
+      T('$d = ' + gvStr(BC) + ' \\times \\sin ' + angB3 + '^\\circ$ [M1]'),
+      T('$d = ' + dist3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt to use the cosine rule with sides ' + gvStr(AB) + ' and ' + gvStr(BC) + ' and included angle ' + angB3 + '\u00B0',
+        'Must be the correct cosine rule. Allow a slip when evaluating, for example omitting the factor 2. Allow M1 if the expression is not square rooted, as long as $' + L0 + L2 + '^2 = ...$ is intended.'),
+      ms('(i)','A1',
+        'Obtain ' + AC3 + ' ' + unit,
+        'Allow any answer that rounds to ' + AC3 + '. Units not required.'),
+      ms('(ii)','M1',
+        'Attempt to find one of the other angles in triangle ' + tri,
+        'Could use the sine rule or cosine rule, but a correct rule must be attempted.'),
+      ms('(ii)','A1',
+        'Obtain ' + angleAtA + ' = ' + angA3 + '\u00B0',
+        'Allow any angle rounding to ' + angA3 + '\u00B0, with no errors seen.'),
+      ms('(ii)','A1ft',
+        'Obtain ' + bearing3 + '\u00B0, following their ' + angleAtA,
+        'Allow any answer rounding to ' + bearing3 + '. Finding the bearing of ' + L0 + ' from ' + L2 + ' is A0.'),
+      ms('(iii)','M1',
+        'Attempt the perpendicular distance from ' + L2 + ' to the coastline',
+        'Any valid method, for example using $' + gvStr(BC) + '\\sin ' + angB3 + '^\\circ$.'),
+      ms('(iii)','A1',
+        'Obtain ' + dist3 + ' ' + unit,
+        'Allow a value rounding to ' + dist3 + '. Units not required.')
+    ];
+    return Q('coast|' + AB + '|' + BC + '|' + theta,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 21. Reverse coastal problem: the bearing and distance are
+       given from A rather than from B. Find the other side,
+       the bearing from B, then the distance offshore. */
+const tCoastalBearingReverse = {
+  id:'coastal-bearing-reverse', strand:'S6', difficulty:5,
+  gen(){
+    const L = newBearingLabels();
+    const AB = pick(REVERSE_AB);
+    const AC = pick(REVERSE_AC);
+    const beta = pick(REVERSE_BEARINGS);
+    const unit = 'km';
+    const noun = pick(BEARING_NOUNS);
+    const A = { x:0, y:AB }, B = { x:0, y:0 };
+    const C = { x:AC*Math.sin(deg2rad(beta)), y:A.y + AC*Math.cos(deg2rad(beta)) };
+    const BC = gap2(B, C);
+    const angA = Math.acos(clamp01((AB*AB + AC*AC - BC*BC)/(2*AB*AC)));
+    const angB = Math.acos(clamp01((AB*AB + BC*BC - AC*AC)/(2*AB*BC)));
+    const angA3 = sf3clean(rad2deg(angA));
+    const angB3 = sf3clean(rad2deg(angB));
+    const bearingBC = bearingTo(B.x, B.y, C.x, C.y);
+    const bearing3 = sf3clean(bearingBC);
+    const east = C.x >= 0;
+    let dev = beta > 180 ? 360 - beta : beta;
+    if (dev > 90) dev = 180 - dev;
+    const dev3 = sf3clean(dev);
+    const dist = Math.abs(C.x);
+    const BC3 = sig3(BC), dist3 = sig3(dist);
+    const L0 = L[0], L1 = L[1], L2 = L[2];
+    const tri = L0 + L1 + L2;
+    const angleAtA = 'angle ' + L1 + L0 + L2;
+    const angleAtB = 'angle ' + L0 + L1 + L2;
+
+    const diagram = makeBearingDiagram({ A:A, B:B, C:C }, {
+      labels:L,
+      sideLabels:[
+        { a:'A', b:'B', text:gvStr(AB) + ' ' + unit },
+        { a:'A', b:'C', text:gvStr(AC) + ' ' + unit }
+      ],
+      arcs:[ { at:'A', from:{ x:A.x, y:A.y + 1 }, to:{ x:C.x, y:C.y },
+               label:bearingText(beta) + '\u00B0' } ]
+    });
+    const blocks = [
+      diagram,
+      T('The diagram shows two points ' + L0 + ' and ' + L1 + ' on a straight coastline, with ' + L0 + ' being ' + gvStr(AB) + ' ' + unit + ' due north of ' + L1 + '.'),
+      T('A ' + noun + ' at point ' + L2 + ' is observed on a bearing of ' + bearingText(beta) + '\u00B0 from ' + L0 + ' and is ' + gvStr(AC) + ' ' + unit + ' from ' + L0 + '.'),
+      T('(i) Find the distance ' + L1 + L2 + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the bearing of ' + L2 + ' from ' + L1 + '. [3]'),
+      T('(iii) Find the shortest distance from the ' + noun + ' to the coastline, giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + BC3 + '$ ' + unit },
+      { text:'(ii) $' + bearing3 + '^\\circ$' },
+      { text:'(iii) $' + dist3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) The angle at ' + L0 + ' inside triangle ' + tri + ' is ' + angleAtA + ' = ' + angA3 + '\u00B0.'),
+      T('Using the cosine rule:'),
+      T('$' + L1 + L2 + '^2 = ' + gvStr(AB) + '^2 + ' + gvStr(AC) + '^2 - 2 \\times ' + gvStr(AB) + ' \\times ' + gvStr(AC) + ' \\times \\cos ' + angA3 + '^\\circ$ [M1]'),
+      T('$' + L1 + L2 + ' = ' + BC3 + '$ ' + unit + ' [A1]'),
+      T('(ii) Using the cosine rule in triangle ' + tri + ' to find ' + angleAtB + ':'),
+      T('$\\cos(\\angle ' + L0 + L1 + L2 + ') = \\frac{' + gvStr(AB) + '^2 + ' + BC3 + '^2 - ' + gvStr(AC) + '^2}{2 \\times ' + gvStr(AB) + ' \\times ' + BC3 + '}$ [M1]'),
+      T('$\\angle ' + L0 + L1 + L2 + ' = ' + angB3 + '^\\circ$ [A1]'),
+      T('Since ' + L2 + ' is ' + (east ? 'east' : 'west') + ' of the coastline, the bearing of ' + L2 + ' from ' + L1 + ' is $' + bearing3 + '^\\circ$. [A1ft]'),
+      T('(iii) The shortest distance is the component of ' + L0 + L2 + ' perpendicular to the coastline:'),
+      T('$d = ' + gvStr(AC) + ' \\times \\sin ' + dev3 + '^\\circ$ [M1]'),
+      T('$d = ' + dist3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt to use the cosine rule with sides ' + gvStr(AB) + ' and ' + gvStr(AC) + ' and included angle ' + angA3 + '\u00B0',
+        'Must be the correct cosine rule. Allow a slip when evaluating if the intention is correct.'),
+      ms('(i)','A1',
+        'Obtain ' + BC3 + ' ' + unit,
+        'Allow any answer that rounds to ' + BC3 + '. Units not required.'),
+      ms('(ii)','M1',
+        'Attempt to find the angle at ' + L1 + ' using the sine rule or cosine rule',
+        'A correct rule must be attempted, using the sides of triangle ' + tri + '.'),
+      ms('(ii)','A1',
+        'Obtain ' + angleAtB + ' = ' + angB3 + '\u00B0',
+        'Allow any angle rounding to ' + angB3 + '\u00B0, with no errors seen.'),
+      ms('(ii)','A1ft',
+        'Obtain ' + bearing3 + '\u00B0, following their angle at ' + L1,
+        'Allow any answer rounding to ' + bearing3 + '. If ' + L2 + ' is west of the coastline, the bearing is $360^\\circ - $ their angle.'),
+      ms('(iii)','M1',
+        'Attempt the perpendicular distance from ' + L2 + ' to the coastline',
+        'Any valid method, for example using $' + gvStr(AC) + '\\sin ' + dev3 + '^\\circ$.'),
+      ms('(iii)','A1',
+        'Obtain ' + dist3 + ' ' + unit,
+        'Allow a value rounding to ' + dist3 + '. Units not required.')
+    ];
+    return Q('coastrev|' + AB + '|' + AC + '|' + beta,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 22. Two observed bearings: AB is known and the bearings of C
+       from both A and B are given. Use the triangle angles, then
+       the sine rule, then the perpendicular component. */
+const TWO_BEARING_CASES = (function(){
+  const out = [];
+  const ABs = [4, 5, 6, 7, 8, 10];
+  for (const phiA of [40,45,50,55,60]){
+    for (const phiB of [35,40,45,50,55,60]){
+      const phiC = 180 - phiA - phiB;
+      if (phiC < 40 || phiC > 95) continue;
+      for (const AB of ABs) out.push({ AB:AB, phiA:phiA, phiB:phiB });
+    }
+  }
+  return out;
+})();
+
+const tCoastalTwoBearings = {
+  id:'coastal-two-bearings', strand:'S6', difficulty:5,
+  gen(){
+    const v = pick(TWO_BEARING_CASES);
+    const side = 1;
+    const L = newBearingLabels();
+    const unit = 'km';
+    const noun = pick(BEARING_NOUNS);
+    const AB = v.AB, phiA = v.phiA, phiB = v.phiB;
+    const phiC = 180 - phiA - phiB;
+    const thetaA = side > 0 ? 180 - phiA : 180 + phiA;
+    const thetaB = side > 0 ? phiB : 360 - phiB;
+    const BC = AB * Math.sin(deg2rad(phiA)) / Math.sin(deg2rad(phiC));
+    const AC = AB * Math.sin(deg2rad(phiB)) / Math.sin(deg2rad(phiC));
+    const A = { x:0, y:AB }, B = { x:0, y:0 };
+    const C = { x:side * BC * Math.sin(deg2rad(phiB)),
+                y:BC * Math.cos(deg2rad(phiB)) };
+    const dist = Math.abs(C.x);
+    const phiC3 = sf3clean(phiC);
+    const BC3 = sig3(BC), dist3 = sig3(dist);
+    const L0 = L[0], L1 = L[1], L2 = L[2];
+    const tri = L0 + L1 + L2;
+    const angleAtA = 'angle ' + L1 + L0 + L2;
+    const angleAtB = 'angle ' + L0 + L1 + L2;
+    const angleAtC = 'angle ' + L0 + L2 + L1;
+
+    const diagram = makeBearingDiagram({ A:A, B:B, C:C }, {
+      labels:L,
+      sideLabels:[ { a:'A', b:'B', text:gvStr(AB) + ' ' + unit } ],
+      arcs:[
+        { at:'A', from:{ x:A.x, y:A.y + 1 }, to:{ x:C.x, y:C.y },
+          label:bearingText(thetaA) + '\u00B0' },
+        { at:'B', from:{ x:B.x, y:B.y + 1 }, to:{ x:C.x, y:C.y },
+          label:bearingText(thetaB) + '\u00B0' }
+      ]
+    });
+    const blocks = [
+      diagram,
+      T('The diagram shows two points ' + L0 + ' and ' + L1 + ' on a straight coastline, with ' + L0 + ' being ' + gvStr(AB) + ' ' + unit + ' due north of ' + L1 + '.'),
+      T('A ' + noun + ' at point ' + L2 + ' is observed on a bearing of ' + bearingText(thetaA) + '\u00B0 from ' + L0 + ' and on a bearing of ' + bearingText(thetaB) + '\u00B0 from ' + L1 + '.'),
+      T('(i) Find the size of ' + angleAtC + '. [2]'),
+      T('(ii) Find the distance ' + L1 + L2 + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(iii) Hence find the shortest distance from the ' + noun + ' to the coastline, giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + phiC3 + '^\\circ$' },
+      { text:'(ii) $' + BC3 + '$ ' + unit },
+      { text:'(iii) $' + dist3 + '$ ' + unit }
+    ];
+    const eastAngA = side > 0 ? '180^\\circ ' + MINUS + ' ' + bearingText(thetaA) + '^\\circ' : bearingText(thetaA) + '^\\circ ' + MINUS + ' 180^\\circ';
+    const eastAngB = side > 0 ? bearingText(thetaB) + '^\\circ' : '360^\\circ ' + MINUS + ' ' + bearingText(thetaB) + '^\\circ';
+    const solution = [
+      T('(i) At ' + L0 + ', the angle between ' + L1 + L0 + ' and ' + L0 + L2 + ' is $' + eastAngA + ' = ' + phiA + '^\\circ$.'),
+      T('At ' + L1 + ', the angle between ' + L0 + L1 + ' and ' + L1 + L2 + ' is $' + eastAngB + ' = ' + phiB + '^\\circ$.'),
+      T('So ' + angleAtC + ' $= 180^\\circ ' + MINUS + ' ' + phiA + '^\\circ ' + MINUS + ' ' + phiB + '^\\circ = ' + phiC3 + '^\\circ$. [M1 A1]'),
+      T('(ii) Using the sine rule in triangle ' + tri + ':'),
+      T('$\\frac{' + L1 + L2 + '}{\\sin ' + phiA + '^\\circ} = \\frac{' + L0 + L1 + '}{\\sin ' + phiC3 + '^\\circ}$ [M1]'),
+      T('$' + L1 + L2 + ' = \\frac{' + gvStr(AB) + ' \\times \\sin ' + phiA + '^\\circ}{\\sin ' + phiC3 + '^\\circ}$ [M1]'),
+      T('$' + L1 + L2 + ' = ' + BC3 + '$ ' + unit + ' [A1]'),
+      T('(iii) The shortest distance is the component of ' + L1 + L2 + ' perpendicular to the coastline:'),
+      T('$d = ' + BC3 + ' \\times \\sin ' + phiB + '^\\circ$ [M1]'),
+      T('$d = ' + dist3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the two given bearings to find the angles inside triangle ' + tri,
+        'At ' + L0 + ' the angle is ' + phiA + '\u00B0 and at ' + L1 + ' it is ' + phiB + '\u00B0.'),
+      ms('(i)','A1',
+        'Obtain ' + phiC3 + '\u00B0',
+        'Allow a value rounding to ' + phiC3 + '\u00B0.'),
+      ms('(ii)','M1',
+        'Use the sine rule with ' + L1 + L2 + ' opposite ' + phiA + '\u00B0 and ' + L0 + L1 + ' opposite ' + phiC3 + '\u00B0',
+        'A correct pairing is required.'),
+      ms('(ii)','M1',
+        'Substitute the known values and solve for ' + L1 + L2,
+        'Allow a correct unsimplified expression.'),
+      ms('(ii)','A1',
+        'Obtain ' + BC3 + ' ' + unit,
+        'Allow a value rounding to ' + BC3 + '.'),
+      ms('(iii)','M1',
+        'Use the perpendicular component of ' + L1 + L2,
+        'Look for $' + BC3 + '\\sin ' + phiB + '^\\circ$ or an equivalent valid method.'),
+      ms('(iii)','A1',
+        'Obtain ' + dist3 + ' ' + unit,
+        'Allow a value rounding to ' + dist3 + '. Units not required.')
+    ];
+    return Q('coast2b|' + AB + '|' + phiA + '|' + phiB + '|' + side,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3026,7 +3509,10 @@ const TOPICS = [
   tCosineFindXApplied,
   tAreaFindXTwoValues,
   tCosineFindXTwoValues,
-  tSineFindXTwoValues
+  tSineFindXTwoValues,
+  tCoastalBearing,
+  tCoastalBearingReverse,
+  tCoastalTwoBearings
 ];
 
 const STRAND_LABEL = {
@@ -3034,7 +3520,8 @@ const STRAND_LABEL = {
   S2: 'Sine rule',
   S3: 'Cosine rule',
   S4: 'Mixed and applied',
-  S5: 'Split triangles'
+  S5: 'Split triangles',
+  S6: 'Bearings and navigation'
 };
 
 /* ============================================================
@@ -3153,7 +3640,7 @@ function renderMath(text) {
 }
 
 function styleMarkChips(html){
-  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1ft|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1ft|A1|B1))*)\]/g, function(m, group){
     return group.split(/\s+/).map(function(code){
       return '<span class="ms-chip">' + code + '</span>';
     }).join(' ');
