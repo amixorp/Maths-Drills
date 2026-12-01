@@ -1,0 +1,2672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 11 Triangle Rules Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 11 &mdash; Sine &amp; Cosine Rules</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="AS Chapter 11 &mdash; Sine &amp; Cosine Rules" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page</b> worksheet on the sine rule, cosine rule and area of a triangle.
+  Answers appear on the right when you click <b>Reveal answers</b>; the
+  <b>Answers PDF</b> includes full worked solutions and exam-style mark schemes.
+  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+function ms(part, code, desc, guidance){ return { part:part, code:code, desc:desc, guidance:guidance }; }
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      rx += approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+
+function diagramBox(block, maxW){
+  const w = Math.min(maxW, 250);
+  const h = w * block.vbH / block.vbW;
+  return { w:w, h:h };
+}
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  const lineH = fs*1.42;
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++)
+        emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
+      cursor += lines.length * lineH;
+    } else if (block.type === 'diagram'){
+      const box = diagramBox(block, maxW);
+      const dx = x + (maxW - box.w)/2;
+      items.push({t:'diagram', x:dx, y:cursor, w:box.w, h:box.h, block:block});
+      cursor += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function measureQuestion(q, fs){
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  let h = 0;
+  if (q.difficulty >= 5) h += fs * 1.1 + 8;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    } else if (b.type === 'diagram'){
+      const box = diagramBox(b, maxW);
+      h += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.6;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.difficulty >= 5) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
+
+    contentY += fs * 1.1 + 4;
+  }
+
+  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  /* WS badge — small red marker for questions with a worked solution */
+  items.push({
+    t: 'text',
+    x: MG,
+    y: qTop + qH - 3,
+    size: 5,
+    bold: true,
+    s: 'WS',
+    color: [200, 30, 30]
+  });
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const rightW = PW - MG - rightX - 4;
+      const ansStr = q.answers.map(a => a.text).join('   ');
+      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      for (let j=0; j<lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    } else if (it.t === 'diagram'){
+      const blk = it.block;
+      const sc = it.w / blk.vbW;
+      for (const p of blk.items){
+        if (p.kind === 'line'){
+          const x1 = it.x + p.x1*sc, y1 = it.y + p.y1*sc;
+          const x2 = it.x + p.x2*sc, y2 = it.y + p.y2*sc;
+          ops.push(pdfStrokeColourOp({}) + ' ' + ((p.w||1)*sc).toFixed(2) + ' w ' +
+            x1.toFixed(2) + ' ' + (PH-y1).toFixed(2) + ' m ' +
+            x2.toFixed(2) + ' ' + (PH-y2).toFixed(2) + ' l S');
+        } else if (p.kind === 'text'){
+          let font = 'F1';
+          if (p.bold && p.italic) font='F4';
+          else if (p.bold) font='F2';
+          else if (p.italic) font='F3';
+          ops.push('0 g');
+          ops.push('BT /' + font + ' ' + (p.size*sc).toFixed(2) + ' Tf ' +
+            (it.x + p.x*sc).toFixed(2) + ' ' + (PH-(it.y + p.y*sc)).toFixed(2) +
+            ' Td (' + pdfEsc(p.text) + ') Tj ET');
+        } else if (p.kind === 'dot'){
+          const cx = it.x + p.x*sc, cyy = PH - (it.y + p.y*sc);
+          const r = (p.r || 1.5)*sc, k = 0.5522847498*r;
+          ops.push('0 g');
+          ops.push((cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' m');
+          ops.push((cx-r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx-k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' c');
+          ops.push((cx+k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push((cx+r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx+k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' c');
+          ops.push((cx-k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push('f');
+        }
+      }
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   TRIANGLE GEOMETRY HELPERS
+   ============================================================ */
+function deg2rad(d){ return d * Math.PI / 180; }
+function rad2deg(r){ return r * 180 / Math.PI; }
+function clamp01(x){ return Math.max(-1, Math.min(1, x)); }
+function gap2(p, q){ return Math.hypot(p.x - q.x, p.y - q.y); }
+function uvec(x, y){ const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; }
+
+/* SAS: b = side [0,2], c = side [0,1], angle A at vertex 0.
+   Returns sides [a,b,c] opposite positions [0,1,2]. */
+function triSAS(b, c, Adeg){
+  const A = deg2rad(Adeg);
+  const pts = [ {x:0,y:0}, {x:c,y:0}, {x:b*Math.cos(A), y:b*Math.sin(A)} ];
+  const a = gap2(pts[1], pts[2]);
+  const B = Math.acos(clamp01((a*a + c*c - b*b) / (2*a*c)));
+  const Cc = Math.PI - A - B;
+  return { pts: pts, sides:[a,b,c], angles:[A,B,Cc] };
+}
+
+/* SSS: a,b,c are the sides opposite positions 0,1,2. */
+function triSSS(a, b, c){
+  const x = (b*b + c*c - a*a) / (2*c);
+  const y = Math.sqrt(Math.max(0, b*b - x*x));
+  const pts = [ {x:0,y:0}, {x:c,y:0}, {x:x,y:y} ];
+  const A = Math.acos(clamp01((b*b + c*c - a*a) / (2*b*c)));
+  const B = Math.acos(clamp01((a*a + c*c - b*b) / (2*a*c)));
+  const Cc = Math.PI - A - B;
+  return { pts: pts, sides:[a,b,c], angles:[A,B,Cc] };
+}
+
+/* ASA: angles A (at 0) and B (at 1), side c = [0,1]. */
+function triASA(Adeg, Bdeg, c){
+  const A = deg2rad(Adeg), B = deg2rad(Bdeg), Cc = Math.PI - A - B;
+  const b = c * Math.sin(B) / Math.sin(Cc);
+  return triSAS(b, c, Adeg);
+}
+
+/* SSA: a = [1,2] opposite angle A at 0, c = [0,1], angle A. */
+function ssaSolutions(a, c, Adeg){
+  const A = deg2rad(Adeg);
+  const sinR = c * Math.sin(A) / a;
+  if (sinR > 1 || sinR < 0) return [];
+  const R1 = Math.asin(sinR);
+  const Rs = [R1];
+  const R2 = Math.PI - R1;
+  if (Math.abs(R2 - R1) > 1e-9) Rs.push(R2);
+  const out = [];
+  for (const R of Rs){
+    const B = Math.PI - A - R;
+    if (B <= 1e-9) continue;
+    const b = a * Math.sin(B) / Math.sin(A);
+    out.push({ tri: triSAS(b, c, Adeg), R: R, B: B, b: b });
+  }
+  return out;
+}
+
+function areaTwoSidesSolutions(b, c, S){
+  const sinA = 2*S/(b*c);
+  if (sinA > 1 || sinA < 0) return [];
+  const A1 = Math.asin(sinA);
+  const out = [ { A: A1, a: Math.sqrt(b*b + c*c - 2*b*c*Math.cos(A1)) } ];
+  const A2 = Math.PI - A1;
+  if (Math.abs(A2 - A1) > 1e-9)
+    out.push({ A: A2, a: Math.sqrt(b*b + c*c - 2*b*c*Math.cos(A2)) });
+  return out;
+}
+
+/* ============================================================
+   TRIANGLE DIAGRAM BUILDER
+   Produces a self-contained vector diagram block. Coordinates are
+   in a viewBox of width vbW; the page renderer scales it to fit.
+   ============================================================ */
+function makeTriDiagram(tri, opts){
+  opts = opts || {};
+  const L = tri.labels;
+  const base = opts.base || pick([[0,1],[1,2],[0,2]]);
+  const bi = base[0], bj = base[1], bk = 3 - bi - bj;
+
+  let pts = tri.pts.map(p => ({ x:p.x, y:p.y }));
+  const ox = pts[bi].x, oy = pts[bi].y;
+  const dx = pts[bj].x - ox, dy = pts[bj].y - oy;
+  const th = -Math.atan2(dy, dx);
+  const cs = Math.cos(th), sn = Math.sin(th);
+  pts = pts.map(p => {
+    const x = p.x - ox, y = p.y - oy;
+    return { x: x*cs - y*sn, y: x*sn + y*cs };
+  });
+  if (pts[bk].y < 0) pts = pts.map(p => ({ x:p.x, y:-p.y }));
+  if (opts.apexAbove) pts = pts.map(p => ({ x:p.x, y:-p.y }));
+  if (pick([1,-1]) < 0) pts = pts.map(p => ({ x:-p.x, y:p.y }));
+
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+  const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  const bbW = Math.max(1e-6, maxX - minX), bbH = Math.max(1e-6, maxY - minY);
+  const maxCW = 185, maxCH = 88;
+  const sc = Math.min(maxCW / bbW, maxCH / bbH);
+  const cW = bbW * sc, cH = bbH * sc;
+  const margin = 24;
+  const vbW = 250;
+  const vbH = Math.max(100, cH + 2*margin);
+  const offX = (vbW - cW) / 2, offY = (vbH - cH) / 2;
+  const P = pts.map(p => ({ x: offX + (p.x - minX)*sc, y: offY + (p.y - minY)*sc }));
+  const cen = { x:(P[0].x+P[1].x+P[2].x)/3, y:(P[0].y+P[1].y+P[2].y)/3 };
+
+  const items = [];
+  const pairs = [[0,1],[1,2],[0,2]];
+  for (const pr of pairs)
+    items.push({ kind:'line', x1:P[pr[0]].x, y1:P[pr[0]].y,
+                 x2:P[pr[1]].x, y2:P[pr[1]].y, w:1.0 });
+
+  /* vertex labels */
+  for (let i = 0; i < 3; i++){
+    const u = uvec(P[i].x - cen.x, P[i].y - cen.y);
+    const cx = P[i].x + u.x*15, cy = P[i].y + u.y*15;
+    const w = textWidth(L[i], 10, false);
+    items.push({ kind:'text', x: cx - w/2, y: cy + 3.5, size:10,
+                 text:L[i], italic:true });
+  }
+
+  /* side labels */
+  const sideLabels = opts.sideLabels || {};
+  for (const key in sideLabels){
+    const ij = key.split('-').map(Number), i = ij[0], j = ij[1];
+    const p = P[i], q = P[j];
+    const mx = (p.x + q.x)/2, my = (p.y + q.y)/2;
+    let nx = q.y - p.y, ny = -(q.x - p.x);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
+    const off = 14;
+    const cx = mx + nx*off, cy = my + ny*off;
+    const txt = sideLabels[key];
+    const isVar = /^[a-zA-Z]$/.test(txt);
+    const w = textWidth(txt, 10, false);
+    items.push({ kind:'text', x: cx - w/2, y: cy + 3.5, size:10,
+                 text: txt, italic: isVar });
+  }
+
+  /* angle arcs, right-angle marks, angle labels */
+  const angleLabels = opts.angleLabels || {};
+  const markAngles = opts.markAngles || [];
+  const marks = {};
+  for (const k in angleLabels) marks[k] = true;
+  for (const k of markAngles) marks[k] = true;
+  for (const key in marks){
+    const i = Number(key);
+    const j = (i+1)%3, k = (i+2)%3;
+    const u1 = uvec(P[j].x - P[i].x, P[j].y - P[i].y);
+    const u2 = uvec(P[k].x - P[i].x, P[k].y - P[i].y);
+    const d1v = gap2(P[i], P[j]), d2v = gap2(P[i], P[k]);
+    const angDeg = rad2deg(tri.angles[i]);
+    const isRight = Math.abs(angDeg - 90) < 0.5;
+    if (isRight){
+      const s = Math.min(11, 0.18*Math.min(d1v, d2v));
+      const a1 = { x:P[i].x + u1.x*s, y:P[i].y + u1.y*s };
+      const a2 = { x:P[i].x + (u1.x+u2.x)*s, y:P[i].y + (u1.y+u2.y)*s };
+      const a3 = { x:P[i].x + u2.x*s, y:P[i].y + u2.y*s };
+      items.push({ kind:'line', x1:a1.x, y1:a1.y, x2:a2.x, y2:a2.y, w:0.9 });
+      items.push({ kind:'line', x1:a2.x, y1:a2.y, x2:a3.x, y2:a3.y, w:0.9 });
+    } else {
+      const r = Math.max(11, Math.min(20, 0.22*Math.min(d1v, d2v)));
+      const a1 = Math.atan2(u1.y, u1.x), a2 = Math.atan2(u2.y, u2.x);
+      let delta = a2 - a1;
+      while (delta > Math.PI) delta -= 2*Math.PI;
+      while (delta < -Math.PI) delta += 2*Math.PI;
+      const N = 16;
+      let prev = null;
+      for (let t = 0; t <= N; t++){
+        const a = a1 + delta*(t/N);
+        const pt = { x:P[i].x + Math.cos(a)*r, y:P[i].y + Math.sin(a)*r };
+        if (prev) items.push({ kind:'line', x1:prev.x, y1:prev.y, x2:pt.x, y2:pt.y, w:0.9 });
+        prev = pt;
+      }
+      if (angleLabels[key]){
+        const b = uvec(u1.x + u2.x, u1.y + u2.y);
+        const cx = P[i].x + b.x*(r + 13), cy = P[i].y + b.y*(r + 13);
+        const txt = angleLabels[key];
+        const isVar = /^[a-zA-Z]$/.test(txt);
+        const w = textWidth(txt, 9.5, false);
+        items.push({ kind:'text', x: cx - w/2, y: cy + 3.2, size:9.5,
+                     text: txt, italic: isVar });
+      }
+    }
+  }
+
+  /* optional dashed altitude with right-angle mark and label */
+  if (opts.altitude !== undefined && opts.altitude !== null){
+    const i = opts.altitude, j = (i+1)%3, k = (i+2)%3;
+    const p = P[i], q1 = P[j], q2 = P[k];
+    const vx = q2.x - q1.x, vy = q2.y - q1.y;
+    const t = ((p.x - q1.x)*vx + (p.y - q1.y)*vy) / (vx*vx + vy*vy);
+    if (t >= 0 && t <= 1){
+      const foot = { x:q1.x + vx*t, y:q1.y + vy*t };
+      const segs = 16;
+      for (let s = 0; s < segs; s += 2){
+        const t0 = s/segs, t1 = (s+1)/segs;
+        items.push({ kind:'line',
+          x1: p.x + (foot.x - p.x)*t0, y1: p.y + (foot.y - p.y)*t0,
+          x2: p.x + (foot.x - p.x)*t1, y2: p.y + (foot.y - p.y)*t1, w:0.8 });
+      }
+      const toV = uvec(p.x - foot.x, p.y - foot.y);
+      const along = uvec(q1.x - foot.x, q1.y - foot.y);
+      const s = 8;
+      const c1 = { x:foot.x + along.x*s, y:foot.y + along.y*s };
+      const c2 = { x:c1.x + toV.x*s, y:c1.y + toV.y*s };
+      const c3 = { x:foot.x + toV.x*s, y:foot.y + toV.y*s };
+      items.push({ kind:'line', x1:foot.x, y1:foot.y, x2:c1.x, y2:c1.y, w:0.8 });
+      items.push({ kind:'line', x1:c1.x, y1:c1.y, x2:c2.x, y2:c2.y, w:0.8 });
+      items.push({ kind:'line', x1:c2.x, y1:c2.y, x2:c3.x, y2:c3.y, w:0.8 });
+      if (opts.altitudeLabel){
+        const mid = { x:(p.x + foot.x)/2, y:(p.y + foot.y)/2 };
+        let px = -(foot.y - p.y), py = foot.x - p.x;
+        const pl = Math.hypot(px, py) || 1; px /= pl; py /= pl;
+        if ((cen.x - mid.x)*px + (cen.y - mid.y)*py < 0){ px = -px; py = -py; }
+        const cx = mid.x + px*10, cy = mid.y + py*10;
+        const txt = opts.altitudeLabel;
+        const w = textWidth(txt, 10, false);
+        items.push({ kind:'text', x:cx - w/2, y:cy + 3.5, size:10,
+                     text:txt, italic:true });
+      }
+    }
+  }
+
+  /* optional point on a side, joined to a vertex by a cevian */
+  let Dpt = null;
+  if (opts.cevian){
+    const cv = opts.cevian;
+    const ci = cv.on[0], cj = cv.on[1];
+    Dpt = { x: P[ci].x + (P[cj].x - P[ci].x)*cv.t,
+            y: P[ci].y + (P[cj].y - P[ci].y)*cv.t };
+    items.push({ kind:'line', x1:P[cv.from].x, y1:P[cv.from].y,
+                 x2:Dpt.x, y2:Dpt.y, w:1.0 });
+    items.push({ kind:'dot', x:Dpt.x, y:Dpt.y, r:1.7 });
+    let nx = P[cj].y - P[ci].y, ny = -(P[cj].x - P[ci].x);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const mx = (P[ci].x + P[cj].x)/2, my = (P[ci].y + P[cj].y)/2;
+    if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
+    const lx = Dpt.x + nx*14, ly = Dpt.y + ny*14;
+    const txt = cv.label || 'D';
+    const w = textWidth(txt, 10, false);
+    items.push({ kind:'text', x: lx - w/2, y: ly + 3.5, size:10,
+                 text: txt, italic:true });
+  }
+
+  function refPt(ref){
+    if (ref === 'd') return Dpt;
+    if (typeof ref === 'number') return P[ref];
+    if (ref && ref.v !== undefined) return P[ref.v];
+    return null;
+  }
+
+  /* labels for sub-segments such as AD or DC */
+  const segLabels = opts.segmentLabels || [];
+  for (const sl of segLabels){
+    const a = refPt(sl.a), b = refPt(sl.b);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+    let nx = b.y - a.y, ny = -(b.x - a.x);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
+    const off = sl.offset || 14;
+    const cx = mx + nx*off, cy = my + ny*off;
+    const txt = sl.text;
+    const isVar = /^[a-zA-Z]$/.test(txt);
+    const w = textWidth(txt, 10, false);
+    items.push({ kind:'text', x: cx - w/2, y: cy + 3.5, size:10,
+                 text: txt, italic: isVar });
+  }
+
+  /* additional angles between arbitrary rays (e.g. split angles at B) */
+  const customAngles = opts.customAngles || [];
+  for (const ca of customAngles){
+    const at = refPt(ca.at), pa = refPt(ca.a), pb = refPt(ca.b);
+    if (!at || !pa || !pb) continue;
+    const u1 = uvec(pa.x - at.x, pa.y - at.y);
+    const u2 = uvec(pb.x - at.x, pb.y - at.y);
+    const d1v = gap2(at, pa), d2v = gap2(at, pb);
+    const r = ca.radius || Math.max(10, Math.min(19, 0.22*Math.min(d1v, d2v)));
+    const a1 = Math.atan2(u1.y, u1.x), a2 = Math.atan2(u2.y, u2.x);
+    let delta = a2 - a1;
+    while (delta > Math.PI) delta -= 2*Math.PI;
+    while (delta < -Math.PI) delta += 2*Math.PI;
+    const N = 14;
+    let prev = null;
+    for (let t = 0; t <= N; t++){
+      const a = a1 + delta*(t/N);
+      const pt = { x: at.x + Math.cos(a)*r, y: at.y + Math.sin(a)*r };
+      if (prev) items.push({ kind:'line', x1:prev.x, y1:prev.y,
+                             x2:pt.x, y2:pt.y, w:0.9 });
+      prev = pt;
+    }
+    if (ca.label){
+      const b = uvec(u1.x + u2.x, u1.y + u2.y);
+      const cx = at.x + b.x*(r + 15), cy = at.y + b.y*(r + 15);
+      const txt = ca.label;
+      const isVar = /^[a-zA-Z]$/.test(txt);
+      const w = textWidth(txt, 9.5, false);
+      items.push({ kind:'text', x: cx - w/2, y: cy + 3.2, size:9.5,
+                   text: txt, italic: isVar });
+    }
+  }
+
+  return { type:'diagram', vbW: vbW, vbH: vbH, items: items };
+}
+
+/* ============================================================
+   LABELS, NAMES AND NUMBER FORMATTING
+   ============================================================ */
+const TRI_LABELS = [
+  ['P','Q','R'], ['X','Y','Z'], ['D','E','F'], ['L','M','N'],
+  ['S','T','U'], ['K','L','M'], ['A','B','C'], ['U','V','W'],
+  ['G','H','K'], ['R','S','T'], ['W','X','Y'], ['F','G','H']
+];
+const TRI_UNITS = ['cm','m','km'];
+const TRI_POINT_LABELS = ['D','E','F','P','Q','S','T','X','Y','Z'];
+function newTriLabels(){ return pick(TRI_LABELS).slice(); }
+function newPointLabel(L){
+  const avail = TRI_POINT_LABELS.filter(x => L.indexOf(x) < 0);
+  return pick(avail.length ? avail : ['D']);
+}
+function triName(L){ return L.join(''); }
+function sideName(L, i, j){ return L[i] + L[j]; }
+function angleName(L, i){
+  const j = (i+1)%3, k = (i+2)%3;
+  return 'angle ' + L[j] + L[i] + L[k];
+}
+function sideLen(tri, i, j){ return tri.sides[3 - i - j]; }
+function sig3(x){
+  if (!isFinite(x)) return '0';
+  return Number(x).toPrecision(3);
+}
+function deg3(rad){ return sig3(rad2deg(rad)); }
+function areaUnit(u){ return u + '\u00B2'; }
+
+function buildCevianDiagram(tri, L, Dl, t, abText, A, C, segText, customAngles){
+  const sideLabels = {};
+  sideLabels['0-1'] = abText;
+  const angleLabels = {};
+  angleLabels[0] = A + '\u00B0';
+  angleLabels[2] = C + '\u00B0';
+  const segmentLabels = segText ? [{ a:0, b:'d', text:segText }] : [];
+  return makeTriDiagram(tri, {
+    base: [0,2],
+    apexAbove: true,
+    sideLabels: sideLabels,
+    angleLabels: angleLabels,
+    segmentLabels: segmentLabels,
+    cevian: { from:1, on:[0,2], t:t, label:Dl },
+    customAngles: customAngles || []
+  });
+}
+
+/* ============================================================
+   TRIANGLE RULES QUESTION BANK
+   ============================================================ */
+
+/* 1. The classic attached form: area + one side + included angle,
+      find the other adjacent side, then the opposite side. */
+const AREA_COS_CASES = (function(){
+  const out = [];
+  const vals = [4,5,6,7,8,9,10,12,14,15];
+  for (const A of [30,90,150]){
+    for (const p of vals){
+      for (const q of vals){
+        const S = 0.5*p*q*Math.sin(deg2rad(A));
+        if (Math.abs(S - Math.round(S)) < 1e-9 && S >= 10 && S <= 60)
+          out.push({ p:p, q:q, A:A, S:Math.round(S) });
+      }
+    }
+  }
+  return out;
+})();
+
+const tAreaThenCosine = {
+  id:'area-then-cosine', strand:'S1', difficulty:3,
+  gen(){
+    const v = pick(AREA_COS_CASES);
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const knownIs01 = pick([true, false]);
+    const b = knownIs01 ? v.q : v.p;   // side [0,2]
+    const c = knownIs01 ? v.p : v.q;   // side [0,1]
+    const tri = triSAS(b, c, v.A);
+    tri.labels = L;
+    const knownKey = knownIs01 ? '0-1' : '0-2';
+    const unknownKey = knownIs01 ? '0-2' : '0-1';
+    const knownName = knownIs01 ? sideName(L, 0, 1) : sideName(L, 0, 2);
+    const unknownName = knownIs01 ? sideName(L, 0, 2) : sideName(L, 0, 1);
+    const oppName = sideName(L, 1, 2);
+    const angName = angleName(L, 0);
+    const aVal = tri.sides[0];
+    const a3 = sig3(aVal);
+    const diagram = makeTriDiagram(tri, {
+      sideLabels: (function(){ const o={}; o[knownKey] = v.p + ' ' + unit; return o; })(),
+      angleLabels: (function(){ const o={}; o[0] = v.A + '\u00B0'; return o; })()
+    });
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + knownName + ' = ' + v.p + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('The area of triangle ' + triName(L) + ' is ' + v.S + ' ' + areaUnit(unit) + '.'),
+      T('(i) Find the length of ' + unknownName + '. [2]'),
+      T('(ii) Find the length of ' + oppName + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + v.q + '$ ' + unit },
+      { text:'(ii) $' + a3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) The two sides meeting at ' + angName + ' are ' + knownName + ' and ' + unknownName + '.'),
+      T('Using the area formula: $\\frac{1}{2} \\times ' + v.p + ' \\times ' + unknownName + ' \\times \\sin ' + v.A + '^\\circ = ' + v.S + '$ [M1]'),
+      T('$' + unknownName + ' = \\frac{2 \\times ' + v.S + '}{' + v.p + ' \\sin ' + v.A + '^\\circ} = ' + v.q + '$ [A1]'),
+      T('(ii) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + oppName + '^2 = ' + v.p + '^2 + ' + v.q + '^2 - 2 \\times ' + v.p + ' \\times ' + v.q + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + oppName + ' = ' + a3 + '$ [A1]'),
+      T('So ' + oppName + ' = ' + a3 + ' ' + unit + ' (3 s.f.).')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Equate a correct attempt at the area of triangle ' + triName(L) + ' to ' + v.S,
+        'Must use the correct area formula, including $\\frac{1}{2}$. If using $\\frac{1}{2} \\times b \\times h$, there must be valid use of trigonometry to find $h$.'),
+      ms('(i)','A1',
+        'Obtain ' + v.q + ' ' + unit,
+        'Must be exactly ' + v.q + '.'),
+      ms('(ii)','M1',
+        'Attempt to use the correct cosine rule, using their ' + unknownName,
+        'Allow M1 if not square rooted, as long as the expression is for $' + oppName + '^2$. Allow any equivalent valid method.'),
+      ms('(ii)','A1',
+        'Obtain ' + a3 + ', or better',
+        'If more than 3 s.f., allow a value rounding to ' + a3 + '.')
+    ];
+    return Q('atc|' + v.p + '|' + v.q + '|' + v.A + '|' + (knownIs01 ? 1 : 0),
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 2. Given two sides and the included angle: find area, then the
+      third side. */
+const SAS_CASES = (function(){
+  const out = [];
+  const vals = [5,6,7,8,9,10,12,14];
+  const angs = [30,35,40,45,50,55,60,65,70,75,80,100,110,120,135];
+  for (const A of angs) for (const p of vals) for (const q of vals) out.push({p:p,q:q,A:A});
+  return out;
+})();
+
+const tSasAreaCosine = {
+  id:'sas-area-cosine', strand:'S1', difficulty:3,
+  gen(){
+    const v = pick(SAS_CASES);
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const tri = triSAS(v.q, v.p, v.A); // [0,2]=q, [0,1]=p
+    tri.labels = L;
+    const pName = sideName(L, 0, 1);
+    const qName = sideName(L, 0, 2);
+    const rName = sideName(L, 1, 2);
+    const angName = angleName(L, 0);
+    const area = 0.5 * v.p * v.q * Math.sin(deg2rad(v.A));
+    const aVal = tri.sides[0];
+    const area3 = sig3(area), a3 = sig3(aVal);
+    const diagram = makeTriDiagram(tri, {
+      sideLabels: (function(){ const o={}; o['0-1']=v.p+' '+unit; o['0-2']=v.q+' '+unit; o['1-2']='x'; return o; })(),
+      angleLabels: (function(){ const o={}; o[0]=v.A+'\u00B0'; return o; })()
+    });
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + pName + ' = ' + v.p + ' ' + unit + ', ' + qName + ' = ' + v.q + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the area of triangle ' + triName(L) + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the length of ' + rName + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + area3 + '$ ' + areaUnit(unit) },
+      { text:'(ii) $' + a3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) The two known sides meet at ' + angName + ', so'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + v.p + ' \\times ' + v.q + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]'),
+      T('(ii) Using the cosine rule in triangle ' + triName(L) + ':'),
+      T('$' + rName + '^2 = ' + v.p + '^2 + ' + v.q + '^2 - 2 \\times ' + v.p + ' \\times ' + v.q + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + rName + ' = ' + a3 + '$ [A1]'),
+      T('So ' + rName + ' = ' + a3 + ' ' + unit + ' (3 s.f.).')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the correct area formula with the two given sides and the included angle',
+        'Must include $\\frac{1}{2}$ and use $\\sin$ of the included angle.'),
+      ms('(i)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.'),
+      ms('(ii)','M1',
+        'Attempt to use the cosine rule with the two given sides and the included angle',
+        'Allow M1 if not square rooted, as long as the expression is for $' + rName + '^2$.'),
+      ms('(ii)','A1',
+        'Obtain ' + a3 + ' ' + unit,
+        'Allow a value rounding to ' + a3 + '.')
+    ];
+    return Q('sac|' + v.p + '|' + v.q + '|' + v.A,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 3. Given three sides: find an angle using the cosine rule, then
+      the area. */
+const SSS_TRIANGLES = [
+  [4,5,6], [5,6,7], [6,7,8], [7,8,10], [8,9,12], [5,7,9],
+  [10,12,15], [6,8,9], [9,10,14], [7,9,11], [5,8,10], [6,9,12],
+  [8,11,14], [7,10,13], [9,12,16]
+];
+
+const tSssCosineArea = {
+  id:'sss-cosine-area', strand:'S3', difficulty:4,
+  gen(){
+    const sides = pick(SSS_TRIANGLES).slice();
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const tri = triSSS(sides[0], sides[1], sides[2]);
+    tri.labels = L;
+    const vi = pick([0,1,2]);
+    const vj = (vi+1)%3, vk = (vi+2)%3;
+    const oppSide = sideLen(tri, vj, vk);
+    const s1 = sideLen(tri, vi, vj);
+    const s2 = sideLen(tri, vi, vk);
+    const angName = angleName(L, vi);
+    const angleDeg = rad2deg(tri.angles[vi]);
+    const angle3 = sig3(angleDeg);
+    const area = 0.5 * s1 * s2 * Math.sin(deg2rad(parseFloat(angle3)));
+    const area3 = sig3(area);
+    const sideLabels = {};
+    sideLabels['0-1'] = tri.sides[2] + ' ' + unit;
+    sideLabels['1-2'] = tri.sides[0] + ' ' + unit;
+    sideLabels['0-2'] = tri.sides[1] + ' ' + unit;
+    const angleLabels = {};
+    angleLabels[vi] = 'x';
+    const diagram = makeTriDiagram(tri, { sideLabels: sideLabels, angleLabels: angleLabels });
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + sideName(L,0,1) + ' = ' + tri.sides[2] + ' ' + unit + ', ' + sideName(L,0,2) + ' = ' + tri.sides[1] + ' ' + unit + ' and ' + sideName(L,1,2) + ' = ' + tri.sides[0] + ' ' + unit + '.'),
+      T('(i) Find ' + angName + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(ii) Hence find the area of triangle ' + triName(L) + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + angle3 + '^\\circ$' },
+      { text:'(ii) $' + area3 + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule for ' + angName + ':'),
+      T('$\\cos ' + L[vi] + ' = \\frac{' + sig3(s1) + '^2 + ' + sig3(s2) + '^2 - ' + sig3(oppSide) + '^2}{2 \\times ' + sig3(s1) + ' \\times ' + sig3(s2) + '}$ [M1]'),
+      T('$\\cos ' + L[vi] + ' = ' + sig3(Math.cos(tri.angles[vi])) + '$ [M1]'),
+      T('$' + L[vi] + ' = ' + angle3 + '^\\circ$ [A1]'),
+      T('(ii) Using the area formula with the two sides meeting at ' + L[vi] + ':'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + sig3(s1) + ' \\times ' + sig3(s2) + ' \\times \\sin ' + angle3 + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt the cosine rule for ' + angName,
+        'Must use the two sides adjacent to the angle and the side opposite it in the correct arrangement.'),
+      ms('(i)','M1',
+        'Rearrange correctly and evaluate the inverse cosine',
+        'Allow a correct expression for $\\cos ' + L[vi] + '$; allow a slip in rearranging if the intention is correct.'),
+      ms('(i)','A1',
+        'Obtain ' + angle3 + '\u00B0',
+        'Allow a value rounding to ' + angle3 + '\u00B0.'),
+      ms('(ii)','M1',
+        'Use the area formula with the two adjacent sides and the angle found',
+        'Must include $\\frac{1}{2}$ and use the angle found in part (i).'),
+      ms('(ii)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.')
+    ];
+    return Q('sss|' + sides.join(',') + '|' + vi,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 4. Given two angles and the side between them: find another side
+      with the sine rule, then the area. */
+const ASA_CASES = (function(){
+  const out = [];
+  const angs = [35,40,45,50,55,60,65,70,75];
+  const sides = [6,8,10,12,15];
+  for (const A of angs){
+    for (const B of angs){
+      const Cc = 180 - A - B;
+      if (Cc >= 35 && Cc <= 80){
+        for (const c of sides) out.push({ A:A, B:B, c:c });
+      }
+    }
+  }
+  return out;
+})();
+
+const tAsaSineArea = {
+  id:'asa-sine-area', strand:'S2', difficulty:4,
+  gen(){
+    const v = pick(ASA_CASES);
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const tri = triASA(v.A, v.B, v.c);
+    tri.labels = L;
+    const Cc = 180 - v.A - v.B;
+    const target = pick([0,1]); // 0 -> side a, 1 -> side b
+    const targetName = target === 0 ? sideName(L,1,2) : sideName(L,0,2);
+    const targetAng = target === 0 ? v.A : v.B;
+    const targetVal = target === 0 ? tri.sides[0] : tri.sides[1];
+    const target3 = sig3(targetVal);
+    const otherGivenSide = v.c;
+    const includedAng = target === 0 ? v.B : v.A;
+    const area = 0.5 * otherGivenSide * parseFloat(target3) * Math.sin(deg2rad(includedAng));
+    const area3 = sig3(area);
+    const sideLabels = {};
+    sideLabels['0-1'] = v.c + ' ' + unit;
+    sideLabels[target === 0 ? '1-2' : '0-2'] = 'x';
+    const angleLabels = {};
+    angleLabels[0] = v.A + '\u00B0';
+    angleLabels[1] = v.B + '\u00B0';
+    const diagram = makeTriDiagram(tri, { sideLabels: sideLabels, angleLabels: angleLabels });
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + sideName(L,0,1) + ' = ' + v.c + ' ' + unit + ', ' + angleName(L,0) + ' = ' + v.A + '\u00B0 and ' + angleName(L,1) + ' = ' + v.B + '\u00B0.'),
+      T('(i) Find the length of ' + targetName + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(ii) Hence find the area of triangle ' + triName(L) + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + target3 + '$ ' + unit },
+      { text:'(ii) $' + area3 + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) The third angle is $' + L[2] + ' = 180^\\circ - ' + v.A + '^\\circ - ' + v.B + '^\\circ = ' + Cc + '^\\circ$'),
+      T('Using the sine rule: $\\frac{' + targetName + '}{\\sin ' + targetAng + '^\\circ} = \\frac{' + v.c + '}{\\sin ' + Cc + '^\\circ}$ [M1]'),
+      T('$' + targetName + ' = \\frac{' + v.c + ' \\sin ' + targetAng + '^\\circ}{\\sin ' + Cc + '^\\circ}$ [M1]'),
+      T('$' + targetName + ' = ' + target3 + '$ [A1]'),
+      T('(ii) The known side $' + v.c + '$ and the side just found meet at ' + angleName(L, target === 0 ? 1 : 0) + '.'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + v.c + ' \\times ' + target3 + ' \\times \\sin ' + includedAng + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the sine rule with the correct pairing',
+        'Must pair ' + targetName + ' with $' + targetAng + '^\\circ$ and $' + v.c + '$ with $' + Cc + '^\\circ$.'),
+      ms('(i)','M1',
+        'Find the third angle and substitute correctly',
+        'The third angle is $' + Cc + '^\\circ$. Allow a slip if the intention is correct.'),
+      ms('(i)','A1',
+        'Obtain ' + target3 + ' ' + unit,
+        'Allow a value rounding to ' + target3 + '.'),
+      ms('(ii)','M1',
+        'Use the area formula with the two known sides and the included angle',
+        'Must include $\\frac{1}{2}$ and use the angle at ' + L[target === 0 ? 1 : 0] + '.'),
+      ms('(ii)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.')
+    ];
+    return Q('asa|' + v.A + '|' + v.B + '|' + v.c + '|' + target,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 5. Given two sides and the area: find the possible included angles,
+      then the possible third sides. */
+const AREA_TWO_SIDES = (function(){
+  const out = [];
+  const vals = [6,8,10,12,14,16];
+  for (const b of vals){
+    for (const c of vals){
+      if ((b*c) % 4 !== 0) continue;
+      const S = b*c/4;
+      if (S >= 12 && S <= 70) out.push({ b:b, c:c, S:S });
+    }
+  }
+  return out;
+})();
+
+const tAreaTwoSidesAngle = {
+  id:'area-two-sides-angle', strand:'S1', difficulty:5,
+  gen(){
+    const v = pick(AREA_TWO_SIDES);
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const sols = areaTwoSidesSolutions(v.b, v.c, v.S);
+    const tri = triSAS(v.c, v.b, 30); // acute configuration
+    tri.labels = L;
+    const bName = sideName(L, 0, 2);
+    const cName = sideName(L, 0, 1);
+    const aName = sideName(L, 1, 2);
+    const angName = angleName(L, 0);
+    const a1 = sig3(sols[0].a);
+    const a2 = sig3(sols[1].a);
+    const sideLabels = {};
+    sideLabels['0-1'] = v.b + ' ' + unit;
+    sideLabels['0-2'] = v.c + ' ' + unit;
+    sideLabels['1-2'] = 'y';
+    const angleLabels = {};
+    angleLabels[0] = 'x';
+    const diagram = makeTriDiagram(tri, { sideLabels: sideLabels, angleLabels: angleLabels });
+    const blocks = [
+      diagram,
+      T('The diagram shows one possible triangle ' + triName(L) + ', with ' + cName + ' = ' + v.b + ' ' + unit + ', ' + bName + ' = ' + v.c + ' ' + unit + ' and ' + angName + ' = x.'),
+      T('The area of triangle ' + triName(L) + ' is ' + v.S + ' ' + areaUnit(unit) + '.'),
+      T('(i) Find the possible values of $x$. [3]'),
+      T('(ii) Hence find the possible lengths of ' + aName + ', giving your answers correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $30^\\circ$ or $150^\\circ$' },
+      { text:'(ii) $' + a1 + '$ ' + unit + ' or $' + a2 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Using the area formula with the two given sides:'),
+      T('$\\frac{1}{2} \\times ' + v.b + ' \\times ' + v.c + ' \\times \\sin x = ' + v.S + '$ [M1]'),
+      T('$\\sin x = \\frac{2 \\times ' + v.S + '}{' + v.b + ' \\times ' + v.c + '} = 0.5$ [M1]'),
+      T('$x = 30^\\circ$ or $x = 150^\\circ$ [A1]'),
+      T('(ii) Using the cosine rule for each possible angle:'),
+      T('$' + aName + '^2 = ' + v.b + '^2 + ' + v.c + '^2 - 2 \\times ' + v.b + ' \\times ' + v.c + ' \\times \\cos 30^\\circ$ [M1]'),
+      T('$' + aName + ' = ' + a1 + '$ [A1]'),
+      T('$' + aName + '^2 = ' + v.b + '^2 + ' + v.c + '^2 - 2 \\times ' + v.b + ' \\times ' + v.c + ' \\times \\cos 150^\\circ$'),
+      T('$' + aName + ' = ' + a2 + '$ [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the area formula with the two given sides and the unknown angle',
+        'Must include $\\frac{1}{2}$ and $\\sin x$.'),
+      ms('(i)','M1',
+        'Rearrange to find $\\sin x$',
+        'Allow $\\sin x = 0.5$ or equivalent.'),
+      ms('(i)','A1',
+        'Obtain both $30^\\circ$ and $150^\\circ$',
+        'Both values are required; A0 if only one is given.'),
+      ms('(ii)','M1',
+        'Use the cosine rule for at least one possible angle',
+        'Allow a correct unsimplified expression.'),
+      ms('(ii)','A1',
+        'Obtain one correct length',
+        'Either $' + a1 + '$ or $' + a2 + '$.'),
+      ms('(ii)','A1',
+        'Obtain both lengths $' + a1 + '$ and $' + a2 + '$',
+        'Allow values rounding to those shown.')
+    ];
+    return Q('ats|' + v.b + '|' + v.c + '|' + v.S,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 6. The ambiguous sine-rule case: two sides and a non-included
+      angle, find the possible angles and possible third sides. */
+const AMB_CASES = (function(){
+  const out = [];
+  const As = [25,30,35,40,45];
+  const as = [6,7,8,9,10];
+  for (const A of As){
+    for (const a of as){
+      for (let c = a+1; c <= 14; c++){
+        const sinR = c * Math.sin(deg2rad(A)) / a;
+        if (sinR <= 0 || sinR >= 0.95) continue;
+        const R1 = Math.asin(sinR), R2 = Math.PI - R1;
+        const B1 = Math.PI - deg2rad(A) - R1;
+        const B2 = Math.PI - deg2rad(A) - R2;
+        if (B1 > 0.1 && B2 > 0.1) out.push({ A:A, a:a, c:c });
+      }
+    }
+  }
+  return out;
+})();
+
+const tAmbiguousSine = {
+  id:'ambiguous-sine', strand:'S2', difficulty:5,
+  gen(){
+    const v = pick(AMB_CASES);
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const sols = ssaSolutions(v.a, v.c, v.A);
+    const tri = sols[0].tri;
+    tri.labels = L;
+    const pName = L[0];
+    const qName = L[1];
+    const rName = L[2];
+    const pqName = sideName(L,0,1);
+    const qrName = sideName(L,1,2);
+    const prName = sideName(L,0,2);
+    const angName = angleName(L,2); // angle PRQ
+    const R1 = sig3(rad2deg(sols[0].R));
+    const R2 = sig3(rad2deg(sols[1].R));
+    const b1 = sig3(sols[0].b);
+    const b2 = sig3(sols[1].b);
+    const sideLabels = {};
+    sideLabels['0-1'] = v.c + ' ' + unit;
+    sideLabels['1-2'] = v.a + ' ' + unit;
+    sideLabels['0-2'] = 'y';
+    const angleLabels = {};
+    angleLabels[0] = v.A + '\u00B0';
+    angleLabels[2] = 'x';
+    const diagram = makeTriDiagram(tri, { sideLabels: sideLabels, angleLabels: angleLabels });
+    const blocks = [
+      diagram,
+      T('The diagram shows one possible triangle ' + triName(L) + ', with ' + pqName + ' = ' + v.c + ' ' + unit + ', ' + qrName + ' = ' + v.a + ' ' + unit + ' and ' + angleName(L,0) + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the possible values of ' + angName + ', giving your answers correct to 3 significant figures. [3]'),
+      T('(ii) Hence find the possible lengths of ' + prName + ', giving your answers correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $' + R1 + '^\\circ$ or $' + R2 + '^\\circ$' },
+      { text:'(ii) $' + b1 + '$ ' + unit + ' or $' + b2 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Using the sine rule, with ' + qrName + ' opposite ' + angleName(L,0) + ' and ' + pqName + ' opposite ' + angName + ':'),
+      T('$\\frac{\\sin ' + rName + '}{' + v.c + '} = \\frac{\\sin ' + v.A + '^\\circ}{' + v.a + '}$ [M1]'),
+      T('$\\sin ' + rName + ' = \\frac{' + v.c + ' \\sin ' + v.A + '^\\circ}{' + v.a + '} = ' + sig3(Math.sin(sols[0].R)) + '$ [M1]'),
+      T('$' + rName + ' = ' + R1 + '^\\circ$ or $' + rName + ' = 180^\\circ - ' + R1 + '^\\circ = ' + R2 + '^\\circ$ [A1]'),
+      T('(ii) For each value of ' + rName + ', the third angle is $' + qName + ' = 180^\\circ - ' + v.A + '^\\circ - ' + rName + '$. [M1]'),
+      T('Using the sine rule again: $' + prName + ' = \\frac{' + v.c + ' \\sin ' + qName + '}{\\sin ' + rName + '}$. [M1]'),
+      T('For $' + rName + ' = ' + R1 + '^\\circ$: $' + prName + ' = ' + b1 + '$. [A1]'),
+      T('For $' + rName + ' = ' + R2 + '^\\circ$: $' + prName + ' = ' + b2 + '$.'),
+      T('So the possible lengths are $' + b1 + '$ ' + unit + ' and $' + b2 + '$ ' + unit + ' (3 s.f.).')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the sine rule with the correct pairing',
+        'Pair ' + pqName + ' with ' + angName + ' and ' + qrName + ' with ' + angleName(L,0) + '.'),
+      ms('(i)','M1',
+        'Rearrange to find $\\sin ' + rName + '$',
+        'Allow a correct expression for $\\sin ' + rName + '$.'),
+      ms('(i)','A1',
+        'Obtain both ' + R1 + '\u00B0 and ' + R2 + '\u00B0',
+        'Both the acute and obtuse values are required.'),
+      ms('(ii)','M1',
+        'Find the third angle for each possible triangle',
+        'Use $180^\\circ - ' + v.A + '^\\circ - ' + rName + '$.'),
+      ms('(ii)','M1',
+        'Use the sine rule again to find ' + prName,
+        'A correct pairing is required.'),
+      ms('(ii)','A1',
+        'Obtain both ' + b1 + ' ' + unit + ' and ' + b2 + ' ' + unit,
+        'Allow values rounding to those shown.')
+    ];
+    return Q('amb|' + v.A + '|' + v.a + '|' + v.c,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 7. Applied: area, cosine rule and then the perpendicular height
+      of a triangular plot, with the altitude drawn on the diagram. */
+const PLOT_CASES = (function(){
+  const out = [];
+  const vals = [8,10,12,14,16,18,20];
+  const angs = [30,35,40,45,50,55,60,65,70,75,80,90];
+  for (const A of angs) for (const p of vals) for (const q of vals){
+    const tri = triSAS(q, p, A);
+    const p0 = tri.pts[0], q1 = tri.pts[1], q2 = tri.pts[2];
+    const vx = q2.x - q1.x, vy = q2.y - q1.y;
+    const t = ((p0.x - q1.x)*vx + (p0.y - q1.y)*vy) / (vx*vx + vy*vy);
+    if (t > 0.12 && t < 0.88) out.push({p:p, q:q, A:A});
+  }
+  return out;
+})();
+
+const tPlotHeight = {
+  id:'plot-height', strand:'S4', difficulty:4,
+  gen(){
+    const v = pick(PLOT_CASES);
+    const L = newTriLabels();
+    const unit = 'm';
+    const tri = triSAS(v.q, v.p, v.A); // [0,2]=q, [0,1]=p
+    tri.labels = L;
+    const pName = sideName(L,0,1);
+    const qName = sideName(L,0,2);
+    const baseName = sideName(L,1,2);
+    const angName = angleName(L,0);
+    const area = 0.5 * v.p * v.q * Math.sin(deg2rad(v.A));
+    const aVal = tri.sides[0];
+    const area3 = sig3(area);
+    const a3 = sig3(aVal);
+    const h = 2*parseFloat(area3)/parseFloat(a3);
+    const h3 = sig3(h);
+    const sideLabels = {};
+    sideLabels['0-1'] = v.p + ' ' + unit;
+    sideLabels['0-2'] = v.q + ' ' + unit;
+    const angleLabels = {};
+    angleLabels[0] = v.A + '\u00B0';
+    const diagram = makeTriDiagram(tri, {
+      base: [1,2], sideLabels: sideLabels, angleLabels: angleLabels,
+      altitude: 0, altitudeLabel: 'h'
+    });
+    const blocks = [
+      diagram,
+      T('A triangular plot of land has vertices ' + L[0] + ', ' + L[1] + ' and ' + L[2] + '. ' + pName + ' = ' + v.p + ' ' + unit + ', ' + qName + ' = ' + v.q + ' ' + unit + ' and ' + angName + ' = ' + v.A + '\u00B0.'),
+      T('(i) Find the area of the plot, giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the length of ' + baseName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(iii) Hence find the perpendicular distance from ' + L[0] + ' to ' + baseName + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + area3 + '$ ' + areaUnit(unit) },
+      { text:'(ii) $' + a3 + '$ ' + unit },
+      { text:'(iii) $' + h3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) $\\text{Area} = \\frac{1}{2} \\times ' + v.p + ' \\times ' + v.q + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]'),
+      T('(ii) Using the cosine rule:'),
+      T('$' + baseName + '^2 = ' + v.p + '^2 + ' + v.q + '^2 - 2 \\times ' + v.p + ' \\times ' + v.q + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + baseName + ' = ' + a3 + '$ [A1]'),
+      T('(iii) Using $\\text{Area} = \\frac{1}{2} \\times ' + baseName + ' \\times h$:'),
+      T('$h = \\frac{2 \\times ' + area3 + '}{' + a3 + '}$ [M1]'),
+      T('$h = ' + h3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Use the area formula with the two given sides and the included angle',
+        'Must include $\\frac{1}{2}$ and use $\\sin$ of ' + v.A + '\u00B0.'),
+      ms('(i)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.'),
+      ms('(ii)','M1',
+        'Attempt to use the cosine rule with the two given sides and the included angle',
+        'Allow M1 if not square rooted, as long as the expression is for $' + baseName + '^2$.'),
+      ms('(ii)','A1',
+        'Obtain ' + a3 + ' ' + unit,
+        'Allow a value rounding to ' + a3 + '.'),
+      ms('(iii)','M1',
+        'Use the area formula with ' + baseName + ' as the base and $h$ as the height',
+        'Accept $\\text{Area} = \\frac{1}{2} \\times ' + baseName + ' \\times h$ or an equivalent correct rearrangement.'),
+      ms('(iii)','A1',
+        'Obtain ' + h3 + ' ' + unit,
+        'Allow follow through from their rounded area and base.')
+    ];
+    return Q('plot|' + v.p + '|' + v.q + '|' + v.A,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 8. Rich mixed question: cosine rule, then sine rule, then area,
+      all from three given sides. */
+const MIXED_TRIANGLES = [
+  [5,6,7], [6,7,8], [7,8,10], [8,9,12], [5,7,9], [10,12,15],
+  [6,8,9], [9,10,14], [7,9,11], [5,8,10], [6,9,12], [8,11,14]
+];
+
+const tMixedRules = {
+  id:'mixed-all-rules', strand:'S4', difficulty:5,
+  gen(){
+    const sides = pick(MIXED_TRIANGLES).slice();
+    const L = newTriLabels();
+    const unit = pick(TRI_UNITS);
+    const tri = triSSS(sides[0], sides[1], sides[2]);
+    tri.labels = L;
+    let p = 0;
+    if (sides[1] > sides[p]) p = 1;
+    if (sides[2] > sides[p]) p = 2;
+    const others = [0,1,2].filter(i => i !== p);
+    const q = pick(others);
+    const r = 3 - p - q;
+    const pName = angleName(L, p);
+    const qName = angleName(L, q);
+    const pAngle = rad2deg(tri.angles[p]);
+    const p3 = sig3(pAngle);
+    const qAngle = rad2deg(tri.angles[q]);
+    const q3 = sig3(qAngle);
+    const area = 0.5 * sideLen(tri,p,q) * sideLen(tri,p,r) * Math.sin(deg2rad(parseFloat(p3)));
+    const area3 = sig3(area);
+    const sideLabels = {};
+    sideLabels['0-1'] = tri.sides[2] + ' ' + unit;
+    sideLabels['1-2'] = tri.sides[0] + ' ' + unit;
+    sideLabels['0-2'] = tri.sides[1] + ' ' + unit;
+    const angleLabels = {};
+    angleLabels[p] = 'x';
+    angleLabels[q] = 'y';
+    const diagram = makeTriDiagram(tri, { sideLabels: sideLabels, angleLabels: angleLabels });
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + sideName(L,0,1) + ' = ' + tri.sides[2] + ' ' + unit + ', ' + sideName(L,0,2) + ' = ' + tri.sides[1] + ' ' + unit + ' and ' + sideName(L,1,2) + ' = ' + tri.sides[0] + ' ' + unit + '.'),
+      T('(i) Find ' + pName + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(ii) Hence find ' + qName + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(iii) Hence find the area of triangle ' + triName(L) + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + p3 + '^\\circ$' },
+      { text:'(ii) $' + q3 + '^\\circ$' },
+      { text:'(iii) $' + area3 + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule for ' + pName + ':'),
+      T('$\\cos ' + L[p] + ' = \\frac{' + sig3(sideLen(tri,p,q)) + '^2 + ' + sig3(sideLen(tri,p,r)) + '^2 - ' + sig3(sideLen(tri,q,r)) + '^2}{2 \\times ' + sig3(sideLen(tri,p,q)) + ' \\times ' + sig3(sideLen(tri,p,r)) + '}$ [M1]'),
+      T('$\\cos ' + L[p] + ' = ' + sig3(Math.cos(tri.angles[p])) + '$ [M1]'),
+      T('$' + L[p] + ' = ' + p3 + '^\\circ$ [A1]'),
+      T('(ii) Using the sine rule, and noting that ' + qName + ' is acute:'),
+      T('$\\frac{\\sin ' + L[q] + '}{' + sig3(sideLen(tri,p,r)) + '} = \\frac{\\sin ' + p3 + '^\\circ}{' + sig3(sideLen(tri,q,r)) + '}$ [M1]'),
+      T('$\\sin ' + L[q] + ' = ' + sig3(Math.sin(tri.angles[q])) + '$ [M1]'),
+      T('$' + L[q] + ' = ' + q3 + '^\\circ$ [A1]'),
+      T('(iii) Using the area formula with the sides meeting at ' + L[p] + ':'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + sig3(sideLen(tri,p,q)) + ' \\times ' + sig3(sideLen(tri,p,r)) + ' \\times \\sin ' + p3 + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt the cosine rule for ' + pName,
+        'Must use the two sides meeting at ' + L[p] + ' and the side opposite.'),
+      ms('(i)','M1',
+        'Rearrange correctly and evaluate the inverse cosine',
+        'Allow a correct expression for $\\cos ' + L[p] + '$.'),
+      ms('(i)','A1',
+        'Obtain ' + p3 + '\u00B0',
+        'Allow a value rounding to ' + p3 + '\u00B0.'),
+      ms('(ii)','M1',
+        'Use the sine rule with the correct pairing',
+        'Pair ' + sideName(L,p,r) + ' with ' + qName + ' and ' + sideName(L,q,r) + ' with ' + pName + '.'),
+      ms('(ii)','M1',
+        'Rearrange and use the acute value',
+        'Allow a correct expression for $\\sin ' + L[q] + '$.'),
+      ms('(ii)','A1',
+        'Obtain ' + q3 + '\u00B0',
+        'Allow a value rounding to ' + q3 + '\u00B0.'),
+      ms('(iii)','M1',
+        'Use the area formula with two sides and the included angle',
+        'Must include $\\frac{1}{2}$ and use a correct angle.'),
+      ms('(iii)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.')
+    ];
+    return Q('mix|' + sides.join(',') + '|' + p + '|' + q,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* ============================================================
+   COMPOUND TRIANGLES WITH A POINT ON A SIDE
+   A point is placed on one side of a triangle and joined to the
+   opposite vertex. The questions mix the area formula, sine rule
+   and cosine rule across the two triangles.
+   ============================================================ */
+
+const CEVIAN_CASES = (function(){
+  const out = [];
+  const As = [50,55,60,65,70];
+  const Cs = [25,30,35,40];
+  const ABs = [6,8,10,12,14];
+  const fracs = [0.45,0.5,0.55,0.6,0.65,0.7,0.75];
+  for (const A of As){
+    for (const C of Cs){
+      const B = 180 - A - C;
+      if (B < 50 || B > 105) continue;
+      for (const AB of ABs){
+        const AC = AB * Math.sin(deg2rad(B)) / Math.sin(deg2rad(C));
+        for (const frac of fracs){
+          const d = Math.round(AC * frac);
+          if (d < 3 || d > AC - 3) continue;
+          const bd = Math.sqrt(AB*AB + d*d - 2*AB*d*Math.cos(deg2rad(A)));
+          const abd = rad2deg(Math.acos(clamp01((AB*AB + bd*bd - d*d)/(2*AB*bd))));
+          out.push({ A:A, C:C, AB:AB, d:d, AC:AC, t:d/AC, bd:bd, abd:abd, dbc:B-abd });
+        }
+      }
+    }
+  }
+  return out;
+})();
+
+const CEVIAN_ANGLE_CASES = CEVIAN_CASES.filter(v => v.abd > 5 && v.dbc > 5);
+
+const CEVIAN_RATIOS = (function(){
+  const out = [];
+  const As = [55,60,65,70];
+  const Cs = [25,30,35,40];
+  const ABs = [6,8,10,12];
+  const ratios = [[1,2],[2,3],[3,4],[3,5],[4,5],[1,1],[2,1],[3,2]];
+  for (const A of As){
+    for (const C of Cs){
+      const B = 180 - A - C;
+      if (B < 55 || B > 105) continue;
+      for (const AB of ABs){
+        for (const rr of ratios) out.push({ A:A, C:C, AB:AB, m:rr[0], n:rr[1] });
+      }
+    }
+  }
+  return out;
+})();
+
+/* 9. The attached form: area of the inner triangle, then the cevian,
+      then the outer triangle's unknown side. */
+const tCevianCore = {
+  id:'cevian-core', strand:'S5', difficulty:4,
+  gen(){
+    const v = pick(CEVIAN_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const B = 180 - v.A - v.C;
+    const tri = triASA(v.A, B, v.AB);
+    tri.labels = L;
+    const Dl = newPointLabel(L);
+    const t = v.d / tri.sides[1];
+    const abName = sideName(L,0,1);
+    const acName = sideName(L,0,2);
+    const bcName = sideName(L,1,2);
+    const adName = L[0] + Dl;
+    const bdName = L[1] + Dl;
+    const innerName = L[0] + L[1] + Dl;
+    const angA = angleName(L,0);
+    const angC = angleName(L,2);
+    const area = 0.5 * v.AB * v.d * Math.sin(deg2rad(v.A));
+    const bd = Math.sqrt(v.AB*v.AB + v.d*v.d - 2*v.AB*v.d*Math.cos(deg2rad(v.A)));
+    const bc = v.AB * Math.sin(deg2rad(v.A)) / Math.sin(deg2rad(v.C));
+    const area3 = sig3(area), bd3 = sig3(bd), bc3 = sig3(bc);
+    const diagram = buildCevianDiagram(tri, L, Dl, t,
+      v.AB + ' ' + unit, v.A, v.C, v.d + ' ' + unit);
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + abName + ' = ' + v.AB + ' ' + unit + ', ' + angA + ' = ' + v.A + '\u00B0 and ' + angC + ' = ' + v.C + '\u00B0. The point ' + Dl + ' is on ' + acName + ' such that ' + adName + ' = ' + v.d + ' ' + unit + '.'),
+      T('(i) Find the area of triangle ' + innerName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the length of ' + bdName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(iii) Find the length of ' + bcName + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + area3 + '$ ' + areaUnit(unit) },
+      { text:'(ii) $' + bd3 + '$ ' + unit },
+      { text:'(iii) $' + bc3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) Since ' + Dl + ' lies on ' + acName + ', angle ' + L[1] + L[0] + Dl + ' = ' + angA + ' = ' + v.A + '\u00B0.'),
+      T('$\\text{Area} = \\frac{1}{2} \\times ' + abName + ' \\times ' + adName + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]'),
+      T('(ii) Using the cosine rule in triangle ' + innerName + ':'),
+      T('$' + bdName + '^2 = ' + v.AB + '^2 + ' + v.d + '^2 - 2 \\times ' + v.AB + ' \\times ' + v.d + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + bdName + ' = ' + bd3 + '$ ' + unit + ' [A1]'),
+      T('(iii) In triangle ' + triName(L) + ', ' + angleName(L,1) + ' = 180\u00B0 \u2212 ' + v.A + '\u00B0 \u2212 ' + v.C + '\u00B0 = ' + B + '\u00B0.'),
+      T('Using the sine rule: $\\frac{' + bcName + '}{\\sin ' + v.A + '^\\circ} = \\frac{' + abName + '}{\\sin ' + v.C + '^\\circ}$ [M1]'),
+      T('$' + bcName + ' = ' + bc3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt the area of triangle ' + innerName + ' using $\\frac{1}{2}ab\\sin\\theta$',
+        'Must include $\\frac{1}{2}$. If using $\\frac{1}{2} \\times b \\times h$, there must be valid use of trigonometry to find $h$.'),
+      ms('(i)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow a value rounding to ' + area3 + '.'),
+      ms('(ii)','M1',
+        'Attempt to use the cosine rule in triangle ' + innerName,
+        'Allow M1 if not square rooted, as long as $' + bdName + '^2$ is seen. Allow any equivalent valid method.'),
+      ms('(ii)','A1',
+        'Obtain ' + bd3 + ' ' + unit,
+        'Allow a value rounding to ' + bd3 + '.'),
+      ms('(iii)','M1',
+        'Attempt to use the sine rule (or equivalent) to find ' + bcName,
+        'Must get as far as attempting ' + bcName + ', not just quoting the sine rule. Allow any valid method, including using their ' + bdName + ' if it was found correctly.'),
+      ms('(iii)','A1',
+        'Obtain ' + bc3 + ' ' + unit,
+        'Allow a value rounding to ' + bc3 + '.')
+    ];
+    return Q('cevcore|' + v.A + '|' + v.C + '|' + v.AB + '|' + v.d,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 10. Split-area version: find the outer base, then the part DC and
+       the area of the outer subtriangle, using the shared height. */
+const tCevianSplitArea = {
+  id:'cevian-split-area', strand:'S5', difficulty:4,
+  gen(){
+    const v = pick(CEVIAN_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const B = 180 - v.A - v.C;
+    const tri = triASA(v.A, B, v.AB);
+    tri.labels = L;
+    const Dl = newPointLabel(L);
+    const AC = tri.sides[1];
+    const t = v.d / AC;
+    const abName = sideName(L,0,1);
+    const acName = sideName(L,0,2);
+    const adName = L[0] + Dl;
+    const dcName = Dl + L[2];
+    const bcdName = L[1] + L[2] + Dl;
+    const angA = angleName(L,0);
+    const angC = angleName(L,2);
+    const ac3 = sig3(AC);
+    const acPrec = AC.toFixed(3);
+    const dcVal = AC - v.d;
+    const dc3 = sig3(dcVal);
+    const area = 0.5 * v.AB * parseFloat(dc3) * Math.sin(deg2rad(v.A));
+    const area3 = sig3(area);
+    const diagram = buildCevianDiagram(tri, L, Dl, t,
+      v.AB + ' ' + unit, v.A, v.C, v.d + ' ' + unit);
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + abName + ' = ' + v.AB + ' ' + unit + ', ' + angA + ' = ' + v.A + '\u00B0 and ' + angC + ' = ' + v.C + '\u00B0. The point ' + Dl + ' is on ' + acName + ' such that ' + adName + ' = ' + v.d + ' ' + unit + '.'),
+      T('(i) Find the length of ' + acName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Hence find the length of ' + dcName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(iii) Find the area of triangle ' + bcdName + ', giving your answer correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $' + ac3 + '$ ' + unit },
+      { text:'(ii) $' + dc3 + '$ ' + unit },
+      { text:'(iii) $' + area3 + '$ ' + areaUnit(unit) }
+    ];
+    const solution = [
+      T('(i) In triangle ' + triName(L) + ', ' + angleName(L,1) + ' = 180\u00B0 \u2212 ' + v.A + '\u00B0 \u2212 ' + v.C + '\u00B0 = ' + B + '\u00B0.'),
+      T('Using the sine rule: $\\frac{' + acName + '}{\\sin ' + B + '^\\circ} = \\frac{' + abName + '}{\\sin ' + v.C + '^\\circ}$ [M1]'),
+      T('$' + acName + ' = ' + ac3 + '$ ' + unit + ' [A1]'),
+      T('(ii) Using the unrounded value of ' + acName + ': $' + dcName + ' = ' + acName + ' - ' + adName + ' = ' + acPrec + ' - ' + v.d + '$. [M1]'),
+      T('$' + dcName + ' = ' + dc3 + '$ ' + unit + ' [A1]'),
+      T('(iii) The perpendicular height from ' + L[1] + ' to ' + acName + ' is $h = ' + abName + ' \\sin ' + v.A + '^\\circ$. [M1]'),
+      T('$\\text{Area of } ' + bcdName + ' = \\frac{1}{2} \\times ' + dcName + ' \\times h = \\frac{1}{2} \\times ' + v.AB + ' \\times ' + dc3 + ' \\times \\sin ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + area3 + '$ ' + areaUnit(unit) + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt to use the sine rule (or equivalent) to find ' + acName,
+        'Must get as far as attempting ' + acName + ', not just quoting the sine rule.'),
+      ms('(i)','A1',
+        'Obtain ' + ac3 + ' ' + unit,
+        'Allow a value rounding to ' + ac3 + '.'),
+      ms('(ii)','M1',
+        'Subtract ' + adName + ' from ' + acName,
+        'Allow follow through from their value of ' + acName + '.'),
+      ms('(ii)','A1',
+        'Obtain ' + dc3 + ' ' + unit,
+        'Allow a value consistent with their rounded ' + acName + ' (using ' + ac3 + '), or a value rounding to ' + dc3 + '.'),
+      ms('(iii)','M1',
+        'Use the area formula with base ' + dcName + ' and the perpendicular height from ' + L[1] + ' to ' + acName,
+        'Look for $\\frac{1}{2} \\times ' + dcName + ' \\times h$ or an equivalent method.'),
+      ms('(iii)','M1',
+        'Use $h = ' + abName + ' \\sin ' + v.A + '^\\circ$ or the difference of the two areas',
+        'Allow any valid method for the height or area.'),
+      ms('(iii)','A1',
+        'Obtain ' + area3 + ' ' + areaUnit(unit),
+        'Allow follow through from their rounded values.')
+    ];
+    return Q('cevsplit|' + v.A + '|' + v.C + '|' + v.AB + '|' + v.d,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 11. Split-angle version: find the cevian, then the two angles it
+       makes at the opposite vertex. */
+const tCevianAngleSplit = {
+  id:'cevian-angle-split', strand:'S5', difficulty:5,
+  gen(){
+    const v = pick(CEVIAN_ANGLE_CASES);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const B = 180 - v.A - v.C;
+    const tri = triASA(v.A, B, v.AB);
+    tri.labels = L;
+    const Dl = newPointLabel(L);
+    const AC = tri.sides[1];
+    const t = v.d / AC;
+    const abName = sideName(L,0,1);
+    const acName = sideName(L,0,2);
+    const adName = L[0] + Dl;
+    const bdName = L[1] + Dl;
+    const innerName = L[0] + L[1] + Dl;
+    const angA = angleName(L,0);
+    const angC = angleName(L,2);
+    const abdName = L[0] + L[1] + Dl;
+    const dbcName = Dl + L[1] + L[2];
+    const bd = Math.sqrt(v.AB*v.AB + v.d*v.d - 2*v.AB*v.d*Math.cos(deg2rad(v.A)));
+    const bd3 = sig3(bd);
+    const bdPrec = bd.toFixed(3);
+    const abdRad = Math.acos(clamp01((v.AB*v.AB + bd*bd - v.d*v.d)/(2*v.AB*bd)));
+    const abd3 = sig3(rad2deg(abdRad));
+    const dbc3 = sig3(B - rad2deg(abdRad));
+    const diagram = buildCevianDiagram(tri, L, Dl, t,
+      v.AB + ' ' + unit, v.A, v.C, v.d + ' ' + unit,
+      [{ at:1, a:0, b:'d', label:'x' },
+       { at:1, a:'d', b:2, label:'y' }]);
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + abName + ' = ' + v.AB + ' ' + unit + ', ' + angA + ' = ' + v.A + '\u00B0 and ' + angC + ' = ' + v.C + '\u00B0. The point ' + Dl + ' is on ' + acName + ' such that ' + adName + ' = ' + v.d + ' ' + unit + '.'),
+      T('(i) Find the length of ' + bdName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Find the size of angle ' + abdName + ', giving your answer correct to 3 significant figures. [3]'),
+      T('(iii) Hence find the size of angle ' + dbcName + ', giving your answer correct to 3 significant figures. [2]')
+    ];
+    const answers = [
+      { text:'(i) $' + bd3 + '$ ' + unit },
+      { text:'(ii) $' + abd3 + '^\\circ$' },
+      { text:'(iii) $' + dbc3 + '^\\circ$' }
+    ];
+    const solution = [
+      T('(i) Using the cosine rule in triangle ' + innerName + ':'),
+      T('$' + bdName + '^2 = ' + v.AB + '^2 + ' + v.d + '^2 - 2 \\times ' + v.AB + ' \\times ' + v.d + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + bdName + ' = ' + bd3 + '$ ' + unit + ' [A1]'),
+      T('(ii) Using the cosine rule for ' + abdName + ' in triangle ' + innerName + ':'),
+      T('$\\cos ' + abdName + ' = \\frac{' + v.AB + '^2 + ' + bdPrec + '^2 - ' + v.d + '^2}{2 \\times ' + v.AB + ' \\times ' + bdPrec + '}$ [M1]'),
+      T('$\\cos ' + abdName + ' = ' + sig3(Math.cos(abdRad)) + '$ [M1]'),
+      T('$' + abdName + ' = ' + abd3 + '^\\circ$ [A1]'),
+      T('(iii) In triangle ' + triName(L) + ', ' + angleName(L,1) + ' = 180\u00B0 \u2212 ' + v.A + '\u00B0 \u2212 ' + v.C + '\u00B0 = ' + B + '\u00B0.'),
+      T('Since ' + Dl + ' lies on ' + acName + ', ' + dbcName + ' = ' + B + '\u00B0 \u2212 ' + abd3 + '\u00B0 = ' + dbc3 + '\u00B0. [M1 A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt to use the cosine rule in triangle ' + innerName,
+        'Allow M1 if not square rooted, as long as $' + bdName + '^2$ is seen.'),
+      ms('(i)','A1',
+        'Obtain ' + bd3 + ' ' + unit,
+        'Allow a value rounding to ' + bd3 + '.'),
+      ms('(ii)','M1',
+        'Attempt to use the cosine rule for angle ' + abdName,
+        'Allow a correct arrangement of the cosine rule.'),
+      ms('(ii)','M1',
+        'Substitute the known lengths and evaluate the inverse cosine',
+        'Allow follow through from their ' + bdName + '.'),
+      ms('(ii)','A1',
+        'Obtain ' + abd3 + '\u00B0',
+        'Allow a value consistent with their rounded ' + bdName + ' (using ' + bd3 + '), or a value rounding to ' + abd3 + '\u00B0.'),
+      ms('(iii)','M1',
+        'Find ' + angleName(L,1) + ' and subtract angle ' + abdName,
+        'Use $180^\\circ - ' + v.A + '^\\circ - ' + v.C + '^\\circ$ and subtract angle ' + abdName + '.'),
+      ms('(iii)','A1',
+        'Obtain ' + dbc3 + '\u00B0',
+        'Allow follow through from their angle ' + abdName + '.')
+    ];
+    return Q('cevangle|' + v.A + '|' + v.C + '|' + v.AB + '|' + v.d,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 12. Ratio version: the point divides the base in a given ratio.
+       Find the base, then the part, then the cevian. */
+const tCevianRatio = {
+  id:'cevian-ratio', strand:'S5', difficulty:4,
+  gen(){
+    const v = pick(CEVIAN_RATIOS);
+    const L = newTriLabels();
+    const unit = pick(['cm','cm','m']);
+    const B = 180 - v.A - v.C;
+    const tri = triASA(v.A, B, v.AB);
+    tri.labels = L;
+    const Dl = newPointLabel(L);
+    const AC = tri.sides[1];
+    const frac = v.m / (v.m + v.n);
+    const t = frac;
+    const abName = sideName(L,0,1);
+    const acName = sideName(L,0,2);
+    const adName = L[0] + Dl;
+    const dcName = Dl + L[2];
+    const bdName = L[1] + Dl;
+    const innerName = L[0] + L[1] + Dl;
+    const angA = angleName(L,0);
+    const angC = angleName(L,2);
+    const ac3 = sig3(AC);
+    const acPrec = AC.toFixed(3);
+    const adVal = AC * frac;
+    const ad3 = sig3(adVal);
+    const adPrec = adVal.toFixed(3);
+    const bd = Math.sqrt(v.AB*v.AB + adVal*adVal - 2*v.AB*adVal*Math.cos(deg2rad(v.A)));
+    const bd3 = sig3(bd);
+    const diagram = buildCevianDiagram(tri, L, Dl, t,
+      v.AB + ' ' + unit, v.A, v.C, null);
+    const blocks = [
+      diagram,
+      T('The diagram shows triangle ' + triName(L) + ', with ' + abName + ' = ' + v.AB + ' ' + unit + ', ' + angA + ' = ' + v.A + '\u00B0 and ' + angC + ' = ' + v.C + '\u00B0. The point ' + Dl + ' lies on ' + acName + ' such that ' + adName + ':' + dcName + ' = ' + v.m + ':' + v.n + '.'),
+      T('(i) Find the length of ' + acName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(ii) Hence find the length of ' + adName + ', giving your answer correct to 3 significant figures. [2]'),
+      T('(iii) Find the length of ' + bdName + ', giving your answer correct to 3 significant figures. [3]')
+    ];
+    const answers = [
+      { text:'(i) $' + ac3 + '$ ' + unit },
+      { text:'(ii) $' + ad3 + '$ ' + unit },
+      { text:'(iii) $' + bd3 + '$ ' + unit }
+    ];
+    const solution = [
+      T('(i) In triangle ' + triName(L) + ', ' + angleName(L,1) + ' = 180\u00B0 \u2212 ' + v.A + '\u00B0 \u2212 ' + v.C + '\u00B0 = ' + B + '\u00B0.'),
+      T('Using the sine rule: $\\frac{' + acName + '}{\\sin ' + B + '^\\circ} = \\frac{' + abName + '}{\\sin ' + v.C + '^\\circ}$ [M1]'),
+      T('$' + acName + ' = ' + ac3 + '$ ' + unit + ' [A1]'),
+      T('(ii) Using the unrounded value of ' + acName + ' = ' + acPrec + ', the ratio means ' + adName + ' is $\\frac{' + v.m + '}{' + (v.m+v.n) + '}$ of ' + acName + '.'),
+      T('$' + adName + ' = ' + acPrec + ' \\times \\frac{' + v.m + '}{' + (v.m+v.n) + '}$ [M1]'),
+      T('$= ' + ad3 + '$ ' + unit + ' [A1]'),
+      T('(iii) Using the cosine rule in triangle ' + innerName + ':'),
+      T('$' + bdName + '^2 = ' + abName + '^2 + ' + adName + '^2 - 2 \\times ' + abName + ' \\times ' + adName + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$= ' + v.AB + '^2 + ' + adPrec + '^2 - 2 \\times ' + v.AB + ' \\times ' + adPrec + ' \\times \\cos ' + v.A + '^\\circ$ [M1]'),
+      T('$' + bdName + ' = ' + bd3 + '$ ' + unit + ' [A1]')
+    ];
+    const markScheme = [
+      ms('(i)','M1',
+        'Attempt to use the sine rule (or equivalent) to find ' + acName,
+        'Must get as far as attempting ' + acName + ', not just quoting the sine rule.'),
+      ms('(i)','A1',
+        'Obtain ' + ac3 + ' ' + unit,
+        'Allow a value rounding to ' + ac3 + '.'),
+      ms('(ii)','M1',
+        'Use the ratio to find ' + adName + ' as a fraction of ' + acName,
+        'Look for $' + acName + ' \\times \\frac{' + v.m + '}{' + (v.m+v.n) + '}$.'),
+      ms('(ii)','A1',
+        'Obtain ' + ad3 + ' ' + unit,
+        'Allow a value consistent with their rounded ' + acName + ' (using ' + ac3 + '), or a value rounding to ' + ad3 + '.'),
+      ms('(iii)','M1',
+        'Attempt to use the cosine rule in triangle ' + innerName,
+        'Allow a correct arrangement of the cosine rule.'),
+      ms('(iii)','M1',
+        'Substitute the known lengths and their value of ' + adName,
+        'Allow follow through from their ' + adName + '.'),
+      ms('(iii)','A1',
+        'Obtain ' + bd3 + ' ' + unit,
+        'Allow a value rounding to ' + bd3 + '.')
+    ];
+    return Q('cevratio|' + v.A + '|' + v.C + '|' + v.AB + '|' + v.m + '|' + v.n,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const TOPICS = [
+  tAreaThenCosine,
+  tSasAreaCosine,
+  tSssCosineArea,
+  tAsaSineArea,
+  tAreaTwoSidesAngle,
+  tAmbiguousSine,
+  tPlotHeight,
+  tMixedRules,
+  tCevianCore,
+  tCevianSplitArea,
+  tCevianAngleSplit,
+  tCevianRatio
+];
+
+const STRAND_LABEL = {
+  S1: 'Area formula and cosine rule',
+  S2: 'Sine rule',
+  S3: 'Cosine rule',
+  S4: 'Mixed and applied',
+  S5: 'Split triangles'
+};
+
+/* ============================================================
+   Composition \u2014 fill 2 pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-11-triangles-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function activeTopics(){
+  const off = loadDisabled();
+  return TOPICS.filter(t => !off.has(t.id));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const usedTopics = new Set();
+  const out = [];
+  const order = strandOrder(activeTopics());
+  for (const topic of order){
+    if (usedTopics.has(topic.id)) continue;
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+
+    cand.difficulty = topic.difficulty || 1;
+    cand.topicId   = topic.id;
+
+    const trial = out.concat([cand]);
+    const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
+    if (testPages.length > 2 && out.length >= 8) break;
+    out.push(cand);
+    usedTopics.add(topic.id);
+    usedKeys.add(cand.key);
+    if (out.length >= 20) break;
+  }
+
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
+  out.sort((a, b) => a.difficulty - b.difficulty);
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
+
+  if (out.length === 0){
+    out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null));
+  }
+
+  return out;
+}
+
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function diagramSVG(block, style){
+  let s = '<svg viewBox="0 0 ' + block.vbW + ' ' + block.vbH + '" ' +
+    'preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" ' +
+    'style="' + style + '">';
+  for (const p of block.items){
+    if (p.kind === 'line'){
+      s += '<line x1="' + p.x1.toFixed(2) + '" y1="' + p.y1.toFixed(2) +
+        '" x2="' + p.x2.toFixed(2) + '" y2="' + p.y2.toFixed(2) +
+        '" stroke="#111" stroke-width="' + (p.w||1).toFixed(2) +
+        '" stroke-linecap="round"/>';
+    } else if (p.kind === 'text'){
+      s += '<text x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) +
+        '" font-family="Helvetica,Arial,sans-serif" font-size="' + p.size.toFixed(2) + '"' +
+        (p.italic ? ' font-style="italic"' : '') +
+        (p.bold ? ' font-weight="700"' : '') + '>' + esc(p.text) + '</text>';
+    } else if (p.kind === 'dot'){
+      s += '<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) +
+        '" r="' + (p.r || 1.5).toFixed(2) + '" fill="#111"/>';
+    }
+  }
+  return s + '</svg>';
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      } else if (it.t === 'diagram') {
+        parts.push('<div style="position:absolute;left:' + it.x.toFixed(2) +
+          'pt;top:' + it.y.toFixed(2) + 'pt;width:' + it.w.toFixed(2) +
+          'pt;height:' + it.h.toFixed(2) + 'pt;">' +
+          diagramSVG(it.block, 'width:100%;height:100%;display:block;') + '</div>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 11 \u2014 Sine & Cosine Rules'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
+  downloadPDF(pages, 'as-chapter-11-triangles-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byStrand = {};
+  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  Object.keys(byStrand).sort().forEach(s => {
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    body.appendChild(head);
+    byStrand[s].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+    const diagramBlock = (q.blocks || []).find(b => b.type === 'diagram');
+    if (diagramBlock){
+      entry += '<div class="qa-diagram">' +
+        diagramSVG(diagramBlock, 'width:100%;max-width:240pt;height:auto;display:block;') +
+        '</div>';
+    }
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-diagram { margin: 2pt 0 5pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
