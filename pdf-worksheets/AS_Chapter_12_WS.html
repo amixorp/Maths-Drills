@@ -49,6 +49,7 @@
     transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
   .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
   .page .tx .katex{line-height:1;font-size:1em;vertical-align:baseline}
+  .page .tx .cvec{position:relative;top:-0.45em}
   .page .tx.rich{overflow:visible}
   .page .ans{visibility:hidden; color:#2563eb;}
   .pages.revealed .ans{visibility:visible;}
@@ -320,10 +321,10 @@ function plainLatexForPdf(s){
 function richChunkWidth(ch, size, bold){
   if (ch.kind === 'raw') return textWidth(plainLatexForPdf(ch.text), size, bold);
   if (ch.kind === 'cvec'){
-    const entrySize = size*0.80;
+    const entrySize = size*0.90;
     const innerW = Math.max(richMathWidth(ch.a, entrySize, false),
                             richMathWidth(ch.b, entrySize, false));
-    return 2*textWidth('(', size*1.55, false) + innerW + 2*size*0.08 + 0.6;
+    return 2*size*1.60*0.46 + innerW + 2*size*0.08 + 0.50*size + 0.6;
   }
   if (ch.kind === 'arrow') return textWidth(plainLatexForPdf(ch.text), size, bold) + 0.08*size + 0.8;
   if (ch.kind === 'bold')  return textWidth(plainLatexForPdf(ch.text), size, true);
@@ -555,7 +556,7 @@ function lineHasTallVector(line){
   return false;
 }
 function lineHeightsFor(lines, fs){
-  const base = fs*1.55, tall = fs*2.0;
+  const base = fs*1.55, tall = fs*2.55;
   const vec = lines.map(lineHasTallVector);
   return lines.map((_, i) =>
     (vec[i] || (i+1 < vec.length && vec[i+1])) ? tall : base);
@@ -833,17 +834,17 @@ function drawRichMath(inner, x, y, size, ops){
     if (ch.kind === 'raw'){
       richPdfRaw(ops, plainLatexForPdf(ch.text), cx, y, size);
     } else if (ch.kind === 'cvec'){
-      const entrySize = size*0.80;
-      const parenSize = size*1.55;
+      const entrySize = size*0.90;
+      const parenSize = size*2.50;
       const topW = richMathWidth(ch.a, entrySize, false);
       const botW = richMathWidth(ch.b, entrySize, false);
       const innerW = Math.max(topW, botW);
       const parenW = textWidth('(', parenSize, false);
       const pad = size*0.08;
-      richPdfText(ops, '(', cx, y + 0.34*size, parenSize, 'F1');
-      drawRichMath(ch.a, cx + parenW + pad + (innerW-topW)/2, y - 0.08*size, entrySize, ops);
-      drawRichMath(ch.b, cx + parenW + pad + (innerW-botW)/2, y + 0.40*size, entrySize, ops);
-      richPdfText(ops, ')', cx + 2*parenW + innerW + 2*pad - parenW, y + 0.34*size, parenSize, 'F1');
+      richPdfText(ops, '(', cx, y + 0.62*size, parenSize, 'F1');
+      drawRichMath(ch.a, cx + parenW + pad + (innerW-topW)/2, y - 0.17*size, entrySize, ops);
+      drawRichMath(ch.b, cx + parenW + pad + (innerW-botW)/2, y + 1.06*size, entrySize, ops);
+      richPdfText(ops, ')', cx + 2*parenW + innerW + 2*pad - parenW, y + 0.62*size, parenSize, 'F1');
     } else if (ch.kind === 'arrow'){
       const label = plainLatexForPdf(ch.text);
       const w = textWidth(label, size, false);
@@ -1885,9 +1886,9 @@ function renderMath(text) {
     if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
       let inner = p.slice(1, -1).replace(/\u2212/g, '-');
       inner = inner.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g,
-        '\\left(\\begin{smallmatrix}$1\\\\$2\\end{smallmatrix}\\right)');
+        '{\\small\\htmlClass{cvec}{\\dbinom{$1}{$2}}}');
       try {
-        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false, trust: true, strict: 'ignore' });
       } catch(e) {
         html += esc(p);
       }
@@ -2237,6 +2238,7 @@ function printAnswersHTML(){
     '  .ms-guide { width: 45%; color: #334155; }\n' +
     '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
     '  .katex { font-size: 1.03em; }\n' +
+    '  .cvec { position: relative; top: -0.45em; }\n' +
     '  @media screen {\n' +
     '    body { background: #eef2f7; }\n' +
     '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
