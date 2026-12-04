@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A2 Chapter 14 — Numerical Methods Worksheet Generator</title>
+<title>Numerical Solution of Equations</title>
 <link rel="stylesheet" href="../katex/katex.min.css">
 <script defer src="../katex/katex.min.js"></script>
 
@@ -87,9 +87,9 @@
 <body>
 
 <div class="toolbar no-print">
-  <span class="tb-title">🎯 A2 Chapter 14 — Numerical Methods</span>
+  <span class="tb-title">🎯 A2 Chapter 14 — Numerical Solution of Equations</span>
   <label>Sheet title
-    <input id="titleInput" type="text" value="Numerical Methods — Iteration & Roots" spellcheck="false">
+    <input id="titleInput" type="text" value="Numerical Solution of Equations" spellcheck="false">
   </label>
   <label>Seed
     <input id="seedInput" type="number" min="0" step="1" value="">
@@ -124,7 +124,7 @@
 </div>
 
 <p class="hint no-print">
-  Generates a <b>two-page</b> worksheet drawn from the Chapter 14 numerical methods topic bank.
+  Generates a <b>two-page</b> worksheet drawn from the Chapter 14 numerical solution of equations topic bank.
   Answers appear on the right when you click <b>Reveal answers</b>.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
@@ -963,7 +963,7 @@ function downloadPDF(pagesItems, filename){
 }
 
 /* ============================================================
-   CHAPTER 14 — NUMERICAL METHODS & TURNING POINTS
+   CHAPTER 14 — NUMERICAL SOLUTION OF EQUATIONS & TURNING POINTS
    Question bank: turning points that lead to polynomial
    equations, fixed-point iteration, Newton–Raphson and the
    location of roots by change of sign.
@@ -2236,7 +2236,7 @@ const TOPICS = [
 ];
 
 const STRAND_LABEL = {
-  S14: 'Chapter 14 — Numerical Methods'
+  S14: 'Chapter 14 — Numerical Solution of Equations'
 };
 
 const SOLUTION_TOPICS = [
@@ -2458,7 +2458,7 @@ let lastSheetPages = [];
 let lastAnswerPages = [];
 let revealState = false;
 
-function sheetTitle(){ return titleInput.value.trim() || 'Numerical Methods — Iteration & Roots'; }
+function sheetTitle(){ return titleInput.value.trim() || 'Numerical Solution of Equations'; }
 
 function renderSheet(){
   const sx = window.scrollX, sy = window.scrollY;
@@ -2517,7 +2517,7 @@ document.getElementById('regenBtn').addEventListener('click', () => {
 });
 document.getElementById('dlBtn').addEventListener('click', () => {
   if (!lastSheetPages.length) return;
-  downloadPDF(lastSheetPages, 'ch14-numerical-methods-'+safeFilename(sheetTitle())+'-'+seedInput.value+'.pdf');
+  downloadPDF(lastSheetPages, 'ch14-'+safeFilename(sheetTitle())+'-'+seedInput.value+'.pdf');
 });
 document.getElementById('dlAnsBtn').addEventListener('click', () => {
   printAnswersHTML();
