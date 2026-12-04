@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2 Chapter 14 — Numerical Methods Worksheet Generator</title>
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:240px}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">🎯 A2 Chapter 14 — Numerical Methods</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="Numerical Methods — Iteration & Roots" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <button id="revealBtn">👁 Reveal answers</button>
+  <button id="regenBtn" class="primary">🎲 Generate New</button>
+  <button id="topicsBtn">📋 Topics</button>
+  <button id="dlBtn">⬇️ Worksheet PDF</button>
+  <button id="dlAnsBtn">🖨️ Answers PDF</button>
+  <button id="printBtn">🖨️ Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page</b> worksheet drawn from the Chapter 14 numerical methods topic bank.
+  Answers appear on the right when you click <b>Reveal answers</b>.
+  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+
+/* ============================================================
+   Coordinate-geometry formatting helpers
+   ============================================================ */
+function ptStr(x, y){ return '(' + nStr(x) + ', ' + nStr(y) + ')'; }
+
+function gradientFracStr(num, den){
+  if (den < 0){ num = -num; den = -den; }
+  if (num === 0) return '0';
+  if (den === 1) return nStr(num);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
+
+function gradientStr(m){
+  if (Number.isInteger(m)) return nStr(m);
+  for (let q = 2; q <= 1000; q++){
+    const p = m * q;
+    if (Math.abs(p - Math.round(p)) < 1e-9){
+      const rp = Math.round(p);
+      const g = gcd(Math.abs(rp), q) || 1;
+      return gradientFracStr(rp/g, q/g);
+    }
+  }
+  return nStr(Math.round(m*100)/100);
+}
+
+function fracOrIntStr(x){
+  if (Number.isInteger(x)) return nStr(x);
+  for (let q = 2; q <= 1000; q++){
+    const p = x * q;
+    if (Math.abs(p - Math.round(p)) < 1e-9){
+      const rp = Math.round(p);
+      const g = gcd(Math.abs(rp), q) || 1;
+      return gradientFracStr(rp/g, q/g);
+    }
+  }
+  return nStr(Math.round(x*100)/100);
+}
+
+function lineEqStr(m, c){
+  if (m === 0){
+    return 'y = ' + fracOrIntStr(c);
+  }
+  let mStr = gradientStr(m);
+  if (mStr === '1') mStr = '';
+  else if (mStr === MINUS + '1') mStr = MINUS;
+  
+  let s = 'y = ' + mStr + 'x';
+  if (c !== 0){
+    const cStr = fracOrIntStr(Math.abs(c));
+    s += (c > 0 ? ' + ' : ' ' + MINUS + ' ') + cStr;
+  }
+  return s;
+}
+
+function lineEqFracStr(num, den, c){
+  if (den < 0){ num = -num; den = -den; }
+  let mPart;
+  if (den === 1){
+    if (num === 1) mPart = 'x';
+    else if (num === -1) mPart = MINUS + 'x';
+    else mPart = nStr(num) + 'x';
+  } else {
+    if (num === 1) mPart = '\\frac{1}{' + den + '}x';
+    else if (num === -1) mPart = MINUS + '\\frac{1}{' + den + '}x';
+    else mPart = '\\frac{' + nStr(num) + '}{' + den + '}x';
+  }
+  let s = 'y = ' + mPart;
+  if (c > 0) s += ' + ' + nStr(c);
+  else if (c < 0) s += ' ' + MINUS + ' ' + Math.abs(c);
+  return s;
+}
+
+function lineGeneralStr(a, b, c){
+  let s = '';
+  if (a !== 0){
+    if (a === 1) s += 'x';
+    else if (a === -1) s += MINUS + 'x';
+    else s += nStr(a) + 'x';
+  }
+  if (b !== 0){
+    if (s !== '') s += ' ';
+    if (b === 1) s += '+ y';
+    else if (b === -1) s += MINUS + ' y';
+    else s += (b > 0 ? '+ ' : MINUS + ' ') + Math.abs(b) + 'y';
+  }
+  if (c !== 0){
+    if (s !== '') s += ' ';
+    s += (c > 0 ? '+ ' : MINUS + ' ') + Math.abs(c);
+  }
+  s += ' = 0';
+  return s;
+}
+
+function lineStandardStr(a, b, c){
+  let s = '';
+  if (a !== 0){
+    if (a === 1) s += 'x';
+    else if (a === -1) s += MINUS + 'x';
+    else s += nStr(a) + 'x';
+  }
+  if (b !== 0){
+    if (s !== '') s += ' ';
+    if (b === 1) s += '+ y';
+    else if (b === -1) s += MINUS + ' y';
+    else s += (b > 0 ? '+ ' : MINUS + ' ') + Math.abs(b) + 'y';
+  }
+  s += ' = ' + nStr(c);
+  return s;
+}
+
+function ptFracStr(x, y){
+  return '(' + fracOrIntStr(x) + ', ' + fracOrIntStr(y) + ')';
+}
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let approx = inner
+    .replace(/\\[a-zA-Z]+/g, 'xxxx')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, '');
+  let baseW = textWidth(approx, size, bold);
+  let supCount = (inner.match(/\^|_/g) || []).length;
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  return Math.max(25, baseW * 1.3 + supCount * size * 0.3 + opCount * size * 0.3 + 20);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+    
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      rx += approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.66; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+
+/* Lines containing a stacked fraction need extra depth so the denominator
+   does not collide with the next line. */
+function lineHasFraction(line){
+  return line.some(t =>
+    t.kind === 'frac' ||
+    (t.kind === 'math' && /\\[dt]?frac/.test(t.inner))
+  );
+}
+function lineHeightFor(line, fs){
+  return fs * (lineHasFraction(line) ? 2.15 : 1.42);
+}
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items, baselines){
+  let cursor = y;
+  for (const block of blocks){
+    if (baselines) baselines.push(cursor);
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++){
+        emitRuns(lineToRuns(lines[j]), x, cursor, fs, items, 'normal');
+        cursor += lineHeightFor(lines[j], fs);
+      }
+        } else if (block.type === 'plot'){
+      cursor += drawPlotBlock(block, x, cursor, fs, maxW, items) + fs * 3.0;
+    }
+  }
+  return cursor;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.6;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10; 
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.difficulty >= 5) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55; 
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2; 
+    const badgeY = qTop - 6; 
+
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
+
+    contentY += fs * 1.1 + 4; 
+  }
+
+  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items, null);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  /* WS badge — small red marker for questions with a worked solution */
+  if (SOLUTION_TOPICS.includes(q.topicId)) {
+    items.push({
+      t: 'text',
+      x: MG,
+      y: qTop + qH - 3,
+      size: 5,
+      bold: true,
+      s: 'WS',
+      color: [200, 30, 30]
+    });
+  }
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const rightW = PW - MG - rightX - 4;
+      const ansStr = q.answers.map(a => a.text).join('   ');
+      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      for (let j=0; j<lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+function measureQuestion(q, fs){
+  const maxW = promptWidth(fs);
+  let h = 0;
+  if (q.difficulty >= 5) {
+    h += fs * 1.1 + 8;
+  }
+  for (const b of q.blocks){
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++) h += lineHeightFor(lines[j], fs);
+        } else if (b.type === 'plot'){
+      h += measurePlotBlockHeight(b, fs, maxW) + fs * 3.0;
+    }
+  }
+  return h;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+function layoutCompactAnswers(opts){
+  const title = opts.title, questions = opts.questions, seed = opts.seed;
+  const pages = [];
+  let items = [];
+  const innerW = PW - 2*MG;
+  const fs = 11;
+  const lineH = fs * 1.42;
+
+  /* ---------- header ---------- */
+  const ts = 17;
+  const heading = title + ' — Answers';
+  const tw = textWidth(heading, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x:MG + Math.max(0,(innerW-tw)/2), y:bl, size:ts, bold:true, s:heading});
+  const ruleY = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:1.1});
+  let y = ruleY + 22;
+
+  /* ---------- one entry per question ---------- */
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const showSolution =
+      SOLUTION_TOPICS.includes(q.topicId) &&
+      Array.isArray(q.solution) && q.solution.length > 0;
+
+    /* measure ------------------------------------------------------ */
+    const ansJoined = (q.answers||[]).map(a => a.text).join('   ');
+    const ansLines  = wrapTokens(textToTokens(ansJoined), fs, false, innerW - 25);
+    let entryH = ansLines.length * lineH;
+
+    const solLineSets = [];
+    if (showSolution){
+      entryH += 4 + lineH;                          // gap + "Solution:" label
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          const lines = wrapTokens(textToTokens(b.text), fs, false, innerW - 25);
+          solLineSets.push(lines);
+          entryH += lines.length * lineH;
+        }
+      }
+    }
+    entryH += 12;                                   // gap after the entry
+
+    /* page break --------------------------------------------------- */
+    if (y + entryH > PH - MG - 18 && y > MG + 80){
+      pages.push(items);
+      items = [];
+      items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:heading + ' (continued)'});
+      const chY = MG + 9*1.4 + 8;
+      items.push({t:'line', x1:MG, y1:chY, x2:PW-MG, y2:chY, w:0.4, grey:true});
+      y = chY + 18;
+    }
+
+    /* number + answer --------------------------------------------- */
+    items.push({t:'text', x:MG, y:y + fs*0.78, size:fs, bold:true, s:(i+1) + '.'});
+    for (let j = 0; j < ansLines.length; j++){
+      emitRuns(lineToRuns(ansLines[j]), MG+20, y + fs*0.78 + j*lineH, fs, items, 'normal');
+    }
+    y += ansLines.length * lineH;
+
+    /* worked solution --------------------------------------------- */
+    if (showSolution){
+      y += 4;
+      items.push({t:'text', x:MG+20, y:y + fs*0.78, size:fs*0.9, bold:true, s:'Solution:'});
+      y += lineH;
+      for (const lines of solLineSets){
+        for (const line of lines){
+          emitRuns(lineToRuns(line), MG+20, y + fs*0.78, fs, items, 'normal');
+          y += lineH;
+        }
+      }
+    }
+    y += 12;
+  }
+
+  if (items.length) pages.push(items);
+
+  /* ---------- footers ---------- */
+  if (pages.length > 0){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+    const note = 'Seed: ' + seed;
+    const noteSize = 8.5;
+    const noteW = textWidth(note, noteSize, false);
+    pages[pages.length-1].push({t:'text', x:PW-MG-noteW, y:PH-MG+22, size:noteSize, bold:false, s:note});
+  }
+
+  return pages;
+}
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    /* Strip \left / \right prefixes, keeping the delimiter */
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\s*\\\{/g, '{');
+    s = s.replace(/\\right\s*\\\}/g, '}');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    /* Explicit powers, so e^{x_n} becomes e^(x_n) before fractions simplify */
+    do {
+      prev = s;
+      s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    } while (s !== prev);
+
+    /* \frac and \sqrt — repeat so nested braces resolve */
+    do {
+      prev = s;
+      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    } while (s !== prev);
+
+    /* Subscripts (WinAnsi has no subscript glyphs; use brackets) */
+    s = s.replace(/_\{([^{}]*)\}/g, '($1)');
+    s = s.replace(/_n/g, '(n)');
+    s = s.replace(/_([0-9])/g, '$1');
+
+    /* Greek letters (WinAnsi has no Greek; spell them out) */
+    s = s.replace(/\\theta/g, 'theta');
+    s = s.replace(/\\alpha/g, 'alpha');
+    s = s.replace(/\\beta/g,  'beta');
+    s = s.replace(/\\pi/g,    'pi');
+    s = s.replace(/\\Delta/g, 'Delta');
+
+    /* Symbols */
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '≤').replace(/\\ge/g, '≥');
+    s = s.replace(/\\ne/g, '≠');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\circ/g, '°');
+    s = s.replace(/\\infty/g, '∞');
+    s = s.replace(/\\ldots/g, '...');
+    s = s.replace(/\\approx/g, '~');
+
+    /* Functions — \log_2 BEFORE \log */
+    s = s.replace(/\\log_2/g, 'log_2');
+    s = s.replace(/\\log/g, 'log');
+    s = s.replace(/\\ln/g, 'ln');
+    s = s.replace(/\\cos/g, 'cos');
+    s = s.replace(/\\sin/g, 'sin');
+    s = s.replace(/\\tan/g, 'tan');
+
+    /* Powers */
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+
+    /* \text{...} — repeat for nesting */
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  s = s.replace(/\u2212/g, '-');
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    } else if (it.t === 'polyline') {
+      if (!it.points || it.points.length < 2) continue;
+      ops.push('0 G ' + it.w.toFixed(2) + ' w');
+      const [x0, y0] = it.points[0];
+      ops.push(x0.toFixed(2) + ' ' + (PH - y0).toFixed(2) + ' m');
+      for (let i = 1; i < it.points.length; i++) {
+        const [px, py] = it.points[i];
+        ops.push(px.toFixed(2) + ' ' + (PH - py).toFixed(2) + ' l');
+      }
+      ops.push('S');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   CHAPTER 14 — NUMERICAL METHODS & TURNING POINTS
+   Question bank: turning points that lead to polynomial
+   equations, fixed-point iteration, Newton–Raphson and the
+   location of roots by change of sign.
+   ============================================================ */
+
+/* ---------- rational / polynomial formatting ---------- */
+function fr(n, d){
+  if (d === undefined) d = 1;
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(n, d) || 1;
+  return { n: n/g, d: d/g };
+}
+const fAdd = (a, b) => fr(a.n*b.d + b.n*a.d, a.d*b.d);
+const fMul = (a, b) => fr(a.n*b.n, a.d*b.d);
+const fDiv = (a, b) => fr(a.n*b.d, a.d*b.n);
+function fTex(a){
+  if (a.d === 1) return String(a.n);
+  return (a.n < 0 ? '-' : '') + '\\frac{' + Math.abs(a.n) + '}{' + a.d + '}';
+}
+function mono(a, body, first){
+  if (typeof a === 'number') a = fr(a);
+  if (a.n === 0) return '';
+  const neg = a.n < 0;
+  const absA = fr(Math.abs(a.n), a.d);
+  const c = (absA.n === 1 && absA.d === 1 && body) ? '' : fTex(absA);
+  if (first) return (neg ? '-' : '') + c + body;
+  return (neg ? ' - ' : ' + ') + c + body;
+}
+function polyTex(terms){
+  let s = '';
+  for (const t of terms) s += mono(t[0], t[1], s === '');
+  return s === '' ? '0' : s;
+}
+
+/* ---------- numeric helpers ---------- */
+function polyVal(coef, x){
+  let v = 0;
+  for (let i = coef.length - 1; i >= 0; i--) v = v*x + coef[i];
+  return v;
+}
+function cubicRoots(A, B, C, D){
+  const a = 3*A, b = 2*B, c = C;
+  let crit = [];
+  if (Math.abs(a) > 1e-12){
+    const disc = b*b - 4*a*c;
+    if (disc >= 0){
+      const r = Math.sqrt(disc);
+      crit = [(-b - r)/(2*a), (-b + r)/(2*a)];
+    }
+  }
+  const pts = [-1e6].concat(crit.sort((x, y) => x - y), [1e6]);
+  const out = [];
+  const f = x => ((A*x + B)*x + C)*x + D;
+  for (let i = 0; i < pts.length - 1; i++){
+    let lo = pts[i], hi = pts[i+1], flo = f(lo);
+    if (Math.abs(flo) < 1e-9){ out.push(lo); continue; }
+    if (flo * f(hi) < 0){
+      for (let k = 0; k < 200; k++){
+        const m = (lo + hi)/2, fm = f(m);
+        if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; }
+      }
+      out.push((lo + hi)/2);
+    }
+  }
+  if (Math.abs(f(pts[pts.length-1])) < 1e-9) out.push(pts[pts.length-1]);
+  const uniq = [];
+  for (const r of out){
+    if (!uniq.some(u => Math.abs(u - r) < 1e-6)) uniq.push(r);
+  }
+  return uniq.sort((x, y) => x - y);
+}
+function dec4(x){ return (x < 0 ? MINUS : '') + Math.abs(x).toFixed(4); }
+function dec3(x){ return (x < 0 ? MINUS : '') + Math.abs(x).toFixed(3); }
+function sig3(x){ return (x < 0 ? MINUS : '') + Math.abs(x).toPrecision(3); }
+
+/* ============================================================
+   LOG–QUADRATIC TURNING POINT
+   f(x) = kx^2 + ln(ax^2 + bx + c)
+   ============================================================ */
+function logQuadData(a, b, c, k){
+  k = k || 1;
+  const A = 2*k*a, B = 2*k*b, C = 2*k*c + 2*a, D = b;
+  const roots = cubicRoots(A, B, C, D);
+  if (roots.length !== 1) throw new Error('logQuadData: cubic must have one real root');
+  const alpha = roots[0];
+
+  const g = gcd(gcd(Math.abs(A), Math.abs(B)), gcd(Math.abs(C), Math.abs(D))) || 1;
+  const rA = A/g, rB = B/g, rC = C/g, rD = D/g;
+
+  let x1 = Math.floor(alpha*10)/10;
+  if (Math.abs(x1 - alpha) < 1e-9) x1 += (alpha >= 0 ? 0.1 : -0.1);
+
+  const ip = -rD, iq = -rB, ir = -rA;
+  const gg = gcd(gcd(gcd(Math.abs(ip), Math.abs(iq)), Math.abs(ir)), Math.abs(rC)) || 1;
+  const p = ip/gg, q = iq/gg, r = ir/gg, den = rC/gg;
+
+  const iterate = x => (p + q*x*x + r*x*x*x)/den;
+  let cur = x1;
+  const seq = [x1];
+  for (let i = 0; i < 4; i++){ cur = iterate(cur); seq.push(cur); }
+
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const hMinus = polyVal([rD, rC, rB, rA], alpha3 - 0.0005);
+  const hPlus  = polyVal([rD, rC, rB, rA], alpha3 + 0.0005);
+
+  return {
+    a, b, c, k, A, B, C, D, g, rA, rB, rC, rD,
+    alpha, alpha3, x1,
+    x2: seq[1], x3: seq[2], x4: seq[3],
+    p, q, r, den, hMinus, hPlus
+  };
+}
+
+function logQuadFStr(d){
+  return polyTex([[d.k, 'x^2']]) + ' + \\ln\\left(' +
+    polyTex([[d.a, 'x^2'], [d.b, 'x'], [d.c, '']]) + '\\right)';
+}
+function cubicStr(d){
+  return polyTex([[d.rA, 'x^3'], [d.rB, 'x^2'], [d.rC, 'x'], [d.rD, '']]);
+}
+function iterFractionTex(d){
+  const num = polyTex([[d.p, ''], [d.q, 'x_n^2'], [d.r, 'x_n^3']]);
+  return d.den === 1 ? num : '\\frac{' + num + '}{' + d.den + '}';
+}
+function iterExpr(d, x){
+  const xs = nStr(x);
+  const num = polyTex([[d.p, ''], [d.q, '(' + xs + ')^2'], [d.r, '(' + xs + ')^3']]);
+  return d.den === 1 ? num : '\\frac{' + num + '}{' + d.den + '}';
+}
+
+function derivCubicSolution(d, opts){
+  opts = opts || {};
+  const fn = opts.fn || 'f';
+  const fp = fn + "'";
+  const intro = opts.intro || ('At a turning point, $' + fp + '(x) = 0$.');
+  const first = polyTex([[2*d.k, 'x']]);
+  const num = polyTex([[2*d.a, 'x'], [d.b, '']]);
+  const den = polyTex([[d.a, 'x^2'], [d.b, 'x'], [d.c, '']]);
+  const unred = polyTex([[d.A, 'x^3'], [d.B, 'x^2'], [d.C, 'x'], [d.D, '']]);
+  const red = cubicStr(d);
+
+  const L = [];
+  L.push(T('(a) Differentiate $' + fn + '(x)$ with respect to $x$, using the chain rule for the logarithm:'));
+  L.push(T('$' + fp + '(x) = ' + first + ' + \\frac{' + num + '}{' + den + '}$ **[M1 A1]**'));
+  L.push(T(intro));
+  L.push(T('$' + first + ' + \\frac{' + num + '}{' + den + '} = 0$'));
+  L.push(T('Multiply through by the positive denominator $' + den + '$:'));
+  L.push(T('$' + first + '\\left(' + den + '\\right) + ' + num + ' = 0$ **[dM1]**'));
+  L.push(T('Expanding and collecting terms: $' + unred + ' = 0$.'));
+  if (d.g !== 1) L.push(T('Dividing every term by ' + d.g + ':'));
+  L.push(T('$' + red + ' = 0$ **[A1*]**'));
+  L.push(T('So $\\alpha$ satisfies the required equation.'));
+  return L;
+}
+
+function rootLocationSolution(d, label){
+  const redNoEq = cubicStr(d);
+  const lo = d.alpha3 - 0.0005, hi = d.alpha3 + 0.0005;
+  return [
+    T(label + ' Let $h(x) = ' + redNoEq + '$. Then'),
+    T('$h(' + dec4(lo) + ') = ' + sig3(d.hMinus) + '$ ... and $h(' + dec4(hi) + ') = ' + sig3(d.hPlus) + '$ ... **[M1]**'),
+    T('There is a change of sign. Since $h$ is a polynomial, it is continuous, so $h$ has a root in the interval $(' + dec4(lo) + ', ' + dec4(hi) + ')$. **[A1]**'),
+    T('Therefore $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+}
+
+const LOGQUAD_POOL = [
+  { a: 2, b: -4, c: 5 },   // the classic exam form
+  { a: 1, b: -4, c: 7 },
+  { a: 1, b: -4, c: 9 },
+  { a: 2, b: -4, c: 7 },
+  { a: 1, b: -6, c: 12 },
+  { a: 2, b: -6, c: 11 },
+  { a: 2, b: -2, c: 2 },
+  { a: 1, b: -2, c: 5 },
+  { a: 1, b: -6, c: 11 },
+  { a: 2, b: -6, c: 12 },
+  { a: 1, b: 2, c: 3 },    // negative root
+  { a: 2, b: 2, c: 2 }     // negative root
+];
+
+function genLogQuad(){
+  const o = pick(LOGQUAD_POOL);
+  const d = logQuadData(o.a, o.b, o.c, 1);
+  const fStr = logQuadFStr(d);
+  const cub = cubicStr(d) + ' = 0';
+  const it = iterFractionTex(d);
+
+  const blocks = [
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + fStr + '$'),
+    T('has a single turning point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation'),
+    T('$' + cub + '$'),
+    T('The iterative formula'),
+    T('$x_{n+1} = ' + it + '$'),
+    T('is used to find an approximate value for $\\alpha$.'),
+    T('Starting with $x_1 = ' + nStr(d.x1) + '$, '),
+    T('(b) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_4$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(c) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b)(i) $x_2 = ' + dec4(d.x2) + '$  (ii) $x_4 = ' + dec4(d.x4) +
+      '$.  (c) $\\alpha = ' + dec3(d.alpha3) + '$'
+  }];
+
+  const solution = derivCubicSolution(d, { fn: 'f' }).concat([
+    T('(b) Using the iterative formula with $x_1 = ' + nStr(d.x1) + '$:'),
+    T('$x_2 = ' + iterExpr(d, d.x1) + ' = ' + dec4(d.x2) + '$ **[M1 A1]**'),
+    T('Continuing (keeping full accuracy): $x_3 = ' + dec4(d.x3) + '$, $x_4 = ' + dec4(d.x4) + '$. **[A1]**')
+  ], rootLocationSolution(d, '(c)'), [
+    T('**Total: 9 marks.**')
+  ]);
+
+  return Q('lq|' + [d.rA, d.rB, d.rC, d.rD].join('|'), blocks, answers, solution);
+}
+
+/* ---------- the same mathematics in a modelling context ---------- */
+const CONTEXT_NAMES = [
+  { name: 'cost',   fn: 'C', unit: 'hundred tonnes of a chemical', cash: 'thousands of pounds', verb: 'cost' },
+  { name: 'energy', fn: 'E', unit: 'hundred units',                cash: 'kilowatt-hours',    verb: 'energy use' }
+];
+
+function genLogQuadContext(){
+  const o = { a: 2, b: -4, c: 8 };
+  const d = logQuadData(o.a, o.b, o.c, 1);
+  const ctx = pick(CONTEXT_NAMES);
+  const fStr = logQuadFStr(d);
+  const cub = cubicStr(d) + ' = 0';
+  const it = iterFractionTex(d);
+
+  const blocks = [
+    T('A company models its ' + ctx.verb + ', measured in ' + ctx.cash + ', for producing $x$ ' + ctx.unit + ' by'),
+    T('$' + ctx.fn + '(x) = ' + fStr + '$.'),
+    T('The ' + ctx.verb + ' has a single minimum at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation'),
+    T('$' + cub + '$'),
+    T('The iterative formula'),
+    T('$x_{n+1} = ' + it + '$'),
+    T('is used to find an approximate value for $\\alpha$.'),
+    T('Starting with $x_1 = ' + nStr(d.x1) + '$, '),
+    T('(b) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_4$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(c) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b)(i) $x_2 = ' + dec4(d.x2) + '$  (ii) $x_4 = ' + dec4(d.x4) +
+      '$.  (c) $\\alpha = ' + dec3(d.alpha3) + '$'
+  }];
+
+  const solution = derivCubicSolution(d, {
+    fn: ctx.fn,
+    intro: 'At the minimum, $' + ctx.fn + "'(x) = 0$."
+  }).concat([
+    T('(b) Using the iterative formula with $x_1 = ' + nStr(d.x1) + '$:'),
+    T('$x_2 = ' + iterExpr(d, d.x1) + ' = ' + dec4(d.x2) + '$ **[M1 A1]**'),
+    T('Continuing (keeping full accuracy): $x_3 = ' + dec4(d.x3) + '$, $x_4 = ' + dec4(d.x4) + '$. **[A1]**')
+  ], rootLocationSolution(d, '(c)'), [
+    T('**Total: 9 marks.**')
+  ]);
+
+  return Q('lqc|' + [d.rA, d.rB, d.rC, d.rD].join('|'), blocks, answers, solution);
+}
+
+/* ---------- extended version: derive the iterative formula ---------- */
+function genLogQuadDerive(){
+  const o = { a: 2, b: -4, c: 6 };
+  const d = logQuadData(o.a, o.b, o.c, 1);
+  const fStr = logQuadFStr(d);
+  const cub = cubicStr(d) + ' = 0';
+  const it = iterFractionTex(d);
+  const itPlain = it.replace(/x_n/g, 'x');
+
+  const blocks = [
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + fStr + '$'),
+    T('has a single turning point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation'),
+    T('$' + cub + '$'),
+    T('(b) Show that this equation can be rearranged to give'),
+    T('$x = ' + itPlain + '$'),
+    T('The iterative formula'),
+    T('$x_{n+1} = ' + it + '$'),
+    T('is used to find an approximate value for $\\alpha$.'),
+    T('Starting with $x_1 = ' + nStr(d.x1) + '$, '),
+    T('(c) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_4$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(d) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b) See proof.  (c)(i) $x_2 = ' + dec4(d.x2) + '$  (ii) $x_4 = ' + dec4(d.x4) +
+      '$.  (d) $\\alpha = ' + dec3(d.alpha3) + '$'
+  }];
+
+  const solution = derivCubicSolution(d, { fn: 'f' }).concat([
+    T('(b) Starting from $' + cubicStr(d) + ' = 0$:'),
+    T('$' + polyTex([[d.rC, 'x']]) + ' = ' + polyTex([[d.p, ''], [d.q, 'x^2'], [d.r, 'x^3']]) + '$ **[M1]**'),
+    T('$x = ' + itPlain + '$ **[A1]**')
+  ], [
+    T('(c) Using the iterative formula with $x_1 = ' + nStr(d.x1) + '$:'),
+    T('$x_2 = ' + iterExpr(d, d.x1) + ' = ' + dec4(d.x2) + '$ **[M1 A1]**'),
+    T('Continuing (keeping full accuracy): $x_3 = ' + dec4(d.x3) + '$, $x_4 = ' + dec4(d.x4) + '$. **[A1]**')
+  ], rootLocationSolution(d, '(d)'), [
+    T('**Total: 11 marks.**')
+  ]);
+
+  return Q('lqd|' + [d.rA, d.rB, d.rC, d.rD].join('|'), blocks, answers, solution);
+}
+
+/* ============================================================
+   LOGARITHMIC RATIO TURNING POINT
+   f(x) = 1/2 x^2 + ln((x+p)/(x+q))
+   ============================================================ */
+function ratioData(p, q){
+  const A = 1, B = p + q, C = p*q, D = q - p;
+  const roots = cubicRoots(A, B, C, D);
+  if (roots.length !== 1) throw new Error('ratioData: cubic must have one real root');
+  const alpha = roots[0];
+  const x1 = 0.3;
+  const g = x => 1/((x + p)*(x + q));
+  let cur = x1;
+  const seq = [x1];
+  for (let i = 0; i < 4; i++){ cur = g(cur); seq.push(cur); }
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const hMinus = polyVal([D, C, B, A], alpha3 - 0.0005);
+  const hPlus  = polyVal([D, C, B, A], alpha3 + 0.0005);
+  const gp = -(2*alpha + p + q)/Math.pow((alpha + p)*(alpha + q), 2);
+  return {
+    p, q, A, B, C, D,
+    rA: A, rB: B, rC: C, rD: D,
+    alpha, alpha3, x1,
+    x2: seq[1], x3: seq[2], x4: seq[3],
+    hMinus, hPlus, gp
+  };
+}
+
+function genRatio(){
+  const d = ratioData(3, 2);
+  const fStr = '\\frac{1}{2}x^2 + \\ln\\left(\\frac{x + ' + d.p + '}{x + ' + d.q + '}\\right)';
+  const cub = polyTex([[1, 'x^3'], [d.p + d.q, 'x^2'], [d.p*d.q, 'x'], [d.q - d.p, '']]) + ' = 0';
+  const iter = '\\frac{' + (d.p - d.q) + '}{(x_n + ' + d.p + ')(x_n + ' + d.q + ')}';
+  const iterPlain = '\\frac{' + (d.p - d.q) + '}{(x + ' + d.p + ')(x + ' + d.q + ')}';
+
+  const blocks = [
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + fStr + '$,   $x > ' + (-Math.min(d.p, d.q)) + '$,'),
+    T('has a single turning point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation'),
+    T('$' + cub + '$'),
+    T('(b) Show that this equation can be rearranged to give'),
+    T('$x = ' + iterPlain + '$'),
+    T('The iterative formula'),
+    T('$x_{n+1} = ' + iter + '$'),
+    T('is used to find an approximate value for $\\alpha$.'),
+    T('Starting with $x_1 = ' + nStr(d.x1) + '$, '),
+    T('(c) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_4$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(d) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b) See proof.  (c)(i) $x_2 = ' + dec4(d.x2) + '$  (ii) $x_4 = ' + dec4(d.x4) +
+      '$.  (d) $\\alpha = ' + dec3(d.alpha3) + '$'
+  }];
+
+  const solution = [
+    T('(a) Differentiate, using $\\frac{d}{dx}\\ln\\left(\\frac{x+p}{x+q}\\right) = \\frac{1}{x+p} - \\frac{1}{x+q}$:'),
+    T('$f\'(x) = x + \\frac{1}{x + ' + d.p + '} - \\frac{1}{x + ' + d.q + '} = x - \\frac{1}{(x + ' + d.p + ')(x + ' + d.q + ')}$ **[M1 A1]**'),
+    T('At a turning point, $f\'(x) = 0$:'),
+    T('$x - \\frac{1}{(x + ' + d.p + ')(x + ' + d.q + ')} = 0$ **[dM1]**'),
+    T('Multiply by the positive denominator: $x(x + ' + d.p + ')(x + ' + d.q + ') - 1 = 0$.'),
+    T('$' + cub + '$ **[A1]**'),
+    T('So $\\alpha$ satisfies the required equation.'),
+    T('(b) Rearranging $x(x + ' + d.p + ')(x + ' + d.q + ') = ' + (d.p - d.q) + '$ gives'),
+    T('$x = ' + iterPlain + '$ **[M1 A1]**'),
+    T('(c) Using the iterative formula with $x_1 = ' + nStr(d.x1) + '$:'),
+    T('$x_2 = \\frac{' + (d.p - d.q) + '}{(' + nStr(d.x1) + ' + ' + d.p + ')(' + nStr(d.x1) + ' + ' + d.q + ')} = ' + dec4(d.x2) + '$ **[M1 A1]**'),
+    T('Continuing: $x_3 = ' + dec4(d.x3) + '$, $x_4 = ' + dec4(d.x4) + '$. **[A1]**')
+  ].concat(rootLocationSolution(d, '(d)'), [
+    T('**Total: 11 marks.**')
+  ]);
+
+  return Q('lr|' + [d.A, d.B, d.C, d.D].join('|'), blocks, answers, solution);
+}
+
+/* ============================================================
+   EXPONENTIAL + QUADRATIC TURNING POINT
+   f(x) = e^x + a x^2 + b x
+   ============================================================ */
+function expData(a, b){
+  const f = x => Math.exp(x) + 2*a*x + b;
+  let lo = -20, hi = 20;
+  for (let i = 0; i < 200; i++){
+    const m = (lo + hi)/2;
+    if (f(lo)*f(m) <= 0) hi = m; else lo = m;
+  }
+  const alpha = (lo + hi)/2;
+  const x1 = 0.3;
+  const g = x => (-b - Math.exp(x))/(2*a);
+  let cur = x1;
+  const seq = [x1];
+  for (let i = 0; i < 4; i++){ cur = g(cur); seq.push(cur); }
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const hMinus = f(alpha3 - 0.0005), hPlus = f(alpha3 + 0.0005);
+  const gp = -Math.exp(alpha)/(2*a);
+  return { a, b, alpha, alpha3, x1, x2: seq[1], x3: seq[2], x4: seq[3], hMinus, hPlus, gp };
+}
+
+const EXP_POOL = [
+  { a: 2, b: -3 },
+  { a: 1, b: -2 },
+  { a: 3, b: -4 },
+  { a: 2, b: -2 },
+  { a: 4, b: -5 }
+];
+
+function genExp(){
+  const o = pick(EXP_POOL);
+  const d = expData(o.a, o.b);
+  const fStr = 'e^x' + mono(d.a, 'x^2', false) + mono(d.b, 'x', false);
+  const linStr = polyTex([[2*d.a, 'x'], [d.b, '']]);
+  const eqStr = 'e^\\alpha + ' + polyTex([[2*d.a, '\\alpha'], [d.b, '']]) + ' = 0';
+  const iter = '\\frac{' + nStr(-d.b) + ' - e^{x_n}}{' + (2*d.a) + '}';
+
+  const blocks = [
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + fStr + '$'),
+    T('has a single turning point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation'),
+    T('$' + eqStr + '$'),
+    T('The iterative formula'),
+    T('$x_{n+1} = ' + iter + '$'),
+    T('is used to find an approximate value for $\\alpha$.'),
+    T('Starting with $x_1 = ' + nStr(d.x1) + '$, '),
+    T('(b) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_4$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(c) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.'),
+    T('(d) Explain why the iteration converges to $\\alpha$.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b)(i) $x_2 = ' + dec4(d.x2) + '$  (ii) $x_4 = ' + dec4(d.x4) +
+      '$.  (c) $\\alpha = ' + dec3(d.alpha3) + '$.  (d) $|g\'(\\alpha)| < 1$'
+  }];
+
+  const solution = [
+    T('(a) Differentiate:'),
+    T('$f\'(x) = e^x + ' + linStr + '$ **[M1 A1]**'),
+    T('At a turning point, $f\'(x) = 0$, so $' + eqStr + '$. **[A1]**'),
+    T('(b) Using the iterative formula with $x_1 = ' + nStr(d.x1) + '$:'),
+    T('$x_2 = \\frac{' + nStr(-d.b) + ' - e^{' + nStr(d.x1) + '}}{' + (2*d.a) + '} = ' + dec4(d.x2) + '$ **[M1 A1]**'),
+    T('Continuing: $x_3 = ' + dec4(d.x3) + '$, $x_4 = ' + dec4(d.x4) + '$. **[A1]**'),
+    T('(c) Let $h(x) = e^x + ' + linStr + '$. Then'),
+    T('$h(' + dec4(d.alpha3 - 0.0005) + ') = ' + sig3(d.hMinus) + '$ ... and $h(' + dec4(d.alpha3 + 0.0005) + ') = ' + sig3(d.hPlus) + '$ ... **[M1]**'),
+    T('There is a change of sign, and $h$ is continuous, so there is a root in the interval $(' + dec4(d.alpha3 - 0.0005) + ', ' + dec4(d.alpha3 + 0.0005) + ')$. **[A1]**'),
+    T('Therefore $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.'),
+    T('(d) Write the iteration as $x_{n+1} = g(x_n)$ with $g(x) = \\frac{' + nStr(-d.b) + ' - e^x}{' + (2*d.a) + '}$.'),
+    T('$g\'(x) = -\\frac{e^x}{' + (2*d.a) + '}$, so $|g\'(\\alpha)| = ' + dec3(Math.abs(d.gp)) + ' < 1$. **[M1 A1]**'),
+    T('Since $|g\'(\\alpha)| < 1$, the iteration converges to $\\alpha$.'),
+    T('**Total: 10 marks.**')
+  ];
+
+  return Q('ex|' + d.a + '|' + d.b, blocks, answers, solution);
+}
+
+/* ============================================================
+   NEWTON–RAPHSON ON THE TURNING-POINT CUBIC
+   ============================================================ */
+function genNewton(){
+  const o = { a: 2, b: -2, c: 1 };
+  const d = logQuadData(o.a, o.b, o.c, 1);
+  const fStr = logQuadFStr(d);
+  const cub = cubicStr(d);
+  const h = x => polyVal([d.rD, d.rC, d.rB, d.rA], x);
+  const hp = x => 3*d.rA*x*x + 2*d.rB*x + d.rC;
+  const x1 = 0.2;
+  const x2 = x1 - h(x1)/hp(x1);
+  const x3 = x2 - h(x2)/hp(x2);
+  const hpStr = polyTex([[3*d.rA, 'x^2'], [2*d.rB, 'x'], [d.rC, '']]);
+
+  const blocks = [
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + fStr + '$'),
+    T('has a single turning point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ is a solution of the equation $h(x) = 0$, where'),
+    T('$h(x) = ' + cub + '$.'),
+    T('The Newton–Raphson method is applied to $h(x)$ using the formula'),
+    T('$x_{n+1} = x_n - \\frac{h(x_n)}{h\'(x_n)}$.'),
+    T('Starting with $x_1 = ' + nStr(x1) + '$, '),
+    T('(b) calculate, giving each answer to 4 decimal places,'),
+    T('    (i) the value of $x_2$'),
+    T('    (ii) the value of $x_3$'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(c) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+
+  const answers = [{
+    text: '(a) See proof.  (b)(i) $x_2 = ' + dec4(x2) + '$  (ii) $x_3 = ' + dec4(x3) +
+      '$.  (c) $\\alpha = ' + dec3(d.alpha3) + '$'
+  }];
+
+  const solution = derivCubicSolution(d, { fn: 'f' }).concat([
+    T('(b) First differentiate $h$:  $h\'(x) = ' + hpStr + '$. **[M1]**'),
+    T('$h(' + nStr(x1) + ') = ' + sig3(h(x1)) + '$ and $h\'(' + nStr(x1) + ') = ' + sig3(hp(x1)) + '$.'),
+    T('$x_2 = ' + nStr(x1) + ' - \\frac{' + sig3(h(x1)) + '}{' + sig3(hp(x1)) + '} = ' + dec4(x2) + '$ **[M1 A1]**'),
+    T('$h(' + dec4(x2) + ') = ' + sig3(h(x2)) + '$ and $h\'(' + dec4(x2) + ') = ' + sig3(hp(x2)) + '$.'),
+    T('$x_3 = ' + dec4(x2) + ' - \\frac{' + sig3(h(x2)) + '}{' + sig3(hp(x2)) + '} = ' + dec4(x3) + '$ **[A1]**')
+  ], rootLocationSolution(d, '(c)'), [
+    T('**Total: 9 marks.**')
+  ]);
+
+  return Q('nr|' + [d.rA, d.rB, d.rC, d.rD].join('|'), blocks, answers, solution);
+}
+
+/* ============================================================
+   WHICH ITERATION CONVERGES?
+   ============================================================ */
+function genConvergence(){
+  const A = 1, B = 3, C = 2, D = -1;
+  const alpha = cubicRoots(A, B, C, D)[0];
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const h = x => ((A*x + B)*x + C)*x + D;
+  const hMinus = h(alpha3 - 0.0005), hPlus = h(alpha3 + 0.0005);
+  const g1p = -(2*alpha + 3)/Math.pow((alpha + 1)*(alpha + 2), 2);
+  const g2p = (-3*alpha*alpha - 6*alpha)/2;
+
+  const blocks = [
+    T('The equation'),
+    T('$x^3 + 3x^2 + 2x - 1 = 0$'),
+    T('has a root $\\alpha$.'),
+    T('(a) Using a suitable interval and a suitable function that should be stated,'),
+    T('show that $\\alpha = ' + dec3(alpha3) + '$ to 3 decimal places.'),
+    T('Two iterative formulae are proposed to find $\\alpha$:'),
+    T('(I) $x_{n+1} = \\frac{1}{(x_n + 1)(x_n + 2)}$'),
+    T('(II) $x_{n+1} = \\frac{1 - x_n^3 - 3x_n^2}{2}$'),
+    T('(b) By considering $g\'(\\alpha)$ for each formula, determine which formula converges to $\\alpha$. Give a reason for your answer.')
+  ];
+
+  const answers = [{
+    text: '(a) $\\alpha = ' + dec3(alpha3) + '$.  (b) (I) converges because $|g\'(\\alpha)| \\approx ' + dec3(Math.abs(g1p)) + ' < 1$; (II) does not because $|g\'(\\alpha)| \\approx ' + dec3(Math.abs(g2p)) + ' > 1$'
+  }];
+
+  const solution = [
+    T('(a) Let $h(x) = x^3 + 3x^2 + 2x - 1$. Then'),
+    T('$h(' + dec4(alpha3 - 0.0005) + ') = ' + sig3(hMinus) + '$ ... and $h(' + dec4(alpha3 + 0.0005) + ') = ' + sig3(hPlus) + '$ ... **[M1]**'),
+    T('There is a change of sign, and $h$ is a continuous polynomial, so $h$ has a root in the interval. Therefore $\\alpha = ' + dec3(alpha3) + '$ to 3 decimal places. **[A1]**'),
+    T('(b) For formula (I), $g(x) = \\frac{1}{(x + 1)(x + 2)}$, so'),
+    T('$g\'(x) = -\\frac{2x + 3}{(x + 1)^2(x + 2)^2}$ and $g\'(\\alpha) \\approx ' + dec3(g1p) + '$. **[M1 A1]**'),
+    T('$|g\'(\\alpha)| \\approx ' + dec3(Math.abs(g1p)) + ' < 1$, so formula (I) converges to $\\alpha$. **[A1]**'),
+    T('For formula (II), $g(x) = \\frac{1 - x^3 - 3x^2}{2}$, so'),
+    T('$g\'(x) = \\frac{-3x^2 - 6x}{2}$ and $g\'(\\alpha) \\approx ' + dec3(g2p) + '$. **[M1 A1]**'),
+    T('$|g\'(\\alpha)| \\approx ' + dec3(Math.abs(g2p)) + ' > 1$, so formula (II) does not converge to $\\alpha$.'),
+    T('**Total: 7 marks.**')
+  ];
+
+  return Q('conv|' + alpha3, blocks, answers, solution);
+}
+
+/* ============================================================
+   SURD–QUOTIENT TURNING POINTS
+   f(x) = k x e^{ax} / sqrt(e^{bx} - c)
+   ============================================================ */
+function rootsOfH(g, lo, hi){
+  const out = [];
+  const N = 20000;
+  let prevX = lo, prevF = g(lo) - lo;
+  if (Math.abs(prevF) < 1e-12) out.push(lo);
+  for (let i = 1; i <= N; i++){
+    const x = lo + (hi - lo)*i/N;
+    const f = g(x) - x;
+    if (!isFinite(f)){ prevX = x; prevF = f; continue; }
+    if (Math.abs(f) < 1e-12) out.push(x);
+    else if (isFinite(prevF) && prevF*f < 0){
+      let a = prevX, b = x, fa = prevF;
+      for (let k = 0; k < 200; k++){
+        const m = (a + b)/2, fm = g(m) - m;
+        if (fa*fm <= 0) b = m; else { a = m; fa = fm; }
+      }
+      out.push((a + b)/2);
+    }
+    prevX = x; prevF = f;
+  }
+  const uniq = [];
+  for (const r of out){ if (!uniq.some(x => Math.abs(x - r) < 1e-6)) uniq.push(r); }
+  return uniq.sort((x, y) => x - y);
+}
+
+function surdQuotientData(a, b, c, k){
+  const A = -2*a*c, B = -2*c;
+  const denom = x => 2*a*c - (2*a - b)*Math.exp(b*x);
+  const g = x => 2*(Math.exp(b*x) - c)/denom(x);
+  const domain = Math.log(c)/b;
+  const roots = rootsOfH(g, domain + 1e-9, 6);
+  if (roots.length < 2) throw new Error('surdQuotientData: need two positive roots');
+  const alpha = roots[0], beta = roots[roots.length - 1];
+  const x1 = 1;
+  let cur = x1;
+  const seq = [x1];
+  for (let i = 0; i < 30; i++){ cur = g(cur); seq.push(cur); }
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const h = x => g(x) - x;
+  const hMinus = h(alpha3 - 0.0005), hPlus = h(alpha3 + 0.0005);
+  return {
+    a, b, c, k, A, B, domain, g, alpha, beta, alpha3,
+    x1, x2: seq[1], x3: seq[2], betaIter: seq[30], hMinus, hPlus
+  };
+}
+
+function expTex(coef){
+  return coef === 1 ? 'e^{x}' : 'e^{' + coef + 'x}';
+}
+function surdFStr(d){
+  return '\\frac{' + d.k + 'x' + expTex(d.a) + '}{\\sqrt{' + expTex(d.b) + ' - ' + d.c + '}}';
+}
+
+const SURD_VARIANTS = {
+  classic: {
+    a: 1, b: 3, c: 2, k: 7,
+    term: 'e^{3x}(2 - x)',
+    gStr: '\\frac{2e^{3x} - 4}{e^{3x} + 4}',
+    gSub1: '\\frac{2e^{3} - 4}{e^{3} + 4}',
+    staircase: true, xMax: 2.4, labelX: 0.55
+  },
+  mixed: {
+    a: 2, b: 5, c: 2, k: 5,
+    term: 'e^{5x}(2 - x)',
+    gStr: '\\frac{2e^{5x} - 4}{e^{5x} + 8}',
+    gSub1: '\\frac{2e^{5} - 4}{e^{5} + 8}',
+    staircase: false, xMax: 2.4, labelX: 1.4
+  },
+  tanh: {
+    a: 1, b: 4, c: 2, k: 3,
+    term: '2e^{4x}(1 - x)',
+    gStr: '\\frac{e^{4x} - 2}{e^{4x} + 2}',
+    gSub1: '\\frac{e^{4} - 2}{e^{4} + 2}',
+    staircase: true, xMax: 1.2, labelX: 0.55
+  }
+};
+
+function surdPlotBlock(d, cfg){
+  const xMax = cfg.xMax, yMax = cfg.xMax;
+  const xMin = -0.08, yMin = -0.08;
+  const gPts = [];
+  const start = d.domain + 0.001;
+  for (let i = 0; i <= 240; i++){
+    const x = start + (xMax - start)*i/240;
+    const y = d.g(x);
+    if (isFinite(y) && y >= yMin - 0.2 && y <= yMax + 0.2) gPts.push([x, y]);
+  }
+  return {
+    type: 'plot',
+    polylines: [gPts, [[0, 0], [xMax, xMax]]],
+    xRange: [xMin, xMax],
+    yRange: [yMin, yMax],
+    maxH: 12,
+    keepAspect: true,
+    annotations: [
+      { x: xMax*0.88, y: xMax*0.88, label: '$y = x$', dx: -30 },
+      { x: cfg.labelX, y: d.g(cfg.labelX), label: '$g$', dx: -12 },
+      { x: 1, y: d.g(1), label: '$x_1 = 1$', dx: 6 }
+    ]
+  };
+}
+
+function genSurdQuotient(kind){
+  const cfg = SURD_VARIANTS[kind];
+  const d = surdQuotientData(cfg.a, cfg.b, cfg.c, cfg.k);
+  const fStr = surdFStr(d);
+  const derivTarget = '\\frac{' + d.k + expTex(d.a) + '(' + cfg.term + ' + A x + B)}{2(' + expTex(d.b) + ' - ' + d.c + ')^{3/2}}';
+  const gStr = cfg.gStr;
+  const gIter = gStr.replace(/x/g, 'x_n');
+  const domainStr = '\\frac{1}{' + d.b + '}\\ln ' + d.c;
+  const blocks = [];
+
+  blocks.push(T('A curve has equation $y = f(x)$, where'));
+  blocks.push(T('$f(x) = ' + fStr + '$,   $x > ' + domainStr + '$,'));
+  blocks.push(T('(a) Show that'));
+  blocks.push(T('$f\'(x) = ' + derivTarget + '$'));
+  blocks.push(T('where $A$ and $B$ are constants to be found.'));
+  blocks.push(T('(b) Hence show that the $x$-coordinates of the turning points of the curve are solutions of the equation'));
+  blocks.push(T('$x = ' + gStr + '$'));
+  blocks.push(T('The equation $x = ' + gStr + '$ has two positive roots $\\alpha$ and $\\beta$ where $\\beta > \\alpha$.'));
+  blocks.push(T('A student uses the iteration formula'));
+  blocks.push(T('$x_{n+1} = ' + gIter + '$'));
+  blocks.push(T('in an attempt to find approximations for $\\alpha$ and $\\beta$.'));
+  if (cfg.staircase){
+    blocks.push(surdPlotBlock(d, cfg));
+    blocks.push(T('The diagram shows part of the curve $y = ' + gStr + '$ and part of the line $y = x$.'));
+    blocks.push(T('(c) Draw a staircase diagram to show that the iteration formula starting with $x_1 = 1$ can be used to find an approximation for $\\beta$.'));
+    blocks.push(T('Use the iteration formula with $x_1 = 1$ to find, to 3 decimal places,'));
+    blocks.push(T('(d)(i) the value of $x_2$'));
+    blocks.push(T('(ii) the value of $\\beta$'));
+    blocks.push(T('Using a suitable interval and a suitable function that should be stated,'));
+    blocks.push(T('(e) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.'));
+  } else {
+    blocks.push(T('Use the iteration formula with $x_1 = 1$ to find, to 3 decimal places,'));
+    blocks.push(T('(c)(i) the value of $x_2$'));
+    blocks.push(T('(ii) the value of $\\beta$'));
+    blocks.push(T('Using a suitable interval and a suitable function that should be stated,'));
+    blocks.push(T('(d) show that $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places.'));
+  }
+
+  const answer = (cfg.staircase
+    ? '(a) $A = ' + d.A + '$, $B = ' + d.B + '$.  (b) See proof.  (c) Staircase.  (d)(i) $x_2 = ' + dec3(d.x2) + '$  (ii) $\\beta = ' + dec3(d.beta) + '$.  (e) $\\alpha = ' + dec3(d.alpha3) + '$'
+    : '(a) $A = ' + d.A + '$, $B = ' + d.B + '$.  (b) See proof.  (c)(i) $x_2 = ' + dec3(d.x2) + '$  (ii) $\\beta = ' + dec3(d.beta) + '$.  (d) $\\alpha = ' + dec3(d.alpha3) + '$');
+  const answers = [{ text: answer }];
+
+  const uPrime = d.k + expTex(d.a) + '(1 + ' + (d.a === 1 ? 'x' : d.a + 'x') + ')';
+  const vPrime = '\\frac{' + d.b + expTex(d.b) + '}{2(' + expTex(d.b) + ' - ' + d.c + ')^{1/2}}';
+  const bracket = cfg.term + ' - ' + (2*d.a*d.c) + 'x - ' + (2*d.c);
+  const coef = d.b - 2*d.a;
+  const eTerm = (coef === 1 ? '' : coef) + expTex(d.b);
+
+  const sol = [];
+  sol.push(T('(a) Write $u = ' + d.k + 'x' + expTex(d.a) + '$ and $v = (' + expTex(d.b) + ' - ' + d.c + ')^{1/2}$. Then'));
+  sol.push(T('$u\' = ' + uPrime + '$ **[M1 A1]**'));
+  sol.push(T('$v\' = ' + vPrime + '$ **[B1]**'));
+  sol.push(T('By the quotient rule, $f\'(x) = \\frac{u\'v - uv\'}{v^{2}}$:'));
+  sol.push(T('$f\'(x) = \\frac{' + uPrime + '(' + expTex(d.b) + ' - ' + d.c + ')^{1/2} - ' + d.k + 'x' + expTex(d.a) + '\\cdot ' + vPrime + '}{' + expTex(d.b) + ' - ' + d.c + '}$ **[dM1]**'));
+  sol.push(T('Multiply numerator and denominator by $2(' + expTex(d.b) + ' - ' + d.c + ')^{1/2}$:'));
+  sol.push(T('$f\'(x) = \\frac{' + d.k + expTex(d.a) + '\\left[2(1 + ' + (d.a === 1 ? 'x' : d.a + 'x') + ')(' + expTex(d.b) + ' - ' + d.c + ') - ' + d.b + 'x' + expTex(d.b) + '\\right]}{2(' + expTex(d.b) + ' - ' + d.c + ')^{3/2}}$'));
+  sol.push(T('Expanding the bracket:'));
+  sol.push(T('$f\'(x) = \\frac{' + d.k + expTex(d.a) + '\\left[' + bracket + '\\right]}{2(' + expTex(d.b) + ' - ' + d.c + ')^{3/2}}$'));
+  sol.push(T('Comparing with the given form, $A = ' + d.A + '$ and $B = ' + d.B + '$. **[A1]**'));
+  sol.push(T('(b) At a turning point, $f\'(x) = 0$, so the numerator is zero:'));
+  sol.push(T('$' + bracket + ' = 0$. **[M1]**'));
+  sol.push(T('Rearranging:'));
+  sol.push(T('$x\\left(' + eTerm + ' + ' + (2*d.a*d.c) + '\\right) = 2' + expTex(d.b) + ' - ' + (2*d.c) + '$'));
+  sol.push(T('$x = ' + gStr + '$. **[A1*]**'));
+  if (cfg.staircase){
+    sol.push(T('(c) Starting at $x = 1$, draw a vertical line to the curve $y = g(x)$, then a horizontal line to $y = x$, and repeat. The steps move towards $\\beta$. **[B1]**'));
+    sol.push(T('(d)(i) $x_2 = ' + cfg.gSub1 + ' = ' + dec3(d.x2) + '$. **[M1 A1]**'));
+    sol.push(T('(ii) Continuing the iteration gives $\\beta = ' + dec3(d.beta) + '$. **[dB1]**'));
+    sol.push(T('(e) Let $h(x) = ' + gStr + ' - x$. Then'));
+    sol.push(T('$h(' + dec4(d.alpha3 - 0.0005) + ') = ' + sig3(d.hMinus) + '$ ... and $h(' + dec4(d.alpha3 + 0.0005) + ') = ' + sig3(d.hPlus) + '$ ... **[M1]**'));
+    sol.push(T('There is a change of sign, and $h$ is continuous on the interval, so there is a root in the interval. Hence $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places. **[A1]**'));
+    sol.push(T('**Total: 13 marks.**'));
+  } else {
+    sol.push(T('(c)(i) $x_2 = ' + cfg.gSub1 + ' = ' + dec3(d.x2) + '$. **[M1 A1]**'));
+    sol.push(T('(ii) Continuing the iteration gives $\\beta = ' + dec3(d.beta) + '$. **[dB1]**'));
+    sol.push(T('(d) Let $h(x) = ' + gStr + ' - x$. Then'));
+    sol.push(T('$h(' + dec4(d.alpha3 - 0.0005) + ') = ' + sig3(d.hMinus) + '$ ... and $h(' + dec4(d.alpha3 + 0.0005) + ') = ' + sig3(d.hPlus) + '$ ... **[M1]**'));
+    sol.push(T('There is a change of sign, and $h$ is continuous on the interval, so there is a root in the interval. Hence $\\alpha = ' + dec3(d.alpha3) + '$ to 3 decimal places. **[A1]**'));
+    sol.push(T('**Total: 12 marks.**'));
+  }
+
+  return Q('sq|' + kind + '|' + d.a + '|' + d.b + '|' + d.c + '|' + d.k, blocks, answers, sol);
+}
+
+const tTurnSurdQuotient = {
+  id: 'turn-surd-quotient', strand: 'S14', difficulty: 4,
+  gen(){ return genSurdQuotient('classic'); }
+};
+const tTurnSurdQuotientMixed = {
+  id: 'turn-surd-quotient-mixed', strand: 'S14', difficulty: 4,
+  gen(){ return genSurdQuotient('mixed'); }
+};
+const tTurnSurdQuotientTanh = {
+  id: 'turn-surd-quotient-tanh', strand: 'S14', difficulty: 4,
+  gen(){ return genSurdQuotient('tanh'); }
+};
+
+
+/* ============================================================
+   Plot block support — polylines and implicit curve tracer
+   ============================================================ */
+function traceImplicitCurve(F, xmin, xmax, ymin, ymax, numCols, numRows) {
+  const eps = 0.008;
+  const Feff = (x, y) => F(x, y) - eps;
+
+  const segments = [];
+  let branches = [];
+  const dx = (xmax - xmin) / numCols;
+  const dy = (ymax - ymin) / numRows;
+  const matchTol = dy * 20;
+
+  for (let i = 0; i <= numCols; i++) {
+    const x = xmin + i * dx;
+    const roots = [];
+    let prevY = ymin;
+    let prevF = Feff(x, prevY);
+    if (Math.abs(prevF) < 1e-10) roots.push(prevY);
+    for (let j = 1; j <= numRows; j++) {
+      const y = ymin + j * dy;
+      const currF = Feff(x, y);
+      if (Math.abs(currF) < 1e-10) {
+        roots.push(y);
+      } else if (prevF * currF < 0) {
+        let a = prevY, b = y;
+        for (let it = 0; it < 30; it++) {
+          const m = (a + b) / 2;
+          const fm = Feff(x, m);
+          if (fm === 0) { a = m; b = m; break; }
+          if (prevF * fm <= 0) b = m; else a = m;
+        }
+        roots.push((a + b) / 2);
+      }
+      prevY = y;
+      prevF = currF;
+    }
+
+    const uniq = [];
+    for (const r of roots) {
+      if (!uniq.some(u => Math.abs(u - r) < dy * 0.5)) uniq.push(r);
+    }
+    uniq.sort((a, b) => a - b);
+
+    const used = new Set();
+    const newBranches = [];
+    for (const y of uniq) {
+      let bestK = -1, bestDist = matchTol;
+      for (let k = 0; k < branches.length; k++) {
+        if (used.has(k)) continue;
+        const d = Math.abs(branches[k].lastY - y);
+        if (d < bestDist) { bestDist = d; bestK = k; }
+      }
+      if (bestK >= 0) {
+        branches[bestK].points.push([x, y]);
+        branches[bestK].lastY = y;
+        used.add(bestK);
+        newBranches.push(branches[bestK]);
+      } else {
+        newBranches.push({ lastY: y, points: [[x, y]] });
+      }
+    }
+    for (let k = 0; k < branches.length; k++) {
+      if (!used.has(k) && branches[k].points.length >= 2) {
+        segments.push(branches[k].points);
+      }
+    }
+    branches = newBranches;
+  }
+  for (const b of branches) {
+    if (b.points.length >= 2) segments.push(b.points);
+  }
+
+  const tolX = dx * 3;
+  const tolY = dy * 5;
+  let merged = true;
+  while (merged) {
+    merged = false;
+    outer: for (let i = 0; i < segments.length; i++) {
+      for (let j = i + 1; j < segments.length; j++) {
+        const A = segments[i], B = segments[j];
+        if (!A || !B || A.length < 2 || B.length < 2) continue;
+        const aS = A[0], aE = A[A.length-1];
+        const bS = B[0], bE = B[B.length-1];
+        const cl = (p, q) => Math.abs(p[0]-q[0]) <= tolX && Math.abs(p[1]-q[1]) <= tolY;
+        if (cl(aE, bS)) { segments[i] = A.concat(B.slice(1));                segments.splice(j,1); merged = true; break outer; }
+        if (cl(aE, bE)) { segments[i] = A.concat(B.slice(0,-1).reverse());   segments.splice(j,1); merged = true; break outer; }
+        if (cl(aS, bS)) { segments[i] = B.slice().reverse().concat(A.slice(1)); segments.splice(j,1); merged = true; break outer; }
+        if (cl(aS, bE)) { segments[i] = B.concat(A.slice(1));                segments.splice(j,1); merged = true; break outer; }
+      }
+    }
+  }
+  return segments;
+}
+
+function measurePlotBlockHeight(block, fs, maxW){
+  const xSpan = block.xRange[1] - block.xRange[0];
+  const ySpan = block.yRange[1] - block.yRange[0];
+  return Math.min(maxW * ySpan / xSpan, fs * (block.maxH || 16));
+}
+
+function drawPlotBlock(block, x, y, fs, maxW, items){
+  const [xmin, xmax] = block.xRange;
+  const [ymin, ymax] = block.yRange;
+  const xSpan = xmax - xmin;
+  const ySpan = ymax - ymin;
+  const plotH = measurePlotBlockHeight(block, fs, maxW);
+  const plotW = block.keepAspect ? Math.min(maxW, plotH * xSpan / ySpan) : maxW;
+  x += (maxW - plotW) / 2;
+
+  const toScreen = (mx, my) => [
+    x + (mx - xmin) / xSpan * plotW,
+    y + plotH - (my - ymin) / ySpan * plotH
+  ];
+
+  if (xmin < 0 && xmax > 0) {
+    const [sx, syB] = toScreen(0, ymin);
+    const [sx2, syT] = toScreen(0, ymax);
+    items.push({ t: 'line', x1: sx, y1: syB, x2: sx2, y2: syT, w: 0.7 });
+    items.push({ t: 'line', x1: sx - 2.5, y1: syT + 4, x2: sx, y2: syT, w: 0.6 });
+    items.push({ t: 'line', x1: sx + 2.5, y1: syT + 4, x2: sx, y2: syT, w: 0.6 });
+    items.push({ t: 'text', x: sx - 11, y: syT + 2, size: fs * 1.0, italic: true, s: 'y', noMerge: true });
+  }
+  if (ymin < 0 && ymax > 0) {
+    const [sxL, sy] = toScreen(xmin, 0);
+    const [sxR, sy2] = toScreen(xmax, 0);
+    items.push({ t: 'line', x1: sxL, y1: sy, x2: sxR, y2: sy2, w: 0.7 });
+    items.push({ t: 'line', x1: sxR - 4, y1: sy - 2.5, x2: sxR, y2: sy, w: 0.6 });
+    items.push({ t: 'line', x1: sxR - 4, y1: sy + 2.5, x2: sxR, y2: sy, w: 0.6 });
+    items.push({ t: 'text', x: sxR - 8, y: sy + 7, size: fs * 1.0, italic: true, s: 'x', noMerge: true });
+  }
+
+  let segs;
+  if (block.polylines) {
+    segs = block.polylines;
+  } else {
+    segs = traceImplicitCurve(block.curve, xmin, xmax, ymin, ymax, 250, 250);
+  }
+  for (const seg of segs) {
+    items.push({ t: 'polyline', points: seg.map(([mx, my]) => toScreen(mx, my)), w: 1.0 });
+  }
+
+  if (block.annotations) {
+    for (const ann of block.annotations) {
+      const [sx, sy] = toScreen(ann.x, ann.y);
+      items.push({ t: 'text', x: sx + (ann.dx || 0), y: sy - 2,
+                   size: fs * 1.0, italic: true, s: ann.label, noMerge: true });
+    }
+  }
+
+  return plotH;
+}
+
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const tTurnLogQuad = {
+  id: 'turn-logquad', strand: 'S14', difficulty: 3,
+  gen(){ return genLogQuad(); }
+};
+const tTurnLogQuadContext = {
+  id: 'turn-logquad-context', strand: 'S14', difficulty: 3,
+  gen(){ return genLogQuadContext(); }
+};
+const tTurnLogQuadDerive = {
+  id: 'turn-logquad-derive', strand: 'S14', difficulty: 4,
+  gen(){ return genLogQuadDerive(); }
+};
+const tTurnRatio = {
+  id: 'turn-logratio', strand: 'S14', difficulty: 4,
+  gen(){ return genRatio(); }
+};
+const tTurnExp = {
+  id: 'turn-exp', strand: 'S14', difficulty: 4,
+  gen(){ return genExp(); }
+};
+const tTurnNewton = {
+  id: 'turn-newton', strand: 'S14', difficulty: 4,
+  gen(){ return genNewton(); }
+};
+const tConvergence = {
+  id: 'iteration-convergence', strand: 'S14', difficulty: 5,
+  gen(){ return genConvergence(); }
+};
+
+const TOPICS = [
+  tTurnLogQuad,
+  tTurnLogQuadContext,
+  tTurnLogQuadDerive,
+  tTurnRatio,
+  tTurnExp,
+  tTurnNewton,
+  tConvergence,
+  tTurnSurdQuotient,
+  tTurnSurdQuotientMixed,
+  tTurnSurdQuotientTanh
+];
+
+const STRAND_LABEL = {
+  S14: 'Chapter 14 — Numerical Methods'
+};
+
+const SOLUTION_TOPICS = [
+  'turn-logquad',
+  'turn-logquad-context',
+  'turn-logquad-derive',
+  'turn-logratio',
+  'turn-exp',
+  'turn-newton',
+  'iteration-convergence',
+  'turn-surd-quotient',
+  'turn-surd-quotient-mixed',
+  'turn-surd-quotient-tanh'
+];
+
+
+/* ============================================================
+   Composition — fill 2 pages
+   ============================================================ */
+const DISABLED_KEY = 'a2-ch14-numerical-methods-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try {
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function activeTopics(){
+  const off = loadDisabled();
+  return TOPICS.filter(t => !off.has(t.id));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const usedTopics = new Set();
+  const out = [];
+  const order = strandOrder(activeTopics());
+  for (const topic of order){
+    if (usedTopics.has(topic.id)) continue;
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+
+    cand.difficulty = topic.difficulty || 1;
+    cand.topicId   = topic.id;      // <— add this line
+
+    const trial = out.concat([cand]).sort((a, b) => a.difficulty - b.difficulty);
+    const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
+    if (testPages.length > 2) continue;   // would spill onto page 3 — try a shorter topic
+    out.push(cand);
+    usedTopics.add(topic.id);
+    usedKeys.add(cand.key);
+    if (out.length >= 20) break;
+  }
+
+  out.sort((a, b) => a.difficulty - b.difficulty);
+
+  if (out.length === 0){
+    out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null));
+  }
+
+  return out;
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      try {
+        html += katex.renderToString(p.slice(1, -1), { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+/* Like renderMath, but **...** becomes bold (used for mark annotations in solutions). */
+function renderRich(text){
+  const parts = String(text).split(/(\$[^$]*\$)/);
+  let html = '', bold = false;
+  for (const p of parts){
+    if (p.length >= 2 && p[0] === '$' && p[p.length-1] === '$'){ html += renderMath(p); continue; }
+    const segs = p.split('**');
+    for (let i = 0; i < segs.length; i++){
+      if (i > 0){ html += bold ? '</strong>' : '<strong>'; bold = !bold; }
+      html += esc(segs[i]);
+    }
+  }
+  if (bold) html += '</strong>';
+  return html;
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+                if (currentGroup
+    		&& currentGroup.t === it.t
+    		&& Math.abs(currentGroup.y - it.y) < 1
+    		&& !it.noMerge && !currentGroup.noMerge
+   		&& currentGroup.size === it.size
+    		&& JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+  		currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+          }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+            } else if (it.t === 'polyline') {
+        const pts = it.points.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<polyline points="' + pts + '" fill="none" stroke="#000" stroke-width="' + it.w.toFixed(2) + '"/></svg>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let lastAnswerPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'Numerical Methods — Iteration & Roots'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  lastAnswerPages = layoutCompactAnswers({ title: sheetTitle(), questions: currentQuestions, seed: seedInput.value });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? '🙈 Hide answers' : '👁 Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!lastSheetPages.length) return;
+  downloadPDF(lastSheetPages, 'ch14-numerical-methods-'+safeFilename(sheetTitle())+'-'+seedInput.value+'.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byStrand = {};
+  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  Object.keys(byStrand).sort().forEach(s => {
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    body.appendChild(head);
+    byStrand[s].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  /* Absolute URLs so KaTeX loads even when the parent page is file:// */
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* Build one entry per question, with KaTeX-rendered answer + solution */
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution =
+      SOLUTION_TOPICS.includes(q.topicId) &&
+      Array.isArray(q.solution) && q.solution.length > 0;
+
+    const answerHTML = (q.answers || []).map(a => renderRich(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Solution:</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + renderRich(b.text) + '</div>';
+        }
+      }
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">🖨️ Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    /* Popup blocked — fall back to a blob URL */
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
