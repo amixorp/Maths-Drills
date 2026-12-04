@@ -293,6 +293,10 @@ function approxMathWidth(inner, size, bold){
     .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
     .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
     .replace(/\\left|\\right/g, '')
+    .replace(/\\log_\{([^{}]*)\}/g, 'log_$1')
+    .replace(/\\log_([A-Za-z0-9])/g, 'log_$1')
+    .replace(/\\log/g, 'log')
+    .replace(/\\ln/g, 'ln')
     .replace(/\\[a-zA-Z]+/g, 'x')
     .replace(/[\{\}]/g, '')
     .replace(/\s+/g, ' ');
@@ -305,7 +309,7 @@ function approxMathWidth(inner, size, bold){
 }
 
 function tokenWidth(tok, size, bold){
-  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold) * 1.12 + 2;
   if (tok.kind==='frac'){
     const sub=size*0.7;
     const nw=textWidth(tok.num,sub,bold);
@@ -479,10 +483,24 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   if (revealState && q.answers && q.answers.length) {
       const rightX = ruleX + 8;
       const rightW = PW - MG - rightX - 4;
+      const partWidth = function(str, size){
+        const toks = textToTokens(str);
+        let w = 0;
+        for (let k = 0; k < toks.length; k++){
+          if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
+          w += tokenWidth(toks[k], size, false);
+        }
+        return w;
+      };
+      let ansFs = fs;
+      while (ansFs > fs*0.82 &&
+             q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
+        ansFs -= 0.5;
+      }
       const ansStr = q.answers.map(a => a.text).join('   ');
-      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      const lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
       for (let j=0; j<lines.length; j++) {
-          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, ansFs, items, 'answer');
       }
   }
   return qTop + qH;
@@ -1123,6 +1141,339 @@ const tContextDecay = {
 };
 
 /* ============================================================
+   Equivalent forms — new topic family (exercise 3 style)
+   ============================================================ */
+
+/* Helpers for linear combinations of logarithms. */
+function coefLogTex(a, v){ return a === 1 ? '\\log ' + v : a + '\\log ' + v; }
+function logLinearTex(coeffs, v){
+  let expr = '', total = 0;
+  for (let i = 0; i < coeffs.length; i++){
+    const c = coeffs[i];
+    total += c;
+    const mag = Math.abs(c);
+    const atom = mag === 1 ? '\\log ' + v : mag + '\\log ' + v;
+    if (i === 0) expr += (c < 0 ? MINUS : '') + atom;
+    else expr += (c < 0 ? ' ' + MINUS + ' ' : ' + ') + atom;
+  }
+  return { expr: expr, total: total };
+}
+function logLinearResult(k, v){
+  if (k === 0) return '0';
+  if (k === 1) return '\\log ' + v;
+  if (k === -1) return MINUS + '\\log ' + v;
+  return nStr(k) + '\\log ' + v;
+}
+
+/* 17. Collecting like logarithms (exercise 3a). */
+const tEquivCollect = {
+  id:'equiv-collect', strand:'L7', difficulty:2,
+  gen(){
+    const v1 = pick(['x','y','a','m','t']);
+    const v2 = pick(['x','y','p','u','n']);
+
+    const a = ri(3,9), b = ri(1,a-1);
+    const c = ri(2,6), d = ri(1,5);
+
+    const P1 = logLinearTex([a, -b], v1);
+
+    let coeffs2;
+    if (rng() < 0.5){
+      coeffs2 = [c, d];
+    } else {
+      const e = ri(1, Math.min(c + d - 1, 4));
+      coeffs2 = [c, d, -e];
+    }
+    const P2 = logLinearTex(coeffs2, v2);
+
+    const ans1 = logLinearResult(P1.total, v1);
+    const ans2 = logLinearResult(P2.total, v2);
+    const raw2 = coeffs2.map(function(k, i){
+      const mag = Math.abs(k);
+      if (i === 0) return (k < 0 ? '-' : '') + mag;
+      return (k < 0 ? ' - ' : ' + ') + mag;
+    }).join('');
+
+    return Q('eqc|' + v1 + '|' + v2 + '|' + coeffs2.join(','),
+      [ T('Find an equivalent form for each expression:'),
+        T('(i) $' + P1.expr + '$'),
+        T('(ii) $' + P2.expr + '$') ],
+      [ { text:'(i) $' + ans1 + '$' },
+        { text:'(ii) $' + ans2 + '$' } ],
+      [ T('(i) Add the coefficients of the like terms: $' + coefLogTex(a, v1) + ' - ' + coefLogTex(b, v1) +
+          ' = (' + a + ' - ' + b + ')\\log ' + v1 + ' = ' + ans1 + '$.'),
+        T('(ii) Add the coefficients of the like terms: $' + P2.expr + ' = (' + raw2 +
+          ')\\log ' + v2 + ' = ' + ans2 + '$.') ]);
+  }
+};
+
+/* 18. Expanding brackets with logarithms as algebraic objects (exercise 3b). */
+const tEquivExpand = {
+  id:'equiv-expand', strand:'L7', difficulty:3,
+  gen(){
+    const names = shuffle(['x','a','m','p','y','b','n','q','t','u']);
+    const xv = names[0], yv = names[1], wv = names[2];
+    const p = ri(2,5), q = ri(2,5);
+    const kind = ri(0,3);
+
+    let e1, a1, s1;
+    if (kind === 0){
+      e1 = '(\\log ' + xv + ' + ' + p + ')(\\log ' + yv + ' + ' + q + ')';
+      a1 = '\\log ' + xv + '\\,\\log ' + yv + ' + ' + q + '\\log ' + xv + ' + ' + p + '\\log ' + yv + ' + ' + (p*q);
+      s1 = 'Multiply term by term: $(\\log ' + xv + ')(\\log ' + yv + ') + ' + q + '\\log ' + xv + ' + ' +
+        p + '\\log ' + yv + ' + ' + (p*q) + '$. So the equivalent form is $' + a1 + '$.';
+    } else if (kind === 1){
+      e1 = '(\\log ' + xv + ' - ' + p + ')(\\log ' + yv + ' + ' + q + ')';
+      a1 = '\\log ' + xv + '\\,\\log ' + yv + ' + ' + q + '\\log ' + xv + ' - ' + p + '\\log ' + yv + ' - ' + (p*q);
+      s1 = 'Multiply term by term: $(\\log ' + xv + ')(\\log ' + yv + ') + ' + q + '\\log ' + xv + ' - ' +
+        p + '\\log ' + yv + ' - ' + (p*q) + '$. So the equivalent form is $' + a1 + '$.';
+    } else if (kind === 2){
+      e1 = '(\\log ' + xv + ' - ' + p + ')(\\log ' + yv + ' - ' + q + ')';
+      a1 = '\\log ' + xv + '\\,\\log ' + yv + ' - ' + q + '\\log ' + xv + ' - ' + p + '\\log ' + yv + ' + ' + (p*q);
+      s1 = 'Multiply term by term: $(\\log ' + xv + ')(\\log ' + yv + ') - ' + q + '\\log ' + xv + ' - ' +
+        p + '\\log ' + yv + ' + ' + (p*q) + '$. So the equivalent form is $' + a1 + '$.';
+    } else {
+      e1 = '(\\log ' + xv + ' - ' + p + ')(\\log ' + xv + ' + ' + p + ')';
+      a1 = '(\\log ' + xv + ')^2 - ' + (p*p);
+      s1 = 'This is a difference of two squares. With $A = \\log ' + xv + '$ and $B = ' + p + '$, ' +
+        '$(A - B)(A + B) = A^2 - B^2$. So the equivalent form is $' + a1 + '$.';
+    }
+
+    const r = ri(2,4);
+    const plus = rng() < 0.5;
+    let e2, a2, s2;
+    if (plus){
+      e2 = '(\\log ' + wv + ' + ' + r + ')^2';
+      a2 = '(\\log ' + wv + ')^2 + ' + (2*r) + '\\log ' + wv + ' + ' + (r*r);
+      s2 = 'Use $(A + B)^2 = A^2 + 2AB + B^2$ with $A = \\log ' + wv + '$ and $B = ' + r +
+        '$. This gives $' + a2 + '$.';
+    } else {
+      e2 = '(\\log ' + wv + ' - ' + r + ')^2';
+      a2 = '(\\log ' + wv + ')^2 - ' + (2*r) + '\\log ' + wv + ' + ' + (r*r);
+      s2 = 'Use $(A - B)^2 = A^2 - 2AB + B^2$ with $A = \\log ' + wv + '$ and $B = ' + r +
+        '$. This gives $' + a2 + '$.';
+    }
+
+    return Q('eqe|' + xv + '|' + yv + '|' + wv + '|' + p + '|' + q + '|' + kind + '|' + r + '|' + (plus?'p':'m'),
+      [ T('Write each expression in expanded form:'),
+        T('(i) $' + e1 + '$'),
+        T('(ii) $' + e2 + '$') ],
+      [ { text:'(i) $' + a1 + '$' },
+        { text:'(ii) $' + a2 + '$' } ],
+      [ T('(i) ' + s1), T('(ii) ' + s2) ]);
+  }
+};
+
+/* 19. Simplifying rational expressions in logarithms (exercise 3c). */
+const SIMPLIFY_VARIANTS = [
+  function(v1, v2){
+    return {
+      expr: '\\frac{\\log ' + v1 + ' + \\log ' + v2 + '}{\\log ' + v1 + '\\,\\log ' + v2 + '}',
+      ans: '\\frac{1}{\\log ' + v1 + '} + \\frac{1}{\\log ' + v2 + '}',
+      sol: [
+        'Split the fraction: $\\frac{\\log ' + v1 + '}{\\log ' + v1 + '\\,\\log ' + v2 + '} + ' +
+          '\\frac{\\log ' + v2 + '}{\\log ' + v1 + '\\,\\log ' + v2 + '}$.',
+        'Cancel each common factor: $\\frac{1}{\\log ' + v2 + '} + \\frac{1}{\\log ' + v1 + '}$.',
+        'So the expression is equivalent to $\\frac{1}{\\log ' + v1 + '} + \\frac{1}{\\log ' + v2 + '}$.'
+      ]
+    };
+  },
+  function(v1, v2){
+    const k = ri(2,4);
+    return {
+      expr: '\\frac{(\\log ' + v1 + ')^2 - ' + (k*k) + '}{\\log ' + v1 + ' - ' + k + '}',
+      ans: '\\log ' + v1 + ' + ' + k,
+      sol: [
+        'The numerator is a difference of two squares: $(\\log ' + v1 + ')^2 - ' + (k*k) +
+          ' = (\\log ' + v1 + ' - ' + k + ')(\\log ' + v1 + ' + ' + k + ')$.',
+        'Cancel the common factor $(\\log ' + v1 + ' - ' + k + ')$.',
+        'The expression is equivalent to $\\log ' + v1 + ' + ' + k + '$.'
+      ]
+    };
+  },
+  function(v1, v2){
+    const k = ri(2,4);
+    return {
+      expr: '\\frac{(\\log ' + v1 + ')^2 - ' + (k*k) + '}{\\log ' + v1 + ' + ' + k + '}',
+      ans: '\\log ' + v1 + ' - ' + k,
+      sol: [
+        'The numerator is a difference of two squares: $(\\log ' + v1 + ')^2 - ' + (k*k) +
+          ' = (\\log ' + v1 + ' - ' + k + ')(\\log ' + v1 + ' + ' + k + ')$.',
+        'Cancel the common factor $(\\log ' + v1 + ' + ' + k + ')$.',
+        'The expression is equivalent to $\\log ' + v1 + ' - ' + k + '$.'
+      ]
+    };
+  },
+  function(v1, v2){
+    const s = ri(1,3);
+    let t = ri(2,5);
+    if (t === s) t = s + 1;
+    return {
+      expr: '\\frac{(\\log ' + v1 + ')^2 + ' + (s+t) + '\\log ' + v1 + ' + ' + (s*t) + '}{\\log ' + v1 + ' + ' + s + '}',
+      ans: '\\log ' + v1 + ' + ' + t,
+      sol: [
+        'Factorise the numerator: $(\\log ' + v1 + ')^2 + ' + (s+t) + '\\log ' + v1 + ' + ' + (s*t) +
+          ' = (\\log ' + v1 + ' + ' + s + ')(\\log ' + v1 + ' + ' + t + ')$.',
+        'Cancel the common factor $(\\log ' + v1 + ' + ' + s + ')$.',
+        'The expression is equivalent to $\\log ' + v1 + ' + ' + t + '$.'
+      ]
+    };
+  },
+  function(v1, v2){
+    return {
+      expr: '\\frac{\\log ' + v1 + '\\,\\log ' + v2 + ' + \\log ' + v1 + '}{\\log ' + v1 + '}',
+      ans: '\\log ' + v2 + ' + 1',
+      sol: [
+        'Factorise the numerator: $\\log ' + v1 + '\\,\\log ' + v2 + ' + \\log ' + v1 +
+          ' = \\log ' + v1 + '(\\log ' + v2 + ' + 1)$...',
+        'Cancel the common factor $\\log ' + v1 + '$.',
+        'The expression is equivalent to $\\log ' + v2 + ' + 1$.'
+      ]
+    };
+  },
+  function(v1, v2){
+    return {
+      expr: '\\frac{(\\log ' + v1 + ')^2 - (\\log ' + v2 + ')^2}{\\log ' + v1 + ' - \\log ' + v2 + '}',
+      ans: '\\log ' + v1 + ' + \\log ' + v2,
+      sol: [
+        'Treat the logarithms as a difference of two squares. With $A = \\log ' + v1 + '$ and $B = \\log ' + v2 +
+          '$, $A^2 - B^2 = (A - B)(A + B)$.',
+        'Cancel the common factor $(\\log ' + v1 + ' - \\log ' + v2 + ')$.',
+        'The expression is equivalent to $\\log ' + v1 + ' + \\log ' + v2 + '$.'
+      ]
+    };
+  }
+];
+
+const tEquivSimplify = {
+  id:'equiv-simplify', strand:'L7', difficulty:3,
+  gen(){
+    const names = shuffle(['a','x','m','p','b','y','n','q']);
+    const v1 = names[0], v2 = names[1];
+    const order = shuffle([0,1,2,3,4,5]).slice(0,2);
+    const V1 = SIMPLIFY_VARIANTS[order[0]](v1, v2);
+    const V2 = SIMPLIFY_VARIANTS[order[1]](v1, v2);
+
+    const solution = [ T('(i) ' + V1.sol[0]) ];
+    for (let i = 1; i < V1.sol.length; i++) solution.push(T(V1.sol[i]));
+    solution.push(T('(ii) ' + V2.sol[0]));
+    for (let i = 1; i < V2.sol.length; i++) solution.push(T(V2.sol[i]));
+
+    return Q('eqs|' + v1 + '|' + v2 + '|' + order.join(','),
+      [ T('Simplify each expression, treating the logarithms as algebraic quantities:'),
+        T('(i) $' + V1.expr + '$'),
+        T('(ii) $' + V2.expr + '$') ],
+      [ { text:'(i) $' + V1.ans + '$' },
+        { text:'(ii) $' + V2.ans + '$' } ],
+      solution);
+  }
+};
+
+/* 20. Original approach: substitute u = log x, factorise and solve. */
+const tEquivSubstitution = {
+  id:'equiv-substitution', strand:'L7', difficulty:3,
+  gen(){
+    const v = pick(['x','y','a','m','t']);
+    const p = ri(1,2);
+    let q = ri(p + 1, 3);
+    if (q <= p) q = p + 1;
+    const sum = p + q, prod = p * q;
+    const val1 = Math.pow(10, p), val2 = Math.pow(10, q);
+    const expr = '(\\log ' + v + ')^2 - ' + sum + '\\log ' + v + ' + ' + prod;
+    const ans1 = '(\\log ' + v + ' - ' + p + ')(\\log ' + v + ' - ' + q + ')';
+    const ans2 = v + ' = ' + val1 + ' \\text{ or } ' + v + ' = ' + val2;
+
+    return Q('eqsub|' + v + '|' + p + '|' + q,
+      [ T('(i) Use the substitution $u = \\log ' + v + '$ to factorise $' + expr + '$.'),
+        T('(ii) Hence solve $' + expr + ' = 0$.') ],
+      [ { text:'(i) $' + ans1 + '$' },
+        { text:'(ii) $' + ans2 + '$' } ],
+      [ T('(i) Let $u = \\log ' + v + '$. The expression becomes $u^2 - ' + sum + 'u + ' + prod +
+          ' = (u - ' + p + ')(u - ' + q + ')$. Replacing $u$ gives $' + ans1 + '$.'),
+        T('(ii) A product is zero when a factor is zero, so $\\log ' + v + ' = ' + p + '$ or $\\log ' + v +
+          ' = ' + q + '$. By definition, $' + v + ' = ' + val1 + '$ or $' + v + ' = ' + val2 + '$.') ]);
+  }
+};
+
+/* 21. Original approach: reason about equivalence, domains and common errors. */
+const tEquivReason = {
+  id:'equiv-reason', strand:'L7', difficulty:3,
+  gen(){
+    const v = pick(['x','y','a','m','t']);
+    const kind = ri(0,3);
+
+    if (kind === 0){
+      const a = ri(2,5), b = ri(2,5), sum = a + b;
+      return Q('eqr0|' + v + '|' + a + '|' + b,
+        [ T('(i) A student writes $' + a + '\\log ' + v + ' + ' + b + '\\log ' + v + ' = ' + (a*b) +
+            '\\log ' + v + '$. Explain the mistake and give the correct equivalent form.'),
+          T('(ii) A student writes $(\\log ' + v + ')^2 = 2\\log ' + v + '$. Explain why this is not correct in general.') ],
+        [ { text:'(i) $' + sum + '\\log ' + v + '$' },
+          { text:'(ii) e.g. $' + v + ' = 10$: $(\\log 10)^2 = 1$ but $2\\log 10 = 2$' } ],
+        [ T('(i) The coefficients of like terms are added, not multiplied: $' + a + '\\log ' + v + ' + ' +
+            b + '\\log ' + v + ' = (' + a + ' + ' + b + ')\\log ' + v + ' = ' + sum + '\\log ' + v + '$.'),
+          T('(ii) Squaring $\\log ' + v + '$ is not the same as doubling it. Taking $' + v + ' = 10$ gives ' +
+            '$(\\log 10)^2 = 1^2 = 1$, whereas $2\\log 10 = 2$. So the two expressions differ.') ]);
+    }
+
+    if (kind === 1){
+      const z = pick([10,100,1000]);
+      const L = z === 10 ? 1 : (z === 100 ? 2 : 3);
+      const a = ri(3,8), b = ri(1,a-1);
+      const rhs = logLinearResult(a - b, v);
+      const val = (a - b) * L;
+      return Q('eqr1|' + v + '|' + z + '|' + a + '|' + b,
+        [ T('(i) By substituting $' + v + ' = ' + z + '$, show that $' + coefLogTex(a, v) + ' - ' +
+            coefLogTex(b, v) + '$ and $' + rhs + '$ are equal.'),
+          T('(ii) Explain why checking a single value does not prove the two expressions are equivalent for every $' +
+            v + ' > 0$.') ],
+        [ { text:'(i) both equal $' + val + '$' },
+          { text:'(ii) one value is only a check; the log laws prove it for all $' + v + ' > 0$' } ],
+        [ T('(i) Since $\\log ' + z + ' = ' + L + '$, the first expression is $' + a + '\\times ' + L +
+            ' - ' + b + '\\times ' + L + ' = (' + a + ' - ' + b + ')\\times ' + L + ' = ' + val + '$. ' +
+            'The second is $' + (a - b) + '\\times ' + L + ' = ' + val + '$. They agree.'),
+          T('(ii) A single substitution only confirms the result at one point. To prove the equivalence for all $' +
+            v + ' > 0$, use the distributive law: $' + coefLogTex(a, v) + ' - ' + coefLogTex(b, v) + ' = (' +
+            a + ' - ' + b + ')\\log ' + v + '$.') ]);
+    }
+
+    if (kind === 2){
+      const k = ri(1,3), val = Math.pow(10,k);
+      const expr = '\\frac{(\\log ' + v + ')^2 - ' + (k*k) + '}{\\log ' + v + ' - ' + k + '}';
+      return Q('eqr2|' + v + '|' + k,
+        [ T('(i) Simplify $' + expr + '$, stating any restriction on $' + v + '$.'),
+          T('(ii) Explain what goes wrong when $' + v + ' = ' + val + '$.') ],
+        [ { text:'(i) $\\log ' + v + ' + ' + k + '$, valid for $' + v + ' > 0$, $' + v + ' \\ne ' + val + '$' },
+          { text:'(ii) $\\log ' + val + ' = ' + k + '$, so the denominator is $0$ and the original expression is undefined' } ],
+        [ T('(i) The numerator factorises: $(\\log ' + v + ')^2 - ' + (k*k) + ' = (\\log ' + v + ' - ' + k +
+            ')(\\log ' + v + ' + ' + k + ')$. Cancelling $\\log ' + v + ' - ' + k + '$ gives $\\log ' + v + ' + ' +
+            k + '$, provided $\\log ' + v + ' \\ne ' + k + '$, that is $' + v + ' \\ne ' + val + '$. ' +
+            'Also $' + v + ' > 0$.'),
+          T('(ii) When $' + v + ' = ' + val + '$, $\\log ' + v + ' = ' + k + '$, so numerator and denominator are ' +
+            'both $0$. The original expression is undefined there, even though the cancelled form takes the value $' +
+            (k + k) + '$.') ]);
+    }
+
+    const S = pick([2,3]);
+    const a = ri(1, S-1), b = S - a;
+    const termA = a === 1 ? '\\log ' + v : '\\log(' + v + '^{' + a + '})';
+    const termB = b === 1 ? '\\log ' + v : '\\log(' + v + '^{' + b + '})';
+    const prodA = a === 1 ? v : v + '^{' + a + '}';
+    const prodB = b === 1 ? v : v + '^{' + b + '}';
+    return Q('eqr3|' + v + '|' + S + '|' + a,
+      [ T('(i) Write $' + coefLogTex(a, v) + ' + ' + coefLogTex(b, v) +
+          '$ as a single logarithm using the power and product laws.'),
+        T('(ii) Hence explain why $' + coefLogTex(a, v) + ' + ' + coefLogTex(b, v) + ' = ' + S +
+          '\\log ' + v + '$.') ],
+      [ { text:'(i) $\\log(' + v + '^{' + S + '})$' },
+        { text:'(ii) because $\\log(' + v + '^{' + S + '}) = ' + S + '\\log ' + v + '$' } ],
+      [ T('(i) $' + termA + ' + ' + termB + ' = \\log(' + prodA + '\\times ' + prodB +
+          ') = \\log(' + v + '^{' + S + '})$.'),
+        T('(ii) By the power law, $\\log(' + v + '^{' + S + '}) = ' + S + '\\log ' + v + '$.') ]);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -1141,7 +1492,12 @@ const TOPICS = [
   tLogLawPower,
   tWriteSingleLog,
   tSolveLogLaw,
-  tContextDecay
+  tContextDecay,
+  tEquivCollect,
+  tEquivExpand,
+  tEquivSimplify,
+  tEquivSubstitution,
+  tEquivReason
 ];
 
 
