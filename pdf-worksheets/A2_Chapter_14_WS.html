@@ -60,7 +60,13 @@
     cursor:pointer; user-select:none;}
   .tp-item:hover{background:#f1f5f9;}
   .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
-  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .name{flex:1; font-family:inherit; font-size:13px;}
+  .tp-main{padding-top:11px; padding-bottom:11px; background:#f8fafc;
+    border-top:1px solid #e2e8f0;}
+  .tp-main .name{font-weight:800; font-size:13.5px; letter-spacing:.15px;}
+  .tp-main-count{margin-left:auto; color:var(--muted); font-size:12px; font-weight:600;}
+  .tp-sub{padding-left:42px;}
+  .tp-sub .name{font-size:13px;}
   .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
     gap:8px; justify-content:flex-end; flex-wrap:wrap;}
   .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
@@ -832,6 +838,9 @@ function cleanLatexForPdf(text){
     s = s.replace(/\\log_2/g, 'log_2');
     s = s.replace(/\\log/g, 'log');
     s = s.replace(/\\ln/g, 'ln');
+    s = s.replace(/\\arccos/g, 'arccos');
+    s = s.replace(/\\arcsin/g, 'arcsin');
+    s = s.replace(/\\arctan/g, 'arctan');
     s = s.replace(/\\cos/g, 'cos');
     s = s.replace(/\\sin/g, 'sin');
     s = s.replace(/\\tan/g, 'tan');
@@ -1728,15 +1737,18 @@ function genSurdQuotient(kind){
 }
 
 const tTurnSurdQuotient = {
-  id: 'turn-surd-quotient', strand: 'S14', difficulty: 4,
+  id: 'turn-surd-quotient', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Surd-quotient turning point',
   gen(){ return genSurdQuotient('classic'); }
 };
 const tTurnSurdQuotientMixed = {
-  id: 'turn-surd-quotient-mixed', strand: 'S14', difficulty: 4,
+  id: 'turn-surd-quotient-mixed', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Surd-quotient turning point (mixed)',
   gen(){ return genSurdQuotient('mixed'); }
 };
 const tTurnSurdQuotientTanh = {
-  id: 'turn-surd-quotient-tanh', strand: 'S14', difficulty: 4,
+  id: 'turn-surd-quotient-tanh', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Surd-quotient turning point (tanh)',
   gen(){ return genSurdQuotient('tanh'); }
 };
 
@@ -2171,60 +2183,380 @@ function drawPlotBlock(block, x, y, fs, maxW, items){
 
 
 /* ============================================================
+   NEWTON–RAPHSON: TRIGONOMETRIC CURVE
+   f(x) = A sin(Bx) + Cx + D
+   The second local maximum P is found from f'(x) = 0, the root
+   alpha from a sign change, and Newton–Raphson is applied once.
+   ============================================================ */
+const NR_TRIG_CLASSIC = {
+  A: 8, B: 0.5, C: -3, D: 9, a: 4, b: 5,
+  fn: 'f', v: 'x', xLabel: 'x', yLabel: 'y',
+  fStr: '8\\sin\\left(\\frac{1}{2}x\\right) - 3x + 9',
+  fpStr: '4\\cos\\left(\\frac{1}{2}x\\right) - 3',
+  qStr: '\\frac{3}{4}',
+  fpBStr: '4\\cos\\left(\\frac{1}{2}\\times 5\\right) - 3'
+};
+const NR_TRIG_CONTEXTS = [
+  {
+    key: 'temperature', fn: 'T', v: 't', xLabel: 't', yLabel: 'T',
+    intro: 'The temperature $T\\,^\\circ\\mathrm{C}$ inside a storage tank is modelled by',
+    unitLine: 'where $t$ is the time in hours.',
+    A: 7, B: 0.5, C: -2.5, D: 8, a: 4, b: 5,
+    fStr: '7\\sin\\left(\\frac{1}{2}t\\right) - 2.5t + 8',
+    fpStr: '3.5\\cos\\left(\\frac{1}{2}t\\right) - 2.5',
+    qStr: '\\frac{5}{7}',
+    fpBStr: '3.5\\cos\\left(\\frac{1}{2}\\times 5\\right) - 2.5'
+  },
+  {
+    key: 'displacement', fn: 's', v: 't', xLabel: 't', yLabel: 's',
+    intro: 'The displacement $s$ metres of a particle from a fixed point $O$ is modelled by',
+    unitLine: 'where $t$ is the time in seconds.',
+    A: 9, B: 0.5, C: -4, D: 10, a: 4, b: 5,
+    fStr: '9\\sin\\left(\\frac{1}{2}t\\right) - 4t + 10',
+    fpStr: '4.5\\cos\\left(\\frac{1}{2}t\\right) - 4',
+    qStr: '\\frac{8}{9}',
+    fpBStr: '4.5\\cos\\left(\\frac{1}{2}\\times 5\\right) - 4'
+  }
+];
+function nrTrigModel(cfg){
+  const f = x => cfg.A*Math.sin(cfg.B*x) + cfg.C*x + cfg.D;
+  const fp = x => cfg.A*cfg.B*Math.cos(cfg.B*x) + cfg.C;
+  const q = -cfg.C/(cfg.A*cfg.B);
+  const theta = Math.acos(q);
+  const xMax1 = theta/cfg.B;
+  const xMin1 = (2*Math.PI - theta)/cfg.B;
+  const xP = (2*Math.PI + theta)/cfg.B;
+  let lo = cfg.a, hi = cfg.b, flo = f(lo);
+  for (let i = 0; i < 200; i++){
+    const m = (lo + hi)/2, fm = f(m);
+    if (flo*fm <= 0) hi = m; else { lo = m; flo = fm; }
+  }
+  const alpha = (lo + hi)/2;
+  const fA = f(cfg.a), fB = f(cfg.b), fpB = fp(cfg.b);
+  return { ...cfg, f, fp, q, theta, xMax1, xMin1, xP, alpha,
+    fA, fB, fpB, xNR: cfg.b - fB/fpB };
+}
+function nrTrigPlotBlock(d, cfg){
+  const xEnd = d.xP + 1.2;
+  const pts = [];
+  const N = 280;
+  for (let i = 0; i <= N; i++){
+    const x = xEnd*i/N;
+    pts.push([x, d.f(x)]);
+  }
+  let ymin = Infinity, ymax = -Infinity;
+  for (const [, y] of pts){ if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+  const pad = (ymax - ymin)*0.08 + 0.2;
+  return {
+    type: 'plot',
+    polylines: [pts],
+    xRange: [-1, xEnd + 0.6],
+    yRange: [ymin - pad, ymax + pad],
+    maxH: 10.5,
+    keepAspect: false,
+    xLabel: cfg.xLabel || 'x',
+    yLabel: cfg.yLabel || 'y',
+    annotations: [
+      { x: 0, y: 0, label: '$O$', dx: -9 },
+      { x: d.alpha, y: 0, label: '$\\alpha$', dx: -3 },
+      { x: d.xP, y: d.f(d.xP), label: '$P$', dx: 6 }
+    ]
+  };
+}
+function nrTrigSolution(d, cfg){
+  const fn = cfg.fn, v = cfg.v;
+  const fprime = fn + "'(" + v + ")";
+  const fpBLabel = fn + "'(" + cfg.b + ")";
+  const half = '\\frac{1}{2}';
+  const L = [];
+  L.push(T('(a) Differentiate:'));
+  L.push(T('$' + fprime + ' = ' + cfg.fpStr + '$ **[M1 A1]**'));
+  L.push(T('At a stationary point, $' + fprime + ' = 0$:'));
+  L.push(T('$\\cos\\left(' + half + v + '\\right) = ' + cfg.qStr + '$ **[dM1]**'));
+  L.push(T('The solutions are $' + half + v + ' = \\pm\\arccos\\left(' + cfg.qStr + '\\right) + 2\\pi k$.'));
+  L.push(T('The diagram shows that $P$ is the second local maximum, so take the positive solution with $k = 1$:'));
+  L.push(T('$' + half + v + ' = 2\\pi + \\arccos\\left(' + cfg.qStr + '\\right)$'));
+  L.push(T('$' + v + ' = 2\\left(2\\pi + \\arccos\\left(' + cfg.qStr + '\\right)\\right) = ' + dec3(d.xP) + '... = ' + sig3(d.xP) + '$ (3 s.f.) **[A1]**'));
+  L.push(T('(b) $' + fn + '(' + cfg.a + ') = ' + dec3(d.fA) + ' > 0$ and $' + fn + '(' + cfg.b + ') = ' + dec3(d.fB) + ' < 0$.'));
+  L.push(T('$' + fn + '$ is continuous, so the change of sign means there is a root $\\alpha$ in $[' + cfg.a + ', ' + cfg.b + ']$. **[B1]**'));
+  L.push(T('(c) $' + fpBLabel + ' = ' + cfg.fpBStr + ' = ' + dec4(d.fpB) + '$.'));
+  L.push(T('$' + v + '_1 = ' + cfg.b + ' - \\frac{' + fn + '(' + cfg.b + ')}{' + fpBLabel + '} = ' + cfg.b + ' - \\frac{' + dec3(d.fB) + '}{' + dec4(d.fpB) + '} = ' + sig3(d.xNR) + '$ (3 s.f.) **[M1 A1]**'));
+  L.push(T('**Total: 7 marks.**'));
+  return L;
+}
+function genNRTrigStationary(){
+  const cfg = NR_TRIG_CLASSIC;
+  const d = nrTrigModel(cfg);
+  const blocks = [
+    nrTrigPlotBlock(d, cfg),
+    T('The diagram shows a sketch of part of the curve with equation $y = f(x)$, where'),
+    T('$f(x) = ' + cfg.fStr + '$,   $x > 0$,'),
+    T('and $x$ is measured in radians.'),
+    T('The point $P$, shown in the diagram, is a local maximum point on the curve.'),
+    T('Using calculus and the sketch,'),
+    T('(a) find the $x$-coordinate of $P$, giving your answer to 3 significant figures.'),
+    T('The curve crosses the $x$-axis at $x = \\alpha$, as shown in the diagram.'),
+    T('Given that, to 3 decimal places, $f(4) = ' + dec3(d.fA) + '$ and $f(5) = ' + dec3(d.fB) + '$, '),
+    T('(b) explain why $\\alpha$ must lie in the interval $[4, 5]$.'),
+    T('(c) Taking $x_0 = 5$ as a first approximation to $\\alpha$, apply the Newton–Raphson method once to $f(x)$ to obtain a second approximation to $\\alpha$.'),
+    T('Show your method and give your answer to 3 significant figures.')
+  ];
+  const answers = [{ text: '(a) $x = ' + sig3(d.xP) + '$  (b) See proof.  (c) $x_1 = ' + sig3(d.xNR) + '$' }];
+  return Q('nrTrig|classic', blocks, answers, nrTrigSolution(d, cfg));
+}
+function genNRTrigContext(){
+  const cfg = pick(NR_TRIG_CONTEXTS);
+  const d = nrTrigModel(cfg);
+  const fn = cfg.fn, v = cfg.v;
+  const blocks = [
+    nrTrigPlotBlock(d, cfg),
+    T(cfg.intro),
+    T('$' + fn + '(' + v + ') = ' + cfg.fStr + '$,   $' + v + ' > 0$.'),
+    T(cfg.unitLine),
+    T('The point $P$, shown in the diagram, is a local maximum point on the graph.'),
+    T('Using calculus and the sketch,'),
+    T('(a) find the value of $' + v + '$ at which $' + fn + '$ is a local maximum, giving your answer to 3 significant figures.'),
+    T('The graph crosses the horizontal axis at $' + v + ' = \\alpha$, as shown in the diagram.'),
+    T('Given that, to 3 decimal places, $' + fn + '(4) = ' + dec3(d.fA) + '$ and $' + fn + '(5) = ' + dec3(d.fB) + '$, '),
+    T('(b) explain why $\\alpha$ must lie in the interval $[4, 5]$.'),
+    T('(c) Taking $' + v + '_0 = 5$ as a first approximation to $\\alpha$, apply the Newton–Raphson method once to $' + fn + '(' + v + ')$ to obtain a second approximation to $\\alpha$.'),
+    T('Show your method and give your answer to 3 significant figures.')
+  ];
+  const answers = [{ text: '(a) $' + v + ' = ' + sig3(d.xP) + '$  (b) See proof.  (c) $' + v + '_1 = ' + sig3(d.xNR) + '$' }];
+  return Q('nrTrig|' + cfg.key, blocks, answers, nrTrigSolution(d, cfg));
+}
+
+/* ============================================================
+   NEWTON–RAPHSON APPLIED TO f'(x) = 0
+   Original approach: use NR on the derivative to locate a
+   stationary point numerically.
+   ============================================================ */
+function nrStatData(){
+  const f = x => Math.exp(x) - x*x - 3*x;
+  const fp = x => Math.exp(x) - 2*x - 3;
+  const fpp = x => Math.exp(x) - 2;
+  const x0 = 1.5;
+  const x1 = x0 - fp(x0)/fpp(x0);
+  const x2 = x1 - fp(x1)/fpp(x1);
+  let lo = 1, hi = 2, flo = fp(lo);
+  for (let i = 0; i < 200; i++){
+    const m = (lo + hi)/2, fm = fp(m);
+    if (flo*fm <= 0) hi = m; else { lo = m; flo = fm; }
+  }
+  return { f, fp, fpp, x0, x1, x2, alpha: (lo + hi)/2 };
+}
+function nrStatPlotBlock(d){
+  const pts = [];
+  const N = 240;
+  for (let i = 0; i <= N; i++){
+    const x = 1 + 1.5*i/N;
+    pts.push([x, d.f(x)]);
+  }
+  return {
+    type: 'plot',
+    polylines: [pts],
+    xRange: [-0.2, 2.7],
+    yRange: [-3, 0.5],
+    maxH: 9,
+    keepAspect: false,
+    annotations: [
+      { x: d.alpha, y: d.f(d.alpha), label: '$\\alpha$', dx: 4 }
+    ]
+  };
+}
+function genNRStationary(){
+  const d = nrStatData();
+  const blocks = [
+    nrStatPlotBlock(d),
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = e^x - x^2 - 3x$,'),
+    T('has a stationary point at $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ satisfies the equation $e^\\alpha - 2\\alpha - 3 = 0$.'),
+    T('(b) Show that $\\alpha$ lies in the interval $[1, 2]$.'),
+    T('The Newton–Raphson method is applied to the equation $f\'(x) = 0$ using the formula'),
+    T('$x_{n+1} = x_n - \\frac{f\'(x_n)}{f\'\'(x_n)}$.'),
+    T('Starting with $x_0 = 1.5$,'),
+    T('(c) find the value of $x_2$, giving your answer to 3 decimal places.'),
+    T('(d) Determine whether the stationary point is a local maximum or a local minimum, justifying your answer.')
+  ];
+  const answers = [{ text: '(a) See proof.  (b) See proof.  (c) $x_2 = ' + dec3(d.x2) + '$.  (d) Local minimum' }];
+  const solution = [
+    T('(a) Differentiate:'),
+    T('$f\'(x) = e^x - 2x - 3$ **[M1]**'),
+    T('At a stationary point, $f\'(x) = 0$, so $e^\\alpha - 2\\alpha - 3 = 0$. **[A1]**'),
+    T('(b) Let $g(x) = f\'(x)$. Then'),
+    T('$g(1) = e - 5 = -2.282... < 0$ and $g(2) = e^2 - 7 = 0.389... > 0$. **[M1]**'),
+    T('$g$ is continuous, so by the change of sign there is a root $\\alpha$ in $(1, 2)$. **[A1]**'),
+    T('(c) $f\'\'(x) = e^x - 2$.'),
+    T('$x_1 = 1.5 - \\frac{f\'(1.5)}{f\'\'(1.5)} = 1.5 - \\frac{-1.518...}{2.482...} = 2.112$ (3 d.p.). **[M1 A1]**'),
+    T('$x_2 = 2.112 - \\frac{f\'(2.112)}{f\'\'(2.112)} = 2.112 - \\frac{1.040...}{6.263...} = 1.946$ (3 d.p.). **[A1]**'),
+    T('(d) $f\'\'(\\alpha) = e^\\alpha - 2 = 4.848... > 0$, so the stationary point is a local minimum. **[M1 A1]**'),
+    T('**Total: 9 marks.**')
+  ];
+  return Q('nrStat', blocks, answers, solution);
+}
+
+/* ============================================================
+   NEWTON–RAPHSON FAILURE
+   Original approach: a starting value that produces a 2-cycle.
+   ============================================================ */
+function nrFailData(){
+  const f = x => x*x*x - 2*x + 2;
+  const fp = x => 3*x*x - 2;
+  const x1a = 0 - f(0)/fp(0);
+  const x2a = x1a - f(x1a)/fp(x1a);
+  const x1b = -2 - f(-2)/fp(-2);
+  const x2b = x1b - f(x1b)/fp(x1b);
+  let lo = -2, hi = -1, flo = f(lo);
+  for (let i = 0; i < 200; i++){
+    const m = (lo + hi)/2, fm = f(m);
+    if (flo*fm <= 0) hi = m; else { lo = m; flo = fm; }
+  }
+  return { f, fp, x1a, x2a, x1b, x2b, alpha: (lo + hi)/2 };
+}
+function nrFailPlotBlock(d){
+  const pts = [];
+  const N = 280;
+  for (let i = 0; i <= N; i++){
+    const x = -2.2 + 3.4*i/N;
+    pts.push([x, d.f(x)]);
+  }
+  let ymin = Infinity, ymax = -Infinity;
+  for (const [, y] of pts){ if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+  const pad = (ymax - ymin)*0.07 + 0.2;
+  return {
+    type: 'plot',
+    polylines: [pts],
+    xRange: [-2.4, 1.4],
+    yRange: [ymin - pad, ymax + pad],
+    maxH: 9,
+    keepAspect: false,
+    annotations: [
+      { x: 0, y: 0, label: '$O$', dx: -9 },
+      { x: d.alpha, y: 0, label: '$\\alpha$', dx: -3 }
+    ]
+  };
+}
+function genNRFailure(){
+  const d = nrFailData();
+  const blocks = [
+    nrFailPlotBlock(d),
+    T('The curve with equation $y = f(x)$, where'),
+    T('$f(x) = x^3 - 2x + 2$,'),
+    T('has a root $x = \\alpha$.'),
+    T('(a) Show that $\\alpha$ lies in the interval $[-2, -1]$.'),
+    T('The Newton–Raphson method uses the formula'),
+    T('$x_{n+1} = x_n - \\frac{f(x_n)}{f\'(x_n)}$.'),
+    T('(b) Starting with $x_0 = 0$, show that $x_1 = 1$ and $x_2 = 0$, and explain why the method fails to converge to $\\alpha$ from this starting value.'),
+    T('(c) Using $x_0 = -2$, apply the Newton–Raphson method twice to find an approximation to $\\alpha$, giving your answer to 3 decimal places.')
+  ];
+  const answers = [{ text: '(a) See proof.  (b) $x_1 = 1$, $x_2 = 0$; the sequence cycles and does not converge.  (c) $x_2 = ' + dec3(d.x2b) + '$' }];
+  const solution = [
+    T('(a) $f(-2) = -2 < 0$ and $f(-1) = 3 > 0$.'),
+    T('$f$ is continuous, so the change of sign means there is a root $\\alpha$ in $(-2, -1)$. **[M1 A1]**'),
+    T('(b) $f\'(x) = 3x^2 - 2$. With $x_0 = 0$:'),
+    T('$f(0) = 2$ and $f\'(0) = -2$, so $x_1 = 0 - \\frac{2}{-2} = 1$. **[M1]**'),
+    T('$f(1) = 1$ and $f\'(1) = 1$, so $x_2 = 1 - \\frac{1}{1} = 0$. **[A1]**'),
+    T('The sequence is $0, 1, 0, 1, \\ldots$, so it repeats forever (a 2-cycle) and never approaches $\\alpha$. **[B1]**'),
+    T('(c) With $x_0 = -2$: $f(-2) = -2$ and $f\'(-2) = 10$, so'),
+    T('$x_1 = -2 - \\frac{-2}{10} = -1.8$. **[M1 A1]**'),
+    T('$f(-1.8) = -0.232$ and $f\'(-1.8) = 7.72$, so'),
+    T('$x_2 = -1.8 - \\frac{-0.232}{7.72} = -1.770$ (3 d.p.). **[A1]**'),
+    T('**Total: 8 marks.**')
+  ];
+  return Q('nrFail', blocks, answers, solution);
+}
+
+/* ============================================================
    Registry
    ============================================================ */
+const tNRTrigStationary = {
+  id: 'nr-trig-stationary', strand: 'newton-raphson', difficulty: 3,
+  subLabel: 'Trig curve: maximum, root and iteration',
+  gen(){ return genNRTrigStationary(); }
+};
+const tNRTrigContext = {
+  id: 'nr-trig-context', strand: 'newton-raphson', difficulty: 3,
+  subLabel: 'Trig curve in context',
+  gen(){ return genNRTrigContext(); }
+};
+const tTurnNewton = {
+  id: 'turn-newton', strand: 'newton-raphson', difficulty: 4,
+  subLabel: 'Newton-Raphson on a turning-point cubic',
+  gen(){ return genNewton(); }
+};
+const tNRStationary = {
+  id: 'nr-stationary', strand: 'newton-raphson', difficulty: 5,
+  subLabel: 'Locating a stationary point with Newton-Raphson',
+  gen(){ return genNRStationary(); }
+};
+const tNRFailure = {
+  id: 'nr-failure', strand: 'newton-raphson', difficulty: 4,
+  subLabel: 'When Newton-Raphson fails',
+  gen(){ return genNRFailure(); }
+};
 const tTurnLogQuad = {
-  id: 'turn-logquad', strand: 'S14', difficulty: 3,
+  id: 'turn-logquad', strand: 'fixed-point-iteration', difficulty: 3,
+  subLabel: 'Log-quadratic turning point',
   gen(){ return genLogQuad(); }
 };
 const tTurnLogQuadContext = {
-  id: 'turn-logquad-context', strand: 'S14', difficulty: 3,
+  id: 'turn-logquad-context', strand: 'fixed-point-iteration', difficulty: 3,
+  subLabel: 'Log-quadratic turning point in context',
   gen(){ return genLogQuadContext(); }
 };
 const tTurnLogQuadDerive = {
-  id: 'turn-logquad-derive', strand: 'S14', difficulty: 4,
+  id: 'turn-logquad-derive', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Log-quadratic: derive the iteration',
   gen(){ return genLogQuadDerive(); }
 };
 const tTurnRatio = {
-  id: 'turn-logratio', strand: 'S14', difficulty: 4,
+  id: 'turn-logratio', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Log-ratio turning point',
   gen(){ return genRatio(); }
 };
 const tTurnExp = {
-  id: 'turn-exp', strand: 'S14', difficulty: 4,
+  id: 'turn-exp', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Exponential plus quadratic turning point',
   gen(){ return genExp(); }
 };
-const tTurnNewton = {
-  id: 'turn-newton', strand: 'S14', difficulty: 4,
-  gen(){ return genNewton(); }
-};
 const tConvergence = {
-  id: 'iteration-convergence', strand: 'S14', difficulty: 5,
+  id: 'iteration-convergence', strand: 'fixed-point-iteration', difficulty: 5,
+  subLabel: 'Which iteration converges?',
   gen(){ return genConvergence(); }
 };
 const tSpeedModel = {
-  id: 'speed-model', strand: 'S14', difficulty: 3,
+  id: 'speed-model', strand: 'fixed-point-iteration', difficulty: 3,
+  subLabel: 'Speed model: traffic lights',
   gen(){ return genSpeedModel(); }
 };
 const tSpeedModelContext = {
-  id: 'speed-model-context', strand: 'S14', difficulty: 3,
+  id: 'speed-model-context', strand: 'fixed-point-iteration', difficulty: 3,
+  subLabel: 'Speed model in context',
   gen(){ return genSpeedModelContext(); }
 };
 const tSpeedModelLimit = {
-  id: 'speed-model-limit', strand: 'S14', difficulty: 4,
+  id: 'speed-model-limit', strand: 'fixed-point-iteration', difficulty: 4,
+  subLabel: 'Speed model: speed limit',
   gen(){ return genSpeedModelLimit(); }
 };
 const tSpeedModelConvergence = {
-  id: 'speed-model-convergence', strand: 'S14', difficulty: 5,
+  id: 'speed-model-convergence', strand: 'fixed-point-iteration', difficulty: 5,
+  subLabel: 'Speed model: convergence',
   gen(){ return genSpeedModelConvergence(); }
 };
 
 const TOPICS = [
+  tNRTrigStationary,
+  tNRTrigContext,
+  tTurnNewton,
+  tNRStationary,
+  tNRFailure,
   tTurnLogQuad,
   tTurnLogQuadContext,
   tTurnLogQuadDerive,
   tTurnRatio,
   tTurnExp,
-  tTurnNewton,
   tConvergence,
   tTurnSurdQuotient,
   tTurnSurdQuotientMixed,
@@ -2235,17 +2567,22 @@ const TOPICS = [
   tSpeedModelConvergence
 ];
 
-const STRAND_LABEL = {
-  S14: 'Chapter 14 — Numerical Solution of Equations'
-};
+const MAIN_TOPICS = [
+  { id: 'newton-raphson', label: 'Newton-Raphson method' },
+  { id: 'fixed-point-iteration', label: 'Fixed-Point Iteration' }
+];
 
 const SOLUTION_TOPICS = [
+  'nr-trig-stationary',
+  'nr-trig-context',
+  'nr-stationary',
+  'nr-failure',
+  'turn-newton',
   'turn-logquad',
   'turn-logquad-context',
   'turn-logquad-derive',
   'turn-logratio',
   'turn-exp',
-  'turn-newton',
   'iteration-convergence',
   'turn-surd-quotient',
   'turn-surd-quotient-mixed',
@@ -2530,36 +2867,78 @@ window.addEventListener('resize', fitPage);
 /* Topics panel */
 function buildTopicsPanel(){
   const body = document.getElementById('tpBody');
+  const scrollTop = body.scrollTop;
   body.innerHTML = '';
   const off = loadDisabled();
-  const byStrand = {};
-  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
-  Object.keys(byStrand).sort().forEach(s => {
-    const head = document.createElement('div');
-    head.className = 'tp-strand';
-    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
-    body.appendChild(head);
-    byStrand[s].forEach(t => {
+
+  for (const main of MAIN_TOPICS){
+    const subs = TOPICS.filter(t => t.strand === main.id);
+    const onCount = subs.filter(t => !off.has(t.id)).length;
+
+    const mainRow = document.createElement('label');
+    mainRow.className = 'tp-item tp-main';
+
+    const mainCb = document.createElement('input');
+    mainCb.type = 'checkbox';
+    mainCb.checked = subs.length > 0 && onCount === subs.length;
+    mainCb.indeterminate = onCount > 0 && onCount < subs.length;
+    mainCb.addEventListener('change', () => {
+      const cur = loadDisabled();
+      if (mainCb.checked){
+        for (const t of subs) cur.delete(t.id);
+      } else {
+        for (const t of subs) cur.add(t.id);
+      }
+      saveDisabled(cur);
+      buildTopicsPanel();
+      scheduleRegen();
+    });
+
+    const mainName = document.createElement('span');
+    mainName.className = 'name';
+    mainName.textContent = main.label;
+
+    const count = document.createElement('span');
+    count.className = 'tp-main-count';
+    count.textContent = onCount + '/' + subs.length;
+
+    mainRow.appendChild(mainCb);
+    mainRow.appendChild(mainName);
+    mainRow.appendChild(count);
+    body.appendChild(mainRow);
+
+    for (const t of subs){
       const row = document.createElement('label');
-      row.className = 'tp-item';
+      row.className = 'tp-item tp-sub';
+
       const cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.type = 'checkbox';
+      cb.checked = !off.has(t.id);
       cb.addEventListener('change', () => {
         const cur = loadDisabled();
         if (cb.checked) cur.delete(t.id); else cur.add(t.id);
-        saveDisabled(cur); refreshCount(); scheduleRegen();
+        saveDisabled(cur);
+        buildTopicsPanel();
+        scheduleRegen();
       });
+
       const name = document.createElement('span');
-      name.className = 'name'; name.textContent = t.id;
-      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
-    });
-  });
+      name.className = 'name';
+      name.textContent = t.subLabel || t.id;
+
+      row.appendChild(cb);
+      row.appendChild(name);
+      body.appendChild(row);
+    }
+  }
+  body.scrollTop = scrollTop;
   refreshCount();
 }
 function refreshCount(){
   const off = loadDisabled();
+  const on = TOPICS.filter(t => !off.has(t.id)).length;
   document.getElementById('tpCount').textContent =
-    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+    on + ' of ' + TOPICS.length + ' sub-topics enabled';
 }
 let regenTimer = null;
 function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
