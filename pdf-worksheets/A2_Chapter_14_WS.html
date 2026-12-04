@@ -815,8 +815,12 @@ function cleanLatexForPdf(text){
     s = s.replace(/\\cdot/g, '·');
     s = s.replace(/\\div/g, '÷');
     s = s.replace(/\\times/g, '×');
-    s = s.replace(/\\le/g, '≤').replace(/\\ge/g, '≥');
-    s = s.replace(/\\ne/g, '≠');
+    /* Order matters: \leq / \geq before \le / \ge, and use ASCII so
+       the hand-rolled PDF writer (WinAnsi only) can encode them. */
+    s = s.replace(/\\leq/g, '<=').replace(/\\geq/g, '>=');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=');
+    s = s.replace(/≤/g, '<=').replace(/≥/g, '>=');
     s = s.replace(/\\Rightarrow/g, '=>');
     s = s.replace(/\\rightarrow/g, '->');
     s = s.replace(/\\circ/g, '°');
@@ -831,6 +835,8 @@ function cleanLatexForPdf(text){
     s = s.replace(/\\cos/g, 'cos');
     s = s.replace(/\\sin/g, 'sin');
     s = s.replace(/\\tan/g, 'tan');
+    s = s.replace(/\\max/g, 'max');
+    s = s.replace(/\\min/g, 'min');
 
     /* Powers */
     s = s.replace(/\^2/g, '²');
@@ -841,6 +847,15 @@ function cleanLatexForPdf(text){
       prev = s;
       s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
     } while (s !== prev);
+
+    /* \mathrm{...} — repeat for nesting */
+    do {
+      prev = s;
+      s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    /* Spacing commands such as \, \; \: \! */
+    s = s.replace(/\\[,;:!]/g, ' ');
 
     s = s.replace(/\u2212/g, '-');
     return s;
@@ -1725,6 +1740,281 @@ const tTurnSurdQuotientTanh = {
   gen(){ return genSurdQuotient('tanh'); }
 };
 
+/* ============================================================
+   SPEED-MODEL TURNING POINT
+   v(t) = (A - Bt) ln(t+1),  0 <= t <= T
+   The vehicle is at rest at t = 0 and again at t = T = A/B.
+   Maximum speed occurs where dv/dt = 0, which rearranges to
+   the fixed-point equation t = (k+1)/(1+ln(t+1)) - 1, k = A/B.
+   ============================================================ */
+function speedNum(x){
+  if (Number.isInteger(x)) return String(x);
+  return String(Math.round(x*1000)/1000);
+}
+function speedLinear(A, B){
+  return speedNum(A) + ' - ' + (B === 1 ? '' : speedNum(B)) + 't';
+}
+function speedVTex(d){
+  return '(' + speedLinear(d.A, d.B) + ')\\ln(t+1)';
+}
+function speedIterTex(k, sub){
+  return '\\frac{' + speedNum(k + 1) + '}{1 + \\ln(' + sub + '+1)} - 1';
+}
+function speedModelData(A, B, t1){
+  const k = A / B;
+  const g = t => (k + 1)/(1 + Math.log(t + 1)) - 1;
+  let cur = t1;
+  const seq = [t1];
+  for (let i = 0; i < 90; i++){ cur = g(cur); seq.push(cur); }
+  const alpha = cur;
+  const alpha3 = Math.round(alpha*1000)/1000;
+  const alpha2 = Math.round(alpha*100)/100;
+  const h = t => g(t) - t;
+  const hMinus = h(alpha3 - 0.0005);
+  const hPlus  = h(alpha3 + 0.0005);
+  const gp = t => -(k + 1)/(Math.pow(1 + Math.log(t + 1), 2)*(t + 1));
+  const vmax = (A - B*alpha)*Math.log(alpha + 1);
+  return {
+    A, B, k, T: Math.round((A/B)*1e6)/1e6, g,
+    t1, x2: seq[1], x3: seq[2], x4: seq[3], x5: seq[4],
+    alpha, alpha2, alpha3, hMinus, hPlus, gp,
+    g1p: gp(alpha), g2p: -(Math.log(alpha + 1) + 1), vmax
+  };
+}
+function speedPlotBlock(d){
+  const pts = [];
+  const N = 240;
+  for (let i = 0; i <= N; i++){
+    const t = d.T * i / N;
+    pts.push([t, (d.A - d.B*t)*Math.log(t + 1)]);
+  }
+  const yTop = d.vmax * 1.16;
+  return {
+    type: 'plot',
+    polylines: [pts],
+    xRange: [-1.2, d.T*1.06],
+    yRange: [-yTop*0.08, yTop],
+    maxH: 10.5,
+    keepAspect: false,
+    xLabel: 't', yLabel: 'v',
+    annotations: [
+      { x: 0, y: 0, label: '$O$', dx: -9 },
+      { x: d.T, y: 0, label: '$T$', dx: -3 }
+    ]
+  };
+}
+function speedDerivativeSolution(d, subject){
+  const A = speedNum(d.A), B = speedNum(d.B), k = speedNum(d.k), k1 = speedNum(d.k + 1);
+  const lin = speedLinear(d.A, d.B);
+  const negB = d.B === 1 ? '-' : '-' + speedNum(d.B);
+  const bCoef = d.B === 1 ? '' : speedNum(d.B);
+  return [
+    T('(a) The ' + subject + ' is at rest when $v = 0$. Since $\\ln(t+1) = 0$ only at $t = 0$, the other time is given by $' + A + ' - ' + B + 't = 0$, so $T = ' + speedNum(d.T) + '$. **[B1]**'),
+    T('(b) Differentiate using the product rule:'),
+    T('$\\frac{dv}{dt} = ' + negB + '\\ln(t+1) + \\frac{' + lin + '}{t+1}$ **[M1 A1]**'),
+    T('At the maximum speed, $\\frac{dv}{dt} = 0$:'),
+    T('$\\frac{' + lin + '}{t+1} = ' + bCoef + '\\ln(t+1)$ **[dM1]**'),
+    T('Multiply by $t+1$: $' + lin + ' = ' + bCoef + '(t+1)\\ln(t+1)$.'),
+    T(d.B === 1
+      ? 'So $' + k + ' - t = (t+1)\\ln(t+1)$.'
+      : 'Divide every term by $' + B + '$: $' + k + ' - t = (t+1)\\ln(t+1)$.'),
+    T('Rearrange: $' + k + ' = t + (t+1)\\ln(t+1) = t\\left[1 + \\ln(t+1)\\right] + \\ln(t+1)$.'),
+    T('$t\\left[1 + \\ln(t+1)\\right] = ' + k + ' - \\ln(t+1)$'),
+    T('$t = \\frac{' + k + ' - \\ln(t+1)}{1 + \\ln(t+1)} = \\frac{' + k1 + '}{1 + \\ln(t+1)} - 1$ **[A1*]**')
+  ];
+}
+function speedIterationSolution(d, label){
+  const t1 = speedNum(d.t1);
+  return [
+    T(label + '(i) Using $t_1 = ' + t1 + '$:'),
+    T('$t_2 = ' + speedIterTex(d.k, t1) + ' = ' + dec4(d.x2) + '$ **[M1]**'),
+    T('$t_3 = ' + speedIterTex(d.k, dec4(d.x2)) + ' = ' + dec3(d.x3) + '$ **[A1]**'),
+    T('(ii) Continuing the iteration: $t_4 = ' + dec4(d.x4) + '$, $t_5 = ' + dec4(d.x5) + '$, and the values settle down. Hence $t = ' + dec3(d.alpha3) + '$ (3 d.p.), i.e. $' + d.alpha2.toFixed(2) + '$ seconds. **[A1]**')
+  ];
+}
+function speedRootSolution(d, label){
+  const lo = d.alpha3 - 0.0005, hi = d.alpha3 + 0.0005;
+  return [
+    T(label + ' Let $h(t) = ' + speedIterTex(d.k, 't') + ' - t$ (so $h(t) = g(t) - t$). Then'),
+    T('$h(' + dec4(lo) + ') = ' + sig3(d.hMinus) + '$ and $h(' + dec4(hi) + ') = ' + sig3(d.hPlus) + '$. **[M1]**'),
+    T('There is a change of sign, and $h$ is continuous, so $h$ has a root in $(' + dec4(lo) + ', ' + dec4(hi) + ')$. **[A1]**'),
+    T('Hence $t = ' + dec3(d.alpha3) + '$ to 3 decimal places.')
+  ];
+}
+
+function genSpeedModel(){
+  const d = speedModelData(10, 0.4, 7);
+  const blocks = [
+    T('A car stops at two sets of traffic lights.'),
+    speedPlotBlock(d),
+    T('The diagram shows the speed of the car, $v\\,\\mathrm{m\\,s^{-1}}$, as it travels between the two sets of traffic lights.'),
+    T('The car takes $T$ seconds to travel between the two sets of traffic lights.'),
+    T('The speed of the car is modelled by the equation'),
+    T('$v = ' + speedVTex(d) + '$,   $0 \\leq t \\leq T$,'),
+    T('where $t$ seconds is the time after the car leaves the first set of traffic lights.'),
+    T('According to the model,'),
+    T('(a) find the value of $T$.'),
+    T('(b) Show that the maximum speed of the car occurs when'),
+    T('$t = ' + speedIterTex(d.k, 't') + '$.'),
+    T('Using the iteration formula'),
+    T('$t_{n+1} = ' + speedIterTex(d.k, 't_n') + '$'),
+    T('with $t_1 = 7$, '),
+    T('(c)(i) find the value of $t_3$ to 3 decimal places,'),
+    T('    (ii) find, by repeated iteration, the time taken for the car to reach maximum speed.')
+  ];
+  const answers = [{
+    text: '(a) $T = 25$  (b) See proof.  (c)(i) $t_3 = ' + dec3(d.x3) + '$  (ii) $t = ' + d.alpha2.toFixed(2) + '$ seconds'
+  }];
+  const solution = speedDerivativeSolution(d, 'car').concat(
+    speedIterationSolution(d, '(c)'),
+    [T('**Total: 8 marks.**')]
+  );
+  return Q('sm|classic', blocks, answers, solution);
+}
+
+const SPEED_CONTEXTS = [
+  { vehicle:'drone',
+    intro:'A delivery drone accelerates away from a landing pad and comes to rest at a delivery point.',
+    journey:'between the landing pad and the delivery point',
+    depart:'after the drone leaves the landing pad',
+    A:14, B:0.7, t1:6 },
+  { vehicle:'train',
+    intro:'A train leaves a station and comes to rest at the next station.',
+    journey:'between the two stations',
+    depart:'after the train leaves the first station',
+    A:30, B:1.2, t1:7 },
+  { vehicle:'ferry',
+    intro:'A ferry leaves a terminal and comes to rest at the terminal on the opposite bank.',
+    journey:'between the two terminals',
+    depart:'after the ferry leaves the first terminal',
+    A:8, B:0.25, t1:8 },
+  { vehicle:'cyclist',
+    intro:'A cyclist accelerates away from a set of traffic lights and comes to rest at the next set of traffic lights.',
+    journey:'between the two sets of traffic lights',
+    depart:'after the cyclist leaves the first set of traffic lights',
+    A:6, B:0.3, t1:5 },
+  { vehicle:'van',
+    intro:'A delivery van leaves a depot and comes to rest at the next depot.',
+    journey:'between the two depots',
+    depart:'after the van leaves the first depot',
+    A:12, B:0.5, t1:6 }
+];
+
+function genSpeedModelContext(){
+  const c = pick(SPEED_CONTEXTS);
+  const d = speedModelData(c.A, c.B, c.t1);
+  const blocks = [
+    T(c.intro),
+    speedPlotBlock(d),
+    T('The diagram shows the speed of the ' + c.vehicle + ', $v\\,\\mathrm{m\\,s^{-1}}$, ' + c.journey + '.'),
+    T('The ' + c.vehicle + ' takes $T$ seconds to travel ' + c.journey + '.'),
+    T('The speed of the ' + c.vehicle + ' is modelled by the equation'),
+    T('$v = ' + speedVTex(d) + '$,   $0 \\leq t \\leq T$,'),
+    T('where $t$ seconds is the time ' + c.depart + '.'),
+    T('According to the model,'),
+    T('(a) find the value of $T$.'),
+    T('(b) Show that the maximum speed of the ' + c.vehicle + ' occurs when'),
+    T('$t = ' + speedIterTex(d.k, 't') + '$.'),
+    T('Using the iteration formula'),
+    T('$t_{n+1} = ' + speedIterTex(d.k, 't_n') + '$'),
+    T('with $t_1 = ' + speedNum(d.t1) + '$, '),
+    T('(c)(i) find the value of $t_3$ to 3 decimal places,'),
+    T('    (ii) find, by repeated iteration, the time taken for the ' + c.vehicle + ' to reach maximum speed.'),
+    T('(d) Hence find the maximum speed of the ' + c.vehicle + ', giving your answer to 3 significant figures.')
+  ];
+  const answers = [{
+    text: '(a) $T = ' + speedNum(d.T) + '$  (b) See proof.  (c)(i) $t_3 = ' + dec3(d.x3) + '$  (ii) $t = ' + d.alpha2.toFixed(2) + '$ s.  (d) $v_{\\max} = ' + sig3(d.vmax) + '\\,\\mathrm{m\\,s^{-1}}$'
+  }];
+  const solution = speedDerivativeSolution(d, c.vehicle).concat(
+    speedIterationSolution(d, '(c)'),
+    [
+      T('(d) Substitute $t = ' + dec3(d.alpha3) + '$ into the model:'),
+      T('$v_{\\max} = \\left(' + speedLinear(d.A, d.B) + '\\right)\\ln(' + dec3(d.alpha3) + '+1) = ' + sig3(d.vmax) + '$ **[M1 A1]**'),
+      T('So the maximum speed is $' + sig3(d.vmax) + '\\,\\mathrm{m\\,s^{-1}}$ to 3 significant figures.'),
+      T('**Total: 10 marks.**')
+    ]
+  );
+  return Q('sm|context|' + c.vehicle, blocks, answers, solution);
+}
+
+function genSpeedModelLimit(){
+  const d = speedModelData(20, 0.8, 7);
+  const blocks = [
+    T('A sports car accelerates away from a set of traffic lights and comes to rest at the next set of traffic lights on a dual carriageway.'),
+    speedPlotBlock(d),
+    T('The diagram shows the speed of the car, $v\\,\\mathrm{m\\,s^{-1}}$, between the two sets of traffic lights.'),
+    T('The car takes $T$ seconds to travel between the two sets of traffic lights.'),
+    T('The speed of the car is modelled by the equation'),
+    T('$v = ' + speedVTex(d) + '$,   $0 \\leq t \\leq T$,'),
+    T('where $t$ seconds is the time after the car leaves the first set of traffic lights.'),
+    T('According to the model,'),
+    T('(a) find the value of $T$.'),
+    T('(b) Show that the maximum speed of the car occurs when'),
+    T('$t = ' + speedIterTex(d.k, 't') + '$.'),
+    T('Using the iteration formula'),
+    T('$t_{n+1} = ' + speedIterTex(d.k, 't_n') + '$'),
+    T('with $t_1 = 7$, '),
+    T('(c)(i) find the value of $t_3$ to 3 decimal places,'),
+    T('    (ii) find, by repeated iteration, the time taken for the car to reach maximum speed.'),
+    T('(d) Hence find the maximum speed of the car, giving your answer to 3 significant figures.'),
+    T('(e) The speed limit on the dual carriageway is $28\\,\\mathrm{m\\,s^{-1}}$. Using your answer to part (d), determine whether the car breaks the speed limit.'),
+    T('(f) Give one limitation of the model.')
+  ];
+  const answers = [{
+    text: '(a) $T = 25$  (b) See proof.  (c)(i) $t_3 = ' + dec3(d.x3) + '$  (ii) $t = ' + d.alpha2.toFixed(2) + '$ s.  (d) $v_{\\max} = ' + sig3(d.vmax) + '\\,\\mathrm{m\\,s^{-1}}$.  (e) Yes, since ' + sig3(d.vmax) + ' > 28.  (f) e.g. it ignores air resistance and reaction time.'
+  }];
+  const solution = speedDerivativeSolution(d, 'car').concat(
+    speedIterationSolution(d, '(c)'),
+    [
+      T('(d) Substitute $t = ' + dec3(d.alpha3) + '$ into the model:'),
+      T('$v_{\\max} = \\left(' + speedLinear(d.A, d.B) + '\\right)\\ln(' + dec3(d.alpha3) + '+1) = ' + sig3(d.vmax) + '$ **[M1 A1]**'),
+      T('(e) Since $' + sig3(d.vmax) + ' > 28$, the model predicts that the car exceeds the speed limit. **[B1]**'),
+      T('(f) For example: the model treats the car as a particle, ignores the driver\u2019s reaction time and air resistance, and assumes the speed depends only on time. **[B1]**'),
+      T('**Total: 12 marks.**')
+    ]
+  );
+  return Q('sm|limit|28', blocks, answers, solution);
+}
+
+function genSpeedModelConvergence(){
+  const d = speedModelData(10, 0.4, 7);
+
+  const blocks = [
+    T('The speed of a car between two sets of traffic lights is modelled by'),
+    T('$v = ' + speedVTex(d) + '$,   $0 \\leq t \\leq 25$,   $v\\,\\mathrm{m\\,s^{-1}}$.'),
+    T('The maximum speed occurs when'),
+    T('$t + (t+1)\\ln(t+1) = 25$.'),
+    T('Two iterative formulae are proposed to find the time $t = \\alpha$ at which the speed is a maximum:'),
+    T('(I) $t_{n+1} = ' + speedIterTex(d.k, 't_n') + '$'),
+    T('(II) $t_{n+1} = ' + speedNum(d.k) + ' - (t_n+1)\\ln(t_n+1)$'),
+    T('(a) Show that the equation $t + (t+1)\\ln(t+1) = 25$ can be rearranged to give formula (I).'),
+    T('(b) Taking $t_1 = 7$, use formula (I) to find $t_3$ to 3 decimal places.'),
+    T('Using a suitable interval and a suitable function that should be stated,'),
+    T('(c) show that $\\alpha = 7.333$ to 3 decimal places.'),
+    T('(d) By considering $g\'(\\alpha)$ for each formula, determine which formula converges to $\\alpha$. Give a reason for your answer.')
+  ];
+  const answers = [{
+    text: '(a) See proof.  (b) $t_3 = ' + dec3(d.x3) + '$.  (c) $\\alpha = 7.333$.  (d) (I) converges since $|g_1\'(\\alpha)| \\approx ' + dec3(Math.abs(d.g1p)) + ' < 1$; (II) diverges since $|g_2\'(\\alpha)| \\approx ' + dec3(Math.abs(d.g2p)) + ' > 1$.'
+  }];
+  const solution = [
+    T('(a) Starting from $t + (t+1)\\ln(t+1) = 25$:'),
+    T('$t\\left[1 + \\ln(t+1)\\right] + \\ln(t+1) = 25$ **[M1]**'),
+    T('$t\\left[1 + \\ln(t+1)\\right] = 25 - \\ln(t+1)$'),
+    T('$t = \\frac{25 - \\ln(t+1)}{1 + \\ln(t+1)} = ' + speedIterTex(d.k, 't') + '$ **[A1]**'),
+    T('(b) Using formula (I) with $t_1 = 7$:'),
+    T('$t_2 = ' + speedIterTex(d.k, '7') + ' = ' + dec4(d.x2) + '$, $t_3 = ' + speedIterTex(d.k, dec4(d.x2)) + ' = ' + dec3(d.x3) + '$. **[M1 A1]**')
+  ].concat(speedRootSolution(d, '(c)'), [
+    T('(d) For formula (I), $g_1(t) = ' + speedIterTex(d.k, 't') + '$.'),
+    T('$g_1\'(t) = -\\frac{' + speedNum(d.k + 1) + '}{\\left(1 + \\ln(t+1)\\right)^2(t+1)}$, so $g_1\'(\\alpha) \\approx ' + dec3(d.g1p) + '$. **[M1 A1]**'),
+    T('$|g_1\'(\\alpha)| \\approx ' + dec3(Math.abs(d.g1p)) + ' < 1$, so formula (I) converges to $\\alpha$. **[A1]**'),
+    T('For formula (II), $g_2(t) = ' + speedNum(d.k) + ' - (t+1)\\ln(t+1)$.'),
+    T('$g_2\'(t) = -\\left(1 + \\ln(t+1)\\right)$, so $g_2\'(\\alpha) \\approx ' + dec3(d.g2p) + '$. **[M1]**'),
+    T('$|g_2\'(\\alpha)| \\approx ' + dec3(Math.abs(d.g2p)) + ' > 1$, so formula (II) does not converge to $\\alpha$. **[A1]**'),
+    T('**Total: 11 marks.**')
+  ]);
+  return Q('sm|conv|' + d.alpha3, blocks, answers, solution);
+}
+
 
 /* ============================================================
    Plot block support — polylines and implicit curve tracer
@@ -1847,7 +2137,7 @@ function drawPlotBlock(block, x, y, fs, maxW, items){
     items.push({ t: 'line', x1: sx, y1: syB, x2: sx2, y2: syT, w: 0.7 });
     items.push({ t: 'line', x1: sx - 2.5, y1: syT + 4, x2: sx, y2: syT, w: 0.6 });
     items.push({ t: 'line', x1: sx + 2.5, y1: syT + 4, x2: sx, y2: syT, w: 0.6 });
-    items.push({ t: 'text', x: sx - 11, y: syT + 2, size: fs * 1.0, italic: true, s: 'y', noMerge: true });
+    items.push({ t: 'text', x: sx - 11, y: syT + 2, size: fs * 1.0, italic: true, s: block.yLabel || 'y', noMerge: true });
   }
   if (ymin < 0 && ymax > 0) {
     const [sxL, sy] = toScreen(xmin, 0);
@@ -1855,7 +2145,7 @@ function drawPlotBlock(block, x, y, fs, maxW, items){
     items.push({ t: 'line', x1: sxL, y1: sy, x2: sxR, y2: sy2, w: 0.7 });
     items.push({ t: 'line', x1: sxR - 4, y1: sy - 2.5, x2: sxR, y2: sy, w: 0.6 });
     items.push({ t: 'line', x1: sxR - 4, y1: sy + 2.5, x2: sxR, y2: sy, w: 0.6 });
-    items.push({ t: 'text', x: sxR - 8, y: sy + 7, size: fs * 1.0, italic: true, s: 'x', noMerge: true });
+    items.push({ t: 'text', x: sxR - 8, y: sy + 7, size: fs * 1.0, italic: true, s: block.xLabel || 'x', noMerge: true });
   }
 
   let segs;
@@ -1911,6 +2201,22 @@ const tConvergence = {
   id: 'iteration-convergence', strand: 'S14', difficulty: 5,
   gen(){ return genConvergence(); }
 };
+const tSpeedModel = {
+  id: 'speed-model', strand: 'S14', difficulty: 3,
+  gen(){ return genSpeedModel(); }
+};
+const tSpeedModelContext = {
+  id: 'speed-model-context', strand: 'S14', difficulty: 3,
+  gen(){ return genSpeedModelContext(); }
+};
+const tSpeedModelLimit = {
+  id: 'speed-model-limit', strand: 'S14', difficulty: 4,
+  gen(){ return genSpeedModelLimit(); }
+};
+const tSpeedModelConvergence = {
+  id: 'speed-model-convergence', strand: 'S14', difficulty: 5,
+  gen(){ return genSpeedModelConvergence(); }
+};
 
 const TOPICS = [
   tTurnLogQuad,
@@ -1922,7 +2228,11 @@ const TOPICS = [
   tConvergence,
   tTurnSurdQuotient,
   tTurnSurdQuotientMixed,
-  tTurnSurdQuotientTanh
+  tTurnSurdQuotientTanh,
+  tSpeedModel,
+  tSpeedModelContext,
+  tSpeedModelLimit,
+  tSpeedModelConvergence
 ];
 
 const STRAND_LABEL = {
@@ -1939,7 +2249,11 @@ const SOLUTION_TOPICS = [
   'iteration-convergence',
   'turn-surd-quotient',
   'turn-surd-quotient-mixed',
-  'turn-surd-quotient-tanh'
+  'turn-surd-quotient-tanh',
+  'speed-model',
+  'speed-model-context',
+  'speed-model-limit',
+  'speed-model-convergence'
 ];
 
 
