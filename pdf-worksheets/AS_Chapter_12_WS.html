@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 12 - Vectors</title>
+<meta name="description" content="AS Chapter 12 - Vectors worksheet generator with worked solutions.">
+<meta property="og:title" content="AS Chapter 12 - Vectors">
+<meta property="og:description" content="Automatically-generated vector questions with worked solutions.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Maths Drills">
+<meta property="og:url" content="https://amixorp.github.io/Maths-Drills/pdf-worksheets/AS_Chapter_12_WS.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AS Chapter 12 - Vectors">
+<meta name="twitter:description" content="Automatically-generated vector questions with worked solutions.">
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .tx .katex{line-height:1;font-size:1em;vertical-align:baseline}
+  .page .tx.rich{overflow:visible}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 12 - Vectors</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="AS Chapter 12 - Vectors" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page</b> worksheet on position vectors, magnitude, ratio, collinearity, geometric proof and constant-velocity modelling.
+  Answers appear on the right when you click <b>Reveal answers</b>; the
+  <b>Answers PDF</b> includes full worked solutions and exam-style mark schemes.
+  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function G(h){ return { type:'gap', h: h || 6 }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+function ms(part, code, desc, guidance){ return { part:part, code:code, desc:desc, guidance:guidance }; }
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function splitItalic(text){
+  const out=[]; let i=0;
+  while(i<text.length){
+    if (/[A-Za-z]/.test(text[i])){
+      let j=i+1;
+      while(j<text.length && /[A-Za-z]/.test(text[j])) j++;
+      const word=text.slice(i,j);
+      const italic = /^[A-Z]{2,}$/.test(word) || /^[xyh]$/.test(word) || /^[B-HJ-Z]$/.test(word);
+      out.push({kind:'text', text:word, italic:italic});
+      i=j;
+    } else {
+      let j=i+1;
+      while(j<text.length && !/[A-Za-z]/.test(text[j])) j++;
+      out.push({kind:'text', text:text.slice(i,j), italic:false});
+      i=j;
+    }
+  }
+  return out;
+}
+/* Rich inline maths: column vectors, vector arrows, bold vectors, fractions
+   and roots all get a dedicated PDF drawing so they line up with the text. */
+function readBraceGroup(s, i){
+  if (s[i] !== '{') return null;
+  let depth = 0;
+  for (let j = i; j < s.length; j++){
+    if (s[j] === '{') depth++;
+    else if (s[j] === '}'){
+      depth--;
+      if (depth === 0) return { inner: s.slice(i+1, j), end: j+1 };
+    }
+  }
+  return null;
+}
+function richMathChunks(inner){
+  const chunks = [];
+  let raw = '';
+  let i = 0;
+  function flush(){ if (raw){ chunks.push({ kind:'raw', text:raw }); raw = ''; } }
+  while (i < inner.length){
+    let g, g2, cmdLen;
+    if (inner.startsWith('\\binom', i) && inner[i+6] === '{'){
+      g = readBraceGroup(inner, i+6);
+      if (g){
+        g2 = readBraceGroup(inner, g.end);
+        if (g2){
+          flush(); chunks.push({ kind:'cvec', a:g.inner, b:g2.inner });
+          i = g2.end; continue;
+        }
+      }
+    }
+    if (inner.startsWith('\\overrightarrow', i) && inner[i+15] === '{'){
+      g = readBraceGroup(inner, i+15);
+      if (g){ flush(); chunks.push({ kind:'arrow', text:g.inner }); i = g.end; continue; }
+    }
+    if (inner.startsWith('\\vec', i) && inner[i+4] === '{'){
+      g = readBraceGroup(inner, i+4);
+      if (g){ flush(); chunks.push({ kind:'arrow', text:g.inner }); i = g.end; continue; }
+    }
+    if (inner.startsWith('\\mathbf', i) && inner[i+7] === '{'){
+      g = readBraceGroup(inner, i+7);
+      if (g){ flush(); chunks.push({ kind:'bold', text:g.inner }); i = g.end; continue; }
+    }
+    if (inner.startsWith('\\frac', i) && inner[i+5] === '{'){
+      g = readBraceGroup(inner, i+5);
+      if (g){
+        g2 = readBraceGroup(inner, g.end);
+        if (g2){
+          flush(); chunks.push({ kind:'frac', num:g.inner, den:g2.inner });
+          i = g2.end; continue;
+        }
+      }
+    }
+    if (inner.startsWith('\\sqrt', i) && inner[i+5] === '{'){
+      g = readBraceGroup(inner, i+5);
+      if (g){ flush(); chunks.push({ kind:'sqrt', text:g.inner }); i = g.end; continue; }
+    }
+    raw += inner[i]; i++;
+  }
+  flush();
+  return chunks;
+}
+function plainLatexForPdf(s){
+  let t = s;
+  let prev;
+  do {
+    prev = t;
+    t = t.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, '($1, $2)');
+  } while (t !== prev);
+  do {
+    prev = t;
+    t = t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+  } while (t !== prev);
+  do {
+    prev = t;
+    t = t.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+  } while (t !== prev);
+  t = t.replace(/\\left|\\right/g, '');
+  t = t.replace(/\\ldots|\\dots/g, '...');
+  t = t.replace(/\\pm/g, '\u00B1').replace(/\\times/g, '\u00D7')
+       .replace(/\\div/g, '\u00F7').replace(/\\cdot/g, '\u00B7');
+  t = t.replace(/\\le/g, '<').replace(/\\ge/g, '>')
+       .replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+  t = t.replace(/\\Rightarrow/g, '=>').replace(/\\rightarrow/g, '->');
+  t = t.replace(/\\,/g, ' ').replace(/\\;/g, ' ').replace(/\\!/g, '');
+  t = t.replace(/\^\{2\}/g, '\u00B2').replace(/\^\{3\}/g, '\u00B3');
+  t = t.replace(/\^2/g, '\u00B2').replace(/\^3/g, '\u00B3');
+  t = t.replace(/\^\{([^{}]*)\}/g, '^($1)');
+  t = t.replace(/\\([a-zA-Z]+)/g, '$1');
+  t = t.replace(/[{}]/g, '');
+  t = t.replace(/\u2212/g, '-');
+  return t;
+}
+function richChunkWidth(ch, size, bold){
+  if (ch.kind === 'raw') return textWidth(plainLatexForPdf(ch.text), size, bold);
+  if (ch.kind === 'cvec'){
+    const entrySize = size*0.80;
+    const innerW = Math.max(richMathWidth(ch.a, entrySize, false),
+                            richMathWidth(ch.b, entrySize, false));
+    return 2*textWidth('(', size*1.55, false) + innerW + 2*size*0.08 + 0.6;
+  }
+  if (ch.kind === 'arrow') return textWidth(plainLatexForPdf(ch.text), size, bold) + 0.08*size + 0.8;
+  if (ch.kind === 'bold')  return textWidth(plainLatexForPdf(ch.text), size, true);
+  if (ch.kind === 'frac'){
+    const sub = size*0.72;
+    const nw = richMathWidth(ch.num, sub, bold);
+    const dw = richMathWidth(ch.den, sub, bold);
+    return Math.max(nw, dw) + 0.20*size;
+  }
+  if (ch.kind === 'sqrt')
+    return textWidth(plainLatexForPdf(ch.text), size, bold) + 0.4*size;
+  return 0;
+}
+function richMathWidth(inner, size, bold){
+  let w = 0;
+  for (const ch of richMathChunks(inner)) w += richChunkWidth(ch, size, bold);
+  return Math.max(6, w);
+}
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push(...splitItalic(text.slice(i))); break; }
+    if (next > i) runs.push(...splitItalic(text.slice(i,next)));
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push(...splitItalic(text.slice(next)));
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push(...splitItalic(text.slice(next))); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push(...splitItalic(text.slice(next))); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  return richMathWidth(inner, size, bold) + 1;
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '', prefixW = 0;
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      prefixW = textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      const rich = richMathChunks(run.inner).some(c => c.kind !== 'raw');
+      if (rich){
+        items.push({ t: (variant === 'answer' ? 'answerrich' : 'mathrich'),
+          x: rx + prefixW, y, size, inner: run.inner });
+      } else {
+        items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      }
+      rx += prefixW + approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const fx = rx + prefixW;
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: fx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: fx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: fx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: fx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx = fx + totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sx = rx + prefixW;
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: sx, y1: y, x2: sx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: sx + size*0.15, y1: y - size*0.5, x2: sx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: sx + size*0.3, y1: y + size*0.1, x2: sx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: sx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx = sx + totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += prefixW + textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+
+function diagramBox(block, maxW){
+  const w = Math.min(maxW, 250);
+  const h = w * block.vbH / block.vbW;
+  return { w:w, h:h };
+}
+
+function lineHasTallVector(line){
+  for (const tok of line){
+    if (tok.kind === 'math' && richMathChunks(tok.inner).some(c => c.kind === 'cvec'))
+      return true;
+  }
+  return false;
+}
+function lineHeightsFor(lines, fs){
+  const base = fs*1.55, tall = fs*2.0;
+  const vec = lines.map(lineHasTallVector);
+  return lines.map((_, i) =>
+    (vec[i] || (i+1 < vec.length && vec[i+1])) ? tall : base);
+}
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      const heights = lineHeightsFor(lines, fs);
+      for (let j=0;j<lines.length;j++){
+        emitRuns(lineToRuns(lines[j]), x, cursor, fs, items, 'normal');
+        cursor += heights[j];
+      }
+    } else if (block.type === 'gap'){
+      cursor += block.h;
+    } else if (block.type === 'diagram'){
+      const box = diagramBox(block, maxW);
+      const dx = x + (maxW - box.w)/2;
+      items.push({t:'diagram', x:dx, y:cursor, w:box.w, h:box.h, block:block});
+      cursor += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function measureQuestion(q, fs){
+  const maxW = promptWidth(fs);
+  let h = 0;
+  if (q.difficulty >= 5) h += fs * 1.1 + 8;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lineHeightsFor(lines, fs).reduce((a, b) => a + b, 0);
+    } else if (b.type === 'gap'){
+      h += b.h;
+    } else if (b.type === 'diagram'){
+      const box = diagramBox(b, maxW);
+      h += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const numColW = fs*1.6;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.difficulty >= 5) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
+
+    contentY += fs * 1.1 + 4;
+  }
+
+  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  /* WS badge — small red marker for questions with a worked solution */
+  items.push({
+    t: 'text',
+    x: MG,
+    y: qTop + qH - 3,
+    size: 5,
+    bold: true,
+    s: 'WS',
+    color: [200, 30, 30]
+  });
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const rightW = PW - MG - rightX - 4;
+      const ansStr = q.answers.map(a => a.text).join('   ');
+      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      const heights = lineHeightsFor(lines, fs);
+      let ay = contentY;
+      for (let j=0; j<lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, ay, fs, items, 'answer');
+          ay += heights[j];
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, '($1, $2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\overrightarrow\{([^{}]*)\}/g, '$1');
+      s = s.replace(/\\vec\{([^{}]*)\}/g, '$1');
+      s = s.replace(/\\mathbf\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  s = s.replace(/\u2212/g, '-');
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function richPdfText(ops, text, x, y, size, font){
+  if (!text) return;
+  ops.push('BT /' + font + ' ' + size.toFixed(2) + ' Tf ' +
+    x.toFixed(2) + ' ' + (PH-y).toFixed(2) + ' Td (' + pdfEsc(text) + ') Tj ET');
+}
+function richPdfRaw(ops, text, x, y, size){
+  const parts = text.match(/[A-Za-z]+|[^A-Za-z]+/g) || [];
+  let cx = x;
+  for (const p of parts){
+    const italic = /^[A-Za-z]/.test(p);
+    richPdfText(ops, p, cx, y, size, italic ? 'F3' : 'F1');
+    cx += textWidth(p, size, false);
+  }
+}
+function drawRichMath(inner, x, y, size, ops){
+  const chunks = richMathChunks(inner);
+  let cx = x;
+  for (const ch of chunks){
+    if (ch.kind === 'raw'){
+      richPdfRaw(ops, plainLatexForPdf(ch.text), cx, y, size);
+    } else if (ch.kind === 'cvec'){
+      const entrySize = size*0.80;
+      const parenSize = size*1.55;
+      const topW = richMathWidth(ch.a, entrySize, false);
+      const botW = richMathWidth(ch.b, entrySize, false);
+      const innerW = Math.max(topW, botW);
+      const parenW = textWidth('(', parenSize, false);
+      const pad = size*0.08;
+      richPdfText(ops, '(', cx, y + 0.34*size, parenSize, 'F1');
+      drawRichMath(ch.a, cx + parenW + pad + (innerW-topW)/2, y - 0.08*size, entrySize, ops);
+      drawRichMath(ch.b, cx + parenW + pad + (innerW-botW)/2, y + 0.40*size, entrySize, ops);
+      richPdfText(ops, ')', cx + 2*parenW + innerW + 2*pad - parenW, y + 0.34*size, parenSize, 'F1');
+    } else if (ch.kind === 'arrow'){
+      const label = plainLatexForPdf(ch.text);
+      const w = textWidth(label, size, false);
+      richPdfText(ops, label, cx, y, size, 'F3');
+      if (w > 1){
+        const ay = y - 0.82*size;
+        const ax1 = cx + 0.04*size, ax2 = cx + w - 0.02*size;
+        const ah = 0.11*size, al = 0.16*size;
+        ops.push('0 G 0.55 w ' +
+          ax1.toFixed(2) + ' ' + (PH-ay).toFixed(2) + ' m ' +
+          ax2.toFixed(2) + ' ' + (PH-ay).toFixed(2) + ' l S');
+        ops.push((ax2-al).toFixed(2) + ' ' + (PH-(ay+ah)).toFixed(2) + ' m ' +
+          ax2.toFixed(2) + ' ' + (PH-ay).toFixed(2) + ' l ' +
+          (ax2-al).toFixed(2) + ' ' + (PH-(ay-ah)).toFixed(2) + ' l S');
+      }
+    } else if (ch.kind === 'bold'){
+      const label = plainLatexForPdf(ch.text);
+      richPdfText(ops, label, cx, y, size, 'F2');
+    } else if (ch.kind === 'frac'){
+      const sub = size*0.72;
+      const nw = richMathWidth(ch.num, sub, false), dw = richMathWidth(ch.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      drawRichMath(ch.num, cx + (totalW-nw)/2, y - 0.32*size, sub, ops);
+      ops.push('0 G 0.50 w ' +
+        (cx + (totalW-barW)/2).toFixed(2) + ' ' + (PH-(y-0.12*size)).toFixed(2) + ' m ' +
+        (cx + (totalW+barW)/2).toFixed(2) + ' ' + (PH-(y-0.12*size)).toFixed(2) + ' l S');
+      drawRichMath(ch.den, cx + (totalW-dw)/2, y + 0.44*size, sub, ops);
+    } else if (ch.kind === 'sqrt'){
+      const body = plainLatexForPdf(ch.text);
+      const innerW = textWidth(body, size, false);
+      const totalW = innerW + 0.4*size;
+      ops.push('0 G 0.70 w ' +
+        cx.toFixed(2) + ' ' + (PH-y).toFixed(2) + ' m ' +
+        (cx + size*0.15).toFixed(2) + ' ' + (PH-(y-size*0.5)).toFixed(2) + ' l ' +
+        (cx + size*0.3).toFixed(2) + ' ' + (PH-(y+size*0.1)).toFixed(2) + ' l ' +
+        (cx + totalW).toFixed(2) + ' ' + (PH-(y+size*0.1)).toFixed(2) + ' l S');
+      richPdfText(ops, body, cx + size*0.35, y, size, 'F1');
+    }
+    cx += richChunkWidth(ch, size, false);
+  }
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'mathrich' || it.t === 'answerrich'){
+      if (it.color) {
+        ops.push((it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      drawRichMath(it.inner, it.x, it.y, it.size, ops);
+    } else if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    } else if (it.t === 'diagram'){
+      const blk = it.block;
+      const sc = it.w / blk.vbW;
+      for (const p of blk.items){
+        if (p.kind === 'line'){
+          const x1 = it.x + p.x1*sc, y1 = it.y + p.y1*sc;
+          const x2 = it.x + p.x2*sc, y2 = it.y + p.y2*sc;
+          ops.push(pdfStrokeColourOp({}) + ' ' + ((p.w||1)*sc).toFixed(2) + ' w ' +
+            x1.toFixed(2) + ' ' + (PH-y1).toFixed(2) + ' m ' +
+            x2.toFixed(2) + ' ' + (PH-y2).toFixed(2) + ' l S');
+        } else if (p.kind === 'text'){
+          let font = 'F1';
+          if (p.bold && p.italic) font='F4';
+          else if (p.bold) font='F2';
+          else if (p.italic) font='F3';
+          ops.push('0 g');
+          ops.push('BT /' + font + ' ' + (p.size*sc).toFixed(2) + ' Tf ' +
+            (it.x + p.x*sc).toFixed(2) + ' ' + (PH-(it.y + p.y*sc)).toFixed(2) +
+            ' Td (' + pdfEsc(p.text) + ') Tj ET');
+        } else if (p.kind === 'dot'){
+          const cx = it.x + p.x*sc, cyy = PH - (it.y + p.y*sc);
+          const r = (p.r || 1.5)*sc, k = 0.5522847498*r;
+          ops.push('0 g');
+          ops.push((cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' m');
+          ops.push((cx-r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx-k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' c');
+          ops.push((cx+k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push((cx+r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx+k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' c');
+          ops.push((cx-k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push('f');
+        }
+      }
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   VECTOR HELPERS
+   ============================================================ */
+function mi(x, y){ return '\\binom{' + x + '}{' + y + '}'; }
+function mv(p){ return mi(p.x, p.y); }
+function qv(x, y){ return '$' + mi(x, y) + '$'; }
+function qp(p){ return qv(p.x, p.y); }
+function vAdd(p, q){ return { x:p.x + q.x, y:p.y + q.y }; }
+function vSub(p, q){ return { x:p.x - q.x, y:p.y - q.y }; }
+function vMul(p, k){ return { x:p.x*k, y:p.y*k }; }
+function samePt(p, q){ return p.x === q.x && p.y === q.y; }
+function pt2(min, max){ return { x:ri(min, max), y:ri(min, max) }; }
+function nz2(min, max){
+  let v;
+  do { v = pt2(min, max); } while (v.x === 0 && v.y === 0);
+  return v;
+}
+function cross(p, q){ return p.x*q.y - p.y*q.x; }
+function sqExpr(p){ return '(' + p.x + ')^2 + (' + p.y + ')^2'; }
+function surd(n){
+  if (n === 0) return '0';
+  let out = 1, m = n;
+  for (let i = 2; i*i <= m; i++){
+    while (m % (i*i) === 0){ m /= i*i; out *= i; }
+  }
+  if (m === 1) return String(out);
+  return (out === 1 ? '' : out) + '\\sqrt{' + m + '}';
+}
+function magSurd(p){ return surd(p.x*p.x + p.y*p.y); }
+function magDec(p){ return Math.sqrt(p.x*p.x + p.y*p.y).toFixed(2); }
+function innerMag(p){ return '\\sqrt{' + sqExpr(p) + '}'; }
+function vecOf(a, b){ return '\\overrightarrow{' + a + b + '}'; }
+function qvecOf(a, b){ return '$' + vecOf(a, b) + '$'; }
+
+/* 1. The classic position-vector / parallelogram question. */
+const tPositionParallelogram = {
+  id:'position-parallelogram',
+  name:'Position vectors and a parallelogram',
+  strand:'S2', difficulty:2,
+  gen(){
+    let A, M, W, AM;
+    do {
+      A = pt2(-5, 5);
+      M = pt2(-3, 7);
+      W = nz2(-4, 4);
+      AM = vSub(M, A);
+    } while ((AM.x === 0 && AM.y === 0) ||
+             samePt(A, M) || samePt(A, vSub(M, W)) || samePt(A, vAdd(M, W)));
+    const B = vSub(M, W);
+    const C = vAdd(M, W);
+    const D = vAdd(A, vMul(W, 2));
+    const BC = vSub(C, B);
+
+    const blocks = [
+      T('The points $A$, $B$ and $C$ have position vectors ' +
+        qp(A) + ', ' + qp(B) + ' and ' + qp(C) + ' respectively.'),
+      T('$M$ is the midpoint of $BC$.'),
+      G(3),
+      T('(a) Find the position vector of the point $D$ such that ' +
+        '$\\overrightarrow{BC} = \\overrightarrow{AD}$. [3]'),
+      G(1),
+      T('(b) Find the magnitude of $\\overrightarrow{AM}$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\mathbf{d} = ' + mv(D) + '$' },
+      { text:'(b) $|\\overrightarrow{AM}| = ' + innerMag(AM) + ' = ' + magSurd(AM) + '$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{BC} = ' + mv(C) + ' - ' + mv(B) + ' = ' + mv(BC) + '$ [B1]'),
+      T('$\\overrightarrow{AD} = \\overrightarrow{BC}$, so $\\mathbf{d} - \\mathbf{a} = ' +
+        mv(BC) + '$ [M1]'),
+      T('$\\mathbf{d} = ' + mv(A) + ' + ' + mv(BC) + ' = ' + mv(D) + '$ [A1]'),
+      T('(b) $M$ is the midpoint of $BC$, so $\\overrightarrow{OM} = ' + mv(M) + '$ [B1]'),
+      T('$\\overrightarrow{AM} = \\overrightarrow{OM} - \\overrightarrow{OA} = ' + mv(M) +
+        ' - ' + mv(A) + ' = ' + mv(AM) + '$ [M1]'),
+      T('$|\\overrightarrow{AM}| = ' + innerMag(AM) + ' = ' + magSurd(AM) +
+        '$ ($\\approx ' + magDec(AM) + '$) [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'B1', 'Obtain $\\overrightarrow{BC} = ' + mi(BC.x, BC.y) + '$', 'Allow either order of subtraction with a consistent sign.'),
+      ms('(a)', 'M1', 'Use $\\overrightarrow{AD} = \\mathbf{d} - \\mathbf{a}$ and equate it to $\\overrightarrow{BC}$', 'A correct equation in $\\mathbf{d}$ is sufficient.'),
+      ms('(a)', 'A1', 'Obtain $\\mathbf{d} = ' + mi(D.x, D.y) + '$', 'Must be a single column vector.'),
+      ms('(b)', 'B1', 'Obtain $\\overrightarrow{OM} = ' + mi(M.x, M.y) + '$', 'Midpoint formula correct.'),
+      ms('(b)', 'M1', 'Use $\\overrightarrow{AM} = \\overrightarrow{OM} - \\overrightarrow{OA}$', 'Allow a correct vector triangle.'),
+      ms('(b)', 'A1', 'Obtain $' + innerMag(AM) + '$, or $' + magSurd(AM) + '$', 'Accept ' + magDec(AM) + ' or better.')
+    ];
+    return Q('pp|' + A.x + ',' + A.y + '|' + B.x + ',' + B.y + '|' + C.x + ',' + C.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 2. Midpoints of two sides: the midsegment theorem in coordinates. */
+const tMidpointParallel = {
+  id:'midpoint-parallel',
+  name:'Midpoint theorem in coordinates',
+  strand:'S2', difficulty:2,
+  gen(){
+    let A, u, v;
+    do {
+      A = pt2(-4, 4);
+      u = nz2(-3, 3);
+      v = nz2(-3, 3);
+    } while (cross(u, v) === 0 || samePt(u, v));
+    const B = vAdd(A, vMul(u, 2));
+    const C = vAdd(A, vMul(v, 2));
+    const M = vAdd(A, u);
+    const N = vAdd(A, v);
+    const MN = vSub(N, M);
+    const BC = vSub(C, B);
+
+    const blocks = [
+      T('The points $A$, $B$ and $C$ have position vectors ' +
+        qp(A) + ', ' + qp(B) + ' and ' + qp(C) + ' respectively.'),
+      T('$M$ is the midpoint of $AB$ and $N$ is the midpoint of $AC$.'),
+      G(3),
+      T('(a) Find the position vector of $M$. [2]'),
+      G(1),
+      T('(b) Find $\\overrightarrow{MN}$. [3]'),
+      G(1),
+      T('(c) Hence show that $MN$ is parallel to $BC$ and write down the ratio $MN:BC$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{OM} = ' + mv(M) + '$' },
+      { text:'(b) $\\overrightarrow{MN} = ' + mv(MN) + '$' },
+      { text:'(c) $\\overrightarrow{MN} = \\frac{1}{2}\\overrightarrow{BC}$, so $MN:BC = 1:2$' }
+    ];
+    const solution = [
+      T('(a) $M$ is the midpoint of $AB$: $\\overrightarrow{OM} = \\frac{1}{2}(' + mv(A) +
+        ' + ' + mv(B) + ') = ' + mv(M) + '$ [M1 A1]'),
+      T('(b) $\\overrightarrow{ON} = \\frac{1}{2}(' + mv(A) + ' + ' + mv(C) + ') = ' +
+        mv(N) + '$ [M1]'),
+      T('$\\overrightarrow{MN} = \\overrightarrow{ON} - \\overrightarrow{OM} = ' +
+        mv(N) + ' - ' + mv(M) + ' = ' + mv(MN) + '$ [A1 A1]'),
+      T('(c) $\\overrightarrow{BC} = ' + mv(C) + ' - ' + mv(B) + ' = ' +
+        mv(BC) + '$ [B1]'),
+      T('$\\overrightarrow{MN} = ' + mv(MN) + ' = \\frac{1}{2}' +
+        mv(BC) + ' = \\frac{1}{2}\\overrightarrow{BC}$ [M1]'),
+      T('So $MN$ is parallel to $BC$ and $MN:BC = 1:2$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Use the midpoint formula for $M$', 'Allow one component correct.'),
+      ms('(a)', 'A1', 'Obtain $\\overrightarrow{OM} = ' + mi(M.x, M.y) + '$', ''),
+      ms('(b)', 'M1', 'Find $\\overrightarrow{ON}$ or use a correct vector route from $M$ to $N$', ''),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{MN} = ' + mi(MN.x, MN.y) + '$', ''),
+      ms('(b)', 'A1', 'Fully correct vector, simplified', ''),
+      ms('(c)', 'B1', 'Obtain $\\overrightarrow{BC} = ' + mi(BC.x, BC.y) + '$', ''),
+      ms('(c)', 'M1', 'Show $\\overrightarrow{MN}$ is a scalar multiple of $\\overrightarrow{BC}$', ''),
+      ms('(c)', 'A1', 'State the ratio $1:2$', 'Accept $MN = \\frac{1}{2}BC$.')
+    ];
+    return Q('mp|' + A.x + ',' + A.y + '|' + B.x + ',' + B.y + '|' + C.x + ',' + C.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 3. Show three points are collinear and state the ratio. */
+const tCollinear = {
+  id:'collinear-points',
+  name:'Collinearity and ratio',
+  strand:'S3', difficulty:2,
+  gen(){
+    const A = pt2(-5, 5);
+    const v = nz2(-4, 4);
+    const m = ri(1, 3);
+    const B = vAdd(A, v);
+    const C = vAdd(A, vMul(v, 1 + m));
+
+    const blocks = [
+      T('The points $A$, $B$ and $C$ have position vectors ' +
+        qp(A) + ', ' + qp(B) + ' and ' + qp(C) + ' respectively.'),
+      G(3),
+      T('(a) Find $\\overrightarrow{AB}$. [2]'),
+      G(1),
+      T('(b) Find $\\overrightarrow{BC}$. [2]'),
+      G(1),
+      T('(c) Hence show that $A$, $B$ and $C$ are collinear and state the ratio $AB:BC$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{AB} = ' + mv(v) + '$' },
+      { text:'(b) $\\overrightarrow{BC} = ' + mi(m*v.x, m*v.y) + '$' },
+      { text:'(c) $\\overrightarrow{BC} = ' + m + '\\overrightarrow{AB}$, so $AB:BC = 1:' + m + '$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{AB} = ' + mv(B) + ' - ' + mv(A) + ' = ' +
+        mv(v) + '$ [B1 A1]'),
+      T('(b) $\\overrightarrow{BC} = ' + mv(C) + ' - ' + mv(B) + ' = ' +
+        mi(m*v.x, m*v.y) + '$ [B1 A1]'),
+      T('(c) $\\overrightarrow{BC} = ' + m + '\\overrightarrow{AB}$, so the two vectors are parallel. [B1]'),
+      T('They share the point $B$, so $A$, $B$ and $C$ lie on the same straight line. [M1]'),
+      T('The ratio is $AB:BC = 1:' + m + '$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'B1', 'Correct subtraction $\\overrightarrow{OB} - \\overrightarrow{OA}$', ''),
+      ms('(a)', 'A1', 'Obtain $\\overrightarrow{AB} = ' + mi(v.x, v.y) + '$', ''),
+      ms('(b)', 'B1', 'Correct subtraction $\\overrightarrow{OC} - \\overrightarrow{OB}$', ''),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{BC} = ' + mi(m*v.x, m*v.y) + '$', ''),
+      ms('(c)', 'B1', 'Show $\\overrightarrow{BC} = ' + m + '\\overrightarrow{AB}$', ''),
+      ms('(c)', 'M1', 'State that a common point makes the points collinear', ''),
+      ms('(c)', 'A1', 'State $AB:BC = 1:' + m + '$', '')
+    ];
+    return Q('col|' + A.x + ',' + A.y + '|' + v.x + ',' + v.y + '|' + m,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 4. A point divides a line segment in a given ratio. */
+const tRatioDivision = {
+  id:'ratio-division',
+  name:'Dividing a segment in a ratio',
+  strand:'S3', difficulty:3,
+  gen(){
+    const A = pt2(-5, 5);
+    const v = nz2(-3, 3);
+    const m = ri(1, 3);
+    const n = ri(2, 3);
+    const B = vAdd(A, vMul(v, m + n));
+    const P = vAdd(A, vMul(v, m));
+    const Qpoint = vAdd(A, vMul(v, m + n - 1));
+
+    const blocks = [
+      T('The points $A$ and $B$ have position vectors ' + qp(A) + ' and ' + qp(B) + ' respectively.'),
+      T('The point $P$ lies on $AB$ such that $AP:PB = ' + m + ':' + n + '$.'),
+      G(3),
+      T('(a) Find $\\overrightarrow{AB}$. [2]'),
+      G(1),
+      T('(b) Find the position vector of $P$. [3]'),
+      G(1),
+      T('(c) The point $Q$ has position vector ' + qp(Qpoint) + '. ' +
+        'Show that $Q$ lies on the line $AB$ and find the ratio $AQ:QB$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{AB} = ' + mi((m+n)*v.x, (m+n)*v.y) + '$' },
+      { text:'(b) $\\overrightarrow{OP} = ' + mv(P) + '$' },
+      { text:'(c) $AQ:QB = ' + (m + n - 1) + ':1$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{AB} = ' + mv(B) + ' - ' + mv(A) + ' = ' +
+        mi((m+n)*v.x, (m+n)*v.y) + '$ [M1 A1]'),
+      T('(b) $AP:PB = ' + m + ':' + n + '$, so $\\overrightarrow{AP} = \\frac{' + m + '}{' +
+        (m+n) + '}\\overrightarrow{AB} = ' + mi(m*v.x, m*v.y) + '$ [M1 A1]'),
+      T('$\\overrightarrow{OP} = \\overrightarrow{OA} + \\overrightarrow{AP} = ' +
+        mv(A) + ' + ' + mi(m*v.x, m*v.y) + ' = ' + mv(P) + '$ [A1]'),
+      T('(c) $\\overrightarrow{AQ} = ' + mv(Qpoint) + ' - ' + mv(A) + ' = ' +
+        mi((m+n-1)*v.x, (m+n-1)*v.y) + '$ [M1]'),
+      T('This is a multiple of $\\overrightarrow{AB}$, so $Q$ lies on the line $AB$. [A1]'),
+      T('$\\overrightarrow{QB} = ' + mv(B) + ' - ' + mv(Qpoint) + ' = ' +
+        mv(v) + '$, so $AQ:QB = ' + (m+n-1) + ':1$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Subtract the position vectors correctly', ''),
+      ms('(a)', 'A1', 'Obtain $' + mi((m+n)*v.x, (m+n)*v.y) + '$', ''),
+      ms('(b)', 'M1', 'Use the ratio to find $\\overrightarrow{AP}$', 'Allow a correct fraction of $\\overrightarrow{AB}$.'),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{AP} = ' + mi(m*v.x, m*v.y) + '$', ''),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{OP} = ' + mi(P.x, P.y) + '$', ''),
+      ms('(c)', 'M1', 'Find $\\overrightarrow{AQ}$ or show $\\overrightarrow{AQ}$ is a multiple of $\\overrightarrow{AB}$', ''),
+      ms('(c)', 'A1', 'Conclude that $Q$ lies on $AB$', ''),
+      ms('(c)', 'A1', 'State $AQ:QB = ' + (m+n-1) + ':1$', '')
+    ];
+    return Q('rd|' + A.x + ',' + A.y + '|' + v.x + ',' + v.y + '|' + m + '|' + n,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 5. Magnitude, unit vector and a vector of given magnitude. */
+const tUnitVector = {
+  id:'unit-vector',
+  name:'Magnitude and unit vectors',
+  strand:'S1', difficulty:2,
+  gen(){
+    const triples = [[3,4,5],[6,8,10],[5,12,13],[8,15,17],[7,24,25],[9,12,15],[20,21,29]];
+    const tr = pick(triples);
+    const sx = pick([1,-1]), sy = pick([1,-1]);
+    const a = { x:tr[0]*sx, y:tr[1]*sy };
+    const L = tr[2];
+    const k = pick([2,3]);
+    const magTarget = k*L;
+    const scaled = { x:k*a.x, y:k*a.y };
+    const unitInner = mi('\\frac{' + a.x + '}{' + L + '}', '\\frac{' + a.y + '}{' + L + '}');
+
+    const blocks = [
+      T('The vector $\\mathbf{a} = ' + mv(a) + '$.'),
+      G(3),
+      T('(a) Find $|\\mathbf{a}|$. [2]'),
+      G(1),
+      T('(b) Find a unit vector in the direction of $\\mathbf{a}$. [2]'),
+      G(1),
+      T('(c) Find the vector of magnitude ' + magTarget + ' that is parallel to $\\mathbf{a}$ ' +
+        'and in the same direction. [3]')
+    ];
+    const answers = [
+      { text:'(a) $|\\mathbf{a}| = ' + L + '$' },
+      { text:'(b) $\\frac{1}{' + L + '}\\mathbf{a} = ' + unitInner + '$' },
+      { text:'(c) $' + mv(scaled) + '$' }
+    ];
+    const solution = [
+      T('(a) $|\\mathbf{a}| = \\sqrt{(' + a.x + ')^2 + (' + a.y + ')^2} = \\sqrt{' +
+        (a.x*a.x + a.y*a.y) + '} = ' + L + '$ [M1 A1]'),
+      T('(b) A unit vector is $\\frac{1}{|\\mathbf{a}|}\\mathbf{a} = \\frac{1}{' + L + '}' +
+        mv(a) + ' = ' + unitInner + '$ [M1 A1]'),
+      T('(c) The required vector is $\\frac{' + magTarget + '}{' + L + '}\\mathbf{a} = ' + k +
+        '\\mathbf{a} = ' + mv(scaled) + '$ [M1 A1 A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Use $|\\mathbf{a}| = \\sqrt{x^2 + y^2}$', ''),
+      ms('(a)', 'A1', 'Obtain ' + L, ''),
+      ms('(b)', 'M1', 'Divide $\\mathbf{a}$ by its magnitude', ''),
+      ms('(b)', 'A1', 'Obtain $' + unitInner + '$', 'Accept equivalent forms.'),
+      ms('(c)', 'M1', 'Use the scale factor $\\frac{' + magTarget + '}{' + L + '} = ' + k + '$', ''),
+      ms('(c)', 'A1', 'Multiply both components by ' + k, ''),
+      ms('(c)', 'A1', 'Obtain $' + mv(scaled) + '$', '')
+    ];
+    return Q('uv|' + a.x + '|' + a.y + '|' + k,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 6. The midsegment theorem in a general triangle OAB. */
+const tAbstractTriangle = {
+  id:'abstract-triangle',
+  name:'Vectors in triangle OAB',
+  strand:'S4', difficulty:3,
+  gen(){
+    const variants = [
+      { mOf:'OA', nOf:'OB', target:'AB', find:'\\overrightarrow{AB}', tv:'\\mathbf{b} - \\mathbf{a}',
+        mn:'\\frac{1}{2}\\mathbf{b} - \\frac{1}{2}\\mathbf{a}', ratio:'1:2' },
+      { mOf:'OA', nOf:'AB', target:'OB', find:'\\overrightarrow{OB}', tv:'\\mathbf{b}',
+        mn:'\\frac{1}{2}\\mathbf{b}', ratio:'1:2' },
+      { mOf:'OB', nOf:'AB', target:'OA', find:'\\overrightarrow{OA}', tv:'\\mathbf{a}',
+        mn:'\\frac{1}{2}\\mathbf{a}', ratio:'1:2' }
+    ];
+    const v = pick(variants);
+    const blocks = [
+      T('In triangle $OAB$, $\\overrightarrow{OA} = \\mathbf{a}$ and $\\overrightarrow{OB} = \\mathbf{b}$.'),
+      T('$M$ is the midpoint of $' + v.mOf + '$ and $N$ is the midpoint of $' + v.nOf + '$.'),
+      G(3),
+      T('(a) Find $' + v.find + '$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$. [2]'),
+      G(1),
+      T('(b) Find $\\overrightarrow{MN}$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$. [3]'),
+      G(1),
+      T('(c) Hence show that $MN$ is parallel to $' + v.target +
+        '$ and state the ratio $MN:' + v.target + '$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $' + v.find + ' = ' + v.tv + '$' },
+      { text:'(b) $\\overrightarrow{MN} = ' + v.mn + '$' },
+      { text:'(c) $MN$ is parallel to $' + v.target + '$ and $MN:' + v.target + ' = ' + v.ratio + '$' }
+    ];
+    const solution = [
+      T('(a) $' + v.find + ' = ' + v.tv + '$. [B1 A1]'),
+      T('(b) $\\overrightarrow{OM}$ and $\\overrightarrow{ON}$ are half of the vectors to the endpoints of their sides. [M1]'),
+      T('$\\overrightarrow{MN} = \\overrightarrow{ON} - \\overrightarrow{OM} = ' + v.mn + '$. [A1 A1]'),
+      T('(c) $\\overrightarrow{MN}$ is a scalar multiple of $' + v.find + '$, so $MN$ is parallel to $' +
+        v.target + '$. [M1 A1]'),
+      T('The ratio is $MN:' + v.target + ' = ' + v.ratio + '$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'B1', 'Correct vector for the required side', ''),
+      ms('(a)', 'A1', 'Fully correct expression in $\\mathbf{a}$ and $\\mathbf{b}$', ''),
+      ms('(b)', 'M1', 'Use $\\overrightarrow{MN} = \\overrightarrow{ON} - \\overrightarrow{OM}$', ''),
+      ms('(b)', 'A1', 'Correct $\\overrightarrow{OM}$ or $\\overrightarrow{ON}$', ''),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{MN} = ' + v.mn + '$', ''),
+      ms('(c)', 'M1', 'Show $\\overrightarrow{MN}$ is a scalar multiple of $' + v.find + '$', ''),
+      ms('(c)', 'A1', 'State that the lines are parallel', ''),
+      ms('(c)', 'A1', 'State the ratio $MN:' + v.target + ' = ' + v.ratio + '$', '')
+    ];
+    return Q('at|' + v.mOf + '|' + v.nOf,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 7. Prove a quadrilateral is a parallelogram and find the diagonal meeting point. */
+const tParallelogramProof = {
+  id:'parallelogram-proof',
+  name:'Parallelogram proof and diagonals',
+  strand:'S4', difficulty:3,
+  gen(){
+    let A, u, v;
+    do {
+      A = pt2(-4, 4);
+      u = nz2(-3, 3);
+      v = nz2(-3, 3);
+    } while (cross(u, v) === 0 || samePt(u, v));
+    const B = vAdd(A, vMul(u, 2));
+    const C = vAdd(A, vMul(v, 2));
+    const D = vAdd(A, vMul(vSub(v, u), 2));
+    const M = vAdd(A, v);
+    const AB = vSub(B, A);
+    const DC = vSub(C, D);
+
+    const blocks = [
+      T('The points $A$, $B$, $C$ and $D$ have position vectors ' +
+        qp(A) + ', ' + qp(B) + ', ' + qp(C) + ' and ' + qp(D) + ' respectively.'),
+      G(3),
+      T('(a) Find $\\overrightarrow{AB}$ and $\\overrightarrow{DC}$. [2]'),
+      G(1),
+      T('(b) Hence show that $ABCD$ is a parallelogram. [2]'),
+      G(1),
+      T('(c) The diagonals $AC$ and $BD$ meet at $M$. Find the position vector of $M$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{AB} = ' + mv(AB) + '$, $\\overrightarrow{DC} = ' + mv(DC) + '$' },
+      { text:'(b) $\\overrightarrow{AB} = \\overrightarrow{DC}$, so $ABCD$ is a parallelogram' },
+      { text:'(c) $\\overrightarrow{OM} = ' + mv(M) + '$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{AB} = ' + mv(B) + ' - ' + mv(A) + ' = ' + mv(AB) + '$ [B1]'),
+      T('$\\overrightarrow{DC} = ' + mv(C) + ' - ' + mv(D) + ' = ' + mv(DC) + '$ [B1]'),
+      T('(b) $\\overrightarrow{AB} = \\overrightarrow{DC}$, so $AB$ and $DC$ are equal and parallel. [M1]'),
+      T('Therefore $ABCD$ is a parallelogram. [A1]'),
+      T('(c) The midpoint of $AC$ is $\\frac{1}{2}(' + mv(A) + ' + ' + mv(C) + ') = ' +
+        mv(M) + '$. [M1 A1]'),
+      T('The midpoint of $BD$ is $\\frac{1}{2}(' + mv(B) + ' + ' + mv(D) + ') = ' +
+        mv(M) + '$, so the diagonals meet at $M$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'B1', 'Obtain $\\overrightarrow{AB} = ' + mi(AB.x, AB.y) + '$', ''),
+      ms('(a)', 'B1', 'Obtain $\\overrightarrow{DC} = ' + mi(DC.x, DC.y) + '$', ''),
+      ms('(b)', 'M1', 'Use equality of one pair of opposite sides', ''),
+      ms('(b)', 'A1', 'Conclude that $ABCD$ is a parallelogram', ''),
+      ms('(c)', 'M1', 'Find the midpoint of $AC$ or $BD$', ''),
+      ms('(c)', 'A1', 'Obtain $' + mi(M.x, M.y) + '$', ''),
+      ms('(c)', 'A1', 'Show the other diagonal has the same midpoint', 'Accept a complete argument from a correct midpoint.')
+    ];
+    return Q('pgr|' + A.x + ',' + A.y + '|' + u.x + ',' + u.y + '|' + v.x + ',' + v.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 8. A ratio on AB and a related ratio on OA: show a line is parallel. */
+const tAbstractRatio = {
+  id:'abstract-ratio',
+  name:'Ratio on two sides of a triangle',
+  strand:'S4', difficulty:4,
+  gen(){
+    const pair = pick([[1,2],[2,3],[1,3],[3,4]]);
+    const m = pair[0], n = pair[1];
+    const den = m + n;
+    const opA = '\\frac{' + n + '}{' + den + '}\\mathbf{a}';
+    const opB = '\\frac{' + m + '}{' + den + '}\\mathbf{b}';
+    const oq = '\\frac{' + n + '}{' + den + '}\\mathbf{a}';
+    const blocks = [
+      T('In triangle $OAB$, $\\overrightarrow{OA} = \\mathbf{a}$ and $\\overrightarrow{OB} = \\mathbf{b}$.'),
+      T('The point $P$ lies on $AB$ such that $AP:PB = ' + m + ':' + n + '$.'),
+      T('The point $Q$ lies on $OA$ such that $OQ:QA = ' + n + ':' + m + '$.'),
+      G(3),
+      T('(a) Find $\\overrightarrow{OP}$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$. [3]'),
+      G(1),
+      T('(b) Find $\\overrightarrow{OQ}$ in terms of $\\mathbf{a}$ and $\\mathbf{b}$. [2]'),
+      G(1),
+      T('(c) Find $\\overrightarrow{PQ}$ and hence show that $PQ$ is parallel to $OB$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{OP} = ' + opA + ' + ' + opB + '$' },
+      { text:'(b) $\\overrightarrow{OQ} = ' + oq + '$' },
+      { text:'(c) $\\overrightarrow{PQ} = -' + opB + '$, so $PQ$ is parallel to $OB$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{AP} = \\frac{' + m + '}{' + den + '}\\overrightarrow{AB} = \\frac{' + m +
+        '}{' + den + '}(\\mathbf{b} - \\mathbf{a})$ [M1]'),
+      T('$\\overrightarrow{OP} = \\mathbf{a} + \\overrightarrow{AP} = \\mathbf{a} + \\frac{' + m +
+        '}{' + den + '}(\\mathbf{b} - \\mathbf{a}) = ' + opA + ' + ' + opB + '$ [M1 A1]'),
+      T('(b) $OQ:QA = ' + n + ':' + m + '$, so $\\overrightarrow{OQ} = \\frac{' + n + '}{' + den +
+        '}\\mathbf{a}$. [M1 A1]'),
+      T('(c) $\\overrightarrow{PQ} = \\overrightarrow{OQ} - \\overrightarrow{OP} = ' + oq + ' - (' +
+        opA + ' + ' + opB + ') = -' + opB + '$ [M1 A1]'),
+      T('$\\overrightarrow{PQ}$ is a scalar multiple of $\\mathbf{b} = \\overrightarrow{OB}$, so $PQ$ is parallel to $OB$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Use the ratio to write down $\\overrightarrow{AP}$', ''),
+      ms('(a)', 'M1', 'Add $\\overrightarrow{OA}$ and $\\overrightarrow{AP}$', ''),
+      ms('(a)', 'A1', 'Obtain $\\overrightarrow{OP} = ' + opA + ' + ' + opB + '$', ''),
+      ms('(b)', 'M1', 'Use the ratio on $OA$', ''),
+      ms('(b)', 'A1', 'Obtain $\\overrightarrow{OQ} = ' + oq + '$', ''),
+      ms('(c)', 'M1', 'Subtract to find $\\overrightarrow{PQ}$', ''),
+      ms('(c)', 'A1', 'Obtain $\\overrightarrow{PQ} = -' + opB + '$', 'Accept the opposite direction if the conclusion is consistent.'),
+      ms('(c)', 'A1', 'Conclude that $PQ$ is parallel to $OB$', '')
+    ];
+    return Q('ar|' + m + '|' + n,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 9. Find scalars in a linear combination of two vectors. */
+const tScalarCombination = {
+  id:'scalar-combination',
+  name:'Linear combinations of vectors',
+  strand:'S1', difficulty:3,
+  gen(){
+    let a, b, det, s, t, c;
+    do {
+      a = nz2(-3, 4);
+      b = nz2(-3, 4);
+      det = a.x*b.y - a.y*b.x;
+      s = ri(-2, 2);
+      t = ri(-2, 2);
+    } while (det === 0 || (s === 0 && t === 0));
+    c = vAdd(vMul(a, s), vMul(b, t));
+    const a2b = vAdd(a, vMul(b, 2));
+
+    const blocks = [
+      T('The vectors $\\mathbf{a} = ' + mv(a) + '$ and $\\mathbf{b} = ' + mv(b) + '$.'),
+      T('The vector $\\mathbf{c} = ' + mv(c) + '$.'),
+      G(3),
+      T('(a) Find $\\mathbf{a} + 2\\mathbf{b}$. [2]'),
+      G(1),
+      T('(b) Find the scalars $s$ and $t$ such that $\\mathbf{c} = s\\mathbf{a} + t\\mathbf{b}$. [4]'),
+      G(1),
+      T('(c) Find $|\\mathbf{c}|$. [2]')
+    ];
+    const answers = [
+      { text:'(a) $\\mathbf{a} + 2\\mathbf{b} = ' + mv(a2b) + '$' },
+      { text:'(b) $s = ' + s + '$, $t = ' + t + '$' },
+      { text:'(c) $|\\mathbf{c}| = ' + magSurd(c) + '$' }
+    ];
+    const solution = [
+      T('(a) $\\mathbf{a} + 2\\mathbf{b} = ' + mv(a) + ' + 2' + mv(b) +
+        ' = ' + mv(a2b) + '$ [M1 A1]'),
+      T('(b) Compare components: $' + a.x + 's + ' + b.x + 't = ' + c.x + '$ and $' +
+        a.y + 's + ' + b.y + 't = ' + c.y + '$. [M1]'),
+      T('Solving gives $s = ' + s + '$ and $t = ' + t + '$. [M1 A1 A1]'),
+      T('(c) $|\\mathbf{c}| = ' + innerMag(c) + ' = ' + magSurd(c) + '$. [M1 A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Add the components correctly', ''),
+      ms('(a)', 'A1', 'Obtain $' + mi(a2b.x, a2b.y) + '$', ''),
+      ms('(b)', 'M1', 'Form two simultaneous equations by comparing components', ''),
+      ms('(b)', 'M1', 'Solve the simultaneous equations', ''),
+      ms('(b)', 'A1', 'Obtain $s = ' + s + '$', ''),
+      ms('(b)', 'A1', 'Obtain $t = ' + t + '$', ''),
+      ms('(c)', 'M1', 'Use the magnitude formula', ''),
+      ms('(c)', 'A1', 'Obtain $' + magSurd(c) + '$', 'Accept the decimal equivalent.')
+    ];
+    return Q('sc|' + a.x + ',' + a.y + '|' + b.x + ',' + b.y + '|' + s + '|' + t,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 10. Two parallel vectors with an unknown component. */
+const tParallelUnknown = {
+  id:'parallel-unknown',
+  name:'Parallel vectors with an unknown',
+  strand:'S1', difficulty:2,
+  gen(){
+    const cases = [
+      { k:2, ux:'k+1', x:3, y:4, vx:6, vy:8 },
+      { k:3, ux:'k+2', x:5, y:12, vx:10, vy:24 },
+      { k:5, ux:'k+3', x:8, y:15, vx:16, vy:30 },
+      { k:5, ux:'k+1', x:6, y:8, vx:12, vy:16 },
+      { k:5, ux:'k+4', x:9, y:12, vx:18, vy:24 }
+    ];
+    const v = pick(cases);
+    const u = { x:v.x, y:v.y };
+    const unitInner = mi('\\frac{' + u.x + '}{' + magSurd(u) + '}', '\\frac{' + u.y + '}{' + magSurd(u) + '}');
+
+    const blocks = [
+      T('The vectors $\\mathbf{u} = ' + mi(v.ux, v.y) + '$ and $\\mathbf{v} = ' +
+        mi(v.vx, v.vy) + '$ are parallel.'),
+      G(3),
+      T('(a) Find the value of $k$. [2]'),
+      G(1),
+      T('(b) Hence find $|\\mathbf{u}|$. [2]'),
+      G(1),
+      T('(c) Write down a unit vector in the direction of $\\mathbf{u}$. [2]')
+    ];
+    const answers = [
+      { text:'(a) $k = ' + v.k + '$' },
+      { text:'(b) $|\\mathbf{u}| = ' + magSurd(u) + '$' },
+      { text:'(c) $' + unitInner + '$' }
+    ];
+    const solution = [
+      T('(a) Parallel vectors are scalar multiples, so the components are in the same ratio: $' +
+        v.vy + '(' + v.ux + ') = ' + v.vx + ' \\times ' + v.y + '$. [M1]'),
+      T('This gives $k = ' + v.k + '$, so $\\mathbf{u} = ' + mv(u) + '$. [A1]'),
+      T('(b) $|\\mathbf{u}| = ' + innerMag(u) + ' = ' + magSurd(u) + '$. [M1 A1]'),
+      T('(c) The unit vector is $\\frac{1}{' + magSurd(u) + '}' + mv(u) + ' = ' + unitInner + '$. [M1 A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Equate the ratios of corresponding components', ''),
+      ms('(a)', 'A1', 'Obtain $k = ' + v.k + '$', ''),
+      ms('(b)', 'M1', 'Use the magnitude formula with the value of $k$', ''),
+      ms('(b)', 'A1', 'Obtain $' + magSurd(u) + '$', ''),
+      ms('(c)', 'M1', 'Divide the vector by its magnitude', ''),
+      ms('(c)', 'A1', 'Obtain $' + unitInner + '$', '')
+    ];
+    return Q('pu|' + v.k + '|' + v.ux,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 11. Constant-velocity modelling with position vectors. */
+const tModellingMotion = {
+  id:'modelling-motion',
+  name:'Constant-velocity modelling',
+  strand:'S5', difficulty:3,
+  gen(){
+    const cases = [
+      { r0:{x:2,y:12}, v:{x:3,y:-4}, speed:5, t:3 },
+      { r0:{x:-1,y:16}, v:{x:6,y:-8}, speed:10, t:2 },
+      { r0:{x:4,y:12}, v:{x:5,y:-12}, speed:13, t:1 },
+      { r0:{x:1,y:30}, v:{x:8,y:-15}, speed:17, t:2 },
+      { r0:{x:-2,y:36}, v:{x:9,y:-12}, speed:15, t:3 }
+    ];
+    const c = pick(cases);
+    const endX = c.r0.x + c.v.x*c.t;
+    const rT = mi(c.r0.x + ' + ' + c.v.x + 't', c.r0.y + ' - ' + Math.abs(c.v.y) + 't');
+
+    const blocks = [
+      T('A particle $P$ moves with constant velocity $\\mathbf{v} = ' + mv(c.v) +
+        '$ m/s.'),
+      T('At time $t = 0$, $P$ is at the point with position vector ' + qp(c.r0) +
+        ' relative to a fixed origin $O$.'),
+      G(3),
+      T('(a) Find the position vector of $P$ at time $t$ seconds. [2]'),
+      G(1),
+      T('(b) Find the speed of $P$. [2]'),
+      G(1),
+      T('(c) Find the time when $P$ is due east of $O$, and the position vector of $P$ at that time. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\mathbf{r} = ' + rT + '$' },
+      { text:'(b) speed $= ' + c.speed + '$ m/s' },
+      { text:'(c) $t = ' + c.t + '$, position $' + mi(endX, 0) + '$' }
+    ];
+    const solution = [
+      T('(a) $\\mathbf{r} = \\mathbf{r}_0 + t\\mathbf{v} = ' + mv(c.r0) + ' + t' +
+        mv(c.v) + ' = ' + rT + '$ [M1 A1]'),
+      T('(b) Speed $= |\\mathbf{v}| = \\sqrt{(' + c.v.x + ')^2 + (' + c.v.y + ')^2} = ' +
+        c.speed + '$ m/s. [M1 A1]'),
+      T('(c) Due east of $O$ means the $y$-coordinate is $0$: $' + c.r0.y + ' - ' +
+        Math.abs(c.v.y) + 't = 0$, so $t = ' + c.t + '$. [M1 A1]'),
+      T('The $x$-coordinate is $' + c.r0.x + ' + ' + c.v.x + ' \\times ' + c.t + ' = ' + endX +
+        '$, so the position is $' + mi(endX, 0) + '$. [A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Use $\\mathbf{r} = \\mathbf{r}_0 + t\\mathbf{v}$', ''),
+      ms('(a)', 'A1', 'Obtain $\\mathbf{r} = ' + rT + '$', ''),
+      ms('(b)', 'M1', 'Use the magnitude of the velocity', ''),
+      ms('(b)', 'A1', 'Obtain ' + c.speed + ' m/s', ''),
+      ms('(c)', 'M1', 'Set the $y$-coordinate equal to zero', ''),
+      ms('(c)', 'A1', 'Obtain $t = ' + c.t + '$', ''),
+      ms('(c)', 'A1', 'Obtain position $' + mi(endX, 0) + '$', '')
+    ];
+    return Q('mm|' + c.r0.x + '|' + c.r0.y + '|' + c.v.x + '|' + c.v.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 12. A two-leg journey and the vector back from a midpoint. */
+const tReturnJourney = {
+  id:'return-journey',
+  name:'Displacements on a journey',
+  strand:'S5', difficulty:2,
+  gen(){
+    let A, d2;
+    do {
+      A = { x: 2*ri(-3, 3), y: 2*ri(-3, 3) };
+      d2 = nz2(-5, 5);
+    } while ((A.x === 0 && A.y === 0) ||
+             (A.x + 2*d2.x === 0 && A.y + 2*d2.y === 0));
+    const B = vAdd(A, d2);
+    const C = { x:A.x/2, y:A.y/2 };
+    const BC = vSub(C, B);
+
+    const blocks = [
+      T('A boat sails from a harbour $O$ to a buoy $A$ with displacement ' + qp(A) + ' km.'),
+      T('It then sails from $A$ to a second buoy $B$ with displacement ' + qv(d2.x, d2.y) + ' km.'),
+      T('$C$ is the midpoint of $OA$.'),
+      G(3),
+      T('(a) Find the position vector of $B$ relative to $O$. [2]'),
+      G(1),
+      T('(b) Find the distance $OB$. [2]'),
+      G(1),
+      T('(c) Find $\\overrightarrow{BC}$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{OB} = ' + mv(B) + '$ km' },
+      { text:'(b) $OB = ' + magSurd(B) + '$ km' },
+      { text:'(c) $\\overrightarrow{BC} = ' + mv(BC) + '$ km' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{OB} = \\overrightarrow{OA} + \\overrightarrow{AB} = ' +
+        mv(A) + ' + ' + mv(d2) + ' = ' + mv(B) + '$ km [M1 A1]'),
+      T('(b) $OB = ' + innerMag(B) + ' = ' + magSurd(B) + '$ km [M1 A1]'),
+      T('(c) $C$ is the midpoint of $OA$: $\\overrightarrow{OC} = \\frac{1}{2}' + mv(A) +
+        ' = ' + mv(C) + '$ [M1]'),
+      T('$\\overrightarrow{BC} = \\overrightarrow{OC} - \\overrightarrow{OB} = ' +
+        mv(C) + ' - ' + mv(B) + ' = ' + mv(BC) + '$ km [A1 A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Add the two displacement vectors', ''),
+      ms('(a)', 'A1', 'Obtain $' + mi(B.x, B.y) + '$', ''),
+      ms('(b)', 'M1', 'Use the magnitude formula', ''),
+      ms('(b)', 'A1', 'Obtain $' + magSurd(B) + '$ km', 'Accept the decimal equivalent.'),
+      ms('(c)', 'M1', 'Find the position vector of the midpoint $C$', ''),
+      ms('(c)', 'A1', 'Subtract $\\overrightarrow{OB}$ from $\\overrightarrow{OC}$', ''),
+      ms('(c)', 'A1', 'Obtain $' + mi(BC.x, BC.y) + '$ km', '')
+    ];
+    return Q('rj|' + A.x + '|' + A.y + '|' + d2.x + '|' + d2.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+/* 13. A point on a line found from one coordinate. */
+const tLineParameter = {
+  id:'line-parameter',
+  name:'A point on a line segment',
+  strand:'S3', difficulty:3,
+  gen(){
+    let A, v;
+    do {
+      A = pt2(-5, 5);
+      v = nz2(-4, 4);
+    } while (v.x === 0);
+    const B = vAdd(A, vMul(v, 5));
+    const P = vAdd(A, vMul(v, 2));
+    const AP = vMul(v, 2);
+
+    const blocks = [
+      T('The points $A$ and $B$ have position vectors ' + qp(A) + ' and ' + qp(B) + ' respectively.'),
+      T('The point $P$ lies on $AB$ and has $x$-coordinate ' + P.x + '.'),
+      G(3),
+      T('(a) Find $\\overrightarrow{AB}$. [2]'),
+      G(1),
+      T('(b) Find the position vector of $P$. [3]'),
+      G(1),
+      T('(c) Find $|\\overrightarrow{AP}|$. [3]')
+    ];
+    const answers = [
+      { text:'(a) $\\overrightarrow{AB} = ' + mv(vSub(B, A)) + '$' },
+      { text:'(b) $\\overrightarrow{OP} = ' + mv(P) + '$' },
+      { text:'(c) $|\\overrightarrow{AP}| = ' + magSurd(AP) + '$' }
+    ];
+    const solution = [
+      T('(a) $\\overrightarrow{AB} = ' + mv(B) + ' - ' + mv(A) + ' = ' + mv(vSub(B, A)) + '$ [M1 A1]'),
+      T('(b) A general point on $AB$ has position vector $\\mathbf{a} + \\lambda\\overrightarrow{AB}$. [M1]'),
+      T('Setting the $x$-coordinate equal to ' + P.x + ' gives $\\lambda = \\frac{2}{5}$, so $\\mathbf{p} = ' + mv(P) + '$. [A1 A1]'),
+      T('(c) $\\overrightarrow{AP} = ' + mv(AP) + '$, so $|\\overrightarrow{AP}| = ' +
+        innerMag(AP) + ' = ' + magSurd(AP) + '$. [M1 A1 A1]')
+    ];
+    const markScheme = [
+      ms('(a)', 'M1', 'Subtract the position vectors', ''),
+      ms('(a)', 'A1', 'Obtain $' + mi(B.x-A.x, B.y-A.y) + '$', ''),
+      ms('(b)', 'M1', 'Use a parameter or the ratio along $AB$', ''),
+      ms('(b)', 'A1', 'Find the parameter or the ratio', ''),
+      ms('(b)', 'A1', 'Obtain $' + mi(P.x, P.y) + '$', ''),
+      ms('(c)', 'M1', 'Find $\\overrightarrow{AP}$', ''),
+      ms('(c)', 'A1', 'Use the magnitude formula', ''),
+      ms('(c)', 'A1', 'Obtain $' + magSurd(AP) + '$', '')
+    ];
+    return Q('lp|' + A.x + ',' + A.y + '|' + v.x + ',' + v.y,
+      blocks, answers, solution, { markScheme: markScheme });
+  }
+};
+
+const TOPICS = [
+  tUnitVector,
+  tPositionParallelogram,
+  tMidpointParallel,
+  tCollinear,
+  tRatioDivision,
+  tAbstractTriangle,
+  tParallelogramProof,
+  tAbstractRatio,
+  tScalarCombination,
+  tParallelUnknown,
+  tModellingMotion,
+  tReturnJourney,
+  tLineParameter
+];
+
+const STRAND_LABEL = {
+  S1: 'Vector basics and magnitude',
+  S2: 'Position vectors and midpoints',
+  S3: 'Ratio, collinearity and line segments',
+  S4: 'Geometric proof with vectors',
+  S5: 'Modelling with vectors'
+};
+
+
+/* ============================================================
+   Composition \u2014 fill 2 pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-12-vectors-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function activeTopics(){
+  const off = loadDisabled();
+  return TOPICS.filter(t => !off.has(t.id));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const usedTopics = new Set();
+  const out = [];
+  const order = strandOrder(activeTopics());
+  for (const topic of order){
+    if (usedTopics.has(topic.id)) continue;
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+
+    cand.difficulty = topic.difficulty || 1;
+    cand.topicId   = topic.id;
+
+    const trial = out.concat([cand]);
+    const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
+    if (testPages.length > 2 && out.length >= 8) break;
+    out.push(cand);
+    usedTopics.add(topic.id);
+    usedKeys.add(cand.key);
+    if (out.length >= 20) break;
+  }
+
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
+  out.sort((a, b) => a.difficulty - b.difficulty);
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
+
+  if (out.length === 0){
+    out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null));
+  }
+
+  return out;
+}
+
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      let inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      inner = inner.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g,
+        '\\left(\\begin{smallmatrix}$1\\\\$2\\end{smallmatrix}\\right)');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1ft|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1ft|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function diagramSVG(block, style){
+  let s = '<svg viewBox="0 0 ' + block.vbW + ' ' + block.vbH + '" ' +
+    'preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" ' +
+    'style="' + style + '">';
+  for (const p of block.items){
+    if (p.kind === 'line'){
+      s += '<line x1="' + p.x1.toFixed(2) + '" y1="' + p.y1.toFixed(2) +
+        '" x2="' + p.x2.toFixed(2) + '" y2="' + p.y2.toFixed(2) +
+        '" stroke="#111" stroke-width="' + (p.w||1).toFixed(2) +
+        '" stroke-linecap="round"/>';
+    } else if (p.kind === 'text'){
+      s += '<text x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) +
+        '" font-family="Helvetica,Arial,sans-serif" font-size="' + p.size.toFixed(2) + '"' +
+        (p.italic ? ' font-style="italic"' : '') +
+        (p.bold ? ' font-weight="700"' : '') + '>' + esc(p.text) + '</text>';
+    } else if (p.kind === 'dot'){
+      s += '<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) +
+        '" r="' + (p.r || 1.5).toFixed(2) + '" fill="#111"/>';
+    }
+  }
+  return s + '</svg>';
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && !!currentGroup.bold === !!it.bold
+            && !!currentGroup.italic === !!it.italic
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge, bold: it.bold, italic: it.italic };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'mathrich' || it.t === 'answerrich') {
+        const cls = it.t === 'answerrich' ? 'tx ans rich' : 'tx rich';
+        const top = it.y - it.size * 0.755;
+        const style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                      'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        parts.push('<span class="' + cls + '" style="' + style + '">' +
+          renderMath('$' + it.inner + '$') + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      } else if (it.t === 'diagram') {
+        parts.push('<div style="position:absolute;left:' + it.x.toFixed(2) +
+          'pt;top:' + it.y.toFixed(2) + 'pt;width:' + it.w.toFixed(2) +
+          'pt;height:' + it.h.toFixed(2) + 'pt;">' +
+          diagramSVG(it.block, 'width:100%;height:100%;display:block;') + '</div>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 12 - Vectors'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
+  downloadPDF(pages, 'as-chapter-12-vectors-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byStrand = {};
+  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  Object.keys(byStrand).sort().forEach(s => {
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    body.appendChild(head);
+    byStrand[s].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.name || t.id;
+      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+    const diagramBlock = (q.blocks || []).find(b => b.type === 'diagram');
+    if (diagramBlock){
+      entry += '<div class="qa-diagram">' +
+        diagramSVG(diagramBlock, 'width:100%;max-width:240pt;height:auto;display:block;') +
+        '</div>';
+    }
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-diagram { margin: 2pt 0 5pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
