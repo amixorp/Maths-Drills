@@ -900,11 +900,11 @@ const tEvalFractionNeg = {
     const ans = c => fracStr(c.num, c.den);
     return Q('evf|'+a.n+'|'+a.d+'|'+a.e+'|'+b.n+'|'+b.d+'|'+b.e,
       [ T('Evaluate without a calculator.'),
-        T('(a)  $\\left(\\frac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'}$'),
-        T('(b)  $\\left(\\frac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'}$') ],
+        T('(a)  $\\left(\\dfrac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'}$'),
+        T('(b)  $\\left(\\dfrac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'}$') ],
       [{ text: '(a) $'+ans(a)+'$   (b) $'+ans(b)+'$' }],
-      [ T('(a)  $\\left(\\frac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'} = \\left(\\frac{'+a.d+'}{'+a.n+'}\\right)^{'+a.e+'} = '+ans(a)+'$.'),
-        T('(b)  $\\left(\\frac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'} = \\left(\\frac{'+b.d+'}{'+b.n+'}\\right)^{'+b.e+'} = '+ans(b)+'$.') ]);
+      [ T('(a)  $\\left(\\dfrac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'} = \\left(\\dfrac{'+a.d+'}{'+a.n+'}\\right)^{'+a.e+'} = '+ans(a)+'$.'),
+        T('(b)  $\\left(\\dfrac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'} = \\left(\\dfrac{'+b.d+'}{'+b.n+'}\\right)^{'+b.e+'} = '+ans(b)+'$.') ]);
   }
 };
 
@@ -958,7 +958,7 @@ const tEvalDecimal = {
       { q:'0.25^{1/2}', ans:'\\frac{1}{2}',
         step:'$0.25=\\frac{1}{4}$, so $0.25^{1/2}=\\sqrt{\\frac{1}{4}}=\\frac{1}{2}$.' },
       { q:'0.5^{-2}', ans:'4',
-        step:'$0.5^{-2}=\\left(\\frac{1}{2}\\right)^{-2}=2^2=4$.' },
+        step:'$0.5^{-2}=\\left(\\dfrac{1}{2}\\right)^{-2}=2^2=4$.' },
       { q:'32^{0.2}', ans:'2',
         step:'$32^{0.2}=32^{1/5}=\\sqrt[5]{32}=2$.' },
       { q:'81^{-0.25}', ans:'\\frac{1}{3}',
@@ -966,7 +966,7 @@ const tEvalDecimal = {
       { q:'0.125^{1/3}', ans:'\\frac{1}{2}',
         step:'$0.125=\\frac{1}{8}$, so $0.125^{1/3}=\\sqrt[3]{\\frac{1}{8}}=\\frac{1}{2}$.' },
       { q:'0.04^{-1/2}', ans:'5',
-        step:'$0.04=\\frac{1}{25}$, so $0.04^{-1/2}=\\left(\\frac{1}{25}\\right)^{-1/2}=25^{1/2}=5$.' },
+        step:'$0.04=\\frac{1}{25}$, so $0.04^{-1/2}=\\left(\\dfrac{1}{25}\\right)^{-1/2}=25^{1/2}=5$.' },
       { q:'0.09^{1/2}', ans:'0.3',
         step:'$0.09^{1/2}=\\sqrt{0.09}=0.3$.' },
       { q:'16^{0.25}', ans:'2',
@@ -1008,14 +1008,14 @@ const tEvalChallenge = {
     const mk = c => {
       const num = Math.pow(c.D, c.p), den = Math.pow(c.N, c.p);
       return {
-        q: '\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'}',
+        q: '\\left(\\dfrac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'}',
         ans: fracStr(num, den),
         num, den
       };
     };
     const A = mk(a), B = mk(b);
     const step = (c, A) =>
-      '$\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.d+'}{'+c.n+'}\\right)^{'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
+      '$\\left(\\dfrac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'} = \\left(\\dfrac{'+c.d+'}{'+c.n+'}\\right)^{'+c.p+'/'+c.r+'} = \\left(\\dfrac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
     return Q('evc|'+a.n+'|'+a.d+'|'+b.n+'|'+b.d,
       [ T('Evaluate without a calculator.'),
         T('(a)  $'+A.q+'$'),
@@ -1171,19 +1171,19 @@ const tSimplifyFraction = {
   id:'simplify-fraction', strand:'Q3', difficulty:2,
   gen(){
     const data = [
-      { q:'\\left(\\frac{27x^9}{64}\\right)^{1/3}', ans:'\\frac{3x^3}{4}',
+      { q:'\\left(\\dfrac{27x^9}{64}\\right)^{1/3}', ans:'\\frac{3x^3}{4}',
         step:'$27^{1/3}=3$, $64^{1/3}=4$ and $x^{9\\times\\frac{1}{3}}=x^3$, so $\\frac{3x^3}{4}$.' },
-      { q:'\\left(\\frac{x^4}{y^8}\\right)^{-1.5}', ans:'\\frac{y^{12}}{x^6}',
+      { q:'\\left(\\dfrac{x^4}{y^8}\\right)^{-1.5}', ans:'\\frac{y^{12}}{x^6}',
         step:'$-1.5=-\\frac{3}{2}$, so $x^{4\\times(-\\frac{3}{2})}=x^{-6}$ and $y^{8\\times\\frac{3}{2}}=y^{12}$.' },
-      { q:'\\left(\\frac{16x^8}{y^4}\\right)^{3/4}', ans:'\\frac{8x^6}{y^3}',
+      { q:'\\left(\\dfrac{16x^8}{y^4}\\right)^{3/4}', ans:'\\frac{8x^6}{y^3}',
         step:'$16^{3/4}=8$, $x^{8\\times\\frac{3}{4}}=x^6$ and $y^{4\\times\\frac{3}{4}}=y^3$.' },
       { q:'\\left(x^6y^{-3}\\right)^{-2/3}', ans:'\\frac{y^2}{x^4}',
         step:'$x^{6\\times(-\\frac{2}{3})}=x^{-4}$ and $y^{-3\\times(-\\frac{2}{3})}=y^2$, so $\\frac{y^2}{x^4}$.' },
-      { q:'\\left(\\frac{8x^3}{y^6}\\right)^{2/3}', ans:'\\frac{4x^2}{y^4}',
+      { q:'\\left(\\dfrac{8x^3}{y^6}\\right)^{2/3}', ans:'\\frac{4x^2}{y^4}',
         step:'$8^{2/3}=4$, $x^{3\\times\\frac{2}{3}}=x^2$ and $y^{6\\times\\frac{2}{3}}=y^4$.' },
-      { q:'\\left(\\frac{x^2}{y^6}\\right)^{-1/2}', ans:'\\frac{y^3}{x}',
+      { q:'\\left(\\dfrac{x^2}{y^6}\\right)^{-1/2}', ans:'\\frac{y^3}{x}',
         step:'$x^{2\\times(-\\frac{1}{2})}=x^{-1}$ and $y^{6\\times\\frac{1}{2}}=y^3$, so $\\frac{y^3}{x}$.' },
-      { q:'\\left(\\frac{81x^4}{16y^8}\\right)^{3/4}', ans:'\\frac{27x^3}{8y^6}',
+      { q:'\\left(\\dfrac{81x^4}{16y^8}\\right)^{3/4}', ans:'\\frac{27x^3}{8y^6}',
         step:'$81^{3/4}=27$, $16^{3/4}=8$, $x^{4\\times\\frac{3}{4}}=x^3$ and $y^{8\\times\\frac{3}{4}}=y^6$.' }
     ];
     const a = pick(data);
@@ -1231,11 +1231,11 @@ const tSolvePower = {
   gen(){
     const data = [
       { q:'x^{-5/2}=32', ans:'\\frac{1}{4}', step:'$x=32^{-2/5}=(2^5)^{-2/5}=2^{-2}=\\frac{1}{4}$.' },
-      { q:'x^{3/2}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{2/3}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\frac{9}{16}\\right)^{3/2}=\\left(\\frac{3}{4}\\right)^3=\\frac{27}{64}$.' },
-      { q:'x^{-3/2}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{27}{8}\\right)^{-2/3}=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{3/2}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\frac{27}{8}\\right)^{2/3}=\\left(\\frac{3}{2}\\right)^2=\\frac{9}{4}$.' },
-      { q:'x^{-2/3}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\frac{25}{4}\\right)^{-3/2}=\\left(\\frac{4}{25}\\right)^{3/2}=\\left(\\frac{2}{5}\\right)^3=\\frac{8}{125}$.' },
+      { q:'x^{3/2}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\dfrac{8}{27}\\right)^{2/3}=\\left(\\dfrac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{2/3}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\dfrac{9}{16}\\right)^{3/2}=\\left(\\dfrac{3}{4}\\right)^3=\\frac{27}{64}$.' },
+      { q:'x^{-3/2}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\dfrac{27}{8}\\right)^{-2/3}=\\left(\\dfrac{8}{27}\\right)^{2/3}=\\left(\\dfrac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{3/2}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\dfrac{27}{8}\\right)^{2/3}=\\left(\\dfrac{3}{2}\\right)^2=\\frac{9}{4}$.' },
+      { q:'x^{-2/3}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\dfrac{25}{4}\\right)^{-3/2}=\\left(\\dfrac{4}{25}\\right)^{3/2}=\\left(\\dfrac{2}{5}\\right)^3=\\frac{8}{125}$.' },
       { q:'x^{4/3}=16', ans:'8', step:'$x=16^{3/4}=(2^4)^{3/4}=2^3=8$.' }
     ];
     const a = pick(data);
@@ -1375,10 +1375,10 @@ const tFormAxpChallenge = {
     const data = [
       { q:'\\frac{1}{\\sqrt{x}\\sqrt[3]{x}}', ans:'x^{-5/6}', step:'$\\sqrt{x}\\sqrt[3]{x}=x^{\\frac{1}{2}+\\frac{1}{3}}=x^{5/6}$, so the reciprocal is $x^{-5/6}$.' },
       { q:'\\frac{x\\sqrt{x}}{x^{1/3}}', ans:'x^{7/6}', step:'$x^1\\times x^{1/2}\\div x^{1/3}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{7/6}$.' },
-      { q:'\\left(\\frac{8}{x^6}\\right)^{-2/3}', ans:'\\frac{1}{4}x^4', step:'$8^{-2/3}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
-      { q:'\\left(\\frac{x^4}{16}\\right)^{-3/4}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{3/4}=8$, so $8x^{-3}$.' },
+      { q:'\\left(\\dfrac{8}{x^6}\\right)^{-2/3}', ans:'\\frac{1}{4}x^4', step:'$8^{-2/3}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
+      { q:'\\left(\\dfrac{x^4}{16}\\right)^{-3/4}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{3/4}=8$, so $8x^{-3}$.' },
       { q:'\\frac{\\sqrt[3]{x^2}}{x\\sqrt{x}}', ans:'x^{-5/6}', step:'$x^{2/3}\\div x^{1+\\frac{1}{2}}=x^{\\frac{2}{3}-\\frac{3}{2}}=x^{-5/6}$.' },
-      { q:'\\left(\\frac{2}{x}\\right)^3\\div x^{-2}', ans:'8x^{-1}', step:'$\\left(\\frac{2}{x}\\right)^3=8x^{-3}$, so $8x^{-3}\\div x^{-2}=8x^{-1}$.' }
+      { q:'\\left(\\dfrac{2}{x}\\right)^3\\div x^{-2}', ans:'8x^{-1}', step:'$\\left(\\dfrac{2}{x}\\right)^3=8x^{-3}$, so $8x^{-3}\\div x^{-2}=8x^{-1}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1816,7 +1816,7 @@ const tChallengeGolden = {
         T('(a)  Show that $\\phi^2=\\phi+1$.'),
         T('(b)  Hence show that $\\phi^3=2\\phi+1$.') ],
       [{ text: '(a) shown   (b) shown' }],
-      [ T('(a)  $\\phi^2=\\left(\\frac{1+\\sqrt5}{2}\\right)^2=\\frac{1+2\\sqrt5+5}{4}=\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.'),
+      [ T('(a)  $\\phi^2=\\left(\\dfrac{1+\\sqrt5}{2}\\right)^2=\\frac{1+2\\sqrt5+5}{4}=\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.'),
         T('Also $\\phi+1=\\frac{1+\\sqrt5}{2}+1=\\frac{3+\\sqrt5}{2}$, so $\\phi^2=\\phi+1$.'),
         T('(b)  $\\phi^3=\\phi\\cdot\\phi^2=\\phi(\\phi+1)=\\phi^2+\\phi=(\\phi+1)+\\phi=2\\phi+1$.') ]);
   }
