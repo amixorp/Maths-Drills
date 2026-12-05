@@ -21,10 +21,11 @@
     font-size:14px;}
   .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
   .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
-  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+  .toolbar input[type=number],.toolbar input[type=text],.toolbar select{padding:7px 9px; border-radius:8px;
     border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
   .toolbar input[type=number]{width:118px}
   .toolbar input[type=text]{width:250px}
+  .toolbar select{min-width:150px; cursor:pointer;}
   .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
     background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
   .toolbar button:hover{background:#334155}
@@ -39,6 +40,9 @@
     background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
     transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
   .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
   .page .ans{visibility:hidden; color:#2563eb;}
   .pages.revealed .ans{visibility:visible;}
   .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
@@ -95,6 +99,15 @@
   <label>Seed
     <input id="seedInput" type="number" min="0" step="1" value="">
   </label>
+  <label>Level
+    <select id="levelSelect">
+      <option value="all">All levels</option>
+      <option value="1">Level 1</option>
+      <option value="2">Level 2 — green</option>
+      <option value="3">Level 3 — blue</option>
+      <option value="4">Level 4 — red</option>
+    </select>
+  </label>
   <button id="revealBtn">Reveal answers</button>
   <button id="regenBtn" class="primary">Generate New</button>
   <button id="topicsBtn">Topics</button>
@@ -126,9 +139,11 @@
 
 <p class="hint no-print">
   Generates a <b>worksheet</b> drawn from the AS logarithms topic bank.
-  Answers appear on the right when you click <b>Reveal answers</b>; the
-  <b>Answers PDF</b> includes full worked solutions.
-  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+  Use the <b>Level</b> menu to choose a difficulty; question numbers are
+  green, blue and red for levels 2, 3 and 4. Answers appear on the right
+  when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes full
+  worked solutions. Add <kbd>?seed=12345&amp;level=2</kbd> to the URL to
+  reproduce a sheet.
 </p>
 
 <script>
@@ -406,13 +421,15 @@ function emitRuns(runs, x0, y, size, items, variant){
    LAYOUT — question layout
    ============================================================ */
 const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const LEVEL_COLORS = {2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
+const LEVEL_NAMES = {1:'Level 1', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
 const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
 const QUESTION_GAP = 14;
 const BLOCK_GAP = FIXED_FS*0.35;
 
 function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
-function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.8) - 10; }
 
 function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
   const lineH = fs*1.42;
@@ -431,11 +448,36 @@ function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
   return cursor;
 }
 
+function answerBlockMetrics(q, fs){
+  if (q._ansMetrics) return q._ansMetrics;
+  if (!q.answers || !q.answers.length){ q._ansMetrics = { ansFs: fs, lines: [] }; return q._ansMetrics; }
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX - 4;
+  const partWidth = function(str, size){
+    const toks = textToTokens(str);
+    let w = 0;
+    for (let k = 0; k < toks.length; k++){
+      if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
+      w += tokenWidth(toks[k], size, false);
+    }
+    return w;
+  };
+  let ansFs = fs;
+  while (ansFs > fs*0.82 &&
+         q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
+    ansFs -= 0.5;
+  }
+  const ansStr = q.answers.map(a => a.text).join('   ');
+  q._ansMetrics = { ansFs: ansFs, lines: wrapTokens(textToTokens(ansStr), ansFs, false, rightW) };
+  return q._ansMetrics;
+}
+
 function measureQuestion(q, fs){
+  if (q._measureH !== undefined) return q._measureH;
   const maxW = promptWidth(fs);
   const lineH = fs*1.42;
   let h = 0;
-  if (q.difficulty >= 5) h += fs * 1.1 + 8;
   let first = true;
   for (const b of q.blocks){
     if (!first) h += fs*0.35;
@@ -445,36 +487,35 @@ function measureQuestion(q, fs){
     }
     first = false;
   }
+  const ansLayout = answerBlockMetrics(q, fs);
+  if (ansLayout.lines.length){
+    const ansH = fs*0.78 + ansLayout.lines.length * lineH;
+    if (ansH > h) h = ansH;
+  }
+  q._measureH = h;
   return h;
 }
 
 function drawQuestion(q, index, fs, qTop, items, revealState){
   const lineH = fs*1.42;
-  const numColW = fs*1.6;
+  const numColW = fs*1.8;
   const textX = MG + numColW;
   const ruleX = columnRuleX();
   const maxW = ruleX - textX - 10;
 
   let contentY = qTop + fs*0.78;
 
-  if (q.difficulty >= 5) {
-    const badgeText = 'CHALLENGING';
-    const badgeFs = fs * 0.55;
-    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
-    const boxH = fs * 1.1;
-    const badgeX = ruleX - badgeW - 2;
-    const badgeY = qTop - 6;
-
-    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
-    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
-    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
-    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
-    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
-
-    contentY += fs * 1.1 + 4;
+  const level = q.level || 1;
+  if (level >= 2){
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius,
+      color: LEVEL_COLORS[level] || LEVEL_COLORS[2],
+      text: String(index+1), size: fs*0.9 });
+  } else {
+    items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
   }
-
-  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
 
   const qH = measureQuestion(q, fs);
@@ -482,25 +523,9 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
 
   if (revealState && q.answers && q.answers.length) {
       const rightX = ruleX + 8;
-      const rightW = PW - MG - rightX - 4;
-      const partWidth = function(str, size){
-        const toks = textToTokens(str);
-        let w = 0;
-        for (let k = 0; k < toks.length; k++){
-          if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
-          w += tokenWidth(toks[k], size, false);
-        }
-        return w;
-      };
-      let ansFs = fs;
-      while (ansFs > fs*0.82 &&
-             q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
-        ansFs -= 0.5;
-      }
-      const ansStr = q.answers.map(a => a.text).join('   ');
-      const lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
-      for (let j=0; j<lines.length; j++) {
-          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, ansFs, items, 'answer');
+      const ansLayout = answerBlockMetrics(q, fs);
+      for (let j=0; j<ansLayout.lines.length; j++) {
+          emitRuns(lineToRuns(ansLayout.lines[j]), rightX, contentY + j*lineH, ansLayout.ansFs, items, 'answer');
       }
   }
   return qTop + qH;
@@ -732,6 +757,23 @@ function contentStream(items){
       }
       ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
         it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'badge'){
+      const col = it.color || LEVEL_COLORS[2];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
     } else if (it.t === 'line' || it.t === 'answer-line'){
       ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
         it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
@@ -2048,6 +2090,1308 @@ const tSolveLogPosition = {
 };
 
 /* ============================================================
+   Difficulty levels 2–4 — harder equation families
+   ============================================================ */
+
+function axTerm(a){ return a === 1 ? 'x' : a + 'x'; }
+function lin(a,c){
+  const ax = axTerm(a);
+  if (c === 0) return ax;
+  return ax + (c > 0 ? ' + ' + c : ' - ' + Math.abs(c));
+}
+function eTex(c){ return c === 1 ? 'e' : 'e^{' + c + '}'; }
+function coefXTex(c){
+  if (c === 1) return 'x';
+  if (c === -1) return '-x';
+  return c + 'x';
+}
+function coefLogTex(c, base, v){
+  const atom = '\\log_{' + base + '} ' + (v || 'x');
+  if (c === 1) return atom;
+  if (c === -1) return '-' + atom;
+  return c + atom;
+}
+function solveXLine(a, c, target, x, lead){
+  const word = lead || 'Hence';
+  if (a === 1) return word + ' $' + lin(a,c) + ' = ' + target + '$, so $x = ' + x + '$.';
+  return word + ' $' + lin(a,c) + ' = ' + target + '$, so $' + axTerm(a) + ' = ' + (target - c) + '$ and $x = ' + x + '$.';
+}
+function solveAfterRhs(a, c, target, x){
+  if (a === 1) return 'Hence $x = ' + x + '$.';
+  return 'Hence $' + axTerm(a) + ' = ' + (target - c) + '$ and $x = ' + x + '$.';
+}
+function powTex(base, exp){
+  if (exp === 1 || exp === '1') return String(base);
+  return base + '^{' + exp + '}';
+}
+function powEquals(base, exp, val){
+  if (exp === 1) return String(val);
+  return base + '^{' + exp + '} = ' + val;
+}
+function powLine(base, exp, powVal){
+  if (exp === 1) return String(base);
+  return base + '^{' + exp + '} = ' + powVal;
+}
+function buildThreePartQuestion(intro, parts, prefix){
+  const labels = ['i','ii','iii'];
+  const blocks = [ T(intro) ];
+  parts.forEach(function(p, i){
+    blocks.push(T('(' + labels[i] + ') ' + p.text));
+    if (p.text2) blocks.push(T(p.text2));
+  });
+  const answers = parts.map(function(p, i){
+    return { text:'(' + labels[i] + ') ' + p.ans };
+  });
+  const solution = [];
+  parts.forEach(function(p, i){
+    p.sol.forEach(function(s, j){
+      solution.push(T((j === 0 ? '(' + labels[i] + ') ' : '') + s));
+    });
+  });
+  return Q(prefix + '|' + parts.map(function(p){ return p.id; }).join('~'),
+    blocks, answers, solution);
+}
+
+/* ---------- Level 2: linear arguments ---------- */
+
+function makeLinearDirect(){
+  for (let t = 0; t < 100; t++){
+    const b = pick([2,3,4,5,10]);
+    const k = pick([2,3]);
+    const a = pick([2,3,4,5,6,9]);
+    const c = ri(-12,12);
+    if (c === 0) continue;
+    const pow = Math.pow(b,k);
+    const num = pow - c;
+    if (num % a !== 0) continue;
+    const x = num/a;
+    if (x === 0 || Math.abs(x) > 60) continue;
+    return {
+      id:'lin|' + b + '|' + k + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Write the equation in exponential form: $' + lin(a,c) + ' = ' + b + '^{' + k + '} = ' + pow + '$.',
+        'So $' + axTerm(a) + ' = ' + (pow - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLinearFracPow(){
+  for (let t = 0; t < 120; t++){
+    const m = pick([2,3]);
+    const b = (m === 2) ? pick([4,9,16,25,36,49,64,81,100]) : pick([8,27,64,125]);
+    const r = Math.round(Math.pow(b, 1/m));
+    if (Math.pow(r, m) !== b) continue;
+    const a = pick([2,3,4,5,6,9]);
+    const c = ri(-12,12);
+    if (c === 0) continue;
+    const num = r - c;
+    if (num % a !== 0) continue;
+    const x = num/a;
+    if (x === 0 || Math.abs(x) > 60) continue;
+    return {
+      id:'linfrac|' + b + '|' + m + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = \\frac{1}{' + m + '}$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'By definition, $' + lin(a,c) + ' = ' + b + '^{1/' + m + '} = ' + r + '$.',
+        'So $' + axTerm(a) + ' = ' + (r - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLinearFractionArg(){
+  for (let t = 0; t < 140; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([2,3]);
+    const d = pick([2,3,4,5]);
+    const pow = Math.pow(b,k);
+    const arg = pow * d;
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(-12,12);
+    if (x === 0) continue;
+    const c = arg - a*x;
+    if (c === 0 || Math.abs(c) > 20) continue;
+    return {
+      id:'linfraction|' + b + '|' + k + '|' + d + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}\\left(\\frac{' + lin(a,c) + '}{' + d + '}\\right) = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'By definition, $\\frac{' + lin(a,c) + '}{' + d + '} = ' + b + '^{' + k + '} = ' + pow + '$.',
+        'Multiply both sides by ' + d + ': $' + lin(a,c) + ' = ' + d + ' \\times ' + pow + ' = ' + arg + '$.',
+        'So $' + axTerm(a) + ' = ' + (arg - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogLinear = {
+  id:'solve-log-linear', strand:'L7', level:2, difficulty:1,
+  gen(){
+    const makers = shuffle([makeLinearDirect, makeLinearFracPow, makeLinearFractionArg]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeLinearDirect(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'sllin');
+  }
+};
+
+/* ---------- Level 2: square-root arguments ---------- */
+
+function makeRootInt(){
+  for (let t = 0; t < 160; t++){
+    const b = pick([2,3,4,5,8,9,10]);
+    const k = pick([1,2,3]);
+    const pow2 = Math.pow(b, 2*k);
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(-15,15);
+    if (x === 0) continue;
+    const c = pow2 - a*x;
+    if (c === 0 || Math.abs(c) > 30) continue;
+    return {
+      id:'rootint|' + b + '|' + k + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}\\sqrt{' + lin(a,c) + '} = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'By definition, $\\sqrt{' + lin(a,c) + '} = ' + powTex(b,k) + '$.',
+        'Square both sides: $' + lin(a,c) + ' = ' + b + '^{' + (2*k) + '} = ' + pow2 + '$.',
+        'So $' + axTerm(a) + ' = ' + (pow2 - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeRootFrac(){
+  for (let t = 0; t < 180; t++){
+    const m = pick([2,3]);
+    const b = (m === 2) ? pick([4,9,16,25,36,49,64,81,100]) : pick([8,27,64,125]);
+    const r = Math.round(Math.pow(b, 1/m));
+    if (Math.pow(r, m) !== b) continue;
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(-15,15);
+    if (x === 0) continue;
+    const c = r*r - a*x;
+    if (c === 0 || Math.abs(c) > 30) continue;
+    return {
+      id:'rootfrac|' + b + '|' + m + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}\\sqrt{' + lin(a,c) + '} = \\frac{1}{' + m + '}$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'By definition, $\\sqrt{' + lin(a,c) + '} = ' + b + '^{1/' + m + '} = ' + r + '$.',
+        'Square both sides: $' + lin(a,c) + ' = ' + (r*r) + '$.',
+        'So $' + axTerm(a) + ' = ' + (r*r - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeRootScale(){
+  for (let t = 0; t < 180; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([2,3]);
+    const pow = Math.pow(b,k);
+    const divs = [2,3,4,5,6,10].filter(function(d){ return pow % d === 0; });
+    if (!divs.length) continue;
+    const d = pick(divs);
+    const target = (pow/d) * (pow/d);
+    if (!Number.isInteger(target)) continue;
+    const a = pick([1,2,3,4,5,6,9]);
+    const x = ri(-10,10);
+    if (x === 0) continue;
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 30) continue;
+    return {
+      id:'rootscale|' + b + '|' + k + '|' + d + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}\\left(' + d + '\\sqrt{' + lin(a,c) + '}\\right) = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'By definition, $' + d + '\\sqrt{' + lin(a,c) + '} = ' + powLine(b,k,pow) + '$.',
+        'Divide by ' + d + ': $\\sqrt{' + lin(a,c) + '} = ' + (pow/d) + '$.',
+        'Square both sides: $' + lin(a,c) + ' = ' + target + '$.',
+        solveAfterRhs(a, c, target, x)
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogRoot = {
+  id:'solve-log-root', strand:'L7', level:2, difficulty:2,
+  gen(){
+    const makers = shuffle([makeRootInt, makeRootFrac, makeRootScale]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeRootInt(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slroot');
+  }
+};
+
+/* ---------- Level 2: combining logarithms ---------- */
+
+function makeCombinePlus(){
+  for (let t = 0; t < 220; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([2,3]);
+    const pow = Math.pow(b,k);
+    const divs = [2,3,4,5,6,8,10].filter(function(d){ return pow % d === 0; });
+    if (!divs.length) continue;
+    const d = pick(divs);
+    const target = pow/d;
+    const a = pick([1,2,3,4,5,6,9]);
+    const x = ri(-12,12);
+    if (x === 0) continue;
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 12) continue;
+    return {
+      id:'combplus|' + b + '|' + k + '|' + d + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') + \\log_{' + b + '} ' + d + ' = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Use the product law: $\\log_{' + b + '}(' + d + '(' + lin(a,c) + ')) = ' + k + '$.',
+        'So $' + d + '(' + lin(a,c) + ') = ' + powLine(b,k,pow) + '$.',
+        solveXLine(a, c, target, x, 'Hence')
+      ]
+    };
+  }
+  return null;
+}
+
+function makeCombineMinus(){
+  for (let t = 0; t < 260; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([1,2,3]);
+    const d = pick([2,3,4,5]);
+    const pow = Math.pow(b,k);
+    const target = d*pow;
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(1,10);
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 15) continue;
+    return {
+      id:'combminus|' + b + '|' + k + '|' + d + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') - \\log_{' + b + '} ' + d + ' = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Use the quotient law: $\\log_{' + b + '}\\left(\\frac{' + lin(a,c) + '}{' + d + '}\\right) = ' + k + '$.',
+        'So $\\frac{' + lin(a,c) + '}{' + d + '} = ' + powLine(b,k,pow) + '$.',
+        'Hence $' + lin(a,c) + ' = ' + d + ' \\times ' + pow + ' = ' + target + '$, so $' + axTerm(a) + ' = ' + (target - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeCombineConst(){
+  for (let t = 0; t < 260; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([1,2,3]);
+    const d = pick([2,3,4,5]);
+    const pow = Math.pow(b,k);
+    const target = d*pow;
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(1,10);
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 15) continue;
+    return {
+      id:'combconst|' + b + '|' + k + '|' + d + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = ' + k + ' + \\log_{' + b + '} ' + d + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Subtract $\\log_{' + b + '} ' + d + '$ from both sides: $\\log_{' + b + '}\\left(\\frac{' + lin(a,c) + '}{' + d + '}\\right) = ' + k + '$.',
+        'So $\\frac{' + lin(a,c) + '}{' + d + '} = ' + powLine(b,k,pow) + '$.',
+        'Hence $' + lin(a,c) + ' = ' + d + ' \\times ' + pow + ' = ' + target + '$, so $' + axTerm(a) + ' = ' + (target - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogCombine = {
+  id:'solve-log-combine', strand:'L7', level:2, difficulty:3,
+  gen(){
+    const makers = shuffle([makeCombinePlus, makeCombineMinus, makeCombineConst]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeCombinePlus(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slcomb');
+  }
+};
+
+/* ---------- Level 2: applied logarithmic equations ---------- */
+
+function makeAppliedRichter(){
+  for (let t = 0; t < 140; t++){
+    const target = 100;
+    const a = pick([5,6,7,8,9,10]);
+    const x = ri(5,15);
+    const b = target - a*x;
+    if (b < 1 || b > 30) continue;
+    return {
+      id:'richter|' + a + '|' + b,
+      text:'The Richter magnitude of an earthquake is modelled by $M = \\log_{10}(' + lin(a,b) + ')$. Find $x$ when $M = 2$.',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Substitute $M = 2$: $\\log_{10}(' + lin(a,b) + ') = 2$.',
+        'So $' + lin(a,b) + ' = 10^{2} = 100$.',
+        'Hence $' + axTerm(a) + ' = ' + (target - b) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeAppliedSound(){
+  for (let t = 0; t < 140; t++){
+    const target = 100;
+    const a = pick([5,6,7,8,9,10]);
+    const x = ri(5,15);
+    const b = target - a*x;
+    if (b < 1 || b > 30) continue;
+    return {
+      id:'sound|' + a + '|' + b,
+      text:'The sound level is modelled by $L = 10\\log_{10}(' + lin(a,b) + ')$. Find $x$ when $L = 20$.',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Substitute $L = 20$: $10\\log_{10}(' + lin(a,b) + ') = 20$, so $\\log_{10}(' + lin(a,b) + ') = 2$.',
+        'Hence $' + lin(a,b) + ' = 10^{2} = 100$.',
+        'So $' + axTerm(a) + ' = ' + (target - b) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeAppliedBacteria(){
+  for (let t = 0; t < 140; t++){
+    const k = pick([2,3]);
+    const target = Math.pow(10,k);
+    const a = pick([5,6,7,8,9,10]);
+    const x = ri(5,15);
+    const b = target - a*x;
+    if (b < 1 || b > 30) continue;
+    const A = pick([500,1000,2000]);
+    const B = pick([100,200]);
+    const N = A + B*k;
+    return {
+      id:'bacteria|' + A + '|' + B + '|' + k + '|' + a + '|' + b,
+      text:'The number of bacteria in a culture is modelled by $N = ' + A + ' + ' + B + '\\log_{10}(' + lin(a,b) + ')$. Find $x$ when $N = ' + N + '$.',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Substitute $N = ' + N + '$: $' + A + ' + ' + B + '\\log_{10}(' + lin(a,b) + ') = ' + N + '$.',
+        'So $' + B + '\\log_{10}(' + lin(a,b) + ') = ' + (N-A) + '$ and $\\log_{10}(' + lin(a,b) + ') = ' + k + '$.',
+        'Hence $' + lin(a,b) + ' = 10^{' + k + '} = ' + target + '$.',
+        'So $' + axTerm(a) + ' = ' + (target - b) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogApplied = {
+  id:'solve-log-applied', strand:'L7', level:2, difficulty:3,
+  gen(){
+    const makers = shuffle([makeAppliedRichter, makeAppliedSound, makeAppliedBacteria]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeAppliedRichter(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Form and solve a logarithmic equation for each problem:', parts.slice(0,3), 'slapp');
+  }
+};
+
+/* ---------- Level 3: exact ln and exponential equations ---------- */
+
+function fracExpr(numTex, den){
+  return den === 1 ? numTex : '\\frac{' + numTex + '}{' + den + '}';
+}
+function pow10FracTex(p, q){
+  if (p % q === 0) return String(Math.pow(10, p/q));
+  if (q === 2){
+    const whole = Math.floor(p/2);
+    return (whole === 0 ? '' : String(Math.pow(10, whole))) + '\\sqrt{10}';
+  }
+  return '10^{' + p + '/' + q + '}';
+}
+function powFracTex(base, p, q){
+  if (p % q === 0) return String(Math.pow(base, p/q));
+  if (q === 2){
+    const r = Math.sqrt(base);
+    if (r === Math.floor(r)) return String(Math.pow(r, p));
+  }
+  return base + '^{' + p + '/' + q + '}';
+}
+
+function makeLnLinear(){
+  for (let t = 0; t < 120; t++){
+    const c = pick([1,2,3]);
+    const a = pick([2,3,4,5]);
+    const b = ri(-5,5);
+    if (b === 0) continue;
+    const tail = (b > 0 ? ' - ' + b : ' + ' + Math.abs(b));
+    const numTex = eTex(c) + tail;
+    return {
+      id:'lnlinear|' + c + '|' + a + '|' + b,
+      text:'$\\ln(' + lin(a,b) + ') = ' + c + '$',
+      ans:'$x = ' + fracExpr(numTex, a) + '$',
+      sol:[
+        'Take exponentials of both sides: $' + lin(a,b) + ' = ' + eTex(c) + '$.',
+        'So $' + axTerm(a) + ' = ' + eTex(c) + tail + '$.',
+        'Hence $x = ' + fracExpr(numTex, a) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLnBoth(){
+  for (let t = 0; t < 120; t++){
+    const a = pick([2,3,4,5]);
+    const b = ri(-8,8);
+    if (b === 0) continue;
+    const c = ri(2,12);
+    const num = c - b;
+    if (num % a !== 0) continue;
+    const x = num/a;
+    if (x === 0) continue;
+    return {
+      id:'lnboth|' + a + '|' + b + '|' + c,
+      text:'$\\ln(' + lin(a,b) + ') = \\ln ' + c + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'The logarithms are equal, so their arguments are equal: $' + lin(a,b) + ' = ' + c + '$.',
+        'So $' + axTerm(a) + ' = ' + num + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLnDiff(){
+  for (let t = 0; t < 120; t++){
+    const a = pick([2,3,4,5]);
+    const b = ri(-5,5);
+    if (b === 0) continue;
+    const c = pick([2,3,4,5]);
+    const d = pick([1,2]);
+    const tail = (b > 0 ? ' - ' + b : ' + ' + Math.abs(b));
+    const numTex = c + eTex(d) + tail;
+    return {
+      id:'lndiff|' + a + '|' + b + '|' + c + '|' + d,
+      text:'$\\ln(' + lin(a,b) + ') - \\ln ' + c + ' = ' + d + '$',
+      ans:'$x = ' + fracExpr(numTex, a) + '$',
+      sol:[
+        'Use the quotient law: $\\ln\\left(\\frac{' + lin(a,b) + '}{' + c + '}\\right) = ' + d + '$.',
+        'So $\\frac{' + lin(a,b) + '}{' + c + '} = ' + eTex(d) + '$.',
+        'Hence $' + lin(a,b) + ' = ' + c + eTex(d) + '$, so $' + axTerm(a) + ' = ' + c + eTex(d) + tail + '$.',
+        'Therefore $x = ' + fracExpr(numTex, a) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLnSqrt(){
+  for (let t = 0; t < 120; t++){
+    const a = pick([2,3,4,5]);
+    const b = ri(-5,5);
+    if (b === 0) continue;
+    const c = pick([1,2]);
+    const tail = (b > 0 ? ' - ' + b : ' + ' + Math.abs(b));
+    const numTex = eTex(2*c) + tail;
+    return {
+      id:'lnsqrt|' + a + '|' + b + '|' + c,
+      text:'$\\ln\\sqrt{' + lin(a,b) + '} = ' + c + '$',
+      ans:'$x = ' + fracExpr(numTex, a) + '$',
+      sol:[
+        'Take exponentials: $\\sqrt{' + lin(a,b) + '} = ' + eTex(c) + '$.',
+        'Square both sides: $' + lin(a,b) + ' = ' + eTex(2*c) + '$.',
+        'So $' + axTerm(a) + ' = ' + eTex(2*c) + tail + '$, giving $x = ' + fracExpr(numTex, a) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeExpLinear(){
+  for (let t = 0; t < 120; t++){
+    const a = pick([2,3,4,5]);
+    const b = ri(-5,5);
+    if (b === 0) continue;
+    const c = pick([2,3,5,7,10]);
+    const tail = (b > 0 ? ' - ' + b : ' + ' + Math.abs(b));
+    const numTex = '\\ln ' + c + tail;
+    return {
+      id:'explin|' + a + '|' + b + '|' + c,
+      text:'$e^{' + lin(a,b) + '} = ' + c + '$',
+      ans:'$x = ' + fracExpr(numTex, a) + '$',
+      sol:[
+        'Take natural logarithms of both sides: $' + lin(a,b) + ' = \\ln ' + c + '$.',
+        'So $' + axTerm(a) + ' = \\ln ' + c + tail + '$.',
+        'Hence $x = ' + fracExpr(numTex, a) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLnExact = {
+  id:'solve-ln-exact', strand:'L7', level:3, difficulty:1,
+  gen(){
+    const makers = shuffle([makeLnLinear, makeLnBoth, makeLnDiff, makeLnSqrt, makeExpLinear]).slice(0,3);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeLnLinear(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation, giving exact answers:', parts.slice(0,3), 'slnex');
+  }
+};
+
+/* ---------- Level 3: equations linear in log x ---------- */
+
+function makeLogLinearA(){
+  for (let t = 0; t < 400; t++){
+    const q = pick([2,3]);
+    const p = ri(1,5);
+    if (p % q === 0) continue;
+    const a = pick([2,3,4,5]);
+    const c = pick([1,2,3]);
+    if (a === c) continue;
+    const bNum = a*q + (a-c)*p;
+    if (bNum % q !== 0) continue;
+    const b = bNum/q;
+    if (b <= 0 || b > 12) continue;
+    const sol = [
+      'Expand the left-hand side: $' + a + ' + ' + a + '\\log_{10} x = ' + b + ' + ' + (c === 1 ? '' : c) + '\\log_{10} x$.',
+      'Collect the log terms: $' + coefLogTex(a-c, 10, 'x') + ' = ' + (b-a) + '$.'
+    ];
+    if (a-c !== 1) sol.push('So $\\log_{10} x = ' + fracTex(b-a, a-c) + '$.');
+    sol.push('Hence $x = ' + pow10FracTex(p, q) + '$.');
+    return {
+      id:'loglinA|' + a + '|' + b + '|' + c + '|' + p + '|' + q,
+      text:'$' + a + '(1 + \\log_{10} x) = ' + b + ' + ' + (c === 1 ? '' : c) + '\\log_{10} x$',
+      ans:'$x = ' + pow10FracTex(p, q) + '$',
+      sol: sol
+    };
+  }
+  return null;
+}
+
+function makeLogLinearB(){
+  for (let t = 0; t < 400; t++){
+    const b = pick([2,3,5,10]);
+    const q = pick([1,2]);
+    const p = ri(1,4);
+    const k = pick([2,3]);
+    const n = pick([1,2]);
+    if (k === n) continue;
+    const m = ri(1,6);
+    const pNum = m*q + (k-n)*p;
+    if (pNum % q !== 0) continue;
+    const rhs = pNum/q;
+    if (rhs <= 0 || rhs > 15) continue;
+    const sol = [
+      'Collect the log terms: $' + coefLogTex(k-n, b, 'x') + ' = ' + (rhs-m) + '$.'
+    ];
+    if (k-n !== 1) sol.push('So $\\log_{' + b + '} x = ' + fracTex(rhs-m, k-n) + '$.');
+    sol.push('Hence $x = ' + powFracTex(b, p, q) + '$.');
+    return {
+      id:'loglinB|' + b + '|' + q + '|' + p + '|' + k + '|' + n + '|' + m + '|' + rhs,
+      text:'$' + k + '\\log_{' + b + '} x + ' + m + ' = ' + (n === 1 ? '' : n) + '\\log_{' + b + '} x + ' + rhs + '$',
+      ans:'$x = ' + powFracTex(b, p, q) + '$',
+      sol: sol
+    };
+  }
+  return null;
+}
+
+function makeLogLinearC(){
+  const b = pick([2,3,4,5,10]);
+  const c = pick([4,9,16,25]);
+  const d = pick([2,4]);
+  const target = Math.sqrt(c) * Math.pow(b, d/2);
+  if (!Number.isInteger(target)) return null;
+  const product = c * Math.pow(b, d);
+  return {
+    id:'loglinC|' + b + '|' + c + '|' + d,
+    text:'$2\\log_{' + b + '} x = \\log_{' + b + '} ' + c + ' + ' + d + '$',
+    ans:'$x = ' + target + '$',
+    sol:[
+      'Divide both sides by 2: $\\log_{' + b + '} x = \\frac{\\log_{' + b + '} ' + c + ' + ' + d + '}{2}$.',
+      'Write $' + d + ' = \\log_{' + b + '}(' + b + '^{' + d + '})$. Then $\\log_{' + b + '} ' + c + ' + ' + d + ' = \\log_{' + b + '}(' + c + ' \\times ' + b + '^{' + d + '}) = \\log_{' + b + '}(' + product + ')$.',
+      'So $\\log_{' + b + '} x = \\frac{1}{2}\\log_{' + b + '}(' + product + ') = \\log_{' + b + '}\\sqrt{' + product + '}$.',
+      'Hence $x = \\sqrt{' + product + '} = ' + target + '$.'
+    ]
+  };
+}
+
+const tSolveLogLinearInLog = {
+  id:'solve-log-linear-in-log', strand:'L7', level:3, difficulty:2,
+  gen(){
+    const makers = shuffle([makeLogLinearA, makeLogLinearB, makeLogLinearC]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeLogLinearA(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$, giving exact answers:', parts.slice(0,3), 'sllil');
+  }
+};
+
+/* ---------- Level 3: logs on both sides ---------- */
+
+function makeLogBothSides(){
+  for (let t = 0; t < 300; t++){
+    const b = pick([2,3,5,10]);
+    const a = pick([2,3,4,5,6]);
+    const d = pick([1,2,3]);
+    if (a === d) continue;
+    const x = ri(-5,10);
+    if (x === 0) continue;
+    const c = ri(-10,15);
+    const e = c + (a-d)*x;
+    const arg = a*x + c;
+    if (arg <= 0) continue;
+    const sol = [
+      'The logarithms are equal, so their arguments are equal: $' + lin(a,c) + ' = ' + lin(d,e) + '$.',
+      'Collect the $x$ terms: $' + coefXTex(a-d) + ' = ' + (e-c) + '$.'
+    ];
+    if (a-d !== 1) sol.push('So $x = ' + x + '$.');
+    sol.push('Check: the common argument is $' + arg + ' > 0$, so the solution is valid.');
+    return {
+      id:'both|' + b + '|' + a + '|' + d + '|' + c + '|' + e,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = \\log_{' + b + '}(' + lin(d,e) + ')$',
+      ans:'$x = ' + x + '$',
+      sol: sol
+    };
+  }
+  return null;
+}
+
+function makeLogVsLogPlusK(){
+  for (let t = 0; t < 400; t++){
+    const b = pick([2,3,5,10]);
+    const k = pick([1,2,3]);
+    const pow = Math.pow(b,k);
+    const a = pick([1,2,3,4,5]);
+    if (a === pow) continue;
+    const x = ri(1,10);
+    const c = x*(pow - a);
+    if (c <= 0 || c > 20) continue;
+    return {
+      id:'logvsk|' + b + '|' + k + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = \\log_{' + b + '} x + ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Subtract $\\log_{' + b + '} x$: $\\log_{' + b + '}\\left(\\frac{' + lin(a,c) + '}{x}\\right) = ' + k + '$.',
+        'So $\\frac{' + lin(a,c) + '}{x} = ' + powLine(b,k,pow) + '$.',
+        'Hence $' + lin(a,c) + ' = ' + pow + 'x$, so $' + c + ' = (' + pow + ' - ' + a + ')x$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeLogBothPlusK(){
+  for (let t = 0; t < 500; t++){
+    const b = pick([2,3,5]);
+    const k = pick([1,2]);
+    const pow = Math.pow(b,k);
+    const a = pick([2,3,4,5]);
+    const d = pick([1,2,3]);
+    if (a === d*pow) continue;
+    const x = ri(1,10);
+    const e = pick([1,2,3]);
+    const c = pow*(d*x + e) - a*x;
+    if (c <= 0 || c > 20) continue;
+    const coef = a - pow*d;
+    const rhsVal = pow*e - c;
+    const sol = [
+      'Subtract $\\log_{' + b + '}(' + lin(d,e) + ')$: $\\log_{' + b + '}\\left(\\frac{' + lin(a,c) + '}{' + lin(d,e) + '}\\right) = ' + k + '$.',
+      'So $' + lin(a,c) + ' = ' + powTex(b,k) + '(' + lin(d,e) + ')$.',
+      'Collect the $x$ terms: $' + coefXTex(coef) + ' = ' + rhsVal + '$.'
+    ];
+    if (coef !== 1) sol.push('Hence $x = ' + x + '$.');
+    sol.push('Both arguments are positive at this value.');
+    return {
+      id:'bothplus|' + b + '|' + k + '|' + a + '|' + d + '|' + e + '|' + c,
+      text:'$\\log_{' + b + '}(' + lin(a,c) + ') = \\log_{' + b + '}(' + lin(d,e) + ') + ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol: sol
+    };
+  }
+  return null;
+}
+
+const tSolveLogBothSides = {
+  id:'solve-log-both-sides', strand:'L7', level:3, difficulty:3,
+  gen(){
+    const makers = shuffle([makeLogBothSides, makeLogVsLogPlusK, makeLogBothPlusK]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeLogBothSides(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slboth');
+  }
+};
+
+/* ---------- Level 3: coefficients on logarithms ---------- */
+
+function makeCoefWhole(){
+  for (let t = 0; t < 300; t++){
+    const k = pick([2,3]);
+    const e = ri(1,4);
+    const r = pick([2,3,4,5]);
+    const b = Math.pow(r,k);
+    const target = Math.pow(r,e);
+    const a = pick([2,3,4,5,6,9]);
+    const x = ri(-10,10);
+    if (x === 0) continue;
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 20) continue;
+    const Lexp = (e % k === 0) ? String(e/k) : e + '/' + k;
+    const Ltex = (e % k === 0) ? String(e/k) : '\\frac{' + e + '}{' + k + '}';
+    const powPart = (Lexp === '1') ? String(target) : powTex(b, Lexp) + ' = ' + target;
+    return {
+      id:'coefwhole|' + k + '|' + e + '|' + r + '|' + a + '|' + c,
+      text:'$' + k + '\\log_{' + b + '}(' + lin(a,c) + ') = ' + e + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Divide both sides by ' + k + ': $\\log_{' + b + '}(' + lin(a,c) + ') = ' + Ltex + '$.',
+        'So $' + lin(a,c) + ' = ' + powPart + '$.',
+        'Hence $' + axTerm(a) + ' = ' + (target - c) + '$ and $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeHalfLog(){
+  for (let t = 0; t < 300; t++){
+    const b = pick([2,3,5,10]);
+    const e = pick([1,2]);
+    const target = Math.pow(b, 2*e);
+    const a = pick([1,2,3,4,5,6,9]);
+    const x = ri(-10,10);
+    if (x === 0) continue;
+    const c = target - a*x;
+    if (c === 0 || Math.abs(c) > 20) continue;
+    return {
+      id:'halflog|' + b + '|' + e + '|' + a + '|' + c,
+      text:'$\\frac{1}{2}\\log_{' + b + '}(' + lin(a,c) + ') = ' + e + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Multiply both sides by 2: $\\log_{' + b + '}(' + lin(a,c) + ') = ' + (2*e) + '$.',
+        'So $' + lin(a,c) + ' = ' + b + '^{' + (2*e) + '} = ' + target + '$.',
+        solveAfterRhs(a, c, target, x)
+      ]
+    };
+  }
+  return null;
+}
+
+function makePowerCoef(){
+  const b = pick([2,3,4,5]);
+  const d = pick([2,3]);
+  const pow = Math.pow(b,d);
+  const divs = [2,3,4,5].filter(function(x){ return pow % x === 0; });
+  if (!divs.length) return null;
+  const c = pick(divs);
+  const target = (pow/c)*(pow/c);
+  if (!Number.isInteger(target)) return null;
+  return {
+    id:'powercoef|' + b + '|' + d + '|' + c,
+    text:'$\\frac{1}{2}\\log_{' + b + '} x + \\log_{' + b + '} ' + c + ' = ' + d + '$',
+    ans:'$x = ' + target + '$',
+    sol:[
+      'Use the power law on the first term: $\\log_{' + b + '}\\sqrt{x} + \\log_{' + b + '} ' + c + ' = ' + d + '$.',
+      'Combine: $\\log_{' + b + '}(' + c + '\\sqrt{x}) = ' + d + '$.',
+      'So $' + c + '\\sqrt{x} = ' + b + '^{' + d + '} = ' + pow + '$.',
+      'Hence $\\sqrt{x} = ' + (pow/c) + '$, so $x = ' + target + '$.'
+    ]
+  };
+}
+
+const tSolveLogCoefficient = {
+  id:'solve-log-coefficient', strand:'L7', level:3, difficulty:2,
+  gen(){
+    const makers = shuffle([makeCoefWhole, makeHalfLog, makePowerCoef]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeCoefWhole(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slcoef');
+  }
+};
+
+/* ---------- Level 3: applied exact solutions ---------- */
+
+const RATE_OPTIONS = [
+  { tex:'2t',   num:1, den:2 },
+  { tex:'3t',   num:1, den:3 },
+  { tex:'t/2',  num:2, den:1 },
+  { tex:'t/3',  num:3, den:1 }
+];
+function rateAns(rate, R){
+  if (rate.den === 1) return rate.num + '\\ln ' + R;
+  return '\\frac{\\ln ' + R + '}{' + rate.den + '}';
+}
+
+function makeGrowthExact(){
+  const A = pick([100,200,500]);
+  const rate = pick(RATE_OPTIONS);
+  const R = pick([2,3,5]);
+  const N = A*R;
+  return {
+    id:'growthexact|' + A + '|' + rate.tex + '|' + R,
+    text:'A population is modelled by $N = ' + A + 'e^{' + rate.tex + '}$. Find the exact time when $N = ' + N + '$.',
+    ans:'$t = ' + rateAns(rate, R) + '$',
+    sol:[
+      'Substitute $N = ' + N + '$: $' + A + 'e^{' + rate.tex + '} = ' + N + '$.',
+      'Divide by ' + A + ': $e^{' + rate.tex + '} = ' + R + '$.',
+      'Take natural logarithms: $' + rate.tex + ' = \\ln ' + R + '$.',
+      'Hence $t = ' + rateAns(rate, R) + '$.'
+    ]
+  };
+}
+
+function makeDecayExact(){
+  for (let t = 0; t < 100; t++){
+    const rate = pick(RATE_OPTIONS);
+    const R = pick([2,3,4,5]);
+    const A = pick([200,300,400,600]);
+    if (A % R !== 0) continue;
+    const B = A/R;
+    return {
+      id:'decayexact|' + A + '|' + rate.tex + '|' + R,
+      text:'A quantity decays as $M = ' + A + 'e^{-' + rate.tex + '}$. Find the exact time when $M = ' + B + '$.',
+      ans:'$t = ' + rateAns(rate, R) + '$',
+      sol:[
+        'Substitute $M = ' + B + '$: $' + A + 'e^{-' + rate.tex + '} = ' + B + '$.',
+        'Divide by ' + A + ': $e^{-' + rate.tex + '} = \\frac{1}{' + R + '}$.',
+        'Take natural logarithms: $-' + rate.tex + ' = -\\ln ' + R + '$, so $' + rate.tex + ' = \\ln ' + R + '$.',
+        'Hence $t = ' + rateAns(rate, R) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeDoublingExact(){
+  const A = pick([100,200,500]);
+  const h = pick([10,20]);
+  const R = pick([3,5]);
+  const N = A*R;
+  return {
+    id:'doublingexact|' + A + '|' + h + '|' + R,
+    text:'The size of a colony is modelled by $N = ' + A + ' \\times 2^{t/' + h + '}$. Find the exact time when $N = ' + N + '$.',
+    ans:'$t = ' + h + '\\log_{2} ' + R + '$',
+    sol:[
+      'Substitute $N = ' + N + '$: $' + A + ' \\times 2^{t/' + h + '} = ' + N + '$.',
+      'Divide by ' + A + ': $2^{t/' + h + '} = ' + R + '$.',
+      'Take logarithms base 2: $\\frac{t}{' + h + '} = \\log_{2} ' + R + '$.',
+      'Hence $t = ' + h + '\\log_{2} ' + R + '$.'
+    ]
+  };
+}
+
+function makeCompoundExact(){
+  const P = pick([1000,2000,5000]);
+  const pct = pick([4,5,10]);
+  const rDec = (pct/100).toFixed(2);
+  const base = (1 + pct/100).toFixed(2);
+  return {
+    id:'compoundexact|' + P + '|' + pct,
+    text:'£' + P + ' is invested at ' + pct + '% per year compound interest. Find the exact number of years for the investment to double.',
+    ans:'$n = \\frac{\\ln 2}{\\ln ' + base + '}$',
+    sol:[
+      'After $n$ years the amount is $A = ' + P + '(1 + ' + rDec + ')^{n}$.',
+      'For the investment to double, set $A = ' + (2*P) + '$: $' + P + '(' + base + ')^{n} = ' + (2*P) + '$.',
+      'Divide by ' + P + ': $(' + base + ')^{n} = 2$.',
+      'Take natural logarithms: $n\\ln ' + base + ' = \\ln 2$.',
+      'Hence $n = \\frac{\\ln 2}{\\ln ' + base + '}$.'
+    ]
+  };
+}
+
+const tSolveLogAppliedExact = {
+  id:'solve-log-applied-exact', strand:'L7', level:3, difficulty:3,
+  gen(){
+    const makers = shuffle([makeGrowthExact, makeDecayExact, makeDoublingExact, makeCompoundExact]).slice(0,3);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeGrowthExact(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each problem, giving exact answers:', parts.slice(0,3), 'slexact');
+  }
+};
+
+/* ---------- Level 4: quadratic equations in logarithms ---------- */
+
+function powValueTex(b, e){
+  if (e >= 0) return String(Math.pow(b, e));
+  return fracTex(1, Math.pow(b, -e));
+}
+function factorTerm(v){
+  if (v === 0) return 'u';
+  return v > 0 ? '(u - ' + v + ')' : '(u + ' + Math.abs(v) + ')';
+}
+
+function makeQuadSquare(){
+  const b = pick([2,3,5,10]);
+  const k = pick([2,3]);
+  const pos = Math.pow(b,k);
+  const neg = fracTex(1, pos);
+  return {
+    id:'quadsquare|' + b + '|' + k,
+    text:'$(\\log_{' + b + '} x)^{2} = ' + (k*k) + '$',
+    ans:'$x = ' + pos + '$ or $x = ' + neg + '$',
+    sol:[
+      'Let $u = \\log_{' + b + '} x$. Then $u^{2} = ' + (k*k) + '$, so $u = ' + k + '$ or $u = -' + k + '$.',
+      'If $\\log_{' + b + '} x = ' + k + '$, then $x = ' + b + '^{' + k + '} = ' + pos + '$.',
+      'If $\\log_{' + b + '} x = -' + k + '$, then $x = ' + b + '^{-' + k + '} = ' + neg + '$.',
+      'Both values are positive, so both are valid solutions.'
+    ]
+  };
+}
+
+function makeQuadFactor(){
+  const b = pick([2,3,5,10]);
+  let p = ri(-2,3);
+  let q = ri(-2,3);
+  if (p === q) q = p + 1;
+  const sum = p + q, prod = p*q;
+  const u = '\\log_{' + b + '} x';
+  const sumAbs = Math.abs(sum);
+  const sumCoef = (sumAbs === 1) ? '' : String(sumAbs);
+  let quad = '(' + u + ')^{2}';
+  if (sum !== 0) quad += (sum > 0 ? ' - ' : ' + ') + sumCoef + u;
+  if (prod !== 0) quad += (prod > 0 ? ' + ' + prod : ' - ' + Math.abs(prod));
+  quad += ' = 0';
+  let uQuad = 'u^{2}';
+  if (sum !== 0) uQuad += (sum > 0 ? ' - ' : ' + ') + sumCoef + 'u';
+  if (prod !== 0) uQuad += (prod > 0 ? ' + ' + prod : ' - ' + Math.abs(prod));
+  uQuad += ' = 0';
+  const x1 = powValueTex(b, p), x2 = powValueTex(b, q);
+  return {
+    id:'quadfactor|' + b + '|' + p + '|' + q,
+    text:'$' + quad + '$',
+    ans:'$x = ' + x1 + '$ or $x = ' + x2 + '$',
+    sol:[
+      'Let $u = \\log_{' + b + '} x$. The equation becomes $' + uQuad + '$.',
+      'Factorise: $' + factorTerm(p) + factorTerm(q) + ' = 0$.',
+      'So $u = ' + p + '$ or $u = ' + q + '$.',
+      'Hence $x = ' + powEquals(b,p,x1) + '$ or $x = ' + powEquals(b,q,x2) + '$.'
+    ]
+  };
+}
+
+function makeQuadNoConstant(){
+  const b = pick([2,3,5,10]);
+  const m = pick([2,3,4]);
+  const neg = fracTex(1, Math.pow(b,m));
+  return {
+    id:'quadnoconst|' + b + '|' + m,
+    text:'$(\\log_{' + b + '} x)^{2} + ' + m + '\\log_{' + b + '} x = 0$',
+    ans:'$x = 1$ or $x = ' + neg + '$',
+    sol:[
+      'Let $u = \\log_{' + b + '} x$. Then $u^{2} + ' + m + 'u = 0$.',
+      'Factorise: $u(u + ' + m + ') = 0$.',
+      'So $u = 0$ or $u = -' + m + '$.',
+      'Hence $x = ' + b + '^{0} = 1$ or $x = ' + b + '^{-' + m + '} = ' + neg + '$.'
+    ]
+  };
+}
+
+function makeQuadFraction(){
+  const b = pick([4,9,16,25]);
+  const r = Math.sqrt(b);
+  return {
+    id:'quadfraction|' + b,
+    text:'$2(\\log_{' + b + '} x)^{2} - 3\\log_{' + b + '} x + 1 = 0$',
+    ans:'$x = ' + r + '$ or $x = ' + b + '$',
+    sol:[
+      'Let $u = \\log_{' + b + '} x$. Then $2u^{2} - 3u + 1 = 0$.',
+      'Factorise: $(2u - 1)(u - 1) = 0$.',
+      'So $u = \\frac{1}{2}$ or $u = 1$.',
+      'Hence $x = ' + b + '^{1/2} = ' + r + '$ or $x = ' + b + '$.'
+    ]
+  };
+}
+
+const tSolveLogQuadratic = {
+  id:'solve-log-quadratic', strand:'L7', level:4, difficulty:1,
+  gen(){
+    const makers = shuffle([makeQuadSquare, makeQuadFactor, makeQuadNoConstant, makeQuadFraction]).slice(0,3);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeQuadSquare(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Find all values of $x$ that satisfy each equation:', parts.slice(0,3), 'slquad');
+  }
+};
+
+/* ---------- Level 4: quadratic arguments ---------- */
+
+function makeSumArgs(){
+  for (let t = 0; t < 600; t++){
+    const b = pick([2,3,5]);
+    const k = pick([2,3,4]);
+    const pow = Math.pow(b,k);
+    const a = ri(1,6);
+    const s = pow + a*a;
+    const x = Math.round(Math.sqrt(s));
+    if (x*x !== s || x <= a) continue;
+    return {
+      id:'sumargs|' + b + '|' + k + '|' + a,
+      text:'$\\log_{' + b + '}(x + ' + a + ') + \\log_{' + b + '}(x - ' + a + ') = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Use the product law: $\\log_{' + b + '}((x + ' + a + ')(x - ' + a + ')) = ' + k + '$.',
+        'So $(x + ' + a + ')(x - ' + a + ') = ' + b + '^{' + k + '} = ' + pow + '$.',
+        'Expand: $x^{2} - ' + (a*a) + ' = ' + pow + '$, so $x^{2} = ' + s + '$.',
+        'Since $x > ' + a + '$, take the positive root: $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeDiffArgs(){
+  for (let t = 0; t < 800; t++){
+    const b = pick([2,3,5]);
+    const k = pick([2,3]);
+    const pow = Math.pow(b,k);
+    const den = pow - 1;
+    const a = ri(1,12);
+    const num = a*(pow + 1);
+    if (num % den !== 0) continue;
+    const x = num/den;
+    if (x <= a) continue;
+    return {
+      id:'diffargs|' + b + '|' + k + '|' + a,
+      text:'$\\log_{' + b + '}(x + ' + a + ') - \\log_{' + b + '}(x - ' + a + ') = ' + k + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Use the quotient law: $\\log_{' + b + '}\\left(\\frac{x + ' + a + '}{x - ' + a + '}\\right) = ' + k + '$.',
+        'So $\\frac{x + ' + a + '}{x - ' + a + '} = ' + b + '^{' + k + '} = ' + pow + '$.',
+        'Multiply: $x + ' + a + ' = ' + pow + '(x - ' + a + ')$.',
+        'Collect $x$: $(' + pow + ' - 1)x = ' + a + '(' + pow + ' + 1)$, so $x = ' + x + '$.',
+        'Check $x > ' + a + '$, so both arguments are positive.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeSumArgsLog(){
+  for (let t = 0; t < 600; t++){
+    const b = pick([2,3,5,10]);
+    const a = ri(1,6);
+    const c = ri(2,20);
+    const s = c + a*a;
+    const x = Math.round(Math.sqrt(s));
+    if (x*x !== s || x <= a) continue;
+    return {
+      id:'sumargslog|' + b + '|' + a + '|' + c,
+      text:'$\\log_{' + b + '}(x + ' + a + ') + \\log_{' + b + '}(x - ' + a + ') = \\log_{' + b + '} ' + c + '$',
+      ans:'$x = ' + x + '$',
+      sol:[
+        'Use the product law: $\\log_{' + b + '}((x + ' + a + ')(x - ' + a + ')) = \\log_{' + b + '} ' + c + '$.',
+        'So $(x + ' + a + ')(x - ' + a + ') = ' + c + '$, giving $x^{2} - ' + (a*a) + ' = ' + c + '$.',
+        'Hence $x^{2} = ' + s + '$. Since $x > ' + a + '$, take the positive root: $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogQuadraticArgs = {
+  id:'solve-log-quadratic-args', strand:'L7', level:4, difficulty:2,
+  gen(){
+    const makers = shuffle([makeSumArgs, makeDiffArgs, makeSumArgsLog]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeSumArgs(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve each equation for $x$, remembering that logarithms need positive arguments:', parts.slice(0,3), 'slqargs');
+  }
+};
+
+/* ---------- Level 4: simultaneous logarithmic equations ---------- */
+
+function makeSimSameBase(){
+  const b = pick([2,3,5,10]);
+  const v = ri(1,3);
+  const u = v + ri(1,2);
+  const A = u+v, B = u-v;
+  const x = Math.pow(b,u), y = Math.pow(b,v);
+  return {
+    id:'simsame|' + b + '|' + u + '|' + v,
+    text:'$\\log_{' + b + '} x + \\log_{' + b + '} y = ' + A + '$',
+    text2:'$\\log_{' + b + '} x - \\log_{' + b + '} y = ' + B + '$',
+    ans:'$x = ' + x + ',\\; y = ' + y + '$',
+    sol:[
+      'Add the two equations: $2\\log_{' + b + '} x = ' + (A+B) + '$, so $\\log_{' + b + '} x = ' + u + '$.',
+      'Subtract the second equation from the first: $2\\log_{' + b + '} y = ' + (A-B) + '$, so $\\log_{' + b + '} y = ' + v + '$.',
+      'Hence $x = ' + powEquals(b,u,x) + '$ and $y = ' + powEquals(b,v,y) + '$.'
+    ]
+  };
+}
+
+function makeSimMixedBase(){
+  const b1 = pick([2,3,5]);
+  const b2 = pick([3,5,10].filter(function(b){ return b !== b1; }));
+  const v = ri(1,3);
+  const u = v + ri(1,2);
+  const A = u+v, B = u-v;
+  const x = Math.pow(b1,u), y = Math.pow(b2,v);
+  return {
+    id:'simmixed|' + b1 + '|' + b2 + '|' + u + '|' + v,
+    text:'$\\log_{' + b1 + '} x + \\log_{' + b2 + '} y = ' + A + '$',
+    text2:'$\\log_{' + b1 + '} x - \\log_{' + b2 + '} y = ' + B + '$',
+    ans:'$x = ' + x + ',\\; y = ' + y + '$',
+    sol:[
+      'Add the two equations: $2\\log_{' + b1 + '} x = ' + (A+B) + '$, so $\\log_{' + b1 + '} x = ' + u + '$.',
+      'Subtract the second equation from the first: $2\\log_{' + b2 + '} y = ' + (A-B) + '$, so $\\log_{' + b2 + '} y = ' + v + '$.',
+      'Hence $x = ' + powEquals(b1,u,x) + '$ and $y = ' + powEquals(b2,v,y) + '$.'
+    ]
+  };
+}
+
+function makeSimCoefficients(){
+  for (let t = 0; t < 400; t++){
+    const b = pick([2,3,5,10]);
+    const u = ri(2,3), v = ri(1,2);
+    const m = pick([2,3]), n = pick([1,2]);
+    const p = pick([1,2]), q = pick([2,3]);
+    const det = m*q - n*p;
+    if (det === 0) continue;
+    const A = m*u + n*v, B = p*u + q*v;
+    if (A <= 0 || B <= 0) continue;
+    const x = Math.pow(b,u), y = Math.pow(b,v);
+    return {
+      id:'simcoef|' + b + '|' + u + '|' + v + '|' + m + '|' + n + '|' + p + '|' + q,
+      text:'$' + (m === 1 ? '' : m) + '\\log_{' + b + '} x + ' + (n === 1 ? '' : n) + '\\log_{' + b + '} y = ' + A + '$',
+      text2:'$' + (p === 1 ? '' : p) + '\\log_{' + b + '} x + ' + (q === 1 ? '' : q) + '\\log_{' + b + '} y = ' + B + '$',
+      ans:'$x = ' + x + ',\\; y = ' + y + '$',
+      sol:[
+        'Let $U = \\log_{' + b + '} x$ and $V = \\log_{' + b + '} y$. Then $' + (m === 1 ? '' : m) + 'U + ' + (n === 1 ? '' : n) + 'V = ' + A + '$ and $' + (p === 1 ? '' : p) + 'U + ' + (q === 1 ? '' : q) + 'V = ' + B + '$.',
+        'Solve the linear system: $U = \\frac{' + A + ' \\times ' + q + ' - ' + n + ' \\times ' + B + '}{' + det + '} = ' + u + '$.',
+        'Similarly $V = \\frac{' + m + ' \\times ' + B + ' - ' + p + ' \\times ' + A + '}{' + det + '} = ' + v + '$.',
+        'Hence $x = ' + powEquals(b,u,x) + '$ and $y = ' + powEquals(b,v,y) + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+function makeSimProductSum(){
+  const b = pick([2,3,5]);
+  const u = ri(2,3);
+  let v = ri(1,2);
+  if (v === u) v = u - 1;
+  if (v <= 0) v = u + 1;
+  const x = Math.pow(b,u), y = Math.pow(b,v);
+  const A = u+v, S = x+y, P = x*y;
+  const lo = Math.min(x,y), hi = Math.max(x,y);
+  return {
+    id:'simproduct|' + b + '|' + u + '|' + v,
+    text:'$\\log_{' + b + '} x + \\log_{' + b + '} y = ' + A + '$',
+    text2:'$x + y = ' + S + '$',
+    ans:'$x = ' + lo + ',\\; y = ' + hi + '$ or $x = ' + hi + ',\\; y = ' + lo + '$',
+    sol:[
+      'The log equation gives $\\log_{' + b + '}(xy) = ' + A + '$, so $xy = ' + b + '^{' + A + '} = ' + P + '$.',
+      'With $x + y = ' + S + '$, $x$ and $y$ are the roots of $t^{2} - ' + S + 't + ' + P + ' = 0$.',
+      'Factorise: $(t - ' + lo + ')(t - ' + hi + ') = 0$, so $t = ' + lo + '$ or $t = ' + hi + '$.',
+      'Hence $(x,y) = (' + lo + ', ' + hi + ')$ or $(' + hi + ', ' + lo + ')$.'
+    ]
+  };
+}
+
+const tSolveLogSimultaneous = {
+  id:'solve-log-simultaneous', strand:'L7', level:4, difficulty:3,
+  gen(){
+    const makers = shuffle([makeSimSameBase, makeSimMixedBase, makeSimCoefficients, makeSimProductSum]).slice(0,3);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeSimSameBase(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Solve the simultaneous equations:', parts.slice(0,3), 'slsim');
+  }
+};
+
+/* ---------- Level 4: reasoning about lost and extraneous roots ---------- */
+
+function makeReasonMissing(){
+  const b = pick([2,3,5]);
+  const k = pick([2,3]);
+  const pos = Math.pow(b,k);
+  const neg = fracTex(1, pos);
+  return {
+    id:'reasonmissing|' + b + '|' + k,
+    text:'A student solves $(\\log_{' + b + '} x)^{2} = ' + (k*k) + '$ and writes only $x = ' + pos + '$. Find the missing solution and explain why it is also valid.',
+    ans:'$x = ' + neg + '$ (as well as $x = ' + pos + '$)',
+    sol:[
+      'Let $u = \\log_{' + b + '} x$. Then $u^{2} = ' + (k*k) + '$, so $u = ' + k + '$ or $u = -' + k + '$.',
+      'The student used only $\\log_{' + b + '} x = ' + k + '$, giving $x = ' + b + '^{' + k + '} = ' + pos + '$.',
+      'The second case gives $\\log_{' + b + '} x = -' + k + '$, so $x = ' + b + '^{-' + k + '} = ' + neg + '$.',
+      'Both values are positive, so both are valid solutions.'
+    ]
+  };
+}
+
+function makeReasonPowerLaw(){
+  const b = pick([2,3,5]);
+  const k = pick([1,2]);
+  const pos = Math.pow(b,k);
+  const neg = -pos;
+  return {
+    id:'reasonpower|' + b + '|' + k,
+    text:'A student solves $\\log_{' + b + '} x^{2} = ' + (2*k) + '$ by writing $2\\log_{' + b + '} x = ' + (2*k) + '$, giving only $x = ' + pos + '$. Find the missing solution and explain why the power law loses it.',
+    ans:'$x = ' + neg + '$ (as well as $x = ' + pos + '$)',
+    sol:[
+      'The equation is $\\log_{' + b + '} x^{2} = ' + (2*k) + '$, so $x^{2} = ' + b + '^{' + (2*k) + '} = ' + (pos*pos) + '$.',
+      'Hence $x = ' + pos + '$ or $x = ' + neg + '$.',
+      'The power law $\\log_{' + b + '} x^{2} = 2\\log_{' + b + '} x$ is only valid when $x > 0$.',
+      'For $x = ' + neg + '$, $\\log_{' + b + '} x$ is not defined, so the student loses this solution.'
+    ]
+  };
+}
+
+function makeReasonExtraneous(){
+  for (let t = 0; t < 600; t++){
+    const b = pick([2,3,5]);
+    const k = pick([2,3]);
+    const pow = Math.pow(b,k);
+    const a = ri(1,6);
+    const s = pow + a*a;
+    const x = Math.round(Math.sqrt(s));
+    if (x*x !== s || x <= a) continue;
+    return {
+      id:'reasonextra|' + b + '|' + k + '|' + a,
+      text:'A student solves $\\log_{' + b + '}(x + ' + a + ') + \\log_{' + b + '}(x - ' + a + ') = ' + k + '$ and obtains $x = \\pm ' + x + '$. Explain why only $x = ' + x + '$ is valid.',
+      ans:'$x = ' + x + '$; the negative root makes both arguments negative',
+      sol:[
+        'Combining the logarithms gives $x^{2} - ' + (a*a) + ' = ' + b + '^{' + k + '} = ' + pow + '$, so $x^{2} = ' + s + '$ and $x = \\pm ' + x + '$.',
+        'For $x = -' + x + '$, both $x + ' + a + '$ and $x - ' + a + '$ are negative.',
+        'A logarithm is only defined for a positive argument, so $x = -' + x + '$ is not valid.',
+        'Hence the only solution is $x = ' + x + '$.'
+      ]
+    };
+  }
+  return null;
+}
+
+const tSolveLogReasoning = {
+  id:'solve-log-reasoning', strand:'L7', level:4, difficulty:2,
+  gen(){
+    const makers = shuffle([makeReasonMissing, makeReasonPowerLaw, makeReasonExtraneous]);
+    const parts = [];
+    for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
+    while (parts.length < 3){ const p = makeReasonMissing(); if (!p) break; parts.push(p); }
+    return buildThreePartQuestion('Find the missing or invalid solutions and explain your reasoning:', parts.slice(0,3), 'slreason');
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2075,13 +3419,22 @@ const TOPICS = [
   tMakeXSubject,
   tMakeXSubjectLaws,
   tMakeXSubjectApplied,
-  tSolveLogPosition
+  tSolveLogPosition,
+  tSolveLogLinear,
+  tSolveLogRoot,
+  tSolveLogCombine,
+  tSolveLogApplied,
+  tSolveLnExact,
+  tSolveLogLinearInLog,
+  tSolveLogBothSides,
+  tSolveLogCoefficient,
+  tSolveLogAppliedExact,
+  tSolveLogQuadratic,
+  tSolveLogQuadraticArgs,
+  tSolveLogSimultaneous,
+  tSolveLogReasoning
 ];
 
-
-const STRAND_LABEL = {
-  L7: 'Logarithms'
-};
 
 /* ============================================================
    Composition — fill one page
@@ -2101,9 +3454,25 @@ function loadDisabled(){
 }
 function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
 
+function topicLevel(t){ return t.level || 1; }
+function selectedLevel(){
+  const el = document.getElementById('levelSelect');
+  const v = el ? el.value : 'all';
+  return (v === '1' || v === '2' || v === '3' || v === '4') ? parseInt(v,10) : 'all';
+}
+function getLevelFromURL(){
+  const p = new URLSearchParams(window.location.search).get('level');
+  return (p === '1' || p === '2' || p === '3' || p === '4') ? parseInt(p,10) : 'all';
+}
+function setLevelInURL(level){
+  try { const url = new URL(window.location.href); url.searchParams.set('level', level);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+
 function activeTopics(){
   const off = loadDisabled();
-  return TOPICS.filter(t => !off.has(t.id));
+  const lvl = selectedLevel();
+  return TOPICS.filter(t => !off.has(t.id) && (lvl === 'all' || topicLevel(t) === lvl));
 }
 
 function strandOrder(topics){
@@ -2121,11 +3490,8 @@ function strandOrder(topics){
 
 function generateSheet(){
   const usedKeys = new Set();
-  const usedTopics = new Set();
-  const out = [];
-  const order = strandOrder(activeTopics());
-  for (const topic of order){
-    if (usedTopics.has(topic.id)) continue;
+  const pool = [];
+  for (const topic of strandOrder(activeTopics())){
     let cand = null;
     for (let t = 0; t < 20; t++){
       let c;
@@ -2139,31 +3505,101 @@ function generateSheet(){
       if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
     }
     if (!cand) continue;
-
     cand.difficulty = topic.difficulty || 1;
-    cand.topicId   = topic.id;
-
-    const trial = out.concat([cand]);
-    const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
-    if (testPages.length > 2 && out.length >= 8) break;
-    out.push(cand);
-    usedTopics.add(topic.id);
+    cand.level = topicLevel(topic);
+    cand.topicId = topic.id;
+    pool.push(cand);
     usedKeys.add(cand.key);
-    if (out.length >= 20) break;
   }
 
-  out.sort((a, b) => a.difficulty - b.difficulty);
-  while (out.length > 0 &&
-         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 1){
-    out.pop();
+  pool.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+
+  const levelSel = selectedLevel();
+  let selected;
+  if (levelSel !== 'all'){
+    selected = pool.slice(0, 20);
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 1){
+      selected.pop();
+    }
+    if (pool.length < 10){
+      const topicsForLevel = activeTopics();
+      let extraTries = 0, extraMisses = 0;
+      while (selected.length < 12 && topicsForLevel.length &&
+             extraTries < 30 && extraMisses < 8){
+        extraTries++;
+        const topic = pick(topicsForLevel);
+        let c = null;
+        for (let t = 0; t < 12; t++){
+          let cand;
+          try { cand = topic.gen(); } catch(e){ cand = null; }
+          if (cand && !usedKeys.has(cand.key) && cand.blocks.length > 0){ c = cand; break; }
+        }
+        if (!c){ extraMisses++; continue; }
+        c.difficulty = topic.difficulty || 1;
+        c.level = topicLevel(topic);
+        c.topicId = topic.id;
+        const trial = selected.concat([c]);
+        trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+        if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length === 1){
+          selected = trial;
+          usedKeys.add(c.key);
+          extraMisses = 0;
+        } else {
+          extraMisses++;
+        }
+      }
+    }
+  } else {
+    const caps = {1:8, 2:4, 3:3, 4:2};
+    selected = [];
+    for (const lv of [1,2,3,4]){
+      const group = pool.filter(q => q.level === lv).slice(0, caps[lv] || 99);
+      selected = selected.concat(group);
+    }
+    selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 1){
+      let removed = false;
+      for (const lv of [1,2,3,4]){
+        const group = selected.filter(q => q.level === lv);
+        const minKeep = (lv === 1 || lv === 2) ? 2 : 1;
+        if (group.length > minKeep){
+          const target = group[group.length - 1];
+          selected.splice(selected.lastIndexOf(target), 1);
+          removed = true;
+          break;
+        }
+      }
+      if (!removed) selected.pop();
+    }
+
+    const selectedKeys = new Set(selected.map(q => q.key));
+    const extras = pool.filter(q => !selectedKeys.has(q.key));
+    extras.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    let fillTries = 0, fillMisses = 0;
+    for (const q of extras){
+      if (selected.length >= 14 || fillTries >= 12 || fillMisses >= 4) break;
+      fillTries++;
+      const trial = selected.concat([q]);
+      trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+      if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length === 1){
+        selected = trial;
+        fillMisses = 0;
+      } else {
+        fillMisses++;
+      }
+    }
   }
 
-  if (out.length === 0){
-    out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
-      [{ text: 'N/A' }], null));
+  if (selected.length === 0){
+    const fb = Q('fallback', [T('No questions could be generated for this level. Try another level or check the Topics panel.')],
+      [{ text: 'N/A' }], null);
+    fb.level = 1; fb.difficulty = 1;
+    selected.push(fb);
   }
 
-  return out;
+  return selected;
 }
 
 /* ============================================================
@@ -2261,6 +3697,15 @@ function drawHTML(pagesItems){
         if (it.italic) style += 'font-style:italic;';
         if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
         parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge') {
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
       } else if (it.t === 'line' || it.t === 'answer-line') {
         let color = it.grey ? '#94a3b8' : '#000';
         if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
@@ -2285,6 +3730,7 @@ function drawHTML(pagesItems){
    ============================================================ */
 const titleInput = document.getElementById('titleInput');
 const seedInput  = document.getElementById('seedInput');
+const levelSelect = document.getElementById('levelSelect');
 const pagesEl    = document.getElementById('pages');
 const revealBtn = document.getElementById('revealBtn');
 
@@ -2358,6 +3804,7 @@ document.getElementById('dlAnsBtn').addEventListener('click', () => {
 });
 document.getElementById('printBtn').addEventListener('click', () => window.print());
 seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+levelSelect.addEventListener('change', () => { setLevelInURL(levelSelect.value); regenerate(); });
 titleInput.addEventListener('input', renderSheet);
 window.addEventListener('resize', fitPage);
 
@@ -2366,14 +3813,21 @@ function buildTopicsPanel(){
   const body = document.getElementById('tpBody');
   body.innerHTML = '';
   const off = loadDisabled();
-  const byStrand = {};
-  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
-  Object.keys(byStrand).sort().forEach(s => {
+  const byLevel = {};
+  for (const t of TOPICS){
+    const lv = topicLevel(t);
+    (byLevel[lv] = byLevel[lv] || []).push(t);
+  }
+  Object.keys(byLevel).sort((a,b) => parseInt(a,10) - parseInt(b,10)).forEach(function(key){
+    const lv = parseInt(key, 10);
     const head = document.createElement('div');
     head.className = 'tp-strand';
-    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    head.textContent = (LEVEL_NAMES[lv] || ('Level ' + lv)) + ' (' + byLevel[lv].length + ')';
+    if (lv === 2) head.style.color = '#2f9e44';
+    if (lv === 3) head.style.color = '#1565c0';
+    if (lv === 4) head.style.color = '#c62828';
     body.appendChild(head);
-    byStrand[s].forEach(t => {
+    byLevel[lv].forEach(t => {
       const row = document.createElement('label');
       row.className = 'tp-item';
       const cb = document.createElement('input');
@@ -2440,7 +3894,9 @@ function printAnswersHTML(){
     const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
 
     let entry = '<div class="qa-entry">';
-    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    const qLevel = q.level || 1;
+    const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
+    entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
     entry += '<div class="qa-body">';
     if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
 
@@ -2473,6 +3929,9 @@ function printAnswersHTML(){
     '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
     '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
     '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-num.lv2 { color: #2f9e44; }\n' +
+    '  .qa-num.lv3 { color: #1565c0; }\n' +
+    '  .qa-num.lv4 { color: #c62828; }\n' +
     '  .qa-body { flex: 1; min-width: 0; }\n' +
     '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
     '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
@@ -2528,9 +3987,12 @@ function printAnswersHTML(){
 function boot(){
   const urlSeed = getSeedFromURL();
   seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  const urlLevel = getLevelFromURL();
+  levelSelect.value = (urlLevel === 'all') ? 'all' : String(urlLevel);
   applySeed();
   regenerate();
   setSeedInURL(seedInput.value);
+  setLevelInURL(levelSelect.value);
   fitPage();
 }
 if (document.readyState === 'complete') boot();
