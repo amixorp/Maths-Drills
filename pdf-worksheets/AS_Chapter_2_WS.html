@@ -1793,15 +1793,18 @@ const tSurdsSimplify = {
     let b = pick(data), guard = 0;
     while (b[0] === a[0] && guard++ < 20) b = pick(data);
     const ans = c => c[1] + '\\sqrt{' + c[2] + '}';
-    const step = c => '$\\sqrt{'+c[0]+'}=\\sqrt{'+c[1]*c[1]+'\\times'+c[2]+'}=\\sqrt{'+c[1]*c[1]+'}\\times\\sqrt{'+c[2]+'}='+c[1]+'\\sqrt{'+c[2]+'}$.';
+    const steps = (c, tag) => [
+      T(tag + '  Find the largest square factor of $' + c[0] + '$: $' + c[0] + '=' + (c[1]*c[1]) + '\\times' + c[2] + '$.'),
+      T('So $\\sqrt{' + c[0] + '}=\\sqrt{' + (c[1]*c[1]) + '}\\times\\sqrt{' + c[2] + '}=' + c[1] + '\\sqrt{' + c[2] + '}$.')
+    ];
     return Q('ss|'+a[0]+'|'+b[0],
       [ T('Simplify:'),
         T('(a)  $\\sqrt{'+a[0]+'}$'),
         T('(b)  $\\sqrt{'+b[0]+'}$') ],
       [{ text: '(a) $'+ans(a)+'$   (b) $'+ans(b)+'$' }],
-      [ T('Find the largest square factor inside the root, then use $\\sqrt{a^{2}b}=a\\sqrt{b}$.'),
-        T('(a)  '+step(a)),
-        T('(b)  '+step(b)) ]);
+      [ T('Split each number into a square factor times a non-square factor, then use $\\sqrt{a^{2}b}=a\\sqrt{b}$.'),
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
   }
 };
 
@@ -2293,36 +2296,53 @@ const tSurdsContext = {
         blocks:[ 'A rectangle has length $(3+\\sqrt2)$ cm and width $(3-\\sqrt2)$ cm.',
                  '(a)  Find its area.', '(b)  Find its perimeter.' ],
         ans:'(a) $7\\text{ cm}^2$   (b) $12\\text{ cm}$',
-        sol:[ 'Area $=(3+\\sqrt2)(3-\\sqrt2)=9-2=7\\text{ cm}^2$.',
-              'Perimeter $=2[(3+\\sqrt2)+(3-\\sqrt2)]=2(6)=12\\text{ cm}$.' ] },
+        sol:[ 'Area $=(3+\\sqrt2)(3-\\sqrt2)$.',
+              'This is a difference of two squares: $(3+\\sqrt2)(3-\\sqrt2)=3^2-(\\sqrt2)^2=9-2=7$.',
+              '(a)  The area is $7\\text{ cm}^2$.',
+              'Perimeter $=2[(3+\\sqrt2)+(3-\\sqrt2)]$.',
+              'The surd terms cancel: $(3+\\sqrt2)+(3-\\sqrt2)=6$.',
+              'So perimeter $=2\\times6=12\\text{ cm}$.',
+              '(b)  The perimeter is $12\\text{ cm}$.' ] },
       { key:'triangle',
         blocks:[ 'A right-angled triangle has legs $(\\sqrt5+1)$ cm and $(\\sqrt5-1)$ cm.',
                  'Find the length of the hypotenuse, giving your answer in simplest surd form.' ],
         ans:'$2\\sqrt3\\text{ cm}$',
-        sol:[ '$h^2=(\\sqrt5+1)^2+(\\sqrt5-1)^2=(6+2\\sqrt5)+(6-2\\sqrt5)=12$.',
-              'So $h=\\sqrt{12}=2\\sqrt3\\text{ cm}$.' ] },
+        sol:[ 'Use Pythagoras: $h^2=(\\sqrt5+1)^2+(\\sqrt5-1)^2$.',
+              'Expand: $(\\sqrt5+1)^2=5+2\\sqrt5+1=6+2\\sqrt5$.',
+              'Also $(\\sqrt5-1)^2=5-2\\sqrt5+1=6-2\\sqrt5$.',
+              'Add: $h^2=(6+2\\sqrt5)+(6-2\\sqrt5)=12$.',
+              'So $h=\\sqrt{12}=\\sqrt{4\\times3}=2\\sqrt3\\text{ cm}$.' ] },
       { key:'square',
         blocks:[ 'A square has area $(7+4\\sqrt3)\\text{ cm}^2$.',
                  'Find the exact length of one side.' ],
         ans:'$(2+\\sqrt3)\\text{ cm}$',
         sol:[ 'The side is $\\sqrt{7+4\\sqrt3}$.',
-              'Since $(2+\\sqrt3)^2=7+4\\sqrt3$, the side is $2+\\sqrt3\\text{ cm}$.' ] },
+              'Look for a square of the form $(a+b\\sqrt3)^2=a^2+3b^2+2ab\\sqrt3$.',
+              'Try $a=2$ and $b=1$: $(2+\\sqrt3)^2=4+4\\sqrt3+3=7+4\\sqrt3$.',
+              'So the side is $2+\\sqrt3\\text{ cm}$ (the positive length).' ] },
       { key:'cube',
         blocks:[ 'A cube has volume $54\\text{ cm}^3$.',
                  'Find the exact length of one edge.' ],
         ans:'$3\\sqrt[3]{2}\\text{ cm}$',
-        sol:[ 'Edge $=\\sqrt[3]{54}=\\sqrt[3]{27\\times2}=3\\sqrt[3]{2}\\text{ cm}$.' ] },
+        sol:[ 'The edge is $\\sqrt[3]{54}$.',
+              'Find a cube factor: $54=27\\times2$.',
+              'So $\\sqrt[3]{54}=\\sqrt[3]{27}\\times\\sqrt[3]{2}=3\\sqrt[3]{2}\\text{ cm}$.' ] },
       { key:'square2',
         blocks:[ 'A square has area $50\\text{ cm}^2$.',
                  'Find the exact length of one side.' ],
         ans:'$5\\sqrt2\\text{ cm}$',
-        sol:[ 'Side $=\\sqrt{50}=\\sqrt{25\\times2}=5\\sqrt2\\text{ cm}$.' ] },
+        sol:[ 'The side is $\\sqrt{50}$.',
+              'Choose the largest square factor: $50=25\\times2$.',
+              'So $\\sqrt{50}=\\sqrt{25}\\times\\sqrt2=5\\sqrt2\\text{ cm}$.' ] },
       { key:'isos',
         blocks:[ 'An isosceles right-angled triangle has two equal legs of length $(2+\\sqrt2)$ cm.',
                  'Find the hypotenuse in simplest surd form.' ],
         ans:'$(2+2\\sqrt2)\\text{ cm}$',
-        sol:[ '$h^2=2(2+\\sqrt2)^2=2(6+4\\sqrt2)=12+8\\sqrt2$.',
-              'But $(2+2\\sqrt2)^2=4+8\\sqrt2+8=12+8\\sqrt2$, so $h=2+2\\sqrt2\\text{ cm}$.' ] }
+        sol:[ 'For an isosceles right-angled triangle, $h^2=l^2+l^2=2l^2$, where $l=2+\\sqrt2$.',
+              'First $l^2=(2+\\sqrt2)^2=4+4\\sqrt2+2=6+4\\sqrt2$.',
+              'So $h^2=2(6+4\\sqrt2)=12+8\\sqrt2$.',
+              'Now check: $(2+2\\sqrt2)^2=4+8\\sqrt2+8=12+8\\sqrt2$.',
+              'So $h=2+2\\sqrt2\\text{ cm}$ (positive length).' ] }
     ];
     const c = pick(cases);
     return Q('sctx|'+c.key,
@@ -2345,14 +2365,418 @@ const tSurdsCompare = {
     const sorted = c.items.slice().sort((a,b) => a.sq - b.sq);
     const list = c.items.map(v => '$'+v.s+'$').join(', ');
     const order = sorted.map(v => '$'+v.s+'$').join(', ');
-    const sqList = sorted.map(v => v.sq).join(', ');
+    const squares = c.items.map(v => '$('+v.s+')^2='+v.sq+'$').join(', ');
+    const sortedSquares = sorted.map(v => v.sq).join(', ');
     return Q('scmp|'+c.items.map(v=>v.sq).join('|'),
       [ T('Without using a calculator, arrange these numbers in ascending order:'),
         T(list + '.') ],
       [{ text: order }],
-      [ T('All the numbers are positive, so squaring them keeps the order the same. The square of $a\\sqrt b$ is $a^{2}b$, and the square of $\\sqrt n$ is $n$.'),
-        T('The squares are $'+sqList+'$ in ascending order.'),
-        T('Taking positive square roots preserves the order, so the ascending order is '+order+'.') ]);
+      [ T('All the numbers are positive, so squaring them does not change their order.'),
+        T('Square each number using $(a\\sqrt b)^2=a^2b$ and $(\\sqrt n)^2=n$:'),
+        T(squares + '.'),
+        T('The squares in ascending order are $'+sortedSquares+'$.'),
+        T('Taking positive square roots preserves the order, so the numbers in ascending order are '+order+'.') ]);
+  }
+};
+
+const tSurdsReciprocalSum = {
+  id:'surds-reciprocal-sum', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'n-one',
+        q:'\\frac{1}{1+\\sqrt n}+\\frac{1}{1-\\sqrt n}',
+        ans:'\\frac{2}{1-n}',
+        sol:[
+          'The denominators are conjugates, so put the fractions over the common denominator $(1+\\sqrt n)(1-\\sqrt n)$.',
+          'Use the difference of two squares: $(1+\\sqrt n)(1-\\sqrt n)=1^2-(\\sqrt n)^2=1-n$.',
+          'The numerator is $(1-\\sqrt n)+(1+\\sqrt n)=2$.',
+          'So the expression is $\\frac{2}{1-n}$.',
+          'This is equivalent to $-\\frac{2}{n-1}$ if you prefer a positive denominator.',
+          'The expression is defined for $n\\ge0$ and $n\\ne1$.'
+        ] },
+      { key:'a-general',
+        q:'\\frac{1}{a+\\sqrt n}+\\frac{1}{a-\\sqrt n}',
+        ans:'\\frac{2a}{a^2-n}',
+        sol:[
+          'The denominators are conjugates. Use the common denominator $(a+\\sqrt n)(a-\\sqrt n)=a^2-n$.',
+          'The numerator is $(a-\\sqrt n)+(a+\\sqrt n)=2a$.',
+          'So the expression is $\\frac{2a}{a^2-n}$, defined for $n\\ge0$ and $n\\ne a^2$.'
+        ] },
+      { key:'sum-3-5',
+        q:'\\frac{1}{3+\\sqrt5}+\\frac{1}{3-\\sqrt5}',
+        ans:'\\frac32',
+        sol:[
+          'The denominators are conjugates. Their product is $(3+\\sqrt5)(3-\\sqrt5)=3^2-(\\sqrt5)^2=9-5=4$.',
+          'The numerator is $(3-\\sqrt5)+(3+\\sqrt5)=6$.',
+          'So the expression is $\\frac64=\\frac32$.'
+        ] },
+      { key:'sum-4-7',
+        q:'\\frac{1}{4+\\sqrt7}+\\frac{1}{4-\\sqrt7}',
+        ans:'\\frac89',
+        sol:[
+          'The common denominator is $(4+\\sqrt7)(4-\\sqrt7)=4^2-(\\sqrt7)^2=16-7=9$.',
+          'The numerator is $(4-\\sqrt7)+(4+\\sqrt7)=8$.',
+          'So the expression is $\\frac89$.'
+        ] },
+      { key:'diff-5-1',
+        q:'\\frac{1}{\\sqrt5-1}-\\frac{1}{\\sqrt5+1}',
+        ans:'\\frac12',
+        sol:[
+          'The common denominator is $(\\sqrt5-1)(\\sqrt5+1)=(\\sqrt5)^2-1^2=5-1=4$.',
+          'The numerator is $(\\sqrt5+1)-(\\sqrt5-1)=2$.',
+          'So the expression is $\\frac24=\\frac12$.'
+        ] },
+      { key:'diff-7-2',
+        q:'\\frac{1}{\\sqrt7-2}-\\frac{1}{\\sqrt7+2}',
+        ans:'\\frac43',
+        sol:[
+          'The common denominator is $(\\sqrt7-2)(\\sqrt7+2)=(\\sqrt7)^2-2^2=7-4=3$.',
+          'The numerator is $(\\sqrt7+2)-(\\sqrt7-2)=4$.',
+          'So the expression is $\\frac43$.'
+        ] },
+      { key:'diff-7-5',
+        q:'\\frac{1}{\\sqrt7-\\sqrt5}-\\frac{1}{\\sqrt7+\\sqrt5}',
+        ans:'\\sqrt5',
+        sol:[
+          'The common denominator is $(\\sqrt7-\\sqrt5)(\\sqrt7+\\sqrt5)=7-5=2$.',
+          'Expand the numerator: $(\\sqrt7+\\sqrt5)-(\\sqrt7-\\sqrt5)=\\sqrt7+\\sqrt5-\\sqrt7+\\sqrt5=2\\sqrt5$.',
+          'So the expression is $\\frac{2\\sqrt5}{2}=\\sqrt5$.'
+        ] },
+      { key:'sum-3-2',
+        q:'\\frac{1}{\\sqrt3-\\sqrt2}+\\frac{1}{\\sqrt3+\\sqrt2}',
+        ans:'2\\sqrt3',
+        sol:[
+          'The common denominator is $(\\sqrt3-\\sqrt2)(\\sqrt3+\\sqrt2)=3-2=1$.',
+          'The numerator is $(\\sqrt3+\\sqrt2)+(\\sqrt3-\\sqrt2)=2\\sqrt3$.',
+          'So the expression is $\\frac{2\\sqrt3}{1}=2\\sqrt3$.'
+        ] },
+      { key:'diff-1-2',
+        q:'\\frac{1}{1+\\sqrt2}-\\frac{1}{1-\\sqrt2}',
+        ans:'2\\sqrt2',
+        sol:[
+          'The common denominator is $(1+\\sqrt2)(1-\\sqrt2)=1-2=-1$.',
+          'The numerator is $(1-\\sqrt2)-(1+\\sqrt2)=-2\\sqrt2$.',
+          'So the expression is $\\frac{-2\\sqrt2}{-1}=2\\sqrt2$.',
+          'Both the numerator and denominator are negative, so the final answer is positive.'
+        ] },
+      { key:'diff-2-3',
+        q:'\\frac{1}{2+\\sqrt3}-\\frac{1}{2-\\sqrt3}',
+        ans:'-2\\sqrt3',
+        sol:[
+          'The common denominator is $(2+\\sqrt3)(2-\\sqrt3)=4-3=1$.',
+          'The numerator is $(2-\\sqrt3)-(2+\\sqrt3)=-2\\sqrt3$.',
+          'So the expression is $\\frac{-2\\sqrt3}{1}=-2\\sqrt3$.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('srsm|'+c.key,
+      [ T('Simplify:'), T('$'+c.q+'$') ],
+      [{ text: '$'+c.ans+'$' }],
+      c.sol.map(s => T(s)));
+  }
+};
+
+const tSurdsShowForm = {
+  id:'surds-show-form', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'root-20-12', form:'\\sqrt a+\\sqrt b', where:'whole numbers',
+        q:'\\frac{4}{\\sqrt{20}-\\sqrt{12}}', ans:'\\sqrt5+\\sqrt3', a:5, b:3,
+        sol:[
+          'First simplify the surds in the denominator: $\\sqrt{20}=\\sqrt{4\\times5}=2\\sqrt5$ and $\\sqrt{12}=\\sqrt{4\\times3}=2\\sqrt3$.',
+          'So the denominator is $2\\sqrt5-2\\sqrt3=2(\\sqrt5-\\sqrt3)$, and the fraction becomes $\\frac{4}{2(\\sqrt5-\\sqrt3)}=\\frac{2}{\\sqrt5-\\sqrt3}$.',
+          'Multiply the numerator and denominator by the conjugate $\\sqrt5+\\sqrt3$: $\\frac{2(\\sqrt5+\\sqrt3)}{(\\sqrt5-\\sqrt3)(\\sqrt5+\\sqrt3)}$.',
+          'The denominator is $(\\sqrt5)^2-(\\sqrt3)^2=5-3=2$.',
+          'So the fraction is $\\frac{2(\\sqrt5+\\sqrt3)}{2}=\\sqrt5+\\sqrt3$. Hence $a=5$ and $b=3$.'
+        ] },
+      { key:'root-28-12', form:'\\sqrt a+\\sqrt b', where:'whole numbers',
+        q:'\\frac{8}{\\sqrt{28}-\\sqrt{12}}', ans:'\\sqrt7+\\sqrt3', a:7, b:3,
+        sol:[
+          'Simplify the surds: $\\sqrt{28}=\\sqrt{4\\times7}=2\\sqrt7$ and $\\sqrt{12}=2\\sqrt3$.',
+          'The denominator is $2\\sqrt7-2\\sqrt3=2(\\sqrt7-\\sqrt3)$, so the fraction is $\\frac{8}{2(\\sqrt7-\\sqrt3)}=\\frac{4}{\\sqrt7-\\sqrt3}$.',
+          'Multiply by the conjugate $\\sqrt7+\\sqrt3$: $\\frac{4(\\sqrt7+\\sqrt3)}{(\\sqrt7-\\sqrt3)(\\sqrt7+\\sqrt3)}$.',
+          'The denominator is $7-3=4$.',
+          'So the fraction is $\\frac{4(\\sqrt7+\\sqrt3)}{4}=\\sqrt7+\\sqrt3$. Hence $a=7$ and $b=3$.'
+        ] },
+      { key:'root-45-27', form:'\\sqrt a+\\sqrt b', where:'whole numbers',
+        q:'\\frac{6}{\\sqrt{45}-\\sqrt{27}}', ans:'\\sqrt5+\\sqrt3', a:5, b:3,
+        sol:[
+          'Simplify the surds: $\\sqrt{45}=\\sqrt{9\\times5}=3\\sqrt5$ and $\\sqrt{27}=\\sqrt{9\\times3}=3\\sqrt3$.',
+          'The denominator is $3\\sqrt5-3\\sqrt3=3(\\sqrt5-\\sqrt3)$, so the fraction is $\\frac{6}{3(\\sqrt5-\\sqrt3)}=\\frac{2}{\\sqrt5-\\sqrt3}$.',
+          'Multiply by the conjugate $\\sqrt5+\\sqrt3$: $\\frac{2(\\sqrt5+\\sqrt3)}{5-3}$.',
+          'The denominator is $2$, so the fraction is $\\sqrt5+\\sqrt3$. Hence $a=5$ and $b=3$.'
+        ] },
+      { key:'root-10-6', form:'\\sqrt a+\\sqrt b', where:'whole numbers',
+        q:'\\frac{4}{\\sqrt{10}-\\sqrt6}', ans:'\\sqrt{10}+\\sqrt6', a:10, b:6,
+        sol:[
+          'The surds cannot be simplified further, so multiply by the conjugate $\\sqrt{10}+\\sqrt6$.',
+          '$\\frac{4}{\\sqrt{10}-\\sqrt6}=\\frac{4(\\sqrt{10}+\\sqrt6)}{(\\sqrt{10}-\\sqrt6)(\\sqrt{10}+\\sqrt6)}$.',
+          'The denominator is $10-6=4$.',
+          'So the fraction is $\\frac{4(\\sqrt{10}+\\sqrt6)}{4}=\\sqrt{10}+\\sqrt6$. Hence $a=10$ and $b=6$.'
+        ] },
+      { key:'root-11-2', form:'\\sqrt a+\\sqrt b', where:'whole numbers',
+        q:'\\frac{9}{\\sqrt{11}-\\sqrt2}', ans:'\\sqrt{11}+\\sqrt2', a:11, b:2,
+        sol:[
+          'Multiply the numerator and denominator by the conjugate $\\sqrt{11}+\\sqrt2$.',
+          '$\\frac{9}{\\sqrt{11}-\\sqrt2}=\\frac{9(\\sqrt{11}+\\sqrt2)}{(\\sqrt{11}-\\sqrt2)(\\sqrt{11}+\\sqrt2)}$.',
+          'The denominator is $11-2=9$.',
+          'So the fraction is $\\frac{9(\\sqrt{11}+\\sqrt2)}{9}=\\sqrt{11}+\\sqrt2$. Hence $a=11$ and $b=2$.'
+        ] },
+      { key:'ab-5-2', form:'a+b\\sqrt2', where:'integers',
+        q:'\\frac{5+\\sqrt2}{3-2\\sqrt2}', ans:'19+13\\sqrt2', a:19, b:13,
+        sol:[
+          'The conjugate of $3-2\\sqrt2$ is $3+2\\sqrt2$.',
+          '$\\frac{5+\\sqrt2}{3-2\\sqrt2}=\\frac{(5+\\sqrt2)(3+2\\sqrt2)}{(3-2\\sqrt2)(3+2\\sqrt2)}$.',
+          'Expand the numerator: $15+10\\sqrt2+3\\sqrt2+2(\\sqrt2)^2=15+13\\sqrt2+4=19+13\\sqrt2$.',
+          'The denominator is $3^2-(2\\sqrt2)^2=9-8=1$.',
+          'So the fraction is $19+13\\sqrt2$. Hence $a=19$ and $b=13$.'
+        ] },
+      { key:'ab-4-2', form:'a+b\\sqrt2', where:'integers',
+        q:'\\frac{4+\\sqrt2}{3-2\\sqrt2}', ans:'16+11\\sqrt2', a:16, b:11,
+        sol:[
+          'Multiply by the conjugate $3+2\\sqrt2$: $\\frac{(4+\\sqrt2)(3+2\\sqrt2)}{9-8}$.',
+          'Expand: $12+8\\sqrt2+3\\sqrt2+2(\\sqrt2)^2=12+11\\sqrt2+4=16+11\\sqrt2$.',
+          'The denominator is $1$.',
+          'So the fraction is $16+11\\sqrt2$. Hence $a=16$ and $b=11$.'
+        ] },
+      { key:'ab-7-2', form:'a+b\\sqrt2', where:'integers',
+        q:'\\frac{7-2\\sqrt2}{3-2\\sqrt2}', ans:'13+8\\sqrt2', a:13, b:8,
+        sol:[
+          'Multiply by the conjugate $3+2\\sqrt2$: $\\frac{(7-2\\sqrt2)(3+2\\sqrt2)}{9-8}$.',
+          'Expand: $21+14\\sqrt2-6\\sqrt2-4(\\sqrt2)^2=21+8\\sqrt2-8=13+8\\sqrt2$.',
+          'The denominator is $1$.',
+          'So the fraction is $13+8\\sqrt2$. Hence $a=13$ and $b=8$.'
+        ] },
+      { key:'ab-3-2', form:'a+b\\sqrt2', where:'integers',
+        q:'\\frac{3+\\sqrt2}{3-2\\sqrt2}', ans:'13+9\\sqrt2', a:13, b:9,
+        sol:[
+          'Multiply by the conjugate $3+2\\sqrt2$: $\\frac{(3+\\sqrt2)(3+2\\sqrt2)}{9-8}$.',
+          'Expand: $9+6\\sqrt2+3\\sqrt2+2(\\sqrt2)^2=9+9\\sqrt2+4=13+9\\sqrt2$.',
+          'The denominator is $1$.',
+          'So the fraction is $13+9\\sqrt2$. Hence $a=13$ and $b=9$.'
+        ] },
+      { key:'ab-9-2', form:'a+b\\sqrt2', where:'integers',
+        q:'\\frac{9-2\\sqrt2}{3+2\\sqrt2}', ans:'35-24\\sqrt2', a:35, b:-24,
+        sol:[
+          'The conjugate of $3+2\\sqrt2$ is $3-2\\sqrt2$.',
+          '$\\frac{9-2\\sqrt2}{3+2\\sqrt2}=\\frac{(9-2\\sqrt2)(3-2\\sqrt2)}{(3+2\\sqrt2)(3-2\\sqrt2)}$.',
+          'Expand the numerator: $27-18\\sqrt2-6\\sqrt2+4(\\sqrt2)^2=27-24\\sqrt2+8=35-24\\sqrt2$.',
+          'The denominator is $9-8=1$.',
+          'So the fraction is $35-24\\sqrt2$. Hence $a=35$ and $b=-24$.'
+        ] },
+      { key:'ab-5-3', form:'a+b\\sqrt3', where:'integers',
+        q:'\\frac{5+\\sqrt3}{2-\\sqrt3}', ans:'13+7\\sqrt3', a:13, b:7,
+        sol:[
+          'Multiply by the conjugate $2+\\sqrt3$: $\\frac{(5+\\sqrt3)(2+\\sqrt3)}{(2-\\sqrt3)(2+\\sqrt3)}$.',
+          'Expand: $10+5\\sqrt3+2\\sqrt3+3=13+7\\sqrt3$.',
+          'The denominator is $4-3=1$.',
+          'So the fraction is $13+7\\sqrt3$. Hence $a=13$ and $b=7$.'
+        ] },
+      { key:'ab-4-3', form:'a+b\\sqrt3', where:'integers',
+        q:'\\frac{4-\\sqrt3}{2-\\sqrt3}', ans:'5+2\\sqrt3', a:5, b:2,
+        sol:[
+          'Multiply by the conjugate $2+\\sqrt3$: $\\frac{(4-\\sqrt3)(2+\\sqrt3)}{4-3}$.',
+          'Expand: $8+4\\sqrt3-2\\sqrt3-3=5+2\\sqrt3$.',
+          'The denominator is $1$.',
+          'So the fraction is $5+2\\sqrt3$. Hence $a=5$ and $b=2$.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('ssf|'+c.key,
+      [ T('Show that $'+c.q+'$ can be written in the form $'+c.form+'$, where $a$ and $b$ are '+c.where+'.') ],
+      [{ text: '$'+c.ans+'$   (with $a='+c.a+'$ and $b='+c.b+'$)' }],
+      c.sol.map(s => T(s)));
+  }
+};
+
+const tSurdsCompareDirect = {
+  id:'surds-compare-direct', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'3r2-2r3', x:'3\\sqrt2', y:'2\\sqrt3', xCalc:'3^2\\times2=18', yCalc:'2^2\\times3=12', big:'3\\sqrt2', small:'2\\sqrt3', bigSq:18, smallSq:12 },
+      { key:'4r2-3r3', x:'4\\sqrt2', y:'3\\sqrt3', xCalc:'4^2\\times2=32', yCalc:'3^2\\times3=27', big:'4\\sqrt2', small:'3\\sqrt3', bigSq:32, smallSq:27 },
+      { key:'5r2-3r5', x:'5\\sqrt2', y:'3\\sqrt5', xCalc:'5^2\\times2=50', yCalc:'3^2\\times5=45', big:'5\\sqrt2', small:'3\\sqrt5', bigSq:50, smallSq:45 },
+      { key:'2r6-5', x:'2\\sqrt6', y:'5', xCalc:'2^2\\times6=24', yCalc:'5^2=25', big:'5', small:'2\\sqrt6', bigSq:25, smallSq:24 },
+      { key:'4r3-7', x:'4\\sqrt3', y:'7', xCalc:'4^2\\times3=48', yCalc:'7^2=49', big:'7', small:'4\\sqrt3', bigSq:49, smallSq:48 },
+      { key:'3r5-4r3', x:'3\\sqrt5', y:'4\\sqrt3', xCalc:'3^2\\times5=45', yCalc:'4^2\\times3=48', big:'4\\sqrt3', small:'3\\sqrt5', bigSq:48, smallSq:45 },
+      { key:'6r2-5r3', x:'6\\sqrt2', y:'5\\sqrt3', xCalc:'6^2\\times2=72', yCalc:'5^2\\times3=75', big:'5\\sqrt3', small:'6\\sqrt2', bigSq:75, smallSq:72 },
+      { key:'2r10-3r5', x:'2\\sqrt{10}', y:'3\\sqrt5', xCalc:'2^2\\times10=40', yCalc:'3^2\\times5=45', big:'3\\sqrt5', small:'2\\sqrt{10}', bigSq:45, smallSq:40 },
+      { key:'7r2-4r6', x:'7\\sqrt2', y:'4\\sqrt6', xCalc:'7^2\\times2=98', yCalc:'4^2\\times6=96', big:'7\\sqrt2', small:'4\\sqrt6', bigSq:98, smallSq:96 },
+      { key:'5r3-2r19', x:'5\\sqrt3', y:'2\\sqrt{19}', xCalc:'5^2\\times3=75', yCalc:'2^2\\times19=76', big:'2\\sqrt{19}', small:'5\\sqrt3', bigSq:76, smallSq:75 }
+    ];
+    const c = pick(data);
+    return Q('sscd|'+c.key,
+      [ T('Without using decimal approximations, explain why $'+c.big+'$ is larger than $'+c.small+'$.') ],
+      [{ text: '$'+c.big+'$ is larger.' }],
+      [ T('Both numbers are positive, so squaring them does not change which one is larger.'),
+        T('Square each number:'),
+        T('$('+c.x+')^2='+c.xCalc+'$ and $('+c.y+')^2='+c.yCalc+'$.'),
+        T('So the squares are $'+c.bigSq+'$ and $'+c.smallSq+'$.'),
+        T('Since $'+c.bigSq+'>'+c.smallSq+'$, the larger number is $'+c.big+'$.'),
+        T('This comparison uses exact squares, so no decimal approximation is needed.') ]);
+  }
+};
+
+const tSurdsSolveLinear = {
+  id:'surds-solve-linear', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'27-3-48', q:'x\\sqrt{27}=5x\\sqrt3+2\\sqrt{48}', ans:'x=-4', noSol:false, sol:[
+          'Simplify the surds first: $\\sqrt{27}=\\sqrt{9\\times3}=3\\sqrt3$ and $\\sqrt{48}=\\sqrt{16\\times3}=4\\sqrt3$.',
+          'Substitute: $x(3\\sqrt3)=5x\\sqrt3+2(4\\sqrt3)$, so $3x\\sqrt3=5x\\sqrt3+8\\sqrt3$.',
+          'Every term contains $\\sqrt3$, and $\\sqrt3\\ne0$, so divide both sides by $\\sqrt3$: $3x=5x+8$.',
+          'Subtract $5x$ from both sides: $-2x=8$.',
+          'Divide by $-2$: $x=-4$.',
+          'Check: LHS $=3(-4)\\sqrt3=-12\\sqrt3$; RHS $=5(-4)\\sqrt3+8\\sqrt3=-20\\sqrt3+8\\sqrt3=-12\\sqrt3$.'
+        ] },
+      { key:'8-5-2', q:'x\\sqrt8+5\\sqrt2=3x\\sqrt2', ans:'x=5', noSol:false, sol:[
+          'Simplify $\\sqrt8=\\sqrt{4\\times2}=2\\sqrt2$.',
+          'Substitute: $2x\\sqrt2+5\\sqrt2=3x\\sqrt2$.',
+          'Divide every term by $\\sqrt2$: $2x+5=3x$.',
+          'Subtract $2x$: $5=x$.',
+          'Check: LHS $=2(5)\\sqrt2+5\\sqrt2=15\\sqrt2$; RHS $=3(5)\\sqrt2=15\\sqrt2$.'
+        ] },
+      { key:'12-3', q:'2x\\sqrt{12}+3\\sqrt3=x\\sqrt3', ans:'x=-1', noSol:false, sol:[
+          'Simplify $\\sqrt{12}=2\\sqrt3$, so $2x\\sqrt{12}=2x(2\\sqrt3)=4x\\sqrt3$.',
+          'Substitute: $4x\\sqrt3+3\\sqrt3=x\\sqrt3$.',
+          'Divide every term by $\\sqrt3$: $4x+3=x$.',
+          'Subtract $x$: $3x+3=0$.',
+          'Subtract $3$ and divide by $3$: $x=-1$.',
+          'Check: LHS $=4(-1)\\sqrt3+3\\sqrt3=-\\sqrt3$; RHS $=(-1)\\sqrt3=-\\sqrt3$.'
+        ] },
+      { key:'18-8-5', q:'x\\sqrt{18}+x\\sqrt8=5\\sqrt2', ans:'x=1', noSol:false, sol:[
+          'Simplify the surds: $\\sqrt{18}=3\\sqrt2$ and $\\sqrt8=2\\sqrt2$.',
+          'Substitute: $3x\\sqrt2+2x\\sqrt2=5\\sqrt2$.',
+          'Collect like terms: $5x\\sqrt2=5\\sqrt2$.',
+          'Divide both sides by $5\\sqrt2$: $x=1$.',
+          'Check: $3(1)\\sqrt2+2(1)\\sqrt2=5\\sqrt2$.'
+        ] },
+      { key:'50-18-14', q:'2x\\sqrt{50}-x\\sqrt{18}=14\\sqrt2', ans:'x=2', noSol:false, sol:[
+          'Simplify the surds: $\\sqrt{50}=5\\sqrt2$ and $\\sqrt{18}=3\\sqrt2$.',
+          'Substitute: $2x(5\\sqrt2)-x(3\\sqrt2)=14\\sqrt2$.',
+          'Collect like terms: $10x\\sqrt2-3x\\sqrt2=7x\\sqrt2$.',
+          'So $7x\\sqrt2=14\\sqrt2$.',
+          'Divide by $7\\sqrt2$: $x=2$.'
+        ] },
+      { key:'12-3-4', q:'x\\sqrt{12}=3x\\sqrt3+4\\sqrt3', ans:'x=-4', noSol:false, sol:[
+          'Simplify $\\sqrt{12}=2\\sqrt3$, so the left side is $2x\\sqrt3$.',
+          'Substitute: $2x\\sqrt3=3x\\sqrt3+4\\sqrt3$.',
+          'Divide every term by $\\sqrt3$: $2x=3x+4$.',
+          'Subtract $3x$: $-x=4$.',
+          'Multiply by $-1$: $x=-4$.',
+          'Check: LHS $=2(-4)\\sqrt3=-8\\sqrt3$; RHS $=3(-4)\\sqrt3+4\\sqrt3=-12\\sqrt3+4\\sqrt3=-8\\sqrt3$.'
+        ] },
+      { key:'2-8-18', q:'3x\\sqrt2-x\\sqrt8=2\\sqrt{18}', ans:'x=6', noSol:false, sol:[
+          'Simplify the surds: $\\sqrt8=2\\sqrt2$ and $\\sqrt{18}=3\\sqrt2$.',
+          'Substitute: $3x\\sqrt2-2x\\sqrt2=2(3\\sqrt2)$.',
+          'Collect like terms: $x\\sqrt2=6\\sqrt2$.',
+          'Divide by $\\sqrt2$: $x=6$.',
+          'Check: LHS $=3(6)\\sqrt2-6\\sqrt8=18\\sqrt2-12\\sqrt2=6\\sqrt2$; RHS $=2\\sqrt{18}=6\\sqrt2$.'
+        ] },
+      { key:'no-solution', q:'x\\sqrt{45}+2\\sqrt{20}=3x\\sqrt5', ans:'No solution', noSol:true, sol:[
+          'Simplify the surds: $\\sqrt{45}=3\\sqrt5$ and $\\sqrt{20}=2\\sqrt5$, so $2\\sqrt{20}=4\\sqrt5$.',
+          'The equation becomes $3x\\sqrt5+4\\sqrt5=3x\\sqrt5$.',
+          'Subtract $3x\\sqrt5$ from both sides: $4\\sqrt5=0$.',
+          'Divide by $\\sqrt5$: $4=0$, which is impossible.',
+          'Therefore no value of $x$ satisfies the equation, so there is no solution.'
+        ] },
+      { key:'24-6-3', q:'x\\sqrt{24}-x\\sqrt6=3\\sqrt6', ans:'x=3', noSol:false, sol:[
+          'Simplify $\\sqrt{24}=\\sqrt{4\\times6}=2\\sqrt6$.',
+          'Substitute: $2x\\sqrt6-x\\sqrt6=3\\sqrt6$.',
+          'Collect like terms: $x\\sqrt6=3\\sqrt6$.',
+          'Divide by $\\sqrt6$: $x=3$.',
+          'Check: $2(3)\\sqrt6-3\\sqrt6=6\\sqrt6-3\\sqrt6=3\\sqrt6$.'
+        ] },
+      { key:'75-3-27', q:'x\\sqrt{75}=2x\\sqrt3+3\\sqrt{27}', ans:'x=3', noSol:false, sol:[
+          'Simplify the surds: $\\sqrt{75}=5\\sqrt3$ and $\\sqrt{27}=3\\sqrt3$, so $3\\sqrt{27}=9\\sqrt3$.',
+          'Substitute: $5x\\sqrt3=2x\\sqrt3+9\\sqrt3$.',
+          'Divide every term by $\\sqrt3$: $5x=2x+9$.',
+          'Subtract $2x$: $3x=9$.',
+          'Divide by $3$: $x=3$.',
+          'Check: LHS $=15\\sqrt3$; RHS $=6\\sqrt3+9\\sqrt3=15\\sqrt3$.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('sssl|'+c.key,
+      [ T('Solve the equation $'+c.q+'$.') ],
+      [{ text: c.noSol ? 'No solution' : '$'+c.ans+'$' }],
+      c.sol.map(s => T(s)));
+  }
+};
+
+const tSurdsRationaliseGeneral = {
+  id:'surds-rationalise-general', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'n-2-3', q:'\\frac{1}{2\\sqrt n-3}', ans:'\\frac{2\\sqrt n+3}{4n-9}', sol:[
+          'The conjugate of $2\\sqrt n-3$ is $2\\sqrt n+3$.',
+          '$\\frac{1}{2\\sqrt n-3}=\\frac{2\\sqrt n+3}{(2\\sqrt n-3)(2\\sqrt n+3)}$.',
+          'Denominator: $(2\\sqrt n)^2-3^2=4n-9$.',
+          'Numerator: $2\\sqrt n+3$.',
+          'So the answer is $\\frac{2\\sqrt n+3}{4n-9}$. It is defined for $n\\ge0$ and $n\\ne\\frac94$.'
+        ] },
+      { key:'n-3-2', q:'\\frac{1}{3\\sqrt n+2}', ans:'\\frac{3\\sqrt n-2}{9n-4}', sol:[
+          'The conjugate of $3\\sqrt n+2$ is $3\\sqrt n-2$.',
+          '$\\frac{1}{3\\sqrt n+2}=\\frac{3\\sqrt n-2}{(3\\sqrt n+2)(3\\sqrt n-2)}$.',
+          'Denominator: $(3\\sqrt n)^2-2^2=9n-4$.',
+          'Numerator: $3\\sqrt n-2$.',
+          'So the answer is $\\frac{3\\sqrt n-2}{9n-4}$. It is defined for $n\\ge0$ and $n\\ne\\frac49$.'
+        ] },
+      { key:'n-4-1', q:'\\frac{1}{4\\sqrt n-1}', ans:'\\frac{4\\sqrt n+1}{16n-1}', sol:[
+          'The conjugate of $4\\sqrt n-1$ is $4\\sqrt n+1$.',
+          '$\\frac{1}{4\\sqrt n-1}=\\frac{4\\sqrt n+1}{(4\\sqrt n-1)(4\\sqrt n+1)}$.',
+          'Denominator: $(4\\sqrt n)^2-1^2=16n-1$.',
+          'Numerator: $4\\sqrt n+1$.',
+          'So the answer is $\\frac{4\\sqrt n+1}{16n-1}$. It is defined for $n\\ge0$ and $n\\ne\\frac1{16}$.'
+        ] },
+      { key:'n-5-2', q:'\\frac{1}{5\\sqrt n+2}', ans:'\\frac{5\\sqrt n-2}{25n-4}', sol:[
+          'The conjugate of $5\\sqrt n+2$ is $5\\sqrt n-2$.',
+          '$\\frac{1}{5\\sqrt n+2}=\\frac{5\\sqrt n-2}{(5\\sqrt n+2)(5\\sqrt n-2)}$.',
+          'Denominator: $(5\\sqrt n)^2-2^2=25n-4$.',
+          'Numerator: $5\\sqrt n-2$.',
+          'So the answer is $\\frac{5\\sqrt n-2}{25n-4}$. It is defined for $n\\ge0$ and $n\\ne\\frac4{25}$.'
+        ] },
+      { key:'n-3-2-1', q:'\\frac{3}{2\\sqrt n+1}', ans:'\\frac{6\\sqrt n-3}{4n-1}', sol:[
+          'The conjugate of $2\\sqrt n+1$ is $2\\sqrt n-1$.',
+          '$\\frac{3}{2\\sqrt n+1}=\\frac{3(2\\sqrt n-1)}{(2\\sqrt n+1)(2\\sqrt n-1)}$.',
+          'Denominator: $(2\\sqrt n)^2-1^2=4n-1$.',
+          'Numerator: $3(2\\sqrt n-1)=6\\sqrt n-3$.',
+          'So the answer is $\\frac{6\\sqrt n-3}{4n-1}$. It is defined for $n\\ge0$ and $n\\ne\\frac14$.'
+        ] },
+      { key:'n-root', q:'\\frac{\\sqrt n}{3\\sqrt n-2}', ans:'\\frac{3n+2\\sqrt n}{9n-4}', sol:[
+          'The conjugate of $3\\sqrt n-2$ is $3\\sqrt n+2$.',
+          '$\\frac{\\sqrt n}{3\\sqrt n-2}=\\frac{\\sqrt n(3\\sqrt n+2)}{(3\\sqrt n-2)(3\\sqrt n+2)}$.',
+          'Denominator: $(3\\sqrt n)^2-2^2=9n-4$.',
+          'Numerator: $\\sqrt n(3\\sqrt n+2)=3n+2\\sqrt n$.',
+          'So the answer is $\\frac{3n+2\\sqrt n}{9n-4}$. It is defined for $n\\ge0$ and $n\\ne\\frac49$.'
+        ] },
+      { key:'num-3-2', q:'\\frac{1}{3\\sqrt2+1}', ans:'\\frac{3\\sqrt2-1}{17}', sol:[
+          'Multiply the numerator and denominator by the conjugate $3\\sqrt2-1$.',
+          '$\\frac{1}{3\\sqrt2+1}=\\frac{3\\sqrt2-1}{(3\\sqrt2+1)(3\\sqrt2-1)}$.',
+          'Denominator: $(3\\sqrt2)^2-1^2=18-1=17$.',
+          'Numerator: $3\\sqrt2-1$.',
+          'So the answer is $\\frac{3\\sqrt2-1}{17}$.'
+        ] },
+      { key:'num-2-5', q:'\\frac{1}{2\\sqrt5-3}', ans:'\\frac{2\\sqrt5+3}{11}', sol:[
+          'Multiply by the conjugate $2\\sqrt5+3$.',
+          '$\\frac{1}{2\\sqrt5-3}=\\frac{2\\sqrt5+3}{(2\\sqrt5-3)(2\\sqrt5+3)}$.',
+          'Denominator: $(2\\sqrt5)^2-3^2=20-9=11$.',
+          'Numerator: $2\\sqrt5+3$.',
+          'So the answer is $\\frac{2\\sqrt5+3}{11}$.'
+        ] },
+      { key:'num-4-3', q:'\\frac{1}{4\\sqrt3-5}', ans:'\\frac{4\\sqrt3+5}{23}', sol:[
+          'Multiply by the conjugate $4\\sqrt3+5$.',
+          '$\\frac{1}{4\\sqrt3-5}=\\frac{4\\sqrt3+5}{(4\\sqrt3-5)(4\\sqrt3+5)}$.',
+          'Denominator: $(4\\sqrt3)^2-5^2=48-25=23$.',
+          'Numerator: $4\\sqrt3+5$.',
+          'So the answer is $\\frac{4\\sqrt3+5}{23}$.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('ssrg|'+c.key,
+      [ T('Rationalise the denominator of $'+c.q+'$.') ],
+      [{ text: '$'+c.ans+'$' }],
+      c.sol.map(s => T(s)));
   }
 };
 
@@ -3388,6 +3812,118 @@ const tWordedSurdsChallenge = {
   }
 };
 
+const tWordedSurdsCreative = {
+  id:'worded-surds-creative', strand:'Q8', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      {
+        key:'a4-paper',
+        text:'A sheet of A4 paper has sides in the ratio $1:\\sqrt2$. Its longer side is $30$ cm.',
+        parts:['(a)  Find the exact length of the shorter side.',
+               '(b)  Hence find the exact area of the sheet.'],
+        ans:'(a) $15\\sqrt2$ cm   (b) $450\\sqrt2$ cm²',
+        sol:[
+          'Let the shorter side be $x$ cm. Since the sides are in the ratio $1:\\sqrt2$, the longer side is $x\\sqrt2$.',
+          'So $x\\sqrt2=30$.',
+          'Divide by $\\sqrt2$: $x=\\frac{30}{\\sqrt2}$.',
+          'Rationalise the denominator: $\\frac{30}{\\sqrt2}=\\frac{30\\sqrt2}{\\sqrt2\\times\\sqrt2}=\\frac{30\\sqrt2}{2}=15\\sqrt2$ cm.',
+          '(a)  The shorter side is $15\\sqrt2$ cm.',
+          'Area $=15\\sqrt2\\times30=450\\sqrt2$ cm².',
+          '(b)  The area is $450\\sqrt2$ cm².'
+        ]
+      },
+      {
+        key:'square-diagonal',
+        text:'A square has a diagonal of length $(\\sqrt5+1)$ cm.',
+        parts:['(a)  Show that its area is $(3+\\sqrt5)$ cm².',
+               '(b)  Hence find its exact perimeter.'],
+        ans:'(a) shown   (b) $(2\\sqrt{10}+2\\sqrt2)$ cm',
+        sol:[
+          'For a square, area $=\\frac{d^2}{2}$, where $d$ is the diagonal.',
+          'First square the diagonal: $(\\sqrt5+1)^2=5+2\\sqrt5+1=6+2\\sqrt5$.',
+          'So area $=\\frac{6+2\\sqrt5}{2}=3+\\sqrt5$ cm².',
+          '(a)  The area is $(3+\\sqrt5)$ cm².',
+          'The side of a square is related to its diagonal by $s\\sqrt2=d$, so $s=\\frac{d}{\\sqrt2}$.',
+          'Perimeter $=4s=\\frac{4d}{\\sqrt2}=2\\sqrt2\\,d=2\\sqrt2(\\sqrt5+1)$.',
+          '$=2\\sqrt{10}+2\\sqrt2$ cm.',
+          '(b)  The perimeter is $(2\\sqrt{10}+2\\sqrt2)$ cm.'
+        ]
+      },
+      {
+        key:'right-triangle',
+        text:'A right-angled triangle has legs of length $(\\sqrt7+\\sqrt2)$ cm and $(\\sqrt7-\\sqrt2)$ cm.',
+        parts:['(a)  Show that the hypotenuse is $3\\sqrt2$ cm.',
+               '(b)  Find the exact area of the triangle.'],
+        ans:'(a) shown   (b) $\\frac52$ cm²',
+        sol:[
+          'Use Pythagoras: $h^2=(\\sqrt7+\\sqrt2)^2+(\\sqrt7-\\sqrt2)^2$.',
+          'Expand the first square: $(\\sqrt7+\\sqrt2)^2=7+2\\sqrt{14}+2=9+2\\sqrt{14}$.',
+          'Expand the second square: $(\\sqrt7-\\sqrt2)^2=7-2\\sqrt{14}+2=9-2\\sqrt{14}$.',
+          'Add: $h^2=(9+2\\sqrt{14})+(9-2\\sqrt{14})=18$.',
+          'So $h=\\sqrt{18}=\\sqrt{9\\times2}=3\\sqrt2$ cm.',
+          '(a)  The hypotenuse is $3\\sqrt2$ cm.',
+          'Area $=\\frac12\\times(\\sqrt7+\\sqrt2)(\\sqrt7-\\sqrt2)$.',
+          'The product is a difference of two squares: $(\\sqrt7+\\sqrt2)(\\sqrt7-\\sqrt2)=7-2=5$.',
+          'So area $=\\frac12\\times5=\\frac52$ cm².',
+          '(b)  The area is $\\frac52$ cm².'
+        ]
+      },
+      {
+        key:'circle-radius',
+        text:'A circle has radius $\\frac{\\sqrt5-1}{2}$ cm.',
+        parts:['(a)  Show that its area is $\\frac{(3-\\sqrt5)\\pi}{2}$ cm².',
+               '(b)  Write down the exact diameter.'],
+        ans:'(a) shown   (b) $(\\sqrt5-1)$ cm',
+        sol:[
+          'Area $=\\pi r^2$, where $r=\\frac{\\sqrt5-1}{2}$.',
+          'First find $r^2=\\frac{(\\sqrt5-1)^2}{4}$.',
+          'Now $(\\sqrt5-1)^2=5-2\\sqrt5+1=6-2\\sqrt5$.',
+          'So $r^2=\\frac{6-2\\sqrt5}{4}=\\frac{3-\\sqrt5}{2}$.',
+          'Area $=\\pi\\times\\frac{3-\\sqrt5}{2}=\\frac{(3-\\sqrt5)\\pi}{2}$ cm².',
+          '(a)  This is the required form.',
+          'Diameter $=2r=2\\times\\frac{\\sqrt5-1}{2}=\\sqrt5-1$ cm.',
+          '(b)  The diameter is $(\\sqrt5-1)$ cm.'
+        ]
+      },
+      {
+        key:'equilateral',
+        text:'An equilateral triangle has side length $2\\sqrt6$ cm.',
+        parts:['(a)  Show that its height is $3\\sqrt2$ cm.',
+               '(b)  Hence find its exact area.'],
+        ans:'(a) shown   (b) $6\\sqrt3$ cm²',
+        sol:[
+          'The height of an equilateral triangle of side $s$ is $\\frac{\\sqrt3}{2}s$. This comes from splitting the triangle into two 30°–60°–90° triangles.',
+          'Substitute $s=2\\sqrt6$: height $=\\frac{\\sqrt3}{2}\\times2\\sqrt6$.',
+          'Cancel the $2$: height $=\\sqrt3\\times\\sqrt6$.',
+          'Multiply the surds: $\\sqrt3\\times\\sqrt6=\\sqrt{18}=3\\sqrt2$ cm.',
+          '(a)  The height is $3\\sqrt2$ cm.',
+          'Area $=\\frac12\\times$ base $\\times$ height $=\\frac12\\times2\\sqrt6\\times3\\sqrt2$.',
+          '$=\\frac12\\times6\\sqrt{12}=3\\times2\\sqrt3=6\\sqrt3$ cm².',
+          '(b)  The area is $6\\sqrt3$ cm².'
+        ]
+      },
+      {
+        key:'cycle-speed',
+        text:'A cyclist covers a distance of $(\\sqrt{50}+\\sqrt{18})$ km in $2$ hours.',
+        parts:['(a)  Show that the distance is $8\\sqrt2$ km.',
+               '(b)  Hence find the average speed in km/h.'],
+        ans:'(a) shown   (b) $4\\sqrt2$ km/h',
+        sol:[
+          'Simplify each surd: $\\sqrt{50}=\\sqrt{25\\times2}=5\\sqrt2$ and $\\sqrt{18}=\\sqrt{9\\times2}=3\\sqrt2$.',
+          'Add the like terms: $5\\sqrt2+3\\sqrt2=8\\sqrt2$ km.',
+          '(a)  The distance is $8\\sqrt2$ km.',
+          'Average speed $=$ distance $\\div$ time $=\\frac{8\\sqrt2}{2}$ km/h.',
+          '$=4\\sqrt2$ km/h.',
+          '(b)  The average speed is $4\\sqrt2$ km/h.'
+        ]
+      }
+    ];
+    const c = pick(data);
+    const blocks = c.parts ? [T(c.text), T(c.parts[0]), T(c.parts[1])] : [T(c.text)];
+    return Q('wsc3|'+c.key, blocks, [{ text: c.ans }], c.sol.map(T));
+  }
+};
+
 /* -------- Q9: Exam-style multi-step challenges -------- */
 
 const tExamCombinePower = {
@@ -3761,9 +4297,10 @@ const TOPICS = [
   tFormPowerDifference,
   tSurdsSimplify, tSurdsRationalise, tSurdsRationaliseSingle, tSurdsRationaliseConjugate,
   tSurdsRationaliseCreative, tSurdsExpand, tSurdsEquation, tSurdsNested, tSurdsContext, tSurdsCompare,
+  tSurdsReciprocalSum, tSurdsShowForm, tSurdsCompareDirect, tSurdsSolveLinear, tSurdsRationaliseGeneral,
   tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden, tReasonIndexError,
   tWordedFindK, tWordedInversePower, tWordedVolumeArea, tWordedSquareCuboid,
-  tWordedSurds, tWordedSurdsChallenge,
+  tWordedSurds, tWordedSurdsChallenge, tWordedSurdsCreative,
   tExamCombinePower, tExamPowersInTerms, tExamExpandPower, tExamMakeSubject, tExamWordedIndex
 ];
 
