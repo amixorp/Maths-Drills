@@ -2583,29 +2583,6 @@ function makeLnLinear(){
   return null;
 }
 
-function makeLnBoth(){
-  for (let t = 0; t < 120; t++){
-    const a = pick([2,3,4,5]);
-    const b = ri(-8,8);
-    if (b === 0) continue;
-    const c = ri(2,12);
-    const num = c - b;
-    if (num % a !== 0) continue;
-    const x = num/a;
-    if (x === 0) continue;
-    return {
-      id:'lnboth|' + a + '|' + b + '|' + c,
-      text:'$\\ln(' + lin(a,b) + ') = \\ln ' + c + '$',
-      ans:'$x = ' + x + '$',
-      sol:[
-        'The logarithms are equal, so their arguments are equal: $' + lin(a,b) + ' = ' + c + '$.',
-        'So $' + axTerm(a) + ' = ' + num + '$ and $x = ' + x + '$.'
-      ]
-    };
-  }
-  return null;
-}
-
 function makeLnDiff(){
   for (let t = 0; t < 120; t++){
     const a = pick([2,3,4,5]);
@@ -2677,7 +2654,7 @@ function makeExpLinear(){
 const tSolveLnExact = {
   id:'solve-ln-exact', strand:'L7', level:3, difficulty:1,
   gen(){
-    const makers = shuffle([makeLnLinear, makeLnBoth, makeLnDiff, makeLnSqrt, makeExpLinear]).slice(0,3);
+    const makers = shuffle([makeLnLinear, makeLnDiff, makeLnSqrt, makeExpLinear]).slice(0,3);
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeLnLinear(); if (!p) break; parts.push(p); }
