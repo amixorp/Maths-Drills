@@ -48,6 +48,9 @@
     transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
   .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
   .page .tx .katex{line-height:1;font-size:1em;vertical-align:baseline}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
   .page .ans{visibility:hidden; color:#2563eb;}
   .pages.revealed .ans{visibility:visible;}
   .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
@@ -507,16 +510,17 @@ function layoutQuadGraph(x, y, block, fs, maxW){
 /* ============================================================
    LAYOUT — question layout
    ============================================================ */
-const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 12;
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
 const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
-const QUESTION_GAP = 14;
+const QUESTION_GAP = 18;
 
 function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
 function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
 
 function drawQuestionBlocks(blocks, x, y, fs, maxW, items, baselines){
-  const lineH = fs*1.55;
+  const lineH = fs*1.85;
   let cursor = y;
   for (const block of blocks){
     if (baselines) baselines.push(cursor);
@@ -536,14 +540,8 @@ function drawQuestionBlocks(blocks, x, y, fs, maxW, items, baselines){
 
 function measureQuestion(q, fs){
   const maxW = promptWidth(fs);
-  const lineH = fs*1.55;
+  const lineH = fs*1.85;
   let h = 0;
-
-  // ADD THIS BLOCK
-  if (q.difficulty >= 4 || q.badge) {
-    h += fs * 1.1 + 8;
-  }
-  // ------------------------------
 
   for (const b of q.blocks){
     if (b.type === 'text'){
@@ -554,7 +552,7 @@ function measureQuestion(q, fs){
       h += gl.height + fs*1.0;
     }
   }
-  return h;
+  return h + fs*0.4;
 }
 
 function drawHeader(items, title){
@@ -582,39 +580,24 @@ function drawContinuationHeader(items, title){
 }
 
 function drawQuestion(q, index, fs, qTop, items, revealState){
-  const lineH = fs*1.55;
-  const numColW = fs*1.6;
+  const lineH = fs*1.85;
+  const numColW = fs*1.8;
   const textX = MG + numColW;
   const ruleX = columnRuleX();
   const maxW = ruleX - textX - 10;
 
   let contentY = qTop + fs*0.78;
 
-  // --- ADD CHALLENGING BADGE ---
-  if (q.difficulty >= 4 || q.badge) {
-    const badgeText = (typeof q.badge === 'string' && q.badge) ? q.badge : 'CHALLENGING';
-    const badgeFs = fs * 0.55;
-    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
-    const boxH = fs * 1.1;
-    const badgeX = ruleX - badgeW - 2;
-
-    // Changed from qTop + 2 to qTop to make it flush
-    const badgeY = qTop - 6;
-
-    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
-    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
-    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
-    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
-    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
-
-    // Reduced the gap from + 8 to + 4
-    contentY += fs * 1.1 + 4;
+  const level = q.level || 1;
+  {
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius,
+      color: LEVEL_COLORS[level] || LEVEL_COLORS[1],
+      text: String(index+1), size: fs*0.9 });
   }
-  // ------------------------------
-// ... rest of the function
-  // ------------------------------
 
-  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items, null);
 
   const qH = measureQuestion(q, fs);
@@ -767,6 +750,23 @@ function contentStream(items){
       ops.push('0 g');
       ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
         it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'badge'){
+      const col = it.color || LEVEL_COLORS[1];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
     } else if (it.t === 'line'){
       ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
         it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
@@ -834,7 +834,7 @@ function rootStr(n, x){
   return n === 2 ? '\\sqrt{' + x + '}' : '\\sqrt[' + n + ']{' + x + '}';
 }
 function expStr(p, r, neg){
-  return (neg ? '-' : '') + '\\tfrac{' + p + '}{' + r + '}';
+  return (neg ? '-' : '') + '\\frac{' + p + '}{' + r + '}';
 }
 function fracStr(n, d){
   return d === 1 ? String(n) : '\\frac{' + n + '}{' + d + '}';
@@ -854,11 +854,11 @@ const tEvalUnit = {
     while (b[0] === a[0] && guard++ < 20) b = pick(data);
     return Q('euf|'+a[0]+'|'+b[0],
       [ T('Evaluate without a calculator.'),
-        T('(a)  $'+a[0]+'^{\\tfrac{1}{'+a[1]+'}}$'),
-        T('(b)  $'+b[0]+'^{\\tfrac{1}{'+b[1]+'}}$') ],
+        T('(a)  $'+a[0]+'^{1/'+a[1]+'}$'),
+        T('(b)  $'+b[0]+'^{1/'+b[1]+'}$') ],
       [{ text: '(a) $'+a[2]+'$   (b) $'+b[2]+'$' }],
-      [ T('(a)  $'+a[0]+'^{\\tfrac{1}{'+a[1]+'}} = '+rootStr(a[1],a[0])+' = '+a[2]+'$.'),
-        T('(b)  $'+b[0]+'^{\\tfrac{1}{'+b[1]+'}} = '+rootStr(b[1],b[0])+' = '+b[2]+'$.') ]);
+      [ T('(a)  $'+a[0]+'^{1/'+a[1]+'} = '+rootStr(a[1],a[0])+' = '+a[2]+'$.'),
+        T('(b)  $'+b[0]+'^{1/'+b[1]+'} = '+rootStr(b[1],b[0])+' = '+b[2]+'$.') ]);
   }
 };
 
@@ -937,7 +937,7 @@ const tEvalRational = {
     const step = c => {
       const ex = expStr(c.p, c.r, c.neg);
       if (c.neg){
-        return '$'+c.b+'^{'+ex+'} = \\frac{1}{'+c.b+'^{\\tfrac{'+c.p+'}{'+c.r+'}}} = \\frac{1}{('+rootStr(c.r,c.b)+')^{'+c.p+'}} = \\frac{1}{'+c.R+'^{'+c.p+'}} = \\frac{1}{'+Math.pow(c.R,c.p)+'}$.';
+        return '$'+c.b+'^{'+ex+'} = \\frac{1}{'+c.b+'^{'+c.p+'/'+c.r+'}} = \\frac{1}{('+rootStr(c.r,c.b)+')^{'+c.p+'}} = \\frac{1}{'+c.R+'^{'+c.p+'}} = \\frac{1}{'+Math.pow(c.R,c.p)+'}$.';
       }
       return '$'+c.b+'^{'+ex+'} = ('+rootStr(c.r,c.b)+')^{'+c.p+'} = '+c.R+'^{'+c.p+'} = '+Math.pow(c.R,c.p)+'$.';
     };
@@ -955,24 +955,24 @@ const tEvalDecimal = {
   id:'eval-decimal', strand:'Q1', difficulty:2,
   gen(){
     const data = [
-      { q:'0.25^{\\tfrac{1}{2}}', ans:'\\frac{1}{2}',
-        step:'$0.25=\\frac{1}{4}$, so $0.25^{\\tfrac{1}{2}}=\\sqrt{\\frac{1}{4}}=\\frac{1}{2}$.' },
+      { q:'0.25^{1/2}', ans:'\\frac{1}{2}',
+        step:'$0.25=\\frac{1}{4}$, so $0.25^{1/2}=\\sqrt{\\frac{1}{4}}=\\frac{1}{2}$.' },
       { q:'0.5^{-2}', ans:'4',
         step:'$0.5^{-2}=\\left(\\frac{1}{2}\\right)^{-2}=2^2=4$.' },
       { q:'32^{0.2}', ans:'2',
-        step:'$32^{0.2}=32^{\\tfrac{1}{5}}=\\sqrt[5]{32}=2$.' },
+        step:'$32^{0.2}=32^{1/5}=\\sqrt[5]{32}=2$.' },
       { q:'81^{-0.25}', ans:'\\frac{1}{3}',
-        step:'$81^{-0.25}=81^{-\\tfrac{1}{4}}=\\frac{1}{\\sqrt[4]{81}}=\\frac{1}{3}$.' },
-      { q:'0.125^{\\tfrac{1}{3}}', ans:'\\frac{1}{2}',
-        step:'$0.125=\\frac{1}{8}$, so $0.125^{\\tfrac{1}{3}}=\\sqrt[3]{\\frac{1}{8}}=\\frac{1}{2}$.' },
-      { q:'0.04^{-\\tfrac{1}{2}}', ans:'5',
-        step:'$0.04=\\frac{1}{25}$, so $0.04^{-\\tfrac{1}{2}}=\\left(\\frac{1}{25}\\right)^{-\\tfrac{1}{2}}=25^{\\tfrac{1}{2}}=5$.' },
-      { q:'0.09^{\\tfrac{1}{2}}', ans:'0.3',
-        step:'$0.09^{\\tfrac{1}{2}}=\\sqrt{0.09}=0.3$.' },
+        step:'$81^{-0.25}=81^{-1/4}=\\frac{1}{\\sqrt[4]{81}}=\\frac{1}{3}$.' },
+      { q:'0.125^{1/3}', ans:'\\frac{1}{2}',
+        step:'$0.125=\\frac{1}{8}$, so $0.125^{1/3}=\\sqrt[3]{\\frac{1}{8}}=\\frac{1}{2}$.' },
+      { q:'0.04^{-1/2}', ans:'5',
+        step:'$0.04=\\frac{1}{25}$, so $0.04^{-1/2}=\\left(\\frac{1}{25}\\right)^{-1/2}=25^{1/2}=5$.' },
+      { q:'0.09^{1/2}', ans:'0.3',
+        step:'$0.09^{1/2}=\\sqrt{0.09}=0.3$.' },
       { q:'16^{0.25}', ans:'2',
-        step:'$16^{0.25}=16^{\\tfrac{1}{4}}=\\sqrt[4]{16}=2$.' },
-      { q:'0.008^{\\tfrac{1}{3}}', ans:'0.2',
-        step:'$0.008=\\frac{1}{125}$, so $0.008^{\\tfrac{1}{3}}=\\sqrt[3]{\\frac{1}{125}}=\\frac{1}{5}=0.2$.' }
+        step:'$16^{0.25}=16^{1/4}=\\sqrt[4]{16}=2$.' },
+      { q:'0.008^{1/3}', ans:'0.2',
+        step:'$0.008=\\frac{1}{125}$, so $0.008^{1/3}=\\sqrt[3]{\\frac{1}{125}}=\\frac{1}{5}=0.2$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1008,14 +1008,14 @@ const tEvalChallenge = {
     const mk = c => {
       const num = Math.pow(c.D, c.p), den = Math.pow(c.N, c.p);
       return {
-        q: '\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-\\tfrac{'+c.p+'}{'+c.r+'}}',
+        q: '\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'}',
         ans: fracStr(num, den),
         num, den
       };
     };
     const A = mk(a), B = mk(b);
     const step = (c, A) =>
-      '$\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-\\tfrac{'+c.p+'}{'+c.r+'}} = \\left(\\frac{'+c.d+'}{'+c.n+'}\\right)^{\\tfrac{'+c.p+'}{'+c.r+'}} = \\left(\\frac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
+      '$\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.d+'}{'+c.n+'}\\right)^{'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
     return Q('evc|'+a.n+'|'+a.d+'|'+b.n+'|'+b.d,
       [ T('Evaluate without a calculator.'),
         T('(a)  $'+A.q+'$'),
@@ -1032,16 +1032,16 @@ const tForm4Basic = {
   id:'form4-basic', strand:'Q2', difficulty:1,
   gen(){
     const data = [
-      { q:'\\sqrt{4}', p:'\\frac{1}{2}', step:'$\\sqrt{4}=4^{\\tfrac{1}{2}}$.' },
-      { q:'\\sqrt[3]{4}', p:'\\frac{1}{3}', step:'$\\sqrt[3]{4}=4^{\\tfrac{1}{3}}$.' },
+      { q:'\\sqrt{4}', p:'\\frac{1}{2}', step:'$\\sqrt{4}=4^{1/2}$.' },
+      { q:'\\sqrt[3]{4}', p:'\\frac{1}{3}', step:'$\\sqrt[3]{4}=4^{1/3}$.' },
       { q:'16', p:'2', step:'$16=4^2$.' },
       { q:'1', p:'0', step:'$1=4^0$.' },
-      { q:'2', p:'\\frac{1}{2}', step:'$4^{\\tfrac{1}{2}}=\\sqrt{4}=2$.' },
-      { q:'\\frac{1}{2}', p:'-\\frac{1}{2}', step:'$\\frac{1}{2}=\\frac{1}{4^{\\tfrac{1}{2}}}=4^{-\\tfrac{1}{2}}$.' },
+      { q:'2', p:'\\frac{1}{2}', step:'$4^{1/2}=\\sqrt{4}=2$.' },
+      { q:'\\frac{1}{2}', p:'-\\frac{1}{2}', step:'$\\frac{1}{2}=\\frac{1}{4^{1/2}}=4^{-1/2}$.' },
       { q:'0.25', p:'-1', step:'$0.25=\\frac{1}{4}=4^{-1}$.' },
-      { q:'0.5', p:'-\\frac{1}{2}', step:'$0.5=\\frac{1}{2}=4^{-\\tfrac{1}{2}}$.' },
-      { q:'8', p:'\\frac{3}{2}', step:'$8=2^3=(4^{\\tfrac{1}{2}})^3=4^{\\tfrac{3}{2}}$.' },
-      { q:'32', p:'\\frac{5}{2}', step:'$32=2^5=(4^{\\tfrac{1}{2}})^5=4^{\\tfrac{5}{2}}$.' }
+      { q:'0.5', p:'-\\frac{1}{2}', step:'$0.5=\\frac{1}{2}=4^{-1/2}$.' },
+      { q:'8', p:'\\frac{3}{2}', step:'$8=2^3=(4^{1/2})^3=4^{3/2}$.' },
+      { q:'32', p:'\\frac{5}{2}', step:'$32=2^5=(4^{1/2})^5=4^{5/2}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1060,14 +1060,14 @@ const tForm4Roots = {
   id:'form4-roots', strand:'Q2', difficulty:2,
   gen(){
     const data = [
-      { q:'4\\sqrt[3]{4}', p:'\\frac{4}{3}', step:'$4\\sqrt[3]{4}=4^1\\times4^{\\tfrac{1}{3}}=4^{\\tfrac{4}{3}}$.' },
-      { q:'2\\sqrt[5]{4}', p:'\\frac{7}{10}', step:'$2\\sqrt[5]{4}=4^{\\tfrac{1}{2}}\\times4^{\\tfrac{1}{5}}=4^{\\tfrac{7}{10}}$.' },
-      { q:'\\sqrt{2}', p:'\\frac{1}{4}', step:'$\\sqrt{2}=2^{\\tfrac{1}{2}}=(4^{\\tfrac{1}{2}})^{\\tfrac{1}{2}}=4^{\\tfrac{1}{4}}$.' },
-      { q:'\\sqrt{8}', p:'\\frac{3}{4}', step:'$\\sqrt{8}=2^{\\tfrac{3}{2}}=(4^{\\tfrac{1}{2}})^{\\tfrac{3}{2}}=4^{\\tfrac{3}{4}}$.' },
-      { q:'\\frac{1}{8}', p:'-\\frac{3}{2}', step:'$\\frac{1}{8}=8^{-1}=(4^{\\tfrac{3}{2}})^{-1}=4^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{\\sqrt{2}}{2}', p:'-\\frac{1}{4}', step:'$\\frac{\\sqrt{2}}{2}=2^{\\tfrac{1}{2}}\\div2^1=2^{-\\tfrac{1}{2}}=(4^{\\tfrac{1}{2}})^{-\\tfrac{1}{2}}=4^{-\\tfrac{1}{4}}$.' },
-      { q:'2\\sqrt[3]{2}', p:'\\frac{2}{3}', step:'$2\\sqrt[3]{2}=2^1\\times2^{\\tfrac{1}{3}}=2^{\\tfrac{4}{3}}=(4^{\\tfrac{1}{2}})^{\\tfrac{4}{3}}=4^{\\tfrac{2}{3}}$.' },
-      { q:'\\frac{1}{\\sqrt{2}}', p:'-\\frac{1}{4}', step:'$\\frac{1}{\\sqrt{2}}=2^{-\\tfrac{1}{2}}=4^{-\\tfrac{1}{4}}$.' }
+      { q:'4\\sqrt[3]{4}', p:'\\frac{4}{3}', step:'$4\\sqrt[3]{4}=4^1\\times4^{1/3}=4^{4/3}$.' },
+      { q:'2\\sqrt[5]{4}', p:'\\frac{7}{10}', step:'$2\\sqrt[5]{4}=4^{1/2}\\times4^{1/5}=4^{7/10}$.' },
+      { q:'\\sqrt{2}', p:'\\frac{1}{4}', step:'$\\sqrt{2}=2^{1/2}=(4^{1/2})^{1/2}=4^{1/4}$.' },
+      { q:'\\sqrt{8}', p:'\\frac{3}{4}', step:'$\\sqrt{8}=2^{3/2}=(4^{1/2})^{3/2}=4^{3/4}$.' },
+      { q:'\\frac{1}{8}', p:'-\\frac{3}{2}', step:'$\\frac{1}{8}=8^{-1}=(4^{3/2})^{-1}=4^{-3/2}$.' },
+      { q:'\\frac{\\sqrt{2}}{2}', p:'-\\frac{1}{4}', step:'$\\frac{\\sqrt{2}}{2}=2^{1/2}\\div2^1=2^{-1/2}=(4^{1/2})^{-1/2}=4^{-1/4}$.' },
+      { q:'2\\sqrt[3]{2}', p:'\\frac{2}{3}', step:'$2\\sqrt[3]{2}=2^1\\times2^{1/3}=2^{4/3}=(4^{1/2})^{4/3}=4^{2/3}$.' },
+      { q:'\\frac{1}{\\sqrt{2}}', p:'-\\frac{1}{4}', step:'$\\frac{1}{\\sqrt{2}}=2^{-1/2}=4^{-1/4}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1086,14 +1086,14 @@ const tForm4Combine = {
   id:'form4-combine', strand:'Q2', difficulty:3,
   gen(){
     const data = [
-      { q:'4^{\\tfrac{1}{2}}\\times4^{\\tfrac{1}{3}}', p:'\\frac{5}{6}', step:'$4^{\\tfrac{1}{2}}\\times4^{\\tfrac{1}{3}}=4^{\\tfrac{1}{2}+\\frac{1}{3}}=4^{\\tfrac{5}{6}}$.' },
-      { q:'\\frac{4^{\\tfrac{3}{2}}}{4^{\\tfrac{1}{2}}}', p:'1', step:'$\\frac{4^{\\tfrac{3}{2}}}{4^{\\tfrac{1}{2}}}=4^{\\tfrac{3}{2}-\\frac{1}{2}}=4^1$.' },
-      { q:'\\left(4^{\\tfrac{1}{3}}\\right)^3', p:'1', step:'$\\left(4^{\\tfrac{1}{3}}\\right)^3=4^{\\tfrac{1}{3}\\times3}=4^1$.' },
-      { q:'4^{\\tfrac{1}{2}}+4^{\\tfrac{1}{2}}', p:'1', step:'$4^{\\tfrac{1}{2}}=2$, so $2+2=4=4^1$.' },
-      { q:'2^5', p:'\\frac{5}{2}', step:'$2=4^{\\tfrac{1}{2}}$, so $2^5=(4^{\\tfrac{1}{2}})^5=4^{\\tfrac{5}{2}}$.' },
-      { q:'\\frac{1}{4\\sqrt{4}}', p:'-\\frac{3}{2}', step:'$4\\sqrt{4}=4\\times2=8=4^{\\tfrac{3}{2}}$, so the reciprocal is $4^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{4^{\\tfrac{2}{3}}}{4^{\\tfrac{1}{6}}}', p:'\\frac{1}{2}', step:'$\\frac{4^{\\tfrac{2}{3}}}{4^{\\tfrac{1}{6}}}=4^{\\tfrac{2}{3}-\\frac{1}{6}}=4^{\\tfrac{1}{2}}$.' },
-      { q:'(2\\sqrt{2})^2', p:'\\frac{3}{2}', step:'$(2\\sqrt{2})^2=4\\times2=8=4^{\\tfrac{3}{2}}$.' }
+      { q:'4^{1/2}\\times4^{1/3}', p:'\\frac{5}{6}', step:'$4^{1/2}\\times4^{1/3}=4^{\\frac{1}{2}+\\frac{1}{3}}=4^{5/6}$.' },
+      { q:'\\frac{4^{3/2}}{4^{1/2}}', p:'1', step:'$\\frac{4^{3/2}}{4^{1/2}}=4^{\\frac{3}{2}-\\frac{1}{2}}=4^1$.' },
+      { q:'\\left(4^{1/3}\\right)^3', p:'1', step:'$\\left(4^{1/3}\\right)^3=4^{\\frac{1}{3}\\times3}=4^1$.' },
+      { q:'4^{1/2}+4^{1/2}', p:'1', step:'$4^{1/2}=2$, so $2+2=4=4^1$.' },
+      { q:'2^5', p:'\\frac{5}{2}', step:'$2=4^{1/2}$, so $2^5=(4^{1/2})^5=4^{5/2}$.' },
+      { q:'\\frac{1}{4\\sqrt{4}}', p:'-\\frac{3}{2}', step:'$4\\sqrt{4}=4\\times2=8=4^{3/2}$, so the reciprocal is $4^{-3/2}$.' },
+      { q:'\\frac{4^{2/3}}{4^{1/6}}', p:'\\frac{1}{2}', step:'$\\frac{4^{2/3}}{4^{1/6}}=4^{\\frac{2}{3}-\\frac{1}{6}}=4^{1/2}$.' },
+      { q:'(2\\sqrt{2})^2', p:'\\frac{3}{2}', step:'$(2\\sqrt{2})^2=4\\times2=8=4^{3/2}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1114,13 +1114,13 @@ const tSimplifyMonomial = {
   id:'simplify-monomial', strand:'Q3', difficulty:1,
   gen(){
     const data = [
-      { q:'(x^6)^{\\tfrac{1}{2}}', ans:'x^3', step:'$6\\times\\frac{1}{2}=3$, so $x^3$.' },
-      { q:'(x^9)^{\\tfrac{4}{3}}', ans:'x^{12}', step:'$9\\times\\frac{4}{3}=12$, so $x^{12}$.' },
-      { q:'(x^8)^{\\tfrac{3}{4}}', ans:'x^6', step:'$8\\times\\frac{3}{4}=6$, so $x^6$.' },
+      { q:'(x^6)^{1/2}', ans:'x^3', step:'$6\\times\\frac{1}{2}=3$, so $x^3$.' },
+      { q:'(x^9)^{4/3}', ans:'x^{12}', step:'$9\\times\\frac{4}{3}=12$, so $x^{12}$.' },
+      { q:'(x^8)^{3/4}', ans:'x^6', step:'$8\\times\\frac{3}{4}=6$, so $x^6$.' },
       { q:'(x^{10})^{0.5}', ans:'x^5', step:'$10\\times0.5=5$, so $x^5$.' },
-      { q:'(x^{12})^{-\\tfrac{1}{3}}', ans:'x^{-4}', step:'$12\\times(-\\frac{1}{3})=-4$, so $x^{-4}$.' },
-      { q:'(x^6)^{-\\tfrac{2}{3}}', ans:'x^{-4}', step:'$6\\times(-\\frac{2}{3})=-4$, so $x^{-4}$.' },
-      { q:'(x^{15})^{\\tfrac{2}{5}}', ans:'x^6', step:'$15\\times\\frac{2}{5}=6$, so $x^6$.' }
+      { q:'(x^{12})^{-1/3}', ans:'x^{-4}', step:'$12\\times(-\\frac{1}{3})=-4$, so $x^{-4}$.' },
+      { q:'(x^6)^{-2/3}', ans:'x^{-4}', step:'$6\\times(-\\frac{2}{3})=-4$, so $x^{-4}$.' },
+      { q:'(x^{15})^{2/5}', ans:'x^6', step:'$15\\times\\frac{2}{5}=6$, so $x^6$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1139,20 +1139,20 @@ const tSimplifyCoeff = {
   id:'simplify-coefficient', strand:'Q3', difficulty:2,
   gen(){
     const data = [
-      { q:'(4x^{10})^{\\tfrac{1}{2}}', ans:'2x^5',
-        step:'$4^{\\tfrac{1}{2}}=2$ and $x^{10\\times\\frac{1}{2}}=x^5$, so $2x^5$.' },
-      { q:'(8x^{12})^{-\\tfrac{1}{3}}', ans:'\\frac{1}{2x^4}',
-        step:'$8^{-\\tfrac{1}{3}}=\\frac{1}{2}$ and $x^{12\\times(-\\frac{1}{3})}=x^{-4}$, so $\\frac{1}{2x^4}$.' },
-      { q:'(9x^8)^{\\tfrac{1}{2}}', ans:'3x^4',
-        step:'$9^{\\tfrac{1}{2}}=3$ and $x^{8\\times\\frac{1}{2}}=x^4$, so $3x^4$.' },
-      { q:'(16x^{12})^{\\tfrac{3}{4}}', ans:'8x^9',
-        step:'$16^{\\tfrac{3}{4}}=8$ and $x^{12\\times\\frac{3}{4}}=x^9$, so $8x^9$.' },
-      { q:'(27x^6)^{-\\tfrac{2}{3}}', ans:'\\frac{1}{9x^4}',
-        step:'$27^{-\\tfrac{2}{3}}=\\frac{1}{9}$ and $x^{6\\times(-\\frac{2}{3})}=x^{-4}$, so $\\frac{1}{9x^4}$.' },
-      { q:'(25x^4)^{-\\tfrac{1}{2}}', ans:'\\frac{1}{5x^2}',
-        step:'$25^{-\\tfrac{1}{2}}=\\frac{1}{5}$ and $x^{4\\times(-\\frac{1}{2})}=x^{-2}$, so $\\frac{1}{5x^2}$.' },
-      { q:'(32x^{10})^{\\tfrac{2}{5}}', ans:'4x^4',
-        step:'$32^{\\tfrac{2}{5}}=4$ and $x^{10\\times\\frac{2}{5}}=x^4$, so $4x^4$.' }
+      { q:'(4x^{10})^{1/2}', ans:'2x^5',
+        step:'$4^{1/2}=2$ and $x^{10\\times\\frac{1}{2}}=x^5$, so $2x^5$.' },
+      { q:'(8x^{12})^{-1/3}', ans:'\\frac{1}{2x^4}',
+        step:'$8^{-1/3}=\\frac{1}{2}$ and $x^{12\\times(-\\frac{1}{3})}=x^{-4}$, so $\\frac{1}{2x^4}$.' },
+      { q:'(9x^8)^{1/2}', ans:'3x^4',
+        step:'$9^{1/2}=3$ and $x^{8\\times\\frac{1}{2}}=x^4$, so $3x^4$.' },
+      { q:'(16x^{12})^{3/4}', ans:'8x^9',
+        step:'$16^{3/4}=8$ and $x^{12\\times\\frac{3}{4}}=x^9$, so $8x^9$.' },
+      { q:'(27x^6)^{-2/3}', ans:'\\frac{1}{9x^4}',
+        step:'$27^{-2/3}=\\frac{1}{9}$ and $x^{6\\times(-\\frac{2}{3})}=x^{-4}$, so $\\frac{1}{9x^4}$.' },
+      { q:'(25x^4)^{-1/2}', ans:'\\frac{1}{5x^2}',
+        step:'$25^{-1/2}=\\frac{1}{5}$ and $x^{4\\times(-\\frac{1}{2})}=x^{-2}$, so $\\frac{1}{5x^2}$.' },
+      { q:'(32x^{10})^{2/5}', ans:'4x^4',
+        step:'$32^{2/5}=4$ and $x^{10\\times\\frac{2}{5}}=x^4$, so $4x^4$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1171,20 +1171,20 @@ const tSimplifyFraction = {
   id:'simplify-fraction', strand:'Q3', difficulty:2,
   gen(){
     const data = [
-      { q:'\\left(\\frac{27x^9}{64}\\right)^{\\tfrac{1}{3}}', ans:'\\frac{3x^3}{4}',
-        step:'$27^{\\tfrac{1}{3}}=3$, $64^{\\tfrac{1}{3}}=4$ and $x^{9\\times\\frac{1}{3}}=x^3$, so $\\frac{3x^3}{4}$.' },
+      { q:'\\left(\\frac{27x^9}{64}\\right)^{1/3}', ans:'\\frac{3x^3}{4}',
+        step:'$27^{1/3}=3$, $64^{1/3}=4$ and $x^{9\\times\\frac{1}{3}}=x^3$, so $\\frac{3x^3}{4}$.' },
       { q:'\\left(\\frac{x^4}{y^8}\\right)^{-1.5}', ans:'\\frac{y^{12}}{x^6}',
         step:'$-1.5=-\\frac{3}{2}$, so $x^{4\\times(-\\frac{3}{2})}=x^{-6}$ and $y^{8\\times\\frac{3}{2}}=y^{12}$.' },
-      { q:'\\left(\\frac{16x^8}{y^4}\\right)^{\\tfrac{3}{4}}', ans:'\\frac{8x^6}{y^3}',
-        step:'$16^{\\tfrac{3}{4}}=8$, $x^{8\\times\\frac{3}{4}}=x^6$ and $y^{4\\times\\frac{3}{4}}=y^3$.' },
-      { q:'\\left(x^6y^{-3}\\right)^{-\\tfrac{2}{3}}', ans:'\\frac{y^2}{x^4}',
+      { q:'\\left(\\frac{16x^8}{y^4}\\right)^{3/4}', ans:'\\frac{8x^6}{y^3}',
+        step:'$16^{3/4}=8$, $x^{8\\times\\frac{3}{4}}=x^6$ and $y^{4\\times\\frac{3}{4}}=y^3$.' },
+      { q:'\\left(x^6y^{-3}\\right)^{-2/3}', ans:'\\frac{y^2}{x^4}',
         step:'$x^{6\\times(-\\frac{2}{3})}=x^{-4}$ and $y^{-3\\times(-\\frac{2}{3})}=y^2$, so $\\frac{y^2}{x^4}$.' },
-      { q:'\\left(\\frac{8x^3}{y^6}\\right)^{\\tfrac{2}{3}}', ans:'\\frac{4x^2}{y^4}',
-        step:'$8^{\\tfrac{2}{3}}=4$, $x^{3\\times\\frac{2}{3}}=x^2$ and $y^{6\\times\\frac{2}{3}}=y^4$.' },
-      { q:'\\left(\\frac{x^2}{y^6}\\right)^{-\\tfrac{1}{2}}', ans:'\\frac{y^3}{x}',
+      { q:'\\left(\\frac{8x^3}{y^6}\\right)^{2/3}', ans:'\\frac{4x^2}{y^4}',
+        step:'$8^{2/3}=4$, $x^{3\\times\\frac{2}{3}}=x^2$ and $y^{6\\times\\frac{2}{3}}=y^4$.' },
+      { q:'\\left(\\frac{x^2}{y^6}\\right)^{-1/2}', ans:'\\frac{y^3}{x}',
         step:'$x^{2\\times(-\\frac{1}{2})}=x^{-1}$ and $y^{6\\times\\frac{1}{2}}=y^3$, so $\\frac{y^3}{x}$.' },
-      { q:'\\left(\\frac{81x^4}{16y^8}\\right)^{\\tfrac{3}{4}}', ans:'\\frac{27x^3}{8y^6}',
-        step:'$81^{\\tfrac{3}{4}}=27$, $16^{\\tfrac{3}{4}}=8$, $x^{4\\times\\frac{3}{4}}=x^3$ and $y^{8\\times\\frac{3}{4}}=y^6$.' }
+      { q:'\\left(\\frac{81x^4}{16y^8}\\right)^{3/4}', ans:'\\frac{27x^3}{8y^6}',
+        step:'$81^{3/4}=27$, $16^{3/4}=8$, $x^{4\\times\\frac{3}{4}}=x^3$ and $y^{8\\times\\frac{3}{4}}=y^6$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1206,9 +1206,9 @@ const tSimplifyCombine = {
       { q:'\\frac{(2x^3)^2}{4x^4}', ans:'x^2', step:'$(2x^3)^2=4x^6$, so $\\frac{4x^6}{4x^4}=x^2$.' },
       { q:'(3x^2)^2\\times2x^{-3}', ans:'18x', step:'$(3x^2)^2=9x^4$, so $9x^4\\times2x^{-3}=18x$.' },
       { q:'\\frac{8x^6}{2x^{-2}}', ans:'4x^8', step:'$8x^6\\div2x^{-2}=4x^{6-(-2)}=4x^8$.' },
-      { q:'(2x^{\\tfrac{1}{2}})^4', ans:'16x^2', step:'$2^4=16$ and $x^{\\tfrac{1}{2}\\times4}=x^2$, so $16x^2$.' },
-      { q:'\\frac{(4x^4)^{\\tfrac{1}{2}}}{2x}', ans:'x', step:'$(4x^4)^{\\tfrac{1}{2}}=2x^2$, so $\\frac{2x^2}{2x}=x$.' },
-      { q:'\\frac{(9x^4)^{\\tfrac{1}{2}}}{(3x)^2}', ans:'\\frac{1}{3}', step:'$(9x^4)^{\\tfrac{1}{2}}=3x^2$ and $(3x)^2=9x^2$, so $\\frac{3x^2}{9x^2}=\\frac{1}{3}$.' },
+      { q:'(2x^{1/2})^4', ans:'16x^2', step:'$2^4=16$ and $x^{\\frac{1}{2}\\times4}=x^2$, so $16x^2$.' },
+      { q:'\\frac{(4x^4)^{1/2}}{2x}', ans:'x', step:'$(4x^4)^{1/2}=2x^2$, so $\\frac{2x^2}{2x}=x$.' },
+      { q:'\\frac{(9x^4)^{1/2}}{(3x)^2}', ans:'\\frac{1}{3}', step:'$(9x^4)^{1/2}=3x^2$ and $(3x)^2=9x^2$, so $\\frac{3x^2}{9x^2}=\\frac{1}{3}$.' },
       { q:'\\frac{(2x^2)^3}{4x^5}', ans:'2x', step:'$(2x^2)^3=8x^6$, so $\\frac{8x^6}{4x^5}=2x$.' }
     ];
     const a = pick(data);
@@ -1230,13 +1230,13 @@ const tSolvePower = {
   id:'solve-power', strand:'Q4', difficulty:2,
   gen(){
     const data = [
-      { q:'x^{-\\tfrac{5}{2}}=32', ans:'\\frac{1}{4}', step:'$x=32^{-\\tfrac{2}{5}}=(2^5)^{-\\tfrac{2}{5}}=2^{-2}=\\frac{1}{4}$.' },
-      { q:'x^{\\tfrac{3}{2}}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{8}{27}\\right)^{\\tfrac{2}{3}}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{\\tfrac{2}{3}}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\frac{9}{16}\\right)^{\\tfrac{3}{2}}=\\left(\\frac{3}{4}\\right)^3=\\frac{27}{64}$.' },
-      { q:'x^{-\\tfrac{3}{2}}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{27}{8}\\right)^{-\\tfrac{2}{3}}=\\left(\\frac{8}{27}\\right)^{\\tfrac{2}{3}}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{\\tfrac{3}{2}}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\frac{27}{8}\\right)^{\\tfrac{2}{3}}=\\left(\\frac{3}{2}\\right)^2=\\frac{9}{4}$.' },
-      { q:'x^{-\\tfrac{2}{3}}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\frac{25}{4}\\right)^{-\\tfrac{3}{2}}=\\left(\\frac{4}{25}\\right)^{\\tfrac{3}{2}}=\\left(\\frac{2}{5}\\right)^3=\\frac{8}{125}$.' },
-      { q:'x^{\\tfrac{4}{3}}=16', ans:'8', step:'$x=16^{\\tfrac{3}{4}}=(2^4)^{\\tfrac{3}{4}}=2^3=8$.' }
+      { q:'x^{-5/2}=32', ans:'\\frac{1}{4}', step:'$x=32^{-2/5}=(2^5)^{-2/5}=2^{-2}=\\frac{1}{4}$.' },
+      { q:'x^{3/2}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{2/3}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\frac{9}{16}\\right)^{3/2}=\\left(\\frac{3}{4}\\right)^3=\\frac{27}{64}$.' },
+      { q:'x^{-3/2}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{27}{8}\\right)^{-2/3}=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{3/2}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\frac{27}{8}\\right)^{2/3}=\\left(\\frac{3}{2}\\right)^2=\\frac{9}{4}$.' },
+      { q:'x^{-2/3}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\frac{25}{4}\\right)^{-3/2}=\\left(\\frac{4}{25}\\right)^{3/2}=\\left(\\frac{2}{5}\\right)^3=\\frac{8}{125}$.' },
+      { q:'x^{4/3}=16', ans:'8', step:'$x=16^{3/4}=(2^4)^{3/4}=2^3=8$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1260,7 +1260,7 @@ const tSolveExpAttached = {
         T('(b)  $27^x=\\sqrt{3}\\times9^{x+2}$') ],
       [{ text: '(a) $x=2$   (b) $x=\\frac{9}{2}$' }],
       [ T('(a)  $2^{x-1}=\\frac{(2^2)^x}{2^3}=2^{2x-3}$, so $x-1=2x-3$, giving $x=2$.'),
-        T('(b)  $3^{3x}=3^{\\tfrac{1}{2}}\\times3^{2x+4}=3^{2x+\\frac{9}{2}}$, so $3x=2x+\\frac{9}{2}$, giving $x=\\frac{9}{2}$.') ]);
+        T('(b)  $3^{3x}=3^{1/2}\\times3^{2x+4}=3^{2x+\\frac{9}{2}}$, so $3x=2x+\\frac{9}{2}$, giving $x=\\frac{9}{2}$.') ]);
   }
 };
 
@@ -1322,14 +1322,14 @@ const tFormAxpBasic = {
   id:'form-axp-basic', strand:'Q5', difficulty:1,
   gen(){
     const data = [
-      { q:'3\\sqrt{x}', ans:'3x^{\\tfrac{1}{2}}', step:'$\\sqrt{x}=x^{\\tfrac{1}{2}}$, so $3\\sqrt{x}=3x^{\\tfrac{1}{2}}$.' },
-      { q:'5\\sqrt[3]{x}', ans:'5x^{\\tfrac{1}{3}}', step:'$\\sqrt[3]{x}=x^{\\tfrac{1}{3}}$, so $5\\sqrt[3]{x}=5x^{\\tfrac{1}{3}}$.' },
-      { q:'x\\sqrt{x}', ans:'x^{\\tfrac{3}{2}}', step:'$x^1\\times x^{\\tfrac{1}{2}}=x^{\\tfrac{3}{2}}$.' },
+      { q:'3\\sqrt{x}', ans:'3x^{1/2}', step:'$\\sqrt{x}=x^{1/2}$, so $3\\sqrt{x}=3x^{1/2}$.' },
+      { q:'5\\sqrt[3]{x}', ans:'5x^{1/3}', step:'$\\sqrt[3]{x}=x^{1/3}$, so $5\\sqrt[3]{x}=5x^{1/3}$.' },
+      { q:'x\\sqrt{x}', ans:'x^{3/2}', step:'$x^1\\times x^{1/2}=x^{3/2}$.' },
       { q:'\\frac{2}{x^3}', ans:'2x^{-3}', step:'$\\frac{1}{x^3}=x^{-3}$, so $\\frac{2}{x^3}=2x^{-3}$.' },
-      { q:'\\frac{1}{4\\sqrt{x}}', ans:'\\frac{1}{4}x^{-\\tfrac{1}{2}}', step:'$\\frac{1}{\\sqrt{x}}=x^{-\\tfrac{1}{2}}$, so $\\frac{1}{4\\sqrt{x}}=\\frac{1}{4}x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{6}{x^{\\tfrac{2}{3}}}', ans:'6x^{-\\tfrac{2}{3}}', step:'$\\frac{1}{x^{\\tfrac{2}{3}}}=x^{-\\tfrac{2}{3}}$, so $6x^{-\\tfrac{2}{3}}$.' },
+      { q:'\\frac{1}{4\\sqrt{x}}', ans:'\\frac{1}{4}x^{-1/2}', step:'$\\frac{1}{\\sqrt{x}}=x^{-1/2}$, so $\\frac{1}{4\\sqrt{x}}=\\frac{1}{4}x^{-1/2}$.' },
+      { q:'\\frac{6}{x^{2/3}}', ans:'6x^{-2/3}', step:'$\\frac{1}{x^{2/3}}=x^{-2/3}$, so $6x^{-2/3}$.' },
       { q:'\\frac{5}{2x^4}', ans:'\\frac{5}{2}x^{-4}', step:'$\\frac{1}{x^4}=x^{-4}$, so $\\frac{5}{2x^4}=\\frac{5}{2}x^{-4}$.' },
-      { q:'\\frac{1}{\\sqrt[3]{x}}', ans:'x^{-\\tfrac{1}{3}}', step:'$\\frac{1}{\\sqrt[3]{x}}=\\frac{1}{x^{\\tfrac{1}{3}}}=x^{-\\tfrac{1}{3}}$.' }
+      { q:'\\frac{1}{\\sqrt[3]{x}}', ans:'x^{-1/3}', step:'$\\frac{1}{\\sqrt[3]{x}}=\\frac{1}{x^{1/3}}=x^{-1/3}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1348,12 +1348,12 @@ const tFormAxpComposite = {
   id:'form-axp-composite', strand:'Q5', difficulty:2,
   gen(){
     const data = [
-      { q:'x^2\\sqrt{x}', ans:'x^{\\tfrac{5}{2}}', step:'$x^2\\times x^{\\tfrac{1}{2}}=x^{2+\\frac{1}{2}}=x^{\\tfrac{5}{2}}$.' },
-      { q:'\\frac{x\\sqrt{x}}{\\sqrt[3]{x}}', ans:'x^{\\tfrac{7}{6}}', step:'$x^1\\times x^{\\tfrac{1}{2}}\\div x^{\\tfrac{1}{3}}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{\\tfrac{7}{6}}$.' },
-      { q:'\\frac{1}{x^2\\sqrt[3]{x}}', ans:'x^{-\\tfrac{7}{3}}', step:'$x^2\\sqrt[3]{x}=x^{2+\\frac{1}{3}}=x^{\\tfrac{7}{3}}$, so the reciprocal is $x^{-\\tfrac{7}{3}}$.' },
-      { q:'\\sqrt{x}\\sqrt[3]{x}', ans:'x^{\\tfrac{5}{6}}', step:'$x^{\\tfrac{1}{2}}\\times x^{\\tfrac{1}{3}}=x^{\\tfrac{1}{2}+\\frac{1}{3}}=x^{\\tfrac{5}{6}}$.' },
-      { q:'\\frac{x^3}{\\sqrt{x}}', ans:'x^{\\tfrac{5}{2}}', step:'$x^3\\div x^{\\tfrac{1}{2}}=x^{3-\\frac{1}{2}}=x^{\\tfrac{5}{2}}$.' },
-      { q:'(4x^6)^{\\tfrac{1}{2}}', ans:'2x^3', step:'$4^{\\tfrac{1}{2}}=2$ and $x^{6\\times\\frac{1}{2}}=x^3$, so $2x^3$.' },
+      { q:'x^2\\sqrt{x}', ans:'x^{5/2}', step:'$x^2\\times x^{1/2}=x^{2+\\frac{1}{2}}=x^{5/2}$.' },
+      { q:'\\frac{x\\sqrt{x}}{\\sqrt[3]{x}}', ans:'x^{7/6}', step:'$x^1\\times x^{1/2}\\div x^{1/3}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{7/6}$.' },
+      { q:'\\frac{1}{x^2\\sqrt[3]{x}}', ans:'x^{-7/3}', step:'$x^2\\sqrt[3]{x}=x^{2+\\frac{1}{3}}=x^{7/3}$, so the reciprocal is $x^{-7/3}$.' },
+      { q:'\\sqrt{x}\\sqrt[3]{x}', ans:'x^{5/6}', step:'$x^{1/2}\\times x^{1/3}=x^{\\frac{1}{2}+\\frac{1}{3}}=x^{5/6}$.' },
+      { q:'\\frac{x^3}{\\sqrt{x}}', ans:'x^{5/2}', step:'$x^3\\div x^{1/2}=x^{3-\\frac{1}{2}}=x^{5/2}$.' },
+      { q:'(4x^6)^{1/2}', ans:'2x^3', step:'$4^{1/2}=2$ and $x^{6\\times\\frac{1}{2}}=x^3$, so $2x^3$.' },
       { q:'\\sqrt{9x^4}', ans:'3x^2', step:'$\\sqrt{9}=3$ and $\\sqrt{x^4}=x^2$, so $3x^2$.' }
     ];
     const a = pick(data);
@@ -1373,11 +1373,11 @@ const tFormAxpChallenge = {
   id:'form-axp-challenge', strand:'Q5', difficulty:3,
   gen(){
     const data = [
-      { q:'\\frac{1}{\\sqrt{x}\\sqrt[3]{x}}', ans:'x^{-\\tfrac{5}{6}}', step:'$\\sqrt{x}\\sqrt[3]{x}=x^{\\tfrac{1}{2}+\\frac{1}{3}}=x^{\\tfrac{5}{6}}$, so the reciprocal is $x^{-\\tfrac{5}{6}}$.' },
-      { q:'\\frac{x\\sqrt{x}}{x^{\\tfrac{1}{3}}}', ans:'x^{\\tfrac{7}{6}}', step:'$x^1\\times x^{\\tfrac{1}{2}}\\div x^{\\tfrac{1}{3}}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{\\tfrac{7}{6}}$.' },
-      { q:'\\left(\\frac{8}{x^6}\\right)^{-\\tfrac{2}{3}}', ans:'\\frac{1}{4}x^4', step:'$8^{-\\tfrac{2}{3}}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
-      { q:'\\left(\\frac{x^4}{16}\\right)^{-\\tfrac{3}{4}}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{\\tfrac{3}{4}}=8$, so $8x^{-3}$.' },
-      { q:'\\frac{\\sqrt[3]{x^2}}{x\\sqrt{x}}', ans:'x^{-\\tfrac{5}{6}}', step:'$x^{\\tfrac{2}{3}}\\div x^{1+\\frac{1}{2}}=x^{\\tfrac{2}{3}-\\frac{3}{2}}=x^{-\\tfrac{5}{6}}$.' },
+      { q:'\\frac{1}{\\sqrt{x}\\sqrt[3]{x}}', ans:'x^{-5/6}', step:'$\\sqrt{x}\\sqrt[3]{x}=x^{\\frac{1}{2}+\\frac{1}{3}}=x^{5/6}$, so the reciprocal is $x^{-5/6}$.' },
+      { q:'\\frac{x\\sqrt{x}}{x^{1/3}}', ans:'x^{7/6}', step:'$x^1\\times x^{1/2}\\div x^{1/3}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{7/6}$.' },
+      { q:'\\left(\\frac{8}{x^6}\\right)^{-2/3}', ans:'\\frac{1}{4}x^4', step:'$8^{-2/3}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
+      { q:'\\left(\\frac{x^4}{16}\\right)^{-3/4}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{3/4}=8$, so $8x^{-3}$.' },
+      { q:'\\frac{\\sqrt[3]{x^2}}{x\\sqrt{x}}', ans:'x^{-5/6}', step:'$x^{2/3}\\div x^{1+\\frac{1}{2}}=x^{\\frac{2}{3}-\\frac{3}{2}}=x^{-5/6}$.' },
       { q:'\\left(\\frac{2}{x}\\right)^3\\div x^{-2}', ans:'8x^{-1}', step:'$\\left(\\frac{2}{x}\\right)^3=8x^{-3}$, so $8x^{-3}\\div x^{-2}=8x^{-1}$.' }
     ];
     const a = pick(data);
@@ -1397,30 +1397,30 @@ const tFormAxpFraction = {
   id:'form-axp-fraction', strand:'Q5', difficulty:3,
   gen(){
     const data = [
-      { q:'\\frac{3}{\\sqrt{x}}', ans:'3x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{3}{\\sqrt{x}}=3\\times x^{-\\tfrac{1}{2}}=3x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{5}{\\sqrt[3]{x}}', ans:'5x^{-\\tfrac{1}{3}}',
-        step:'$\\frac{5}{\\sqrt[3]{x}}=5\\times x^{-\\tfrac{1}{3}}=5x^{-\\tfrac{1}{3}}$.' },
+      { q:'\\frac{3}{\\sqrt{x}}', ans:'3x^{-1/2}',
+        step:'$\\frac{3}{\\sqrt{x}}=3\\times x^{-1/2}=3x^{-1/2}$.' },
+      { q:'\\frac{5}{\\sqrt[3]{x}}', ans:'5x^{-1/3}',
+        step:'$\\frac{5}{\\sqrt[3]{x}}=5\\times x^{-1/3}=5x^{-1/3}$.' },
       { q:'\\frac{1}{2x^2}', ans:'\\frac{1}{2}x^{-2}',
         step:'$\\frac{1}{2x^2}=\\frac{1}{2}\\times x^{-2}=\\frac{1}{2}x^{-2}$.' },
       { q:'\\frac{1}{3x^2}', ans:'\\frac{1}{3}x^{-2}',
         step:'$\\frac{1}{3x^2}=\\frac{1}{3}\\times x^{-2}=\\frac{1}{3}x^{-2}$.' },
-      { q:'\\frac{2}{3\\sqrt{x}}', ans:'\\frac{2}{3}x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{2}{3\\sqrt{x}}=\\frac{2}{3}\\times x^{-\\tfrac{1}{2}}=\\frac{2}{3}x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{5}{2\\sqrt[3]{x}}', ans:'\\frac{5}{2}x^{-\\tfrac{1}{3}}',
-        step:'$\\frac{5}{2\\sqrt[3]{x}}=\\frac{5}{2}\\times x^{-\\tfrac{1}{3}}=\\frac{5}{2}x^{-\\tfrac{1}{3}}$.' },
+      { q:'\\frac{2}{3\\sqrt{x}}', ans:'\\frac{2}{3}x^{-1/2}',
+        step:'$\\frac{2}{3\\sqrt{x}}=\\frac{2}{3}\\times x^{-1/2}=\\frac{2}{3}x^{-1/2}$.' },
+      { q:'\\frac{5}{2\\sqrt[3]{x}}', ans:'\\frac{5}{2}x^{-1/3}',
+        step:'$\\frac{5}{2\\sqrt[3]{x}}=\\frac{5}{2}\\times x^{-1/3}=\\frac{5}{2}x^{-1/3}$.' },
       { q:'\\frac{4}{5x^3}', ans:'\\frac{4}{5}x^{-3}',
         step:'$\\frac{4}{5x^3}=\\frac{4}{5}\\times x^{-3}=\\frac{4}{5}x^{-3}$.' },
-      { q:'\\frac{7}{3\\sqrt[4]{x}}', ans:'\\frac{7}{3}x^{-\\tfrac{1}{4}}',
-        step:'$\\frac{7}{3\\sqrt[4]{x}}=\\frac{7}{3}\\times x^{-\\tfrac{1}{4}}=\\frac{7}{3}x^{-\\tfrac{1}{4}}$.' },
-      { q:'\\frac{1}{2x\\sqrt{x}}', ans:'\\frac{1}{2}x^{-\\tfrac{3}{2}}',
-        step:'$x\\sqrt{x}=x^{\\tfrac{3}{2}}$, so $\\frac{1}{2x\\sqrt{x}}=\\frac{1}{2}x^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{3}{4x^{\\tfrac{3}{2}}}', ans:'\\frac{3}{4}x^{-\\tfrac{3}{2}}',
-        step:'$\\frac{3}{4x^{\\tfrac{3}{2}}}=\\frac{3}{4}\\times x^{-\\tfrac{3}{2}}=\\frac{3}{4}x^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{2}{x\\sqrt[3]{x}}', ans:'2x^{-\\tfrac{4}{3}}',
-        step:'$x\\sqrt[3]{x}=x^{\\tfrac{4}{3}}$, so $\\frac{2}{x\\sqrt[3]{x}}=2x^{-\\tfrac{4}{3}}$.' },
-      { q:'\\frac{6}{x^2\\sqrt{x}}', ans:'6x^{-\\tfrac{5}{2}}',
-        step:'$x^2\\sqrt{x}=x^{\\tfrac{5}{2}}$, so $\\frac{6}{x^2\\sqrt{x}}=6x^{-\\tfrac{5}{2}}$.' }
+      { q:'\\frac{7}{3\\sqrt[4]{x}}', ans:'\\frac{7}{3}x^{-1/4}',
+        step:'$\\frac{7}{3\\sqrt[4]{x}}=\\frac{7}{3}\\times x^{-1/4}=\\frac{7}{3}x^{-1/4}$.' },
+      { q:'\\frac{1}{2x\\sqrt{x}}', ans:'\\frac{1}{2}x^{-3/2}',
+        step:'$x\\sqrt{x}=x^{3/2}$, so $\\frac{1}{2x\\sqrt{x}}=\\frac{1}{2}x^{-3/2}$.' },
+      { q:'\\frac{3}{4x^{3/2}}', ans:'\\frac{3}{4}x^{-3/2}',
+        step:'$\\frac{3}{4x^{3/2}}=\\frac{3}{4}\\times x^{-3/2}=\\frac{3}{4}x^{-3/2}$.' },
+      { q:'\\frac{2}{x\\sqrt[3]{x}}', ans:'2x^{-4/3}',
+        step:'$x\\sqrt[3]{x}=x^{4/3}$, so $\\frac{2}{x\\sqrt[3]{x}}=2x^{-4/3}$.' },
+      { q:'\\frac{6}{x^2\\sqrt{x}}', ans:'6x^{-5/2}',
+        step:'$x^2\\sqrt{x}=x^{5/2}$, so $\\frac{6}{x^2\\sqrt{x}}=6x^{-5/2}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1431,8 +1431,7 @@ const tFormAxpFraction = {
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('(a)  '+a.step),
-        T('(b)  '+b.step) ],
-      { badge:'CHALLENGING' });
+        T('(b)  '+b.step) ]);
   }
 };
 
@@ -1440,32 +1439,32 @@ const tFormAxpSum = {
   id:'form-axp-sum', strand:'Q5', difficulty:4,
   gen(){
     const data = [
-      { q:'\\frac{3+2x}{\\sqrt{x}}', ans:'3x^{-\\tfrac{1}{2}}+2x^{\\tfrac{1}{2}}',
-        step:'$\\frac{3+2x}{\\sqrt{x}}=\\frac{3}{x^{\\tfrac{1}{2}}}+\\frac{2x}{x^{\\tfrac{1}{2}}}=3x^{-\\tfrac{1}{2}}+2x^{\\tfrac{1}{2}}$.' },
-      { q:'\\frac{4-3\\sqrt{x}}{x}', ans:'4x^{-1}-3x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{4-3\\sqrt{x}}{x}=\\frac{4}{x}-\\frac{3x^{\\tfrac{1}{2}}}{x}=4x^{-1}-3x^{-\\tfrac{1}{2}}$.' },
+      { q:'\\frac{3+2x}{\\sqrt{x}}', ans:'3x^{-1/2}+2x^{1/2}',
+        step:'$\\frac{3+2x}{\\sqrt{x}}=\\frac{3}{x^{1/2}}+\\frac{2x}{x^{1/2}}=3x^{-1/2}+2x^{1/2}$.' },
+      { q:'\\frac{4-3\\sqrt{x}}{x}', ans:'4x^{-1}-3x^{-1/2}',
+        step:'$\\frac{4-3\\sqrt{x}}{x}=\\frac{4}{x}-\\frac{3x^{1/2}}{x}=4x^{-1}-3x^{-1/2}$.' },
       { q:'\\frac{x^2-3}{2x}', ans:'\\frac{1}{2}x-\\frac{3}{2}x^{-1}',
         step:'$\\frac{x^2-3}{2x}=\\frac{x^2}{2x}-\\frac{3}{2x}=\\frac{1}{2}x-\\frac{3}{2}x^{-1}$.' },
       { q:'\\frac{4x-3}{2x^2}', ans:'2x^{-1}-\\frac{3}{2}x^{-2}',
         step:'$\\frac{4x-3}{2x^2}=\\frac{4x}{2x^2}-\\frac{3}{2x^2}=2x^{-1}-\\frac{3}{2}x^{-2}$.' },
-      { q:'\\frac{2x^2+1}{4\\sqrt{x}}', ans:'\\frac{1}{2}x^{\\tfrac{3}{2}}+\\frac{1}{4}x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{2x^2}{4\\sqrt{x}}=\\frac{1}{2}x^{\\tfrac{3}{2}}$ and $\\frac{1}{4\\sqrt{x}}=\\frac{1}{4}x^{-\\tfrac{1}{2}}$, so the result is $\\frac{1}{2}x^{\\tfrac{3}{2}}+\\frac{1}{4}x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{2-9\\sqrt{x}}{3x}', ans:'\\frac{2}{3}x^{-1}-3x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{2}{3x}=\\frac{2}{3}x^{-1}$ and $\\frac{9\\sqrt{x}}{3x}=3x^{-\\tfrac{1}{2}}$, so the result is $\\frac{2}{3}x^{-1}-3x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{5x^3-2\\sqrt{x}}{x^2}', ans:'5x-2x^{-\\tfrac{3}{2}}',
-        step:'$\\frac{5x^3}{x^2}=5x$ and $\\frac{2\\sqrt{x}}{x^2}=2x^{-\\tfrac{3}{2}}$, so the result is $5x-2x^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{x^3+2x}{x\\sqrt{x}}', ans:'x^{\\tfrac{3}{2}}+2x^{-\\tfrac{1}{2}}',
-        step:'$x\\sqrt{x}=x^{\\tfrac{3}{2}}$, so $\\frac{x^3}{x^{\\tfrac{3}{2}}}=x^{\\tfrac{3}{2}}$ and $\\frac{2x}{x^{\\tfrac{3}{2}}}=2x^{-\\tfrac{1}{2}}$.' },
-      { q:'\\frac{3x^2-5}{x\\sqrt[3]{x}}', ans:'3x^{\\tfrac{2}{3}}-5x^{-\\tfrac{4}{3}}',
-        step:'$x\\sqrt[3]{x}=x^{\\tfrac{4}{3}}$, so $\\frac{3x^2}{x^{\\tfrac{4}{3}}}=3x^{\\tfrac{2}{3}}$ and $\\frac{5}{x^{\\tfrac{4}{3}}}=5x^{-\\tfrac{4}{3}}$.' },
-      { q:'\\frac{2\\sqrt{x}+6x^2}{4x}', ans:'\\frac{1}{2}x^{-\\tfrac{1}{2}}+\\frac{3}{2}x',
-        step:'$\\frac{2\\sqrt{x}}{4x}=\\frac{1}{2}x^{-\\tfrac{1}{2}}$ and $\\frac{6x^2}{4x}=\\frac{3}{2}x$.' },
+      { q:'\\frac{2x^2+1}{4\\sqrt{x}}', ans:'\\frac{1}{2}x^{3/2}+\\frac{1}{4}x^{-1/2}',
+        step:'$\\frac{2x^2}{4\\sqrt{x}}=\\frac{1}{2}x^{3/2}$ and $\\frac{1}{4\\sqrt{x}}=\\frac{1}{4}x^{-1/2}$, so the result is $\\frac{1}{2}x^{3/2}+\\frac{1}{4}x^{-1/2}$.' },
+      { q:'\\frac{2-9\\sqrt{x}}{3x}', ans:'\\frac{2}{3}x^{-1}-3x^{-1/2}',
+        step:'$\\frac{2}{3x}=\\frac{2}{3}x^{-1}$ and $\\frac{9\\sqrt{x}}{3x}=3x^{-1/2}$, so the result is $\\frac{2}{3}x^{-1}-3x^{-1/2}$.' },
+      { q:'\\frac{5x^3-2\\sqrt{x}}{x^2}', ans:'5x-2x^{-3/2}',
+        step:'$\\frac{5x^3}{x^2}=5x$ and $\\frac{2\\sqrt{x}}{x^2}=2x^{-3/2}$, so the result is $5x-2x^{-3/2}$.' },
+      { q:'\\frac{x^3+2x}{x\\sqrt{x}}', ans:'x^{3/2}+2x^{-1/2}',
+        step:'$x\\sqrt{x}=x^{3/2}$, so $\\frac{x^3}{x^{3/2}}=x^{3/2}$ and $\\frac{2x}{x^{3/2}}=2x^{-1/2}$.' },
+      { q:'\\frac{3x^2-5}{x\\sqrt[3]{x}}', ans:'3x^{2/3}-5x^{-4/3}',
+        step:'$x\\sqrt[3]{x}=x^{4/3}$, so $\\frac{3x^2}{x^{4/3}}=3x^{2/3}$ and $\\frac{5}{x^{4/3}}=5x^{-4/3}$.' },
+      { q:'\\frac{2\\sqrt{x}+6x^2}{4x}', ans:'\\frac{1}{2}x^{-1/2}+\\frac{3}{2}x',
+        step:'$\\frac{2\\sqrt{x}}{4x}=\\frac{1}{2}x^{-1/2}$ and $\\frac{6x^2}{4x}=\\frac{3}{2}x$.' },
       { q:'\\frac{8x^3-4x}{2x^2}', ans:'4x-2x^{-1}',
         step:'$\\frac{8x^3}{2x^2}=4x$ and $\\frac{4x}{2x^2}=2x^{-1}$.' },
       { q:'\\frac{5-2x^2}{x^2}', ans:'5x^{-2}-2',
         step:'$\\frac{5}{x^2}=5x^{-2}$ and $\\frac{2x^2}{x^2}=2$.' },
-      { q:'\\frac{x^4+3x^2}{x^{\\tfrac{3}{2}}}', ans:'x^{\\tfrac{5}{2}}+3x^{\\tfrac{1}{2}}',
-        step:'$\\frac{x^4}{x^{\\tfrac{3}{2}}}=x^{\\tfrac{5}{2}}$ and $\\frac{3x^2}{x^{\\tfrac{3}{2}}}=3x^{\\tfrac{1}{2}}$.' }
+      { q:'\\frac{x^4+3x^2}{x^{3/2}}', ans:'x^{5/2}+3x^{1/2}',
+        step:'$\\frac{x^4}{x^{3/2}}=x^{5/2}$ and $\\frac{3x^2}{x^{3/2}}=3x^{1/2}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1476,8 +1475,7 @@ const tFormAxpSum = {
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('(a)  '+a.step),
-        T('(b)  '+b.step) ],
-      { badge:'CHALLENGING' });
+        T('(b)  '+b.step) ]);
   }
 };
 
@@ -1485,22 +1483,22 @@ const tFormAxpExpand = {
   id:'form-axp-expand', strand:'Q5', difficulty:4,
   gen(){
     const data = [
-      { q:'\\frac{(x+1)^2}{\\sqrt{x}}', ans:'x^{\\tfrac{3}{2}}+2x^{\\tfrac{1}{2}}+x^{-\\tfrac{1}{2}}',
-        step:'$(x+1)^2=x^2+2x+1$, so dividing each term by $x^{\\tfrac{1}{2}}$ gives $x^{\\tfrac{3}{2}}+2x^{\\tfrac{1}{2}}+x^{-\\tfrac{1}{2}}$.' },
+      { q:'\\frac{(x+1)^2}{\\sqrt{x}}', ans:'x^{3/2}+2x^{1/2}+x^{-1/2}',
+        step:'$(x+1)^2=x^2+2x+1$, so dividing each term by $x^{1/2}$ gives $x^{3/2}+2x^{1/2}+x^{-1/2}$.' },
       { q:'\\frac{(x-2)^2}{x}', ans:'x-4+4x^{-1}',
         step:'$(x-2)^2=x^2-4x+4$, so dividing each term by $x$ gives $x-4+4x^{-1}$.' },
-      { q:'\\sqrt{x}\\left(x^2+\\frac{3}{x}+1\\right)', ans:'x^{\\tfrac{5}{2}}+3x^{-\\tfrac{1}{2}}+x^{\\tfrac{1}{2}}',
-        step:'$\\sqrt{x}\\times x^2=x^{\\tfrac{5}{2}}$, $\\sqrt{x}\\times\\frac{3}{x}=3x^{-\\tfrac{1}{2}}$ and $\\sqrt{x}\\times1=x^{\\tfrac{1}{2}}$.' },
-      { q:'\\frac{(2x+1)(x-3)}{x^{\\tfrac{3}{2}}}', ans:'2x^{\\tfrac{1}{2}}-5x^{-\\tfrac{1}{2}}-3x^{-\\tfrac{3}{2}}',
-        step:'$(2x+1)(x-3)=2x^2-5x-3$, so dividing each term by $x^{\\tfrac{3}{2}}$ gives $2x^{\\tfrac{1}{2}}-5x^{-\\tfrac{1}{2}}-3x^{-\\tfrac{3}{2}}$.' },
-      { q:'\\frac{(\\sqrt{x}+2)^2}{x}', ans:'1+4x^{-\\tfrac{1}{2}}+4x^{-1}',
-        step:'$(\\sqrt{x}+2)^2=x+4\\sqrt{x}+4$, so dividing each term by $x$ gives $1+4x^{-\\tfrac{1}{2}}+4x^{-1}$.' },
-      { q:'\\frac{x^3-4x+1}{x^{\\tfrac{1}{2}}}', ans:'x^{\\tfrac{5}{2}}-4x^{\\tfrac{1}{2}}+x^{-\\tfrac{1}{2}}',
-        step:'$\\frac{x^3}{x^{\\tfrac{1}{2}}}=x^{\\tfrac{5}{2}}$, $\\frac{4x}{x^{\\tfrac{1}{2}}}=4x^{\\tfrac{1}{2}}$ and $\\frac{1}{x^{\\tfrac{1}{2}}}=x^{-\\tfrac{1}{2}}$.' },
+      { q:'\\sqrt{x}\\left(x^2+\\frac{3}{x}+1\\right)', ans:'x^{5/2}+3x^{-1/2}+x^{1/2}',
+        step:'$\\sqrt{x}\\times x^2=x^{5/2}$, $\\sqrt{x}\\times\\frac{3}{x}=3x^{-1/2}$ and $\\sqrt{x}\\times1=x^{1/2}$.' },
+      { q:'\\frac{(2x+1)(x-3)}{x^{3/2}}', ans:'2x^{1/2}-5x^{-1/2}-3x^{-3/2}',
+        step:'$(2x+1)(x-3)=2x^2-5x-3$, so dividing each term by $x^{3/2}$ gives $2x^{1/2}-5x^{-1/2}-3x^{-3/2}$.' },
+      { q:'\\frac{(\\sqrt{x}+2)^2}{x}', ans:'1+4x^{-1/2}+4x^{-1}',
+        step:'$(\\sqrt{x}+2)^2=x+4\\sqrt{x}+4$, so dividing each term by $x$ gives $1+4x^{-1/2}+4x^{-1}$.' },
+      { q:'\\frac{x^3-4x+1}{x^{1/2}}', ans:'x^{5/2}-4x^{1/2}+x^{-1/2}',
+        step:'$\\frac{x^3}{x^{1/2}}=x^{5/2}$, $\\frac{4x}{x^{1/2}}=4x^{1/2}$ and $\\frac{1}{x^{1/2}}=x^{-1/2}$.' },
       { q:'\\frac{2x^4+6x^2+2x}{2x^3}', ans:'x+3x^{-1}+x^{-2}',
         step:'$\\frac{2x^4}{2x^3}=x$, $\\frac{6x^2}{2x^3}=3x^{-1}$ and $\\frac{2x}{2x^3}=x^{-2}$.' },
-      { q:'\\frac{(x+3)(x-1)}{\\sqrt{x}}', ans:'x^{\\tfrac{3}{2}}+2x^{\\tfrac{1}{2}}-3x^{-\\tfrac{1}{2}}',
-        step:'$(x+3)(x-1)=x^2+2x-3$, so dividing each term by $x^{\\tfrac{1}{2}}$ gives $x^{\\tfrac{3}{2}}+2x^{\\tfrac{1}{2}}-3x^{-\\tfrac{1}{2}}$.' }
+      { q:'\\frac{(x+3)(x-1)}{\\sqrt{x}}', ans:'x^{3/2}+2x^{1/2}-3x^{-1/2}',
+        step:'$(x+3)(x-1)=x^2+2x-3$, so dividing each term by $x^{1/2}$ gives $x^{3/2}+2x^{1/2}-3x^{-1/2}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1511,8 +1509,7 @@ const tFormAxpExpand = {
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('(a)  '+a.step),
-        T('(b)  '+b.step) ],
-      { badge:'CHALLENGING' });
+        T('(b)  '+b.step) ]);
   }
 };
 
@@ -1977,6 +1974,15 @@ function drawHTML(pagesItems){
           'pt;top:'+top.toFixed(2)+'pt;font-size:'+it.size.toFixed(2)+'pt;' +
           (it.bold ? 'font-weight:700;' : '') +
           (it.italic ? 'font-style:italic;' : '') + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge'){
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
       } else if (it.t === 'line' || it.t === 'answer-line'){
         let color = it.grey ? '#94a3b8' : '#000';
         if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
