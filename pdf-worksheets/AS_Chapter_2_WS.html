@@ -613,11 +613,14 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   if (revealState && q.answers && q.answers.length) {
       const rightX = ruleX + 8;
       const rightW = PW - MG - rightX - 4;
-      const ansStr = q.answers.map(a => a.text).join('   ');
-      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
-      for (let j=0; j<lines.length; j++) {
-          // Changed qTop + fs*0.78 to contentY so answers align with the pushed-down question
-          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+      let lineIndex = 0;
+      for (let ai = 0; ai < q.answers.length; ai++) {
+          const lines = wrapTokens(textToTokens(q.answers[ai].text), fs, false, rightW);
+          for (let j=0; j<lines.length; j++) {
+              // Changed qTop + fs*0.78 to contentY so answers align with the pushed-down question
+              emitRuns(lineToRuns(lines[j]), rightX, contentY + (lineIndex + j)*lineH, fs, items, 'answer');
+          }
+          lineIndex += lines.length;
       }
   }
   return qTop + qH;
@@ -1449,7 +1452,8 @@ const tSolvePower = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $x='+a.ans+'$   (b) $x='+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Raise both sides to the reciprocal power so that the index of $x$ becomes $1$. Take the positive root because $x>0$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1829,7 +1833,8 @@ const tSurdsRationalise = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('For a single surd denominator, multiply numerator and denominator by that surd. For a two-term denominator, multiply by its conjugate so that the denominator becomes a difference of two squares.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1854,7 +1859,8 @@ const tSurdsExpand = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Expand using FOIL and collect like surd terms. For a square, use $(a\\pm b)^{2}=a^{2}\\pm2ab+b^{2}$; for a product of conjugates, use $(a+b)(a-b)=a^{2}-b^{2}$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1886,7 +1892,8 @@ const tSurdsEquation = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('First simplify each surd so that both terms are multiples of the same surd, then add or subtract the coefficients.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1911,7 +1918,8 @@ const tSurdsNested = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Look for a perfect square of the form $(a+b\\sqrt{c})^{2}=a^{2}+b^{2}c+2ab\\sqrt{c}$, matching the whole-number part and the surd part separately. Then take the positive square root.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -2066,7 +2074,8 @@ const tProofConjugate = {
       [ T('Show that'),
         T('$'+c.q+'='+c.ans+'$.') ],
       [{ text: '$'+c.q+'='+c.ans+'$' }],
-      [ T(c.step) ]);
+      [ T('Multiply numerator and denominator by the conjugate of the denominator, then expand the numerator and simplify using $(a+b)(a-b)=a^{2}-b^{2}$.'),
+        T(c.step) ]);
   }
 };
 
@@ -2987,6 +2996,369 @@ const tWordedSurdsChallenge = {
   }
 };
 
+/* -------- Q9: Exam-style multi-step challenges -------- */
+
+const tExamCombinePower = {
+  id:'exam-combine-power', strand:'Q9', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\left(3x^{9}+\\frac{3}{8}x^{9}\\right)^{-\\frac{1}{3}}',
+        ans:'\\frac{2}{3x^{3}}',
+        s:[
+          'Add the like terms: $3+\\frac{3}{8}=\\frac{24}{8}+\\frac{3}{8}=\\frac{27}{8}$, so the bracket is $\\frac{27}{8}x^{9}$.',
+          'Apply the power: $\\left(\\frac{27}{8}x^{9}\\right)^{-\\frac{1}{3}}=\\left(\\frac{8}{27}\\right)^{\\frac{1}{3}}x^{9\\times\\left(-\\frac{1}{3}\\right)}$.',
+          'Now $\\left(\\frac{8}{27}\\right)^{\\frac{1}{3}}=\\frac{\\sqrt[3]{8}}{\\sqrt[3]{27}}=\\frac{2}{3}$, and $x^{9\\times\\left(-\\frac{1}{3}\\right)}=x^{-3}$.',
+          'Therefore the expression is $\\frac{2}{3}x^{-3}=\\frac{2}{3x^{3}}$.'
+        ] },
+      { q:'\\left(\\frac{1}{2}x^{8}+\\frac{7}{2}x^{8}\\right)^{-\\frac{1}{2}}',
+        ans:'\\frac{1}{2x^{4}}',
+        s:[
+          'Add the like terms: $\\frac{1}{2}+\\frac{7}{2}=\\frac{8}{2}=4$, so the bracket is $4x^{8}$.',
+          'Apply the power: $\\left(4x^{8}\\right)^{-\\frac{1}{2}}=4^{-\\frac{1}{2}}x^{8\\times\\left(-\\frac{1}{2}\\right)}$.',
+          'Now $4^{-\\frac{1}{2}}=\\frac{1}{4^{\\frac{1}{2}}}=\\frac{1}{2}$, and $x^{8\\times\\left(-\\frac{1}{2}\\right)}=x^{-4}$.',
+          'Therefore the expression is $\\frac{1}{2}x^{-4}=\\frac{1}{2x^{4}}$.'
+        ] },
+      { q:'\\left(7x^{12}+2x^{12}\\right)^{-\\frac{1}{2}}',
+        ans:'\\frac{1}{3x^{6}}',
+        s:[
+          'Add the like terms: $7+2=9$, so the bracket is $9x^{12}$.',
+          'Apply the power: $\\left(9x^{12}\\right)^{-\\frac{1}{2}}=9^{-\\frac{1}{2}}x^{12\\times\\left(-\\frac{1}{2}\\right)}$.',
+          'Now $9^{-\\frac{1}{2}}=\\frac{1}{\\sqrt{9}}=\\frac{1}{3}$, and $x^{12\\times\\left(-\\frac{1}{2}\\right)}=x^{-6}$.',
+          'Therefore the expression is $\\frac{1}{3}x^{-6}=\\frac{1}{3x^{6}}$.'
+        ] },
+      { q:'\\left(4x^{5}+4x^{5}\\right)^{\\frac{2}{3}}',
+        ans:'4x^{\\frac{10}{3}}',
+        s:[
+          'Add the like terms: $4+4=8$, so the bracket is $8x^{5}$.',
+          'Apply the power: $\\left(8x^{5}\\right)^{\\frac{2}{3}}=8^{\\frac{2}{3}}x^{5\\times\\frac{2}{3}}$.',
+          'Now $8^{\\frac{2}{3}}=\\left(\\sqrt[3]{8}\\right)^{2}=2^{2}=4$, and $x^{5\\times\\frac{2}{3}}=x^{\\frac{10}{3}}$.',
+          'Therefore the expression is $4x^{\\frac{10}{3}}$.'
+        ] },
+      { q:'\\left(16x^{7}-8x^{7}\\right)^{\\frac{1}{3}}',
+        ans:'2x^{\\frac{7}{3}}',
+        s:[
+          'Subtract the like terms: $16-8=8$, so the bracket is $8x^{7}$.',
+          'Apply the power: $\\left(8x^{7}\\right)^{\\frac{1}{3}}=8^{\\frac{1}{3}}x^{7\\times\\frac{1}{3}}$.',
+          'Now $8^{\\frac{1}{3}}=\\sqrt[3]{8}=2$, and $x^{7\\times\\frac{1}{3}}=x^{\\frac{7}{3}}$.',
+          'Therefore the expression is $2x^{\\frac{7}{3}}$.'
+        ] },
+      { q:'\\left(\\frac{1}{16}x^{6}+\\frac{3}{16}x^{6}\\right)^{-2}',
+        ans:'\\frac{16}{x^{12}}',
+        s:[
+          'Add the like terms: $\\frac{1}{16}+\\frac{3}{16}=\\frac{4}{16}=\\frac{1}{4}$, so the bracket is $\\frac{1}{4}x^{6}$.',
+          'Apply the power: $\\left(\\frac{1}{4}x^{6}\\right)^{-2}=\\left(\\frac{1}{4}\\right)^{-2}x^{6\\times(-2)}$.',
+          'Now $\\left(\\frac{1}{4}\\right)^{-2}=4^{2}=16$, and $x^{6\\times(-2)}=x^{-12}$.',
+          'Therefore the expression is $16x^{-12}=\\frac{16}{x^{12}}$.'
+        ] },
+      { q:'\\left(27x^{4}+5x^{4}\\right)^{\\frac{3}{5}}',
+        ans:'8x^{\\frac{12}{5}}',
+        s:[
+          'Add the like terms: $27+5=32$, so the bracket is $32x^{4}$.',
+          'Apply the power: $\\left(32x^{4}\\right)^{\\frac{3}{5}}=32^{\\frac{3}{5}}x^{4\\times\\frac{3}{5}}$.',
+          'Now $32^{\\frac{3}{5}}=\\left(\\sqrt[5]{32}\\right)^{3}=2^{3}=8$, and $x^{4\\times\\frac{3}{5}}=x^{\\frac{12}{5}}$.',
+          'Therefore the expression is $8x^{\\frac{12}{5}}$.'
+        ] },
+      { q:'\\left(24x^{10}-8x^{10}\\right)^{-\\frac{3}{4}}',
+        ans:'\\frac{1}{8x^{\\frac{15}{2}}}',
+        s:[
+          'Subtract the like terms: $24-8=16$, so the bracket is $16x^{10}$.',
+          'Apply the power: $\\left(16x^{10}\\right)^{-\\frac{3}{4}}=16^{-\\frac{3}{4}}x^{10\\times\\left(-\\frac{3}{4}\\right)}$.',
+          'Now $16^{-\\frac{3}{4}}=\\frac{1}{\\left(\\sqrt[4]{16}\\right)^{3}}=\\frac{1}{2^{3}}=\\frac{1}{8}$, and $x^{10\\times\\left(-\\frac{3}{4}\\right)}=x^{-\\frac{15}{2}}$.',
+          'Therefore the expression is $\\frac{1}{8}x^{-\\frac{15}{2}}=\\frac{1}{8x^{\\frac{15}{2}}}$.'
+        ] },
+      { q:'\\left(3x^{2}-\\frac{3}{4}x^{2}\\right)^{-\\frac{1}{2}}',
+        ans:'\\frac{2}{3x}',
+        s:[
+          'Subtract the like terms: $3-\\frac{3}{4}=\\frac{12}{4}-\\frac{3}{4}=\\frac{9}{4}$, so the bracket is $\\frac{9}{4}x^{2}$.',
+          'Apply the power: $\\left(\\frac{9}{4}x^{2}\\right)^{-\\frac{1}{2}}=\\left(\\frac{4}{9}\\right)^{\\frac{1}{2}}x^{2\\times\\left(-\\frac{1}{2}\\right)}$.',
+          'Now $\\left(\\frac{4}{9}\\right)^{\\frac{1}{2}}=\\frac{2}{3}$, and $x^{2\\times\\left(-\\frac{1}{2}\\right)}=x^{-1}$.',
+          'Therefore the expression is $\\frac{2}{3}x^{-1}=\\frac{2}{3x}$.'
+        ] }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('ecp|'+a.q+'|'+b.q,
+      [ T('Simplify, where $x>0$:'),
+        T('$\\text{(a)}\\quad '+a.q+'$'),
+        T('$\\text{(b)}\\quad '+b.q+'$') ],
+      [{ text: '$\\text{(a)}\\quad '+a.ans+"$" }, { text: '$\\text{(b)}\\quad '+b.ans+"$" }],
+      [ T('(a)  '+a.s[0]), T(a.s[1]), T(a.s[2]), T(a.s[3]),
+        T('(b)  '+b.s[0]), T(b.s[1]), T(b.s[2]), T(b.s[3]) ]);
+  }
+};
+
+const tExamPowersInTerms = {
+  id:'exam-powers-in-terms', strand:'Q9', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\sqrt{3^{2a+b}}=\\frac{27^{a}}{3^{b}}', ans:'a=\\frac{3}{4}b',
+        s:[
+          'Write everything with base $3$. On the right, $27^{a}=(3^{3})^{a}=3^{3a}$, so $\\frac{27^{a}}{3^{b}}=\\frac{3^{3a}}{3^{b}}=3^{3a-b}$.',
+          'On the left, $\\sqrt{3^{2a+b}}=\\left(3^{2a+b}\\right)^{\\frac{1}{2}}=3^{\\frac{2a+b}{2}}=3^{a+\\frac{b}{2}}$.',
+          'Equate the indices: $a+\\frac{b}{2}=3a-b$.',
+          'Rearrange: $\\frac{b}{2}+b=3a-a$, so $\\frac{3b}{2}=2a$ and $a=\\frac{3b}{4}$.'
+        ] },
+      { q:'\\sqrt{2^{2a+b}}=\\frac{16^{a}}{2^{b}}', ans:'a=\\frac{1}{2}b',
+        s:[
+          'Write everything with base $2$. On the right, $16^{a}=(2^{4})^{a}=2^{4a}$, so $\\frac{16^{a}}{2^{b}}=\\frac{2^{4a}}{2^{b}}=2^{4a-b}$.',
+          'On the left, $\\sqrt{2^{2a+b}}=\\left(2^{2a+b}\\right)^{\\frac{1}{2}}=2^{a+\\frac{b}{2}}$.',
+          'Equate the indices: $a+\\frac{b}{2}=4a-b$.',
+          'Rearrange: $\\frac{b}{2}+b=4a-a$, so $\\frac{3b}{2}=3a$ and $a=\\frac{b}{2}$.'
+        ] },
+      { q:'\\sqrt{3^{2a+b}}=\\frac{27^{a}}{9^{b}}', ans:'a=\\frac{5}{4}b',
+        s:[
+          'Use base $3$: $27^{a}=(3^{3})^{a}=3^{3a}$ and $9^{b}=(3^{2})^{b}=3^{2b}$, so the right side is $3^{3a-2b}$.',
+          'The left side is $\\sqrt{3^{2a+b}}=3^{\\frac{2a+b}{2}}=3^{a+\\frac{b}{2}}$.',
+          'Equate the indices: $a+\\frac{b}{2}=3a-2b$.',
+          'Rearrange: $\\frac{b}{2}+2b=3a-a$, so $\\frac{5b}{2}=2a$ and $a=\\frac{5b}{4}$.'
+        ] },
+      { q:'\\sqrt{5^{2a+b}}=\\frac{25^{a}}{5^{b}}', ans:'a=\\frac{3}{2}b',
+        s:[
+          'Use base $5$: $25^{a}=(5^{2})^{a}=5^{2a}$, so the right side is $\\frac{5^{2a}}{5^{b}}=5^{2a-b}$.',
+          'The left side is $\\sqrt{5^{2a+b}}=5^{\\frac{2a+b}{2}}=5^{a+\\frac{b}{2}}$.',
+          'Equate the indices: $a+\\frac{b}{2}=2a-b$.',
+          'Rearrange: $\\frac{b}{2}+b=2a-a$, so $\\frac{3b}{2}=a$ and $a=\\frac{3b}{2}$.'
+        ] },
+      { q:'\\sqrt{2^{2a+3b}}=\\frac{4^{a}}{8^{b}}', ans:'a=\\frac{9}{2}b',
+        s:[
+          'Use base $2$: $4^{a}=2^{2a}$ and $8^{b}=2^{3b}$, so the right side is $\\frac{2^{2a}}{2^{3b}}=2^{2a-3b}$.',
+          'The left side is $\\sqrt{2^{2a+3b}}=2^{\\frac{2a+3b}{2}}=2^{a+\\frac{3b}{2}}$.',
+          'Equate the indices: $a+\\frac{3b}{2}=2a-3b$.',
+          'Rearrange: $\\frac{3b}{2}+3b=2a-a$, so $\\frac{9b}{2}=a$ and $a=\\frac{9b}{2}$.'
+        ] },
+      { q:'\\sqrt[3]{2^{3a+b}}=\\frac{8^{a}}{2^{2b}}', ans:'a=\\frac{7}{6}b',
+        s:[
+          'Use base $2$: $8^{a}=(2^{3})^{a}=2^{3a}$, so the right side is $\\frac{2^{3a}}{2^{2b}}=2^{3a-2b}$.',
+          'The left side is $\\sqrt[3]{2^{3a+b}}=\\left(2^{3a+b}\\right)^{\\frac{1}{3}}=2^{\\frac{3a+b}{3}}=2^{a+\\frac{b}{3}}$.',
+          'Equate the indices: $a+\\frac{b}{3}=3a-2b$.',
+          'Rearrange: $\\frac{b}{3}+2b=3a-a$, so $\\frac{7b}{3}=2a$ and $a=\\frac{7b}{6}$.'
+        ] },
+      { q:'\\sqrt{3^{2a+b}}=9^{a}\\times3^{-2b}', ans:'a=\\frac{5}{2}b',
+        s:[
+          'Use base $3$: $9^{a}=(3^{2})^{a}=3^{2a}$, so $9^{a}\\times3^{-2b}=3^{2a}\\times3^{-2b}=3^{2a-2b}$.',
+          'The left side is $\\sqrt{3^{2a+b}}=3^{a+\\frac{b}{2}}$.',
+          'Equate the indices: $a+\\frac{b}{2}=2a-2b$.',
+          'Rearrange: $\\frac{b}{2}+2b=2a-a$, so $\\frac{5b}{2}=a$ and $a=\\frac{5b}{2}$.'
+        ] }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('epit|'+a.q+'|'+b.q,
+      [ T('By writing both sides as powers of the same base, express $a$ in terms of $b$.'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '$\\text{(a)}\\quad '+a.ans+"$" }, { text: '$\\text{(b)}\\quad '+b.ans+"$" }],
+      [ T('(a)  '+a.s[0]), T(a.s[1]), T(a.s[2]), T(a.s[3]),
+        T('(b)  '+b.s[0]), T(b.s[1]), T(b.s[2]), T(b.s[3]) ]);
+  }
+};
+
+const tExamExpandPower = {
+  id:'exam-expand-power', strand:'Q9', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { A:3, B:1, m:'\\frac{3}{4}', twom:'\\frac{3}{2}', sgn:'-', a:9, b:1, c:-6 },
+      { A:2, B:3, m:'\\frac{1}{2}', twom:'1', sgn:'+', a:4, b:9, c:12 },
+      { A:5, B:2, m:'\\frac{2}{3}', twom:'\\frac{4}{3}', sgn:'-', a:25, b:4, c:-20 },
+      { A:1, B:4, m:'\\frac{3}{2}', twom:'3', sgn:'+', a:1, b:16, c:8 },
+      { A:3, B:2, m:'\\frac{5}{4}', twom:'\\frac{5}{2}', sgn:'+', a:9, b:4, c:12 },
+      { A:2, B:5, m:'\\frac{3}{2}', twom:'3', sgn:'-', a:4, b:25, c:-20 },
+      { A:4, B:1, m:'\\frac{1}{4}', twom:'\\frac{1}{2}', sgn:'-', a:16, b:1, c:-8 }
+    ];
+    const xpow = (c, e) => {
+      const coef = c === 1 ? '' : String(c);
+      return e === '1' ? coef + 'x' : coef + 'x^{' + e + '}';
+    };
+    const mk = d => {
+      const t1 = xpow(d.A, d.m);
+      const t2 = xpow(d.B, '-' + d.m);
+      const mid = d.sgn === '-' ? ' - ' : ' + ';
+      const midCoef = 2 * d.A * d.B;
+      return {
+        q:'\\left(' + t1 + mid + t2 + '\\right)^{2}',
+        ans:'a=' + d.a + ',\\ b=' + d.b + ',\\ c=' + d.c + ',\\ n=' + d.twom,
+        s:[
+          'Expand the square: $\\left(' + t1 + mid + t2 + '\\right)^{2}=\\left(' + t1 + '\\right)^{2}' + mid + midCoef + ' + \\left(' + t2 + '\\right)^{2}$.',
+          'Simplify each term: $=' + xpow(d.a, d.twom) + mid + midCoef + ' + ' + xpow(d.b, '-' + d.twom) + '$.',
+          'Write the negative power as a fraction: $=' + xpow(d.a, d.twom) + mid + midCoef + ' + \\frac{' + d.b + '}{x^{' + d.twom + '}}$.',
+          'Compare with $ax^{n}+\\frac{b}{x^{n}}+c$: $a=' + d.a + '$, $b=' + d.b + '$, $c=' + d.c + '$, $n=' + d.twom + '$.'
+        ]
+      };
+    };
+    const a = mk(pick(data));
+    let b = mk(pick(data)), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = mk(pick(data));
+    return Q('eep|'+a.q+'|'+b.q,
+      [ T('Express in the form $ax^{n}+\\frac{b}{x^{n}}+c$,'),
+        T('with constants $a$, $b$, $c$ and $n$.'),
+        T('$\\text{(a)}\\quad '+a.q+'$'),
+        T('$\\text{(b)}\\quad '+b.q+'$') ],
+      [{ text: '$\\text{(a)}\\quad '+a.ans+"$" }, { text: '$\\text{(b)}\\quad '+b.ans+"$" }],
+      [ T('(a)  '+a.s[0]), T(a.s[1]), T(a.s[2]), T(a.s[3]),
+        T('(b)  '+b.s[0]), T(b.s[1]), T(b.s[2]), T(b.s[3]) ]);
+  }
+};
+
+const tExamMakeSubject = {
+  id:'exam-make-subject', strand:'Q9', difficulty:4, isNew:true,
+  gen(){
+    const data = [
+      { q:'4^{ax}=b\\times8^{x}', ans:'x=\\frac{\\log_2 b}{2a-3}',
+        s:[
+          'Write both exponential terms with base $2$: $4^{ax}=(2^{2})^{ax}=2^{2ax}$ and $8^{x}=(2^{3})^{x}=2^{3x}$.',
+          'The equation becomes $2^{2ax}=b\\times2^{3x}$. Divide both sides by $2^{3x}$: $2^{2ax-3x}=b$, that is $2^{(2a-3)x}=b$.',
+          'Take logarithms base $2$ of both sides: $(2a-3)x=\\log_2 b$.',
+          'Therefore $x=\\frac{\\log_2 b}{2a-3}$ (for $b>0$ and $a\\neq\\frac{3}{2}$).'
+        ] },
+      { q:'9^{ax}=b\\times27^{x}', ans:'x=\\frac{\\log_3 b}{2a-3}',
+        s:[
+          'Use base $3$: $9^{ax}=(3^{2})^{ax}=3^{2ax}$ and $27^{x}=(3^{3})^{x}=3^{3x}$.',
+          'So $3^{2ax}=b\\times3^{3x}$. Dividing by $3^{3x}$ gives $3^{(2a-3)x}=b$.',
+          'Take logarithms base $3$: $(2a-3)x=\\log_3 b$.',
+          'Therefore $x=\\frac{\\log_3 b}{2a-3}$ (for $b>0$ and $a\\neq\\frac{3}{2}$).'
+        ] },
+      { q:'8^{ax}=b\\times4^{x}', ans:'x=\\frac{\\log_2 b}{3a-2}',
+        s:[
+          'Use base $2$: $8^{ax}=(2^{3})^{ax}=2^{3ax}$ and $4^{x}=(2^{2})^{x}=2^{2x}$.',
+          'So $2^{3ax}=b\\times2^{2x}$. Dividing by $2^{2x}$ gives $2^{(3a-2)x}=b$.',
+          'Take logarithms base $2$: $(3a-2)x=\\log_2 b$.',
+          'Therefore $x=\\frac{\\log_2 b}{3a-2}$ (for $b>0$ and $a\\neq\\frac{2}{3}$).'
+        ] },
+      { q:'2^{ax}=b\\times5^{x}', ans:'x=\\frac{\\ln b}{a\\ln2-\\ln5}',
+        s:[
+          'The bases $2$ and $5$ are not powers of a common integer, so take natural logarithms of both sides: $\\ln\\left(2^{ax}\\right)=\\ln\\left(b\\times5^{x}\\right)$.',
+          'Use the log laws $\\ln(p^{q})=q\\ln p$ and $\\ln(pq)=\\ln p+\\ln q$: $ax\\ln2=\\ln b+x\\ln5$.',
+          'Collect the $x$ terms: $ax\\ln2-x\\ln5=\\ln b$, so $x(a\\ln2-\\ln5)=\\ln b$.',
+          'Therefore $x=\\frac{\\ln b}{a\\ln2-\\ln5}$ (for $b>0$ and $a\\ln2\\neq\\ln5$).'
+        ] },
+      { q:'25^{ax}=b\\times5^{x}', ans:'x=\\frac{\\log_5 b}{2a-1}',
+        s:[
+          'Use base $5$: $25^{ax}=(5^{2})^{ax}=5^{2ax}$, so the equation is $5^{2ax}=b\\times5^{x}$.',
+          'Divide both sides by $5^{x}$: $5^{(2a-1)x}=b$.',
+          'Take logarithms base $5$: $(2a-1)x=\\log_5 b$.',
+          'Therefore $x=\\frac{\\log_5 b}{2a-1}$ (for $b>0$ and $a\\neq\\frac{1}{2}$).'
+        ] },
+      { q:'4^{x+a}=b\\times8^{2x}', ans:'x=\\frac{2a-\\log_2 b}{4}',
+        s:[
+          'Write base $2$: $4^{x+a}=2^{2(x+a)}=2^{2x+2a}$ and $8^{2x}=2^{3\\times2x}=2^{6x}$.',
+          'So $2^{2x+2a}=b\\times2^{6x}$. Taking logarithms base $2$: $2x+2a=\\log_2 b+6x$.',
+          'Collect the $x$ terms: $2a-\\log_2 b=6x-2x=4x$.',
+          'Therefore $x=\\frac{2a-\\log_2 b}{4}$ (for $b>0$).'
+        ] },
+      { q:'3^{ax+1}=b\\times9^{x}', ans:'x=\\frac{\\log_3 b-1}{a-2}',
+        s:[
+          'Use base $3$: $9^{x}=(3^{2})^{x}=3^{2x}$, so the equation is $3^{ax+1}=b\\times3^{2x}$.',
+          'Divide both sides by $3^{2x}$: $3^{ax+1-2x}=b$, that is $3^{(a-2)x+1}=b$.',
+          'Take logarithms base $3$: $(a-2)x+1=\\log_3 b$, so $(a-2)x=\\log_3 b-1$.',
+          'Therefore $x=\\frac{\\log_3 b-1}{a-2}$ (for $b>0$ and $a\\neq2$).'
+        ] }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('ems|'+a.q+'|'+b.q,
+      [ T('Make $x$ the subject of each equation, where $a$ and $b$ are constants and $b>0$.'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$'),
+        T('Give each answer in a simplified form.') ],
+      [{ text: '$\\text{(a)}\\quad '+a.ans+"$" }, { text: '$\\text{(b)}\\quad '+b.ans+"$" }],
+      [ T('(a)  '+a.s[0]), T(a.s[1]), T(a.s[2]), T(a.s[3]),
+        T('(b)  '+b.s[0]), T(b.s[1]), T(b.s[2]), T(b.s[3]) ]);
+  }
+};
+
+const tExamWordedIndex = {
+  id:'exam-worded-index', strand:'Q9', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { key:'bacteria',
+        text:'A culture of bacteria doubles every 3 hours. The number of bacteria after $t$ hours is $N=N_0\\times2^{t/3}$.',
+        parts:['(a)  Write $64$ as a power of $2.$',
+               '(b)  Hence find the time when the number of bacteria is $64$ times $N_0.$'],
+        ans:'(a) $64=2^{6}$   (b) $18$ hours',
+        sol:[
+          'Set $N=64N_0$: $64N_0=N_0\\times2^{t/3}$, so $2^{t/3}=64$.',
+          '(a)  $64=2^{6}$.',
+          'Therefore $2^{t/3}=2^{6}$, so $\\frac{t}{3}=6$.',
+          '(b)  $t=18$ hours.'
+        ] },
+      { key:'medicine',
+        text:'A medicine leaves the body so that after $t$ hours the amount remaining is $A=A_0\\times2^{-t/4}$.',
+        parts:['(a)  Write $\\frac{1}{32}$ as a power of $2.$',
+               '(b)  Hence find the time when the amount remaining is $\\frac{1}{32}$ of $A_0.$'],
+        ans:'(a) $\\frac{1}{32}=2^{-5}$   (b) $20$ hours',
+        sol:[
+          'Set $A=\\frac{1}{32}A_0$: $A_0\\times2^{-t/4}=\\frac{1}{32}A_0$, so $2^{-t/4}=\\frac{1}{32}$.',
+          '(a)  $\\frac{1}{32}=2^{-5}$.',
+          'Therefore $2^{-t/4}=2^{-5}$, so $-\\frac{t}{4}=-5$.',
+          '(b)  $t=20$ hours.'
+        ] },
+      { key:'folding',
+        text:'Each fold doubles the thickness of a sheet of paper. After $n$ folds the thickness is $T=t_0\\times2^{n}$, where $t_0$ is the thickness of one sheet.',
+        parts:['(a)  Write $128$ as a power of $2.$',
+               '(b)  Hence find the number of folds needed for the thickness to be $128$ times $t_0.$'],
+        ans:'(a) $128=2^{7}$   (b) $7$ folds',
+        sol:[
+          'Set $T=128t_0$: $128t_0=t_0\\times2^{n}$, so $2^{n}=128$.',
+          '(a)  $128=2^{7}$.',
+          'Therefore $2^{n}=2^{7}$, so $n=7$.',
+          '(b)  $7$ folds are needed.'
+        ] },
+      { key:'investment',
+        text:'An investment doubles in value every 12 years. Its value after $t$ years is $V=V_0\\times2^{t/12}$.',
+        parts:['(a)  Write $8$ as a power of $2.$',
+               '(b)  Hence find the time when the investment is $8$ times its original value.'],
+        ans:'(a) $8=2^{3}$   (b) $36$ years',
+        sol:[
+          'Set $V=8V_0$: $8V_0=V_0\\times2^{t/12}$, so $2^{t/12}=8$.',
+          '(a)  $8=2^{3}$.',
+          'Therefore $\\frac{t}{12}=3$.',
+          '(b)  $t=36$ years.'
+        ] },
+      { key:'memory',
+        text:'The memory capacity of a computer doubles every 2 years. After $t$ years the capacity is $C=C_0\\times2^{t/2}$.',
+        parts:['(a)  Write $32$ as a power of $2.$',
+               '(b)  Hence find the time when the capacity is $32$ times $C_0.$'],
+        ans:'(a) $32=2^{5}$   (b) $10$ years',
+        sol:[
+          'Set $C=32C_0$: $32C_0=C_0\\times2^{t/2}$, so $2^{t/2}=32$.',
+          '(a)  $32=2^{5}$.',
+          'Therefore $\\frac{t}{2}=5$.',
+          '(b)  $t=10$ years.'
+        ] },
+      { key:'radioactive',
+        text:'A radioactive substance has a half-life of 5 days. The mass remaining after $t$ days is $m=m_0\\times2^{-t/5}$.',
+        parts:['(a)  Write $\\frac{1}{64}$ as a power of $2.$',
+               '(b)  Hence find the time when $\\frac{1}{64}$ of the original mass remains.'],
+        ans:'(a) $\\frac{1}{64}=2^{-6}$   (b) $30$ days',
+        sol:[
+          'Set $m=\\frac{1}{64}m_0$: $m_0\\times2^{-t/5}=\\frac{1}{64}m_0$, so $2^{-t/5}=\\frac{1}{64}$.',
+          '(a)  $\\frac{1}{64}=2^{-6}$.',
+          'Therefore $2^{-t/5}=2^{-6}$, so $-\\frac{t}{5}=-6$.',
+          '(b)  $t=30$ days.'
+        ] },
+      { key:'bits',
+        text:'A computer stores one of $2^{n}$ different codes using $n$ bits.',
+        parts:['(a)  Write $256$ as a power of $2.$',
+               '(b)  Hence find the number of bits needed to store $256$ different codes.'],
+        ans:'(a) $256=2^{8}$   (b) $8$ bits',
+        sol:[
+          'We need $2^{n}=256$.',
+          '(a)  $256=2^{8}$.',
+          'Therefore $2^{n}=2^{8}$, so $n=8$.',
+          '(b)  $8$ bits are needed.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('ewi|'+c.key,
+      [ T(c.text), T(c.parts[0]), T(c.parts[1]) ],
+      c.ans.split('   ').map(s => ({ text: s })),
+      c.sol.map(T));
+  }
+};
+
 const TOPICS = [
   tEvalUnit, tEvalNegative, tEvalFractionNeg, tEvalRational, tEvalDecimal, tEvalChallenge,
   tForm4Basic, tForm4Roots, tForm4Combine,
@@ -2998,13 +3370,15 @@ const TOPICS = [
   tSurdsSimplify, tSurdsRationalise, tSurdsExpand, tSurdsEquation, tSurdsNested, tSurdsContext, tSurdsCompare,
   tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden, tReasonIndexError,
   tWordedFindK, tWordedInversePower, tWordedVolumeArea, tWordedSquareCuboid,
-  tWordedSurds, tWordedSurdsChallenge
+  tWordedSurds, tWordedSurdsChallenge,
+  tExamCombinePower, tExamPowersInTerms, tExamExpandPower, tExamMakeSubject, tExamWordedIndex
 ];
 
 const STRAND_LABEL = {
   Q1:'Evaluating indices', Q2:'Writing as powers of 4', Q3:'Simplifying index expressions',
   Q4:'Solving index equations', Q5:'Roots and powers of x', Q6:'Surds',
-  Q7:'Reasoning and challenge', Q8:'Worded and applied problems'
+  Q7:'Reasoning and challenge', Q8:'Worded and applied problems',
+  Q9:'Exam-style extension'
 };
 
 /* ============================================================
