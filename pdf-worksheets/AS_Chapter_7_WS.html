@@ -421,8 +421,8 @@ function emitRuns(runs, x0, y, size, items, variant){
    LAYOUT — question layout
    ============================================================ */
 const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
-const LEVEL_COLORS = {2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
-const LEVEL_NAMES = {1:'Level 1', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
+const LEVEL_NAMES = {1:'Level 1 — Black', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
 const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
 const QUESTION_GAP = 14;
@@ -506,15 +506,13 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   let contentY = qTop + fs*0.78;
 
   const level = q.level || 1;
-  if (level >= 2){
+  {
     const radius = fs*0.72;
     const cx = MG + numColW/2;
     const cy = contentY - fs*0.35;
     items.push({ t:'badge', cx:cx, cy:cy, r:radius,
       color: LEVEL_COLORS[level] || LEVEL_COLORS[2],
       text: String(index+1), size: fs*0.9 });
-  } else {
-    items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
   }
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
 
