@@ -138,7 +138,7 @@
 </div>
 
 <p class="hint no-print">
-  Generates a <b>worksheet</b> drawn from the AS logarithms topic bank.
+  Generates a <b>two-page worksheet</b> drawn from the AS logarithms topic bank.
   Use the <b>Level</b> menu to choose a difficulty; question numbers are
   green, blue and red for levels 2, 3 and 4. Answers appear on the right
   when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes full
@@ -3437,7 +3437,7 @@ const TOPICS = [
 
 
 /* ============================================================
-   Composition — fill one page
+   Composition — fill two pages
    ============================================================ */
 const DISABLED_KEY = 'as-chapter-7-logarithms-disabled-v1';
 const DEFAULT_DISABLED = [];
@@ -3517,15 +3517,15 @@ function generateSheet(){
   const levelSel = selectedLevel();
   let selected;
   if (levelSel !== 'all'){
-    selected = pool.slice(0, 20);
+    selected = pool.slice(0, 40);
     while (selected.length > 0 &&
-           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 1){
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
       selected.pop();
     }
     if (pool.length < 10){
       const topicsForLevel = activeTopics();
       let extraTries = 0, extraMisses = 0;
-      while (selected.length < 12 && topicsForLevel.length &&
+      while (selected.length < 20 && topicsForLevel.length &&
              extraTries < 30 && extraMisses < 8){
         extraTries++;
         const topic = pick(topicsForLevel);
@@ -3541,7 +3541,7 @@ function generateSheet(){
         c.topicId = topic.id;
         const trial = selected.concat([c]);
         trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
-        if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length === 1){
+        if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
           selected = trial;
           usedKeys.add(c.key);
           extraMisses = 0;
@@ -3559,7 +3559,7 @@ function generateSheet(){
     }
     selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
     while (selected.length > 0 &&
-           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 1){
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
       let removed = false;
       for (const lv of [1,2,3,4]){
         const group = selected.filter(q => q.level === lv);
@@ -3579,11 +3579,11 @@ function generateSheet(){
     extras.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
     let fillTries = 0, fillMisses = 0;
     for (const q of extras){
-      if (selected.length >= 14 || fillTries >= 12 || fillMisses >= 4) break;
+      if (selected.length >= 20 || fillTries >= 12 || fillMisses >= 4) break;
       fillTries++;
       const trial = selected.concat([q]);
       trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
-      if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length === 1){
+      if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
         selected = trial;
         fillMisses = 0;
       } else {
