@@ -20,6 +20,9 @@
     background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
     font-size:14px;}
   .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:var(--accent); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
   .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
   .toolbar input[type=number],.toolbar input[type=text],.toolbar select{padding:7px 9px; border-radius:8px;
     border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
@@ -67,7 +70,7 @@
   .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
   .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
   .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.5px;
-    text-transform:uppercase; color:#fff; background:#0f172a; border-radius:20px;
+    text-transform:uppercase; color:#fff; background:var(--accent); border-radius:20px;
     padding:2px 7px;}
   .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
     gap:8px; justify-content:flex-end; flex-wrap:wrap;}
@@ -96,6 +99,7 @@
 
 <div class="toolbar no-print">
   <span class="tb-title">AS Chapter 7 Logarithms</span>
+  <span class="tb-new">New questions</span>
   <label>Sheet title
     <input id="titleInput" type="text" value="Logarithms" spellcheck="false">
   </label>
@@ -456,7 +460,7 @@ function answerBlockMetrics(q, fs){
   if (!q.answers || !q.answers.length){ q._ansMetrics = { ansFs: fs, lines: [] }; return q._ansMetrics; }
   const ruleX = columnRuleX();
   const rightX = ruleX + 8;
-  const rightW = PW - MG - rightX - 4;
+  const rightW = PW - MG - rightX - 16;
   const partWidth = function(str, size){
     const toks = textToTokens(str);
     let w = 0;
@@ -471,8 +475,17 @@ function answerBlockMetrics(q, fs){
          q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
     ansFs -= 0.5;
   }
-  const ansStr = q.answers.map(a => a.text).join('   ');
-  q._ansMetrics = { ansFs: ansFs, lines: wrapTokens(textToTokens(ansStr), ansFs, false, rightW) };
+  let lines;
+  if (q.answers.length >= 3){
+    lines = [];
+    for (const a of q.answers){
+      lines = lines.concat(wrapTokens(textToTokens(a.text), ansFs, false, rightW));
+    }
+  } else {
+    const ansStr = q.answers.map(a => a.text).join('   ');
+    lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
+  }
+  q._ansMetrics = { ansFs: ansFs, lines: lines };
   return q._ansMetrics;
 }
 
@@ -1223,7 +1236,8 @@ const tSolveLogLaw = {
     return Q('sll|' + v.q,
       [ T('Solve $' + v.q + '$.') ],
       [ { text:'$x = ' + v.ans + '$' } ],
-      v.sol.map(s => T(s)) );
+      [ T('Use the product and quotient laws to write the left-hand side as a single logarithm, then equate arguments (or use the definition of a logarithm). Always check that the final value makes every logarithm argument positive.') ]
+        .concat(v.sol.map(s => T(s))) );
   }
 };
 
@@ -1250,7 +1264,8 @@ const tContextDecay = {
     return Q('ctx|' + v.q,
       [ T(v.q) ],
       [ { text:'$t = ' + v.ans + '$' } ],
-      v.sol.map(s => T(s)) );
+      [ T('Substitute the given value, divide by the initial amount, then write both sides as powers of the same base so that the exponents can be compared.') ]
+        .concat(v.sol.map(s => T(s))) );
   }
 };
 
@@ -2148,7 +2163,7 @@ function powLine(base, exp, powVal){
   if (exp === 1) return String(base);
   return base + '^{' + exp + '} = ' + powVal;
 }
-function buildThreePartQuestion(intro, parts, prefix){
+function buildThreePartQuestion(intro, parts, prefix, note){
   const labels = ['i','ii','iii'];
   const blocks = [ T(intro) ];
   parts.forEach(function(p, i){
@@ -2159,6 +2174,7 @@ function buildThreePartQuestion(intro, parts, prefix){
     return { text:'(' + labels[i] + ') ' + p.ans };
   });
   const solution = [];
+  if (note) solution.push(T(note));
   parts.forEach(function(p, i){
     p.sol.forEach(function(s, j){
       solution.push(T((j === 0 ? '(' + labels[i] + ') ' : '') + s));
@@ -2518,7 +2534,8 @@ const tSolveLogApplied = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeAppliedRichter(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Form and solve a logarithmic equation for each problem:', parts.slice(0,3), 'slapp');
+    return buildThreePartQuestion('Form and solve a logarithmic equation for each problem:', parts.slice(0,3), 'slapp',
+      'Identify the unknown, write the relationship as a logarithm, then use the definition or the log laws to solve it. Finish by stating the answer in the context of the problem.');
   }
 };
 
@@ -2664,7 +2681,8 @@ const tSolveLnExact = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeLnLinear(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each equation, giving exact answers:', parts.slice(0,3), 'slnex');
+    return buildThreePartQuestion('Solve each equation, giving exact answers:', parts.slice(0,3), 'slnex',
+      'For each equation, isolate or combine the logarithms first, then take exponentials (or natural logarithms). Remember that $\\ln$ is only defined for positive arguments, so check every answer.');
   }
 };
 
@@ -2753,7 +2771,8 @@ const tSolveLogLinearInLog = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeLogLinearA(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each equation for $x$, giving exact answers:', parts.slice(0,3), 'sllil');
+    return buildThreePartQuestion('Solve each equation for $x$, giving exact answers:', parts.slice(0,3), 'sllil',
+      'Collect the log terms on one side, use the log laws to combine them, then solve the resulting equation. Give exact answers and check each logarithm argument is positive.');
   }
 };
 
@@ -2849,7 +2868,8 @@ const tSolveLogBothSides = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeLogBothSides(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slboth');
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slboth',
+      'If the logarithms have the same base, combine them and equate the arguments. If one side is a number, rewrite it as a logarithm of the same base first. Check every answer in the original equation.');
   }
 };
 
@@ -2937,7 +2957,8 @@ const tSolveLogCoefficient = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeCoefWhole(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slcoef');
+    return buildThreePartQuestion('Solve each equation for $x$:', parts.slice(0,3), 'slcoef',
+      'Deal with the coefficient first: use the power law or divide both sides so that a single logarithm remains. Then convert to exponential form and solve, checking the domain.');
   }
 };
 
@@ -3038,7 +3059,8 @@ const tSolveLogAppliedExact = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeGrowthExact(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each problem, giving exact answers:', parts.slice(0,3), 'slexact');
+    return buildThreePartQuestion('Solve each problem, giving exact answers:', parts.slice(0,3), 'slexact',
+      'Substitute the given value, divide by the initial amount, then take logarithms of both sides. Rearrange to make the unknown the subject and give the exact answer.');
   }
 };
 
@@ -3142,7 +3164,8 @@ const tSolveLogQuadratic = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeQuadSquare(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Find all values of $x$ that satisfy each equation:', parts.slice(0,3), 'slquad');
+    return buildThreePartQuestion('Find all values of $x$ that satisfy each equation:', parts.slice(0,3), 'slquad',
+      'Let $u=\\log_{b} x$, solve the resulting quadratic in $u$, then convert each value of $u$ back to $x$. Remember that $x$ must be positive.');
   }
 };
 
@@ -3228,7 +3251,8 @@ const tSolveLogQuadraticArgs = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeSumArgs(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve each equation for $x$, remembering that logarithms need positive arguments:', parts.slice(0,3), 'slqargs');
+    return buildThreePartQuestion('Solve each equation for $x$, remembering that logarithms need positive arguments:', parts.slice(0,3), 'slqargs',
+      'Combine the logarithms, convert to an equation in $x$, then check every logarithm argument is positive. Reject any root that makes an argument zero or negative.');
   }
 };
 
@@ -3330,7 +3354,8 @@ const tSolveLogSimultaneous = {
     const parts = [];
     for (const maker of makers){ const p = maker(); if (p) parts.push(p); }
     while (parts.length < 3){ const p = makeSimSameBase(); if (!p) break; parts.push(p); }
-    return buildThreePartQuestion('Solve the simultaneous equations:', parts.slice(0,3), 'slsim');
+    return buildThreePartQuestion('Solve the simultaneous equations:', parts.slice(0,3), 'slsim',
+      'Let $U=\\log x$ and $V=\\log y$ (or combine the equations directly), solve the resulting linear or quadratic system, then convert back. Check the values satisfy the original equations.');
   }
 };
 
@@ -3414,6 +3439,15 @@ const tSolveLogReasoning = {
 
 function logPart(id, text, ans, sol){ return { id:id, text:text, ans:ans, sol:sol }; }
 function pickDistinct(arr, n){ return shuffle(arr.slice()).slice(0, n); }
+function pickDistinctAnswers(arr, n){
+  const picked = [], used = new Set();
+  for (const item of shuffle(arr.slice())){
+    if (used.has(item.ans)) continue;
+    used.add(item.ans); picked.push(item);
+    if (picked.length === n) break;
+  }
+  return picked;
+}
 
 /* ---------- Simplifying logs of powers and roots of the base ---------- */
 
@@ -3588,7 +3622,8 @@ const tSimplifyLogBaseLaws = {
   gen(){
     const parts = pickDistinct(LOG_BASE_LAW_PARTS, 3);
     return buildThreePartQuestion('Given $b>0$, simplify each of the following:',
-      parts, 'slbl');
+      parts, 'slbl',
+      'Use $\\log_{b} b^{k}=k$ together with the product, quotient and power laws. Convert every term to a power of $b$ first, then combine the exponents.');
   }
 };
 
@@ -3707,7 +3742,8 @@ const tExpressLogsInXYZ = {
   gen(){
     const parts = pickDistinct(EXPRESS_XYZ_PARTS, 3);
     return buildThreePartQuestion('If $x=\\log a$, $y=\\log b$ and $z=\\log c$, express each of the following in terms of $x$, $y$ and $z$:',
-      parts, 'exyz');
+      parts, 'exyz',
+      'Use the product, quotient and power laws to split each expression into separate logarithms. Substitute $x=\\log a$, $y=\\log b$ and $z=\\log c$ only at the final step.');
   }
 };
 
@@ -3879,7 +3915,874 @@ const tSolveLogEquationsRich = {
   gen(){
     const trio = pick(LOG_EQ_TRIOS).map(function(k){ return LOG_EQ_ITEMS[k]; });
     return buildThreePartQuestion('Solve each equation for $x$, checking that your solutions are valid:',
-      trio, 'sleq');
+      trio, 'sleq',
+      'Start by finding the domain: every logarithm argument must be positive. Combine logarithms where possible, solve the resulting equation, then reject any value outside the domain.');
+  }
+};
+
+/* ============================================================
+   Blue-badge additions (difficulty 3) — natural-log forms,
+   exact Ae^B solutions and original-angle variants
+   ============================================================ */
+
+/* Expressing natural-log expressions in terms of a = ln 2 and b = ln 5. */
+const EXPRESS_LN_AB_PARTS = [
+  logPart('ln50', '$\\ln 50$', '$a+2b$', [
+    'Write $50$ as a product of powers of $2$ and $5$: $50=2\\times5^{2}$.',
+    'Use the product law: $\\ln 50=\\ln 2+\\ln(5^{2})$.',
+    'Use the power law: $\\ln(5^{2})=2\\ln 5=2b$.',
+    'Since $\\ln 2=a$, we get $\\ln 50=a+2b$.'
+  ]),
+  logPart('ln016', '$\\ln 0.16$', '$2a-2b$', [
+    'Write $0.16$ as a fraction and simplify: $0.16=\\frac{16}{100}=\\frac{4}{25}$.',
+    'Use the quotient law: $\\ln\\left(\\frac{4}{25}\\right)=\\ln 4-\\ln 25$.',
+    '$\\ln 4=\\ln(2^{2})=2\\ln 2=2a$.',
+    '$\\ln 25=\\ln(5^{2})=2\\ln 5=2b$.',
+    'Therefore $\\ln 0.16=2a-2b$.'
+  ]),
+  logPart('ln20', '$\\ln 20$', '$2a+b$', [
+    '$20=4\\times5=2^{2}\\times5$.',
+    'Use the product law: $\\ln 20=\\ln(2^{2})+\\ln 5$.',
+    'Use the power law: $\\ln(2^{2})=2\\ln 2=2a$.',
+    'So $\\ln 20=2a+b$.'
+  ]),
+  logPart('ln40', '$\\ln 40$', '$3a+b$', [
+    '$40=8\\times5=2^{3}\\times5$.',
+    'Use the product law: $\\ln 40=\\ln(2^{3})+\\ln 5$.',
+    'Use the power law: $\\ln(2^{3})=3\\ln 2=3a$.',
+    'So $\\ln 40=3a+b$.'
+  ]),
+  logPart('ln100', '$\\ln 100$', '$2a+2b$', [
+    '$100=4\\times25=2^{2}\\times5^{2}$.',
+    'Use the product and power laws: $\\ln 100=2\\ln 2+2\\ln 5$.',
+    'So $\\ln 100=2a+2b$.'
+  ]),
+  logPart('ln04', '$\\ln 0.4$', '$a-b$', [
+    'Write $0.4$ as a fraction: $0.4=\\frac{4}{10}=\\frac{2}{5}$.',
+    'Use the quotient law: $\\ln 0.4=\\ln 2-\\ln 5$.',
+    'So $\\ln 0.4=a-b$.'
+  ]),
+  logPart('ln25', '$\\ln 2.5$', '$b-a$', [
+    'Write $2.5$ as a fraction: $2.5=\\frac{5}{2}$.',
+    'Use the quotient law: $\\ln 2.5=\\ln 5-\\ln 2$.',
+    'So $\\ln 2.5=b-a$.'
+  ]),
+  logPart('ln025', '$\\ln 0.25$', '$-2a$', [
+    'Write $0.25$ as a fraction: $0.25=\\frac{1}{4}=\\frac{1}{2^{2}}=2^{-2}$.',
+    'Use the power law: $\\ln(2^{-2})=-2\\ln 2$.',
+    'So $\\ln 0.25=-2a$.'
+  ]),
+  logPart('ln004', '$\\ln 0.04$', '$-2b$', [
+    'Write $0.04$ as a fraction: $0.04=\\frac{1}{25}=\\frac{1}{5^{2}}=5^{-2}$.',
+    'Use the power law: $\\ln(5^{-2})=-2\\ln 5$.',
+    'So $\\ln 0.04=-2b$.'
+  ]),
+  logPart('ln125', '$\\ln 125$', '$3b$', [
+    '$125=5^{3}$.',
+    'Use the power law: $\\ln 125=3\\ln 5$.',
+    'So $\\ln 125=3b$.'
+  ]),
+  logPart('ln8', '$\\ln 8$', '$3a$', [
+    '$8=2^{3}$.',
+    'Use the power law: $\\ln 8=3\\ln 2$.',
+    'So $\\ln 8=3a$.'
+  ]),
+  logPart('ln05', '$\\ln 0.5$', '$-a$', [
+    'Write $0.5$ as a fraction: $0.5=\\frac{1}{2}=2^{-1}$.',
+    'Use the power law: $\\ln(2^{-1})=-\\ln 2$.',
+    'So $\\ln 0.5=-a$.'
+  ]),
+  logPart('ln02', '$\\ln 0.2$', '$-b$', [
+    'Write $0.2$ as a fraction: $0.2=\\frac{1}{5}=5^{-1}$.',
+    'Use the power law: $\\ln(5^{-1})=-\\ln 5$.',
+    'So $\\ln 0.2=-b$.'
+  ]),
+  logPart('ln200', '$\\ln 200$', '$3a+2b$', [
+    '$200=8\\times25=2^{3}\\times5^{2}$.',
+    'Use the product and power laws: $\\ln 200=3\\ln 2+2\\ln 5$.',
+    'So $\\ln 200=3a+2b$.'
+  ]),
+  logPart('ln500', '$\\ln 500$', '$2a+3b$', [
+    '$500=4\\times125=2^{2}\\times5^{3}$.',
+    'Use the product and power laws: $\\ln 500=2\\ln 2+3\\ln 5$.',
+    'So $\\ln 500=2a+3b$.'
+  ]),
+  logPart('ln008', '$\\ln 0.08$', '$a-2b$', [
+    'Write $0.08$ as a fraction and simplify: $0.08=\\frac{8}{100}=\\frac{2}{25}$.',
+    'Use the quotient law: $\\ln\\left(\\frac{2}{25}\\right)=\\ln 2-\\ln 25$.',
+    '$\\ln 25=2\\ln 5=2b$, so $\\ln 0.08=a-2b$.'
+  ]),
+  logPart('ln0125', '$\\ln 0.125$', '$-3a$', [
+    'Write $0.125$ as a fraction: $0.125=\\frac{1}{8}=2^{-3}$.',
+    'Use the power law: $\\ln(2^{-3})=-3\\ln 2$.',
+    'So $\\ln 0.125=-3a$.'
+  ]),
+  logPart('ln0625', '$\\ln 0.625$', '$b-3a$', [
+    'Write $0.625$ as a fraction: $0.625=\\frac{5}{8}$.',
+    'Use the quotient law: $\\ln\\left(\\frac{5}{8}\\right)=\\ln 5-\\ln 8$.',
+    '$\\ln 8=3\\ln 2=3a$, so $\\ln 0.625=b-3a$.'
+  ]),
+  logPart('lnsqrt2', '$\\ln\\sqrt{2}$', '$\\frac{a}{2}$', [
+    'Write the square root as a power: $\\sqrt{2}=2^{1/2}$.',
+    'Use the power law: $\\ln\\sqrt{2}=\\frac{1}{2}\\ln 2$.',
+    'So $\\ln\\sqrt{2}=\\frac{a}{2}$.'
+  ]),
+  logPart('lnsqrt5', '$\\ln\\sqrt{5}$', '$\\frac{b}{2}$', [
+    'Write the square root as a power: $\\sqrt{5}=5^{1/2}$.',
+    'Use the power law: $\\ln\\sqrt{5}=\\frac{1}{2}\\ln 5$.',
+    'So $\\ln\\sqrt{5}=\\frac{b}{2}$.'
+  ]),
+  logPart('lnsqrt10', '$\\ln\\sqrt{10}$', '$\\frac{a+b}{2}$', [
+    'Write $\\sqrt{10}=(2\\times5)^{1/2}$.',
+    'Use the power and product laws: $\\ln\\sqrt{10}=\\frac{1}{2}(\\ln 2+\\ln 5)$.',
+    'So $\\ln\\sqrt{10}=\\frac{a+b}{2}$.'
+  ]),
+  logPart('ln2sqrt5', '$\\ln(2\\sqrt{5})$', '$a+\\frac{b}{2}$', [
+    'Write $2\\sqrt{5}=2\\times5^{1/2}$.',
+    'Use the product and power laws: $\\ln(2\\sqrt{5})=\\ln 2+\\frac{1}{2}\\ln 5$.',
+    'So $\\ln(2\\sqrt{5})=a+\\frac{b}{2}$.'
+  ]),
+  logPart('ln1sqrt2', '$\\ln\\left(\\frac{1}{\\sqrt{2}}\\right)$', '$-\\frac{a}{2}$', [
+    'Write $\\frac{1}{\\sqrt{2}}=2^{-1/2}$.',
+    'Use the power law: $\\ln(2^{-1/2})=-\\frac{1}{2}\\ln 2$.',
+    'So $\\ln\\left(\\frac{1}{\\sqrt{2}}\\right)=-\\frac{a}{2}$.'
+  ]),
+  logPart('ln002', '$\\ln 0.02$', '$-a-2b$', [
+    'Write $0.02$ as a fraction: $0.02=\\frac{1}{50}=\\frac{1}{2\\times5^{2}}$.',
+    'Use the quotient and product laws: $\\ln 0.02=-(\\ln 2+2\\ln 5)$.',
+    'So $\\ln 0.02=-a-2b$.'
+  ]),
+  logPart('ln32', '$\\ln 32$', '$5a$', [
+    '$32=2^{5}$.',
+    'Use the power law: $\\ln 32=5\\ln 2$.',
+    'So $\\ln 32=5a$.'
+  ]),
+  logPart('ln0008', '$\\ln 0.008$', '$-3b$', [
+    'Write $0.008$ as a fraction: $0.008=\\frac{1}{125}=5^{-3}$.',
+    'Use the power law: $\\ln(5^{-3})=-3\\ln 5$.',
+    'So $\\ln 0.008=-3b$.'
+  ]),
+  logPart('sum5016', '$\\ln 50+\\ln 0.16$', '$3a$', [
+    'From the earlier results, $\\ln 50=a+2b$ and $\\ln 0.16=2a-2b$.',
+    'Add them: $\\ln 50+\\ln 0.16=(a+2b)+(2a-2b)=3a$.',
+    'Equivalently, $\\ln(50\\times0.16)=\\ln 8=3\\ln 2=3a$.'
+  ]),
+  logPart('sum0425', '$\\ln 0.4+\\ln 2.5$', '$0$', [
+    '$\\ln 0.4=a-b$ and $\\ln 2.5=b-a$.',
+    'Add them: $(a-b)+(b-a)=0$.',
+    'Equivalently, $0.4\\times2.5=1$, so the sum is $\\ln 1=0$.'
+  ]),
+  logPart('diff2008', '$\\ln 200-\\ln 8$', '$2b$', [
+    '$\\ln 200=3a+2b$ and $\\ln 8=3a$.',
+    'Subtract: $(3a+2b)-3a=2b$.',
+    'Equivalently, $\\ln\\left(\\frac{200}{8}\\right)=\\ln 25=2\\ln 5=2b$.'
+  ]),
+  logPart('sum008125', '$\\ln 0.08+\\ln 125$', '$a+b$', [
+    '$\\ln 0.08=a-2b$ and $\\ln 125=3b$.',
+    'Add them: $(a-2b)+3b=a+b$.',
+    'Equivalently, $0.08\\times125=10$, so the sum is $\\ln 10=\\ln 2+\\ln 5=a+b$.'
+  ]),
+  logPart('diff4004', '$\\ln 40-\\ln 0.4$', '$2a+2b$', [
+    '$\\ln 40=3a+b$ and $\\ln 0.4=a-b$.',
+    'Subtract: $(3a+b)-(a-b)=2a+2b$.',
+    'Equivalently, $\\frac{40}{0.4}=100$, so the difference is $\\ln 100=2a+2b$.'
+  ])
+];
+
+const tExpressLnInAB = {
+  id:'express-ln-in-ab', strand:'L7', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXPRESS_LN_AB_PARTS, 3);
+    return buildThreePartQuestion('If $a=\\ln 2$ and $b=\\ln 5$, find each of the following in terms of $a$ and $b$:',
+      parts, 'exlnab',
+      'Use the laws of logarithms: $\\ln(MN)=\\ln M+\\ln N$, $\\ln\\left(\\frac{M}{N}\\right)=\\ln M-\\ln N$ and $\\ln(M^{k})=k\\ln M$. Write each number as a product or quotient of powers of $2$ and $5$ first.');
+  }
+};
+
+/* Solving natural-log equations and giving the answer in the form A e^B. */
+const LN_AE_B_PARTS = [
+  logPart('ae-sample', '$2\\ln x+\\ln 9=3$', '$x=\\frac{1}{3}e^{3/2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'So $\\ln(x^{2})+\\ln 9=3$, which becomes $\\ln(9x^{2})=3$ by the product law.',
+    'Take exponentials of both sides: $9x^{2}=e^{3}$.',
+    'Divide by $9$: $x^{2}=\\frac{e^{3}}{9}$.',
+    'Since $x>0$, take the positive square root: $x=\\frac{e^{3/2}}{3}=\\frac{1}{3}e^{3/2}$.',
+    'Hence $A=\\frac{1}{3}$ and $B=\\frac{3}{2}$.'
+  ]),
+  logPart('ae-ln4', '$\\ln x+\\ln 4=5$', '$x=\\frac{1}{4}e^{5}$', [
+    'The logarithm requires $x>0$.',
+    'Use the product law: $\\ln(4x)=5$.',
+    'Take exponentials of both sides: $4x=e^{5}$.',
+    'Divide by $4$: $x=\\frac{e^{5}}{4}=\\frac{1}{4}e^{5}$.',
+    'Hence $A=\\frac{1}{4}$ and $B=5$.'
+  ]),
+  logPart('ae-25', '$2\\ln x+\\ln 25=4$', '$x=\\frac{1}{5}e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'Combine with the product law: $\\ln(25x^{2})=4$.',
+    'Take exponentials: $25x^{2}=e^{4}$.',
+    'Divide by $25$: $x^{2}=\\frac{e^{4}}{25}$.',
+    'Since $x>0$, $x=\\frac{e^{2}}{5}=\\frac{1}{5}e^{2}$. Hence $A=\\frac{1}{5}$ and $B=2$.'
+  ]),
+  logPart('ae-8', '$3\\ln x+\\ln 8=6$', '$x=\\frac{1}{2}e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $3\\ln x=\\ln(x^{3})$.',
+    'Combine with the product law: $\\ln(8x^{3})=6$.',
+    'Take exponentials: $8x^{3}=e^{6}$.',
+    'Divide by $8$: $x^{3}=\\frac{e^{6}}{8}$.',
+    'Since $x>0$, $x=\\frac{e^{2}}{2}=\\frac{1}{2}e^{2}$. Hence $A=\\frac{1}{2}$ and $B=2$.'
+  ]),
+  logPart('ae-minus9', '$2\\ln x-\\ln 9=3$', '$x=3e^{3/2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'Use the quotient law: $\\ln\\left(\\frac{x^{2}}{9}\\right)=3$.',
+    'Take exponentials: $\\frac{x^{2}}{9}=e^{3}$.',
+    'Multiply by $9$: $x^{2}=9e^{3}$.',
+    'Since $x>0$, $x=3e^{3/2}$. Hence $A=3$ and $B=\\frac{3}{2}$.'
+  ]),
+  logPart('ae-81', '$4\\ln x+\\ln 81=8$', '$x=\\frac{1}{3}e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $4\\ln x=\\ln(x^{4})$.',
+    'Combine with the product law: $\\ln(81x^{4})=8$.',
+    'Take exponentials: $81x^{4}=e^{8}$.',
+    'Divide by $81$: $x^{4}=\\frac{e^{8}}{81}$.',
+    'Since $x>0$, $x=\\frac{e^{2}}{3}=\\frac{1}{3}e^{2}$ (because $3^{4}=81$). Hence $A=\\frac{1}{3}$ and $B=2$.'
+  ]),
+  logPart('ae-ln4diff', '$\\ln x-\\ln 4=5$', '$x=4e^{5}$', [
+    'The logarithm requires $x>0$.',
+    'Use the quotient law: $\\ln\\left(\\frac{x}{4}\\right)=5$.',
+    'Take exponentials: $\\frac{x}{4}=e^{5}$.',
+    'Multiply by $4$: $x=4e^{5}$.',
+    'Hence $A=4$ and $B=5$.'
+  ]),
+  logPart('ae-16', '$2\\ln x+\\ln 16=6$', '$x=\\frac{1}{4}e^{3}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'Combine with the product law: $\\ln(16x^{2})=6$.',
+    'Take exponentials: $16x^{2}=e^{6}$.',
+    'Divide by $16$: $x^{2}=\\frac{e^{6}}{16}$.',
+    'Since $x>0$, $x=\\frac{e^{3}}{4}=\\frac{1}{4}e^{3}$. Hence $A=\\frac{1}{4}$ and $B=3$.'
+  ]),
+  logPart('ae-minus8', '$3\\ln x-\\ln 8=6$', '$x=2e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $3\\ln x=\\ln(x^{3})$.',
+    'Use the quotient law: $\\ln\\left(\\frac{x^{3}}{8}\\right)=6$.',
+    'Take exponentials: $\\frac{x^{3}}{8}=e^{6}$.',
+    'Multiply by $8$: $x^{3}=8e^{6}$.',
+    'Since $x>0$, $x=2e^{2}$. Hence $A=2$ and $B=2$.'
+  ]),
+  logPart('ae-minus16', '$2\\ln x-\\ln 16=4$', '$x=4e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'Use the quotient law: $\\ln\\left(\\frac{x^{2}}{16}\\right)=4$.',
+    'Take exponentials: $\\frac{x^{2}}{16}=e^{4}$.',
+    'Multiply by $16$: $x^{2}=16e^{4}$.',
+    'Since $x>0$, $x=4e^{2}$. Hence $A=4$ and $B=2$.'
+  ]),
+  logPart('ae-32', '$5\\ln x+\\ln 32=10$', '$x=\\frac{1}{2}e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $5\\ln x=\\ln(x^{5})$.',
+    'Combine with the product law: $\\ln(32x^{5})=10$.',
+    'Take exponentials: $32x^{5}=e^{10}$.',
+    'Divide by $32$: $x^{5}=\\frac{e^{10}}{32}$.',
+    'Since $x>0$, $x=\\frac{e^{2}}{2}=\\frac{1}{2}e^{2}$ (because $2^{5}=32$). Hence $A=\\frac{1}{2}$ and $B=2$.'
+  ]),
+  logPart('ae-27', '$3\\ln x+\\ln 27=9$', '$x=\\frac{1}{3}e^{3}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $3\\ln x=\\ln(x^{3})$.',
+    'Combine with the product law: $\\ln(27x^{3})=9$.',
+    'Take exponentials: $27x^{3}=e^{9}$.',
+    'Divide by $27$: $x^{3}=\\frac{e^{9}}{27}$.',
+    'Since $x>0$, $x=\\frac{e^{3}}{3}=\\frac{1}{3}e^{3}$. Hence $A=\\frac{1}{3}$ and $B=3$.'
+  ]),
+  logPart('ae-36', '$2\\ln x+\\ln 36=5$', '$x=\\frac{1}{6}e^{5/2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln x=\\ln(x^{2})$.',
+    'Combine with the product law: $\\ln(36x^{2})=5$.',
+    'Take exponentials: $36x^{2}=e^{5}$.',
+    'Divide by $36$: $x^{2}=\\frac{e^{5}}{36}$.',
+    'Since $x>0$, $x=\\frac{e^{5/2}}{6}=\\frac{1}{6}e^{5/2}$. Hence $A=\\frac{1}{6}$ and $B=\\frac{5}{2}$.'
+  ]),
+  logPart('ae-25b', '$\\ln x+2\\ln 5=3$', '$x=\\frac{1}{25}e^{3}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $2\\ln 5=\\ln(5^{2})=\\ln 25$.',
+    'Use the product law: $\\ln(25x)=3$.',
+    'Take exponentials: $25x=e^{3}$.',
+    'Divide by $25$: $x=\\frac{e^{3}}{25}=\\frac{1}{25}e^{3}$. Hence $A=\\frac{1}{25}$ and $B=3$.'
+  ]),
+  logPart('ae-minus16b', '$4\\ln x-\\ln 16=8$', '$x=2e^{2}$', [
+    'The logarithm requires $x>0$.',
+    'Use the power law: $4\\ln x=\\ln(x^{4})$.',
+    'Use the quotient law: $\\ln\\left(\\frac{x^{4}}{16}\\right)=8$.',
+    'Take exponentials: $\\frac{x^{4}}{16}=e^{8}$.',
+    'Multiply by $16$: $x^{4}=16e^{8}$.',
+    'Since $x>0$, $x=2e^{2}$. Hence $A=2$ and $B=2$.'
+  ]),
+  logPart('ae-cancel', '$\\ln(3x)+\\ln\\left(\\frac{x}{3}\\right)=3$', '$x=e^{3/2}$', [
+    'Both arguments must be positive, so $x>0$.',
+    'Use the product law: $\\ln\\left(3x\\cdot\\frac{x}{3}\\right)=\\ln(x^{2})$.',
+    'So $\\ln(x^{2})=3$.',
+    'Take exponentials: $x^{2}=e^{3}$.',
+    'Since $x>0$, $x=e^{3/2}$. Hence $A=1$ and $B=\\frac{3}{2}$.'
+  ]),
+  logPart('ae-two-roots', '$\\ln(9x^{2})=3$', '$x=\\pm\\frac{1}{3}e^{3/2}$', [
+    '$9x^{2}$ is positive for every $x\\ne0$, so the equation is defined for all $x\\ne0$.',
+    'Take exponentials of both sides: $9x^{2}=e^{3}$.',
+    'Divide by $9$: $x^{2}=\\frac{e^{3}}{9}$.',
+    'Take both square roots: $x=\\pm\\frac{e^{3/2}}{3}=\\pm\\frac{1}{3}e^{3/2}$.',
+    'Both values are valid because the argument is $9x^{2}>0$. In the form $Ae^{B}$, $A=\\pm\\frac{1}{3}$ and $B=\\frac{3}{2}$.'
+  ]),
+  logPart('ae-ln3x', '$2\\ln(3x)=3$', '$x=\\frac{1}{3}e^{3/2}$', [
+    'The argument must be positive, so $x>0$.',
+    'Divide both sides by $2$: $\\ln(3x)=\\frac{3}{2}$.',
+    'Take exponentials: $3x=e^{3/2}$.',
+    'Divide by $3$: $x=\\frac{1}{3}e^{3/2}$. Hence $A=\\frac{1}{3}$ and $B=\\frac{3}{2}$.'
+  ])
+];
+
+const tSolveLnAeB = {
+  id:'solve-ln-ae-b', strand:'L7', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(LN_AE_B_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer in the form $Ae^{B}$ where $A$ and $B$ are rational numbers:',
+      parts, 'lnaeb',
+      'Use the power law to turn coefficients into powers, then the product or quotient law to combine the logarithms. Take exponentials of both sides, solve for $x$, and keep only the positive root when the equation contains $\\ln x$.');
+  }
+};
+
+/* ============================================================
+   Exponential equations solved with logarithms
+   The attached exercise family, plus rich, creative and
+   original-angle variants.
+   ============================================================ */
+
+function sf3(v){ return v.toPrecision(3); }
+function expTex(p, q){
+  const px = (p === 1) ? 'x' : p + 'x';
+  if (q === 0) return px;
+  return px + (q > 0 ? ' + ' + q : ' - ' + Math.abs(q));
+}
+function minusQTex(q){
+  if (q === 0) return '';
+  return q > 0 ? ' - ' + q : ' + ' + Math.abs(q);
+}
+function rhsText(v){ return String(Math.round(v * 1e9) / 1e9); }
+
+function makeExpScaledPart(a, b, p, q, rhs){
+  const c = Math.round(a * rhs * 1e9) / 1e9;
+  const t = Math.log(rhs) / Math.log(b);
+  const x = (t - q) / p;
+  const xStr = sf3(x);
+  const ex = expTex(p, q);
+  const coeff = (a === 1) ? '' : rhsText(a) + '\\times ';
+  const text = '$' + coeff + rhsText(b) + '^{' + ex + '} = ' + rhsText(c) + '$';
+  const R = rhsText(rhs);
+  const sol = [];
+  if (a !== 1){
+    sol.push('Divide both sides by $' + rhsText(a) + '$: $' + rhsText(b) + '^{' + ex + '} = ' + R + '$.');
+  } else {
+    sol.push('The exponential term is already isolated: $' + rhsText(b) + '^{' + ex + '} = ' + R + '$.');
+  }
+  const exLn = (ex === 'x') ? 'x' : '\\left(' + ex + '\\right)';
+  sol.push('Take natural logarithms of both sides: $' + exLn + '\\ln ' + rhsText(b) + ' = \\ln ' + R + '$.');
+  if (p === 1 && q === 0){
+    sol.push('So $x = \\frac{\\ln ' + R + '}{\\ln ' + rhsText(b) + '} \\approx ' + xStr + '$.');
+  } else if (p === 1){
+    sol.push('So $x = \\frac{\\ln ' + R + '}{\\ln ' + rhsText(b) + '}' + minusQTex(q) + ' \\approx ' + xStr + '$.');
+  } else {
+    sol.push('So $' + p + 'x = \\frac{\\ln ' + R + '}{\\ln ' + rhsText(b) + '}' + minusQTex(q) + ' \\approx ' + sf3(p * x) + '$.');
+    sol.push('Hence $x \\approx ' + xStr + '$.');
+  }
+  return {
+    id:'es|' + a + '|' + b + '|' + p + '|' + q + '|' + rhs,
+    text:text, ans:'$x \\approx ' + xStr + '$', sol:sol
+  };
+}
+
+/* ---------- Level 2: a coefficient times one exponential ---------- */
+const EXP_SCALED_PARTS = [
+  [3, 4, 1, 0, 30],
+  [1000, 1.02, 1, 0, 10],
+  [6, 7, 1, 1, 0.2],
+  [5, 2, 2, -5, 18.8],
+  [4, 3, 1, -5, 0.25],
+  [1, 5, 4, 3, 28],
+  [2, 4, 2, 1, 50],
+  [0.5, 3, 1, 0, 240],
+  [2, 5, 2, -1, 3.75],
+  [40, 2, 1, 0, 1.375],
+  [300, 1.015, 1, 0, 1.5],
+  [9, 2, 1, 4, 10],
+  [7, 10, 2, -1, 35],
+  [20, 3, 2, 1, 20],
+  [0.4, 2, 1, 0, 22.5]
+].map(function(p){ return makeExpScaledPart(p[0], p[1], p[2], p[3], p[4]); });
+
+const tSolveExpLogsSimple = {
+  id:'solve-exp-logs-simple', strand:'L7', level:2, difficulty:2, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_SCALED_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer correct to 3 significant figures:',
+      parts, 'selogsim');
+  }
+};
+
+/* ---------- Level 3: bases on both sides, numeric answers ---------- */
+const EXP_BOTH_PARTS = [
+  logPart('b1', '$3^{2x} = 4^{x-1}$', '$x \\approx -1.71$', [
+    'Take natural logarithms of both sides: $2x\\ln 3 = (x-1)\\ln 4$.',
+    'Expand the right-hand side: $2x\\ln 3 = x\\ln 4 - \\ln 4$.',
+    'Collect the $x$ terms on one side: $x(2\\ln 3 - \\ln 4) = -\\ln 4$.',
+    'So $x = \\frac{-\\ln 4}{2\\ln 3 - \\ln 4} \\approx -1.71$.'
+  ]),
+  logPart('b2', '$5^{x} = 6^{x-1}$', '$x \\approx 9.83$', [
+    'Take natural logarithms: $x\\ln 5 = (x-1)\\ln 6$.',
+    'Expand: $x\\ln 5 = x\\ln 6 - \\ln 6$.',
+    'Collect the $x$ terms: $x(\\ln 6 - \\ln 5) = \\ln 6$.',
+    'So $x = \\frac{\\ln 6}{\\ln 6 - \\ln 5} \\approx 9.83$.'
+  ]),
+  logPart('b3', '$3\\times 2^{3x} = 7\\times 3^{3x-2}$', '$x \\approx 1.11$', [
+    'Take natural logarithms: $\\ln 3 + 3x\\ln 2 = \\ln 7 + (3x-2)\\ln 3$.',
+    'Expand the right-hand side: $\\ln 3 + 3x\\ln 2 = \\ln 7 + 3x\\ln 3 - 2\\ln 3$.',
+    'Collect the $x$ terms: $3x(\\ln 2 - \\ln 3) = \\ln 7 - 3\\ln 3$.',
+    'So $x = \\frac{\\ln 7 - 3\\ln 3}{3(\\ln 2 - \\ln 3)} \\approx 1.11$.'
+  ]),
+  logPart('b4', '$4\\times 8^{x-1} = 3\\times 5^{2x+1}$', '$x \\approx -2.98$', [
+    'Take natural logarithms: $\\ln 4 + (x-1)\\ln 8 = \\ln 3 + (2x+1)\\ln 5$.',
+    'Use $\\ln 4 = 2\\ln 2$ and $\\ln 8 = 3\\ln 2$, then expand: $(3x-1)\\ln 2 = \\ln 3 + 2x\\ln 5 + \\ln 5$.',
+    'Collect the $x$ terms: $x(3\\ln 2 - 2\\ln 5) = \\ln 3 + \\ln 5 + \\ln 2$, i.e. $x\\ln\\frac{8}{25} = \\ln 30$.',
+    'So $x = \\frac{\\ln 30}{3\\ln 2 - 2\\ln 5} = \\frac{\\ln 30}{\\ln(8/25)} \\approx -2.98$.'
+  ]),
+  logPart('b5', '$2^{x+1} = 5^{x}$', '$x \\approx 0.756$', [
+    'Take natural logarithms: $(x+1)\\ln 2 = x\\ln 5$.',
+    'Expand: $x\\ln 2 + \\ln 2 = x\\ln 5$.',
+    'Collect the $x$ terms: $x(\\ln 5 - \\ln 2) = \\ln 2$.',
+    'So $x = \\frac{\\ln 2}{\\ln 5 - \\ln 2} \\approx 0.756$.'
+  ]),
+  logPart('b6', '$5^{x-2} = 3^{x}$', '$x \\approx 6.30$', [
+    'Take natural logarithms: $(x-2)\\ln 5 = x\\ln 3$.',
+    'Expand: $x\\ln 5 - 2\\ln 5 = x\\ln 3$.',
+    'Collect the $x$ terms: $x(\\ln 5 - \\ln 3) = 2\\ln 5$.',
+    'So $x = \\frac{2\\ln 5}{\\ln 5 - \\ln 3} \\approx 6.30$.'
+  ]),
+  logPart('b7', '$2^{3x} = 3e^{x}$', '$x \\approx 1.02$', [
+    'Take natural logarithms: $3x\\ln 2 = \\ln 3 + x$ (because $\\ln e^{x} = x$).',
+    'Collect the $x$ terms: $x(3\\ln 2 - 1) = \\ln 3$.',
+    'So $x = \\frac{\\ln 3}{3\\ln 2 - 1} \\approx 1.02$.'
+  ]),
+  logPart('b8', '$e^{2x} = 5\\times 2^{x}$', '$x \\approx 1.23$', [
+    'Take natural logarithms: $2x = \\ln 5 + x\\ln 2$.',
+    'Collect the $x$ terms: $x(2 - \\ln 2) = \\ln 5$.',
+    'So $x = \\frac{\\ln 5}{2 - \\ln 2} \\approx 1.23$.'
+  ]),
+  logPart('b9', '$5\\times 3^{x} = 8^{x+2}$', '$x \\approx -2.60$', [
+    'Take natural logarithms: $\\ln 5 + x\\ln 3 = (x+2)\\ln 8$.',
+    'Expand: $\\ln 5 + x\\ln 3 = x\\ln 8 + 2\\ln 8$.',
+    'Collect the $x$ terms: $x(\\ln 3 - \\ln 8) = 2\\ln 8 - \\ln 5$.',
+    'So $x = \\frac{2\\ln 8 - \\ln 5}{\\ln 3 - \\ln 8} \\approx -2.60$.'
+  ]),
+  logPart('b10', '$3^{2x+1} = 7\\times 2^{x-2}$', '$x \\approx -0.358$', [
+    'Take natural logarithms: $(2x+1)\\ln 3 = \\ln 7 + (x-2)\\ln 2$.',
+    'Expand: $2x\\ln 3 + \\ln 3 = \\ln 7 + x\\ln 2 - 2\\ln 2$.',
+    'Collect the $x$ terms: $x(2\\ln 3 - \\ln 2) = \\ln 7 - 2\\ln 2 - \\ln 3$.',
+    'So $x = \\frac{\\ln 7 - 2\\ln 2 - \\ln 3}{2\\ln 3 - \\ln 2} \\approx -0.358$.'
+  ]),
+  logPart('b11', '$6^{x} = 2^{2x+1}$', '$x \\approx 1.71$', [
+    'Take natural logarithms: $x\\ln 6 = (2x+1)\\ln 2$.',
+    'Expand: $x\\ln 6 = 2x\\ln 2 + \\ln 2$.',
+    'Collect the $x$ terms: $x(\\ln 6 - 2\\ln 2) = \\ln 2$.',
+    'So $x = \\frac{\\ln 2}{\\ln 6 - 2\\ln 2} \\approx 1.71$.'
+  ]),
+  logPart('b12', '$9^{x-1} = 4^{x}$', '$x \\approx 2.71$', [
+    'Take natural logarithms: $(x-1)\\ln 9 = x\\ln 4$.',
+    'Expand: $x\\ln 9 - \\ln 9 = x\\ln 4$.',
+    'Collect the $x$ terms: $x(\\ln 9 - \\ln 4) = \\ln 9$.',
+    'So $x = \\frac{\\ln 9}{\\ln 9 - \\ln 4} \\approx 2.71$.'
+  ]),
+  logPart('b13', '$3\\times 2^{2x} = 5^{x+1}$', '$x \\approx -2.29$', [
+    'Take natural logarithms: $\\ln 3 + 2x\\ln 2 = (x+1)\\ln 5$.',
+    'Expand: $\\ln 3 + 2x\\ln 2 = x\\ln 5 + \\ln 5$.',
+    'Collect the $x$ terms: $x(2\\ln 2 - \\ln 5) = \\ln 5 - \\ln 3$.',
+    'So $x = \\frac{\\ln 5 - \\ln 3}{2\\ln 2 - \\ln 5} \\approx -2.29$.'
+  ]),
+  logPart('b14', '$4^{x+1} = 7\\times 6^{x}$', '$x \\approx -1.38$', [
+    'Take natural logarithms: $(x+1)\\ln 4 = \\ln 7 + x\\ln 6$.',
+    'Expand: $x\\ln 4 + \\ln 4 = \\ln 7 + x\\ln 6$.',
+    'Collect the $x$ terms: $x(\\ln 4 - \\ln 6) = \\ln 7 - \\ln 4$.',
+    'So $x = \\frac{\\ln 7 - \\ln 4}{\\ln 4 - \\ln 6} \\approx -1.38$.'
+  ]),
+  logPart('b15', '$e^{3x-1} = 2^{x}$', '$x \\approx 0.433$', [
+    'Take natural logarithms: $3x - 1 = x\\ln 2$.',
+    'Collect the $x$ terms: $x(3 - \\ln 2) = 1$.',
+    'So $x = \\frac{1}{3 - \\ln 2} \\approx 0.433$.'
+  ]),
+  logPart('b16', '$2^{x} = e^{x-2}$', '$x \\approx 6.52$', [
+    'Take natural logarithms: $x\\ln 2 = x - 2$.',
+    'Collect the $x$ terms: $x(1 - \\ln 2) = 2$.',
+    'So $x = \\frac{2}{1 - \\ln 2} \\approx 6.52$.'
+  ])
+];
+
+const tSolveExpLogsBothSides = {
+  id:'solve-exp-logs-both-sides', strand:'L7', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_BOTH_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer correct to 3 significant figures:',
+      parts, 'selogbs',
+      'Take natural logarithms of both sides, use $\\ln(a^{n}) = n\\ln a$ and $\\ln(MN) = \\ln M + \\ln N$, then collect every $x$ term on one side and factorise.');
+  }
+};
+
+/* ---------- Level 2: exact answers in terms of natural logarithms ---------- */
+const EXP_LN_EXACT_PARTS = [
+  logPart('c1', '$2\\times 3^{x} = 5$', '$x = \\frac{\\ln(5/2)}{\\ln 3}$', [
+    'Divide both sides by $2$: $3^{x} = \\frac{5}{2}$.',
+    'Take natural logarithms: $x\\ln 3 = \\ln\\frac{5}{2}$.',
+    'Hence $x = \\frac{\\ln(5/2)}{\\ln 3}$.'
+  ]),
+  logPart('c2', '$5\\times 7^{x} = 3$', '$x = \\frac{\\ln(3/5)}{\\ln 7}$', [
+    'Divide both sides by $5$: $7^{x} = \\frac{3}{5}$.',
+    'Take natural logarithms: $x\\ln 7 = \\ln\\frac{3}{5}$.',
+    'Hence $x = \\frac{\\ln(3/5)}{\\ln 7}$.'
+  ]),
+  logPart('c3', '$4e^{x} = 1$', '$x = -\\ln 4$', [
+    'Divide both sides by $4$: $e^{x} = \\frac{1}{4}$.',
+    'Take natural logarithms: $x = \\ln\\frac{1}{4}$.',
+    'Since $\\ln\\frac{1}{4} = -\\ln 4$, we get $x = -\\ln 4$.'
+  ]),
+  logPart('c4', '$3e^{x} = 1$', '$x = -\\ln 3$', [
+    'Divide both sides by $3$: $e^{x} = \\frac{1}{3}$.',
+    'Take natural logarithms: $x = \\ln\\frac{1}{3} = -\\ln 3$.'
+  ]),
+  logPart('c5', '$2^{2x} = 5$', '$x = \\frac{\\ln 5}{2\\ln 2}$', [
+    'Take natural logarithms: $2x\\ln 2 = \\ln 5$.',
+    'Divide by $2\\ln 2$: $x = \\frac{\\ln 5}{2\\ln 2}$.'
+  ]),
+  logPart('c6', '$10^{2x} = 7$', '$x = \\frac{\\ln 7}{2\\ln 10}$', [
+    'Take natural logarithms: $2x\\ln 10 = \\ln 7$.',
+    'Divide by $2\\ln 10$: $x = \\frac{\\ln 7}{2\\ln 10}$.'
+  ]),
+  logPart('c7', '$2^{3x+1} = 10$', '$x = \\frac{\\ln 5}{3\\ln 2}$', [
+    'Take natural logarithms: $(3x+1)\\ln 2 = \\ln 10$.',
+    'So $3x+1 = \\frac{\\ln 10}{\\ln 2}$, hence $3x = \\frac{\\ln 10}{\\ln 2} - 1 = \\frac{\\ln 10 - \\ln 2}{\\ln 2} = \\frac{\\ln 5}{\\ln 2}$.',
+    'Therefore $x = \\frac{\\ln 5}{3\\ln 2}$.'
+  ]),
+  logPart('c8', '$5^{2x-3} = 4$', '$x = \\frac{\\ln 4 + 3\\ln 5}{2\\ln 5}$', [
+    'Take natural logarithms: $(2x-3)\\ln 5 = \\ln 4$.',
+    'So $2x - 3 = \\frac{\\ln 4}{\\ln 5}$, hence $2x = \\frac{\\ln 4}{\\ln 5} + 3$.',
+    'Combine over the common denominator: $2x = \\frac{\\ln 4 + 3\\ln 5}{\\ln 5}$.',
+    'Therefore $x = \\frac{\\ln 4 + 3\\ln 5}{2\\ln 5}$.'
+  ]),
+  logPart('c9', '$2^{x+1} = 5^{x}$', '$x = \\frac{\\ln 2}{\\ln 5 - \\ln 2}$', [
+    'Take natural logarithms: $(x+1)\\ln 2 = x\\ln 5$.',
+    'Expand: $x\\ln 2 + \\ln 2 = x\\ln 5$.',
+    'Collect the $x$ terms: $x(\\ln 5 - \\ln 2) = \\ln 2$.',
+    'Hence $x = \\frac{\\ln 2}{\\ln 5 - \\ln 2}$.'
+  ]),
+  logPart('c10', '$5^{x-2} = 3^{x}$', '$x = \\frac{2\\ln 5}{\\ln 5 - \\ln 3}$', [
+    'Take natural logarithms: $(x-2)\\ln 5 = x\\ln 3$.',
+    'Expand: $x\\ln 5 - 2\\ln 5 = x\\ln 3$.',
+    'Collect the $x$ terms: $x(\\ln 5 - \\ln 3) = 2\\ln 5$.',
+    'Hence $x = \\frac{2\\ln 5}{\\ln 5 - \\ln 3}$.'
+  ]),
+  logPart('c11', '$2^{3x} = 3e^{x}$', '$x = \\frac{\\ln 3}{3\\ln 2 - 1}$', [
+    'Take natural logarithms: $3x\\ln 2 = \\ln 3 + x$.',
+    'Collect the $x$ terms: $x(3\\ln 2 - 1) = \\ln 3$.',
+    'Hence $x = \\frac{\\ln 3}{3\\ln 2 - 1}$.'
+  ]),
+  logPart('c12', '$e^{2x} = 5\\times 2^{x}$', '$x = \\frac{\\ln 5}{2 - \\ln 2}$', [
+    'Take natural logarithms: $2x = \\ln 5 + x\\ln 2$.',
+    'Collect the $x$ terms: $x(2 - \\ln 2) = \\ln 5$.',
+    'Hence $x = \\frac{\\ln 5}{2 - \\ln 2}$.'
+  ]),
+  logPart('c13', '$4\\times 8^{x-1} = 3\\times 5^{2x+1}$', '$x = \\frac{\\ln 30}{\\ln(8/25)}$', [
+    'Take natural logarithms: $\\ln 4 + (x-1)\\ln 8 = \\ln 3 + (2x+1)\\ln 5$.',
+    'Use $\\ln 4 = 2\\ln 2$ and $\\ln 8 = 3\\ln 2$, then expand: $(3x-1)\\ln 2 = \\ln 3 + 2x\\ln 5 + \\ln 5$.',
+    'Collect the $x$ terms: $x(3\\ln 2 - 2\\ln 5) = \\ln 3 + \\ln 5 + \\ln 2 = \\ln 30$.',
+    'Since $3\\ln 2 - 2\\ln 5 = \\ln 8 - \\ln 25 = \\ln\\frac{8}{25}$, we get $x = \\frac{\\ln 30}{\\ln(8/25)}$.'
+  ]),
+  logPart('c14', '$2^{x} = 5^{x+1}$', '$x = \\frac{\\ln 5}{\\ln 2 - \\ln 5}$', [
+    'Take natural logarithms: $x\\ln 2 = (x+1)\\ln 5$.',
+    'Expand: $x\\ln 2 = x\\ln 5 + \\ln 5$.',
+    'Collect the $x$ terms: $x(\\ln 2 - \\ln 5) = \\ln 5$.',
+    'Hence $x = \\frac{\\ln 5}{\\ln 2 - \\ln 5}$.'
+  ]),
+  logPart('c15', '$3^{2x} = 4^{x+1}$', '$x = \\frac{\\ln 4}{2\\ln 3 - \\ln 4}$', [
+    'Take natural logarithms: $2x\\ln 3 = (x+1)\\ln 4$.',
+    'Expand: $2x\\ln 3 = x\\ln 4 + \\ln 4$.',
+    'Collect the $x$ terms: $x(2\\ln 3 - \\ln 4) = \\ln 4$.',
+    'Hence $x = \\frac{\\ln 4}{2\\ln 3 - \\ln 4}$.'
+  ]),
+  logPart('c16', '$e^{3-2x} = 10$', '$x = \\frac{3 - \\ln 10}{2}$', [
+    'Take natural logarithms: $3 - 2x = \\ln 10$.',
+    'Solve for $x$: $2x = 3 - \\ln 10$.',
+    'Hence $x = \\frac{3 - \\ln 10}{2}$.'
+  ]),
+  logPart('c17', '$4^{x+2} = 3^{2x}$', '$x = \\frac{2\\ln 4}{2\\ln 3 - \\ln 4}$', [
+    'Take natural logarithms: $(x+2)\\ln 4 = 2x\\ln 3$.',
+    'Expand: $x\\ln 4 + 2\\ln 4 = 2x\\ln 3$.',
+    'Collect the $x$ terms: $x(2\\ln 3 - \\ln 4) = 2\\ln 4$.',
+    'Hence $x = \\frac{2\\ln 4}{2\\ln 3 - \\ln 4}$.'
+  ])
+];
+
+const tSolveExpLnExact = {
+  id:'solve-exp-ln-exact', strand:'L7', level:2, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_LN_EXACT_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer in terms of natural logarithms:',
+      parts, 'selnex',
+      'Isolate the exponential, take natural logarithms of both sides, then rearrange. Leave the answer as an exact expression involving $\\ln$.');
+  }
+};
+
+/* ---------- Level 3: applied contexts (original angle) ---------- */
+const EXP_APPLIED_PARTS = [
+  logPart('ap1', '£1000 is invested at 2% per year compound interest. The amount after $n$ years is $1000(1.02)^{n}$. Find the number of years for the investment to reach £$10000$, correct to 3 significant figures.',
+    '$n \\approx 116$', [
+    'Set the amount equal to £$10000$: $1000(1.02)^{n} = 10000$.',
+    'Divide both sides by $1000$: $(1.02)^{n} = 10$.',
+    'Take natural logarithms: $n\\ln 1.02 = \\ln 10$.',
+    'So $n = \\frac{\\ln 10}{\\ln 1.02} \\approx 116$ years (3 s.f.).'
+  ]),
+  logPart('ap2', '£$2500$ is invested at 3.5% per year compound interest. Find the time, correct to 3 significant figures, for the investment to reach £$4000$.',
+    '$n \\approx 13.7$', [
+    'After $n$ years: $2500(1.035)^{n} = 4000$.',
+    'Divide by $2500$: $(1.035)^{n} = \\frac{4000}{2500} = 1.6$.',
+    'Take natural logarithms: $n\\ln 1.035 = \\ln 1.6$.',
+    'So $n = \\frac{\\ln 1.6}{\\ln 1.035} \\approx 13.7$ years (3 s.f.).'
+  ]),
+  logPart('ap3', '£$1500$ is invested at 4.2% per year compound interest. Find the time, correct to 3 significant figures, for the investment to reach £$2000$.',
+    '$n \\approx 6.99$', [
+    'After $n$ years: $1500(1.042)^{n} = 2000$.',
+    'Divide by $1500$: $(1.042)^{n} = \\frac{4}{3}$.',
+    'Take natural logarithms: $n\\ln 1.042 = \\ln\\frac{4}{3}$.',
+    'So $n = \\frac{\\ln(4/3)}{\\ln 1.042} \\approx 6.99$ years (3 s.f.).'
+  ]),
+  logPart('ap4', 'A car worth £$18000$ depreciates by 15% each year, so its value after $t$ years is $V = 18000(0.85)^{t}$. Find the time, correct to 3 significant figures, for the value to fall to £$6000$.',
+    '$t \\approx 6.76$', [
+    'Set $V = 6000$: $18000(0.85)^{t} = 6000$.',
+    'Divide by $18000$: $(0.85)^{t} = \\frac{1}{3}$.',
+    'Take natural logarithms: $t\\ln 0.85 = \\ln\\frac{1}{3}$.',
+    'So $t = \\frac{\\ln(1/3)}{\\ln 0.85} \\approx 6.76$ years (3 s.f.).'
+  ]),
+  logPart('ap5', 'The mass of a radioactive sample after $t$ years is $M = 80(0.5)^{t/12}$ grams. Find the time, correct to 3 significant figures, for the mass to fall to $15$ g.',
+    '$t \\approx 29.0$', [
+    'Set $M = 15$: $80(0.5)^{t/12} = 15$.',
+    'Divide by $80$: $(0.5)^{t/12} = \\frac{15}{80} = 0.1875$.',
+    'Take natural logarithms: $\\frac{t}{12}\\ln 0.5 = \\ln 0.1875$.',
+    'So $t = \\frac{12\\ln 0.1875}{\\ln 0.5} \\approx 29.0$ years (3 s.f.).'
+  ]),
+  logPart('ap6', 'A bacterial colony grows according to $N = 500(1.15)^{t}$, where $t$ is in hours. Find the time, correct to 3 significant figures, for the colony to reach $5000$.',
+    '$t \\approx 16.5$', [
+    'Set $N = 5000$: $500(1.15)^{t} = 5000$.',
+    'Divide by $500$: $(1.15)^{t} = 10$.',
+    'Take natural logarithms: $t\\ln 1.15 = \\ln 10$.',
+    'So $t = \\frac{\\ln 10}{\\ln 1.15} \\approx 16.5$ hours (3 s.f.).'
+  ]),
+  logPart('ap7', "A town's population is modelled by $P = 12000(1.03)^{t}$, where $t$ is the number of years after 2020. Find when the population reaches $20000$, correct to 3 significant figures.",
+    '$t \\approx 17.3$', [
+    'Set $P = 20000$: $12000(1.03)^{t} = 20000$.',
+    'Divide by $12000$: $(1.03)^{t} = \\frac{5}{3}$.',
+    'Take natural logarithms: $t\\ln 1.03 = \\ln\\frac{5}{3}$.',
+    'So $t = \\frac{\\ln(5/3)}{\\ln 1.03} \\approx 17.3$ years after 2020 (3 s.f.).'
+  ]),
+  logPart('ap8', 'A radioactive substance decays so that its mass after $t$ years is $A = 200e^{-0.05t}$ grams. Find the time, correct to 3 significant figures, for the mass to fall to $50$ g.',
+    '$t \\approx 27.7$', [
+    'Set $A = 50$: $200e^{-0.05t} = 50$.',
+    'Divide by $200$: $e^{-0.05t} = 0.25$.',
+    'Take natural logarithms: $-0.05t = \\ln 0.25$.',
+    'So $t = \\frac{\\ln 0.25}{-0.05} \\approx 27.7$ years (3 s.f.).'
+  ]),
+  logPart('ap9', 'A cup of coffee cools so that its temperature after $t$ minutes is $T = 20 + 80e^{-0.08t}$ degrees Celsius. Find the time, correct to 3 significant figures, for the temperature to reach $50$ degrees Celsius.',
+    '$t \\approx 12.3$', [
+    'Set $T = 50$: $20 + 80e^{-0.08t} = 50$.',
+    'Subtract $20$: $80e^{-0.08t} = 30$, so $e^{-0.08t} = 0.375$.',
+    'Take natural logarithms: $-0.08t = \\ln 0.375$.',
+    'So $t = \\frac{\\ln 0.375}{-0.08} \\approx 12.3$ minutes (3 s.f.).'
+  ]),
+  logPart('ap10', 'Investment A grows as $3000(1.05)^{n}$ and investment B grows as $4000(1.03)^{n}$, where $n$ is in years. Find the time, correct to 3 significant figures, at which the two investments are equal in value.',
+    '$n \\approx 15.0$', [
+    'Set the two values equal: $3000(1.05)^{n} = 4000(1.03)^{n}$.',
+    'Divide by $3000(1.03)^{n}$: $\\left(\\frac{1.05}{1.03}\\right)^{n} = \\frac{4}{3}$.',
+    'Take natural logarithms: $n\\ln\\frac{1.05}{1.03} = \\ln\\frac{4}{3}$.',
+    'So $n = \\frac{\\ln(4/3)}{\\ln(1.05/1.03)} \\approx 15.0$ years (3 s.f.).'
+  ]),
+  logPart('ap11', 'A culture doubles every $6$ hours, so after $t$ hours its size is $N = 800(2)^{t/6}$. Find the time, correct to 3 significant figures, for the culture to reach $5000$.',
+    '$t \\approx 15.9$', [
+    'Set $N = 5000$: $800(2)^{t/6} = 5000$.',
+    'Divide by $800$: $(2)^{t/6} = 6.25$.',
+    'Take natural logarithms: $\\frac{t}{6}\\ln 2 = \\ln 6.25$.',
+    'So $t = \\frac{6\\ln 6.25}{\\ln 2} \\approx 15.9$ hours (3 s.f.).'
+  ]),
+  logPart('ap12', 'A machine loses value so that after $t$ years it is worth $V = 4500(0.96)^{t}$ pounds. Find the time, correct to 3 significant figures, for its value to fall to £$2700$.',
+    '$t \\approx 12.5$', [
+    'Set $V = 2700$: $4500(0.96)^{t} = 2700$.',
+    'Divide by $4500$: $(0.96)^{t} = 0.6$.',
+    'Take natural logarithms: $t\\ln 0.96 = \\ln 0.6$.',
+    'So $t = \\frac{\\ln 0.6}{\\ln 0.96} \\approx 12.5$ years (3 s.f.).'
+  ]),
+  logPart('ap13', 'A population grows according to $P = 600e^{0.09t}$, where $t$ is in years. Find the time, correct to 3 significant figures, for the population to reach $1500$.',
+    '$t \\approx 10.2$', [
+    'Set $P = 1500$: $600e^{0.09t} = 1500$.',
+    'Divide by $600$: $e^{0.09t} = 2.5$.',
+    'Take natural logarithms: $0.09t = \\ln 2.5$.',
+    'So $t = \\frac{\\ln 2.5}{0.09} \\approx 10.2$ years (3 s.f.).'
+  ])
+];
+
+const tSolveExpApplied = {
+  id:'solve-exp-applied', strand:'L7', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_APPLIED_PARTS, 3);
+    return buildThreePartQuestion('Solve each problem, giving your answer correct to 3 significant figures:',
+      parts, 'seapp',
+      'Substitute the given value, divide by the starting amount, then take logarithms of both sides. Make the unknown the subject and round to 3 significant figures.');
+  }
+};
+
+/* ---------- Level 4: exact answers of the form ln a / ln b ---------- */
+const EXP_EXACT_LN_PARTS = [
+  logPart('d1', '$2^{3x-1} = 5^{2-x}$', '$x = \\frac{\\ln 50}{\\ln 40}$', [
+    'Take natural logarithms: $(3x-1)\\ln 2 = (2-x)\\ln 5$.',
+    'Expand: $3x\\ln 2 - \\ln 2 = 2\\ln 5 - x\\ln 5$.',
+    'Collect the $x$ terms: $x(3\\ln 2 + \\ln 5) = 2\\ln 5 + \\ln 2$.',
+    'Use the power and product laws: $3\\ln 2 + \\ln 5 = \\ln 8 + \\ln 5 = \\ln 40$ and $2\\ln 5 + \\ln 2 = \\ln 25 + \\ln 2 = \\ln 50$.',
+    'Hence $x = \\frac{\\ln 50}{\\ln 40}$.'
+  ]),
+  logPart('d2', '$3^{2x-1} = 2^{3-x}$', '$x = \\frac{\\ln 24}{\\ln 18}$', [
+    'Take natural logarithms: $(2x-1)\\ln 3 = (3-x)\\ln 2$.',
+    'Expand: $2x\\ln 3 - \\ln 3 = 3\\ln 2 - x\\ln 2$.',
+    'Collect the $x$ terms: $x(2\\ln 3 + \\ln 2) = 3\\ln 2 + \\ln 3$.',
+    'Use the power and product laws: $2\\ln 3 + \\ln 2 = \\ln 9 + \\ln 2 = \\ln 18$ and $3\\ln 2 + \\ln 3 = \\ln 8 + \\ln 3 = \\ln 24$.',
+    'Hence $x = \\frac{\\ln 24}{\\ln 18}$.'
+  ]),
+  logPart('d3', '$2^{4x-1} = 3^{2-x}$', '$x = \\frac{\\ln 18}{\\ln 48}$', [
+    'Take natural logarithms: $(4x-1)\\ln 2 = (2-x)\\ln 3$.',
+    'Expand: $4x\\ln 2 - \\ln 2 = 2\\ln 3 - x\\ln 3$.',
+    'Collect the $x$ terms: $x(4\\ln 2 + \\ln 3) = 2\\ln 3 + \\ln 2$.',
+    'Use the power and product laws: $4\\ln 2 + \\ln 3 = \\ln 16 + \\ln 3 = \\ln 48$ and $2\\ln 3 + \\ln 2 = \\ln 9 + \\ln 2 = \\ln 18$.',
+    'Hence $x = \\frac{\\ln 18}{\\ln 48}$.'
+  ]),
+  logPart('d4', '$5^{2x-1} = 3^{3-x}$', '$x = \\frac{\\ln 135}{\\ln 75}$', [
+    'Take natural logarithms: $(2x-1)\\ln 5 = (3-x)\\ln 3$.',
+    'Expand: $2x\\ln 5 - \\ln 5 = 3\\ln 3 - x\\ln 3$.',
+    'Collect the $x$ terms: $x(2\\ln 5 + \\ln 3) = 3\\ln 3 + \\ln 5$.',
+    'Use the power and product laws: $2\\ln 5 + \\ln 3 = \\ln 25 + \\ln 3 = \\ln 75$ and $3\\ln 3 + \\ln 5 = \\ln 27 + \\ln 5 = \\ln 135$.',
+    'Hence $x = \\frac{\\ln 135}{\\ln 75}$.'
+  ]),
+  logPart('d5', '$3^{3x-2} = 2^{4-x}$', '$x = \\frac{\\ln 144}{\\ln 54}$', [
+    'Take natural logarithms: $(3x-2)\\ln 3 = (4-x)\\ln 2$.',
+    'Expand: $3x\\ln 3 - 2\\ln 3 = 4\\ln 2 - x\\ln 2$.',
+    'Collect the $x$ terms: $x(3\\ln 3 + \\ln 2) = 4\\ln 2 + 2\\ln 3$.',
+    'Use the power and product laws: $3\\ln 3 + \\ln 2 = \\ln 27 + \\ln 2 = \\ln 54$ and $4\\ln 2 + 2\\ln 3 = \\ln 16 + \\ln 9 = \\ln 144$.',
+    'Hence $x = \\frac{\\ln 144}{\\ln 54}$.'
+  ]),
+  logPart('d6', '$7^{x-2} = 2^{3-x}$', '$x = \\frac{\\ln 392}{\\ln 14}$', [
+    'Take natural logarithms: $(x-2)\\ln 7 = (3-x)\\ln 2$.',
+    'Expand: $x\\ln 7 - 2\\ln 7 = 3\\ln 2 - x\\ln 2$.',
+    'Collect the $x$ terms: $x(\\ln 7 + \\ln 2) = 3\\ln 2 + 2\\ln 7$.',
+    'Use the power and product laws: $\\ln 7 + \\ln 2 = \\ln 14$ and $3\\ln 2 + 2\\ln 7 = \\ln 8 + \\ln 49 = \\ln 392$.',
+    'Hence $x = \\frac{\\ln 392}{\\ln 14}$.'
+  ])
+];
+
+const tSolveExpExactLn = {
+  id:'solve-exp-exact-ln', strand:'L7', level:4, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_EXACT_LN_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer in the form $x = \\frac{\\ln a}{\\ln b}$ where $a$ and $b$ are integers:',
+      parts, 'seexln',
+      'Take natural logarithms, expand, and collect the $x$ terms. Use $n\\ln a = \\ln(a^{n})$ and $\\ln M + \\ln N = \\ln(MN)$ to write the numerator and denominator as single logarithms.');
+  }
+};
+
+/* ---------- Level 4: exact answers of the form log p / (q + log r) ---------- */
+const EXP_EXACT_LOG_PARTS = [
+  logPart('e1', '$10^{x} = 8\\times 5^{-x}$', '$x = \\frac{\\log 8}{1 + \\log 5}$', [
+    'Multiply both sides by $5^{x}$: $10^{x}\\times 5^{x} = 8$.',
+    'Combine the powers of the left-hand side: $(10\\times 5)^{x} = 8$, that is $50^{x} = 8$.',
+    'Take logarithms base $10$: $x\\log 50 = \\log 8$.',
+    'Since $\\log 50 = \\log(10\\times 5) = 1 + \\log 5$, we get $x = \\frac{\\log 8}{1 + \\log 5}$.'
+  ]),
+  logPart('e2', '$10^{2x} = 7\\times 5^{-x}$', '$x = \\frac{\\log 7}{2 + \\log 5}$', [
+    'Multiply both sides by $5^{x}$: $10^{2x}\\times 5^{x} = 7$.',
+    'Rewrite $10^{2x}$ as $(10^{2})^{x} = 100^{x}$, so $(100\\times 5)^{x} = 7$, that is $500^{x} = 7$.',
+    'Take logarithms base $10$: $x\\log 500 = \\log 7$.',
+    'Since $\\log 500 = \\log(100\\times 5) = 2 + \\log 5$, we get $x = \\frac{\\log 7}{2 + \\log 5}$.'
+  ]),
+  logPart('e3', '$10^{3x} = 9\\times 2^{-x}$', '$x = \\frac{\\log 9}{3 + \\log 2}$', [
+    'Multiply both sides by $2^{x}$: $10^{3x}\\times 2^{x} = 9$.',
+    'Rewrite $10^{3x}$ as $(10^{3})^{x} = 1000^{x}$, so $(1000\\times 2)^{x} = 9$, that is $2000^{x} = 9$.',
+    'Take logarithms base $10$: $x\\log 2000 = \\log 9$.',
+    'Since $\\log 2000 = \\log(1000\\times 2) = 3 + \\log 2$, we get $x = \\frac{\\log 9}{3 + \\log 2}$.'
+  ]),
+  logPart('e4', '$10^{x} = 6\\times 4^{-x}$', '$x = \\frac{\\log 6}{1 + \\log 4}$', [
+    'Multiply both sides by $4^{x}$: $10^{x}\\times 4^{x} = 6$.',
+    'Combine the powers: $(10\\times 4)^{x} = 6$, that is $40^{x} = 6$.',
+    'Take logarithms base $10$: $x\\log 40 = \\log 6$.',
+    'Since $\\log 40 = \\log(10\\times 4) = 1 + \\log 4$, we get $x = \\frac{\\log 6}{1 + \\log 4}$.'
+  ]),
+  logPart('e5', '$10^{2x} = 3\\times 4^{-x}$', '$x = \\frac{\\log 3}{2 + \\log 4}$', [
+    'Multiply both sides by $4^{x}$: $10^{2x}\\times 4^{x} = 3$.',
+    'Rewrite $10^{2x}$ as $100^{x}$, so $(100\\times 4)^{x} = 3$, that is $400^{x} = 3$.',
+    'Take logarithms base $10$: $x\\log 400 = \\log 3$.',
+    'Since $\\log 400 = \\log(100\\times 4) = 2 + \\log 4$, we get $x = \\frac{\\log 3}{2 + \\log 4}$.'
+  ]),
+  logPart('e6', '$10^{x} = 12\\times 2^{-x}$', '$x = \\frac{\\log 12}{1 + \\log 2}$', [
+    'Multiply both sides by $2^{x}$: $10^{x}\\times 2^{x} = 12$.',
+    'Combine the powers: $(10\\times 2)^{x} = 12$, that is $20^{x} = 12$.',
+    'Take logarithms base $10$: $x\\log 20 = \\log 12$.',
+    'Since $\\log 20 = \\log(10\\times 2) = 1 + \\log 2$, we get $x = \\frac{\\log 12}{1 + \\log 2}$.'
+  ])
+];
+
+const tSolveExpExactLog10 = {
+  id:'solve-exp-exact-log10', strand:'L7', level:4, difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_EXACT_LOG_PARTS, 3);
+    return buildThreePartQuestion('Solve each equation for $x$, giving your answer in the form $x = \\frac{\\log p}{q + \\log r}$ where $p$, $q$ and $r$ are integers:',
+      parts, 'seexlg',
+      'Multiply through by the power with the negative exponent so that all the powers of $x$ are on one side. Then take logarithms base $10$ and use $\\log(10^{k}) = k$.');
+  }
+};
+
+/* ---------- Level 4: show-that questions ---------- */
+const EXP_SHOW_PARTS = [
+  logPart('s1', 'Given $3^{x}\\times 4^{2x+1} = 6^{x+2}$, show that $x = \\frac{\\ln 9}{\\ln 8}$.',
+    '$x = \\frac{\\ln 9}{\\ln 8}$', [
+    'Write every base as a product of powers of $2$ and $3$: $4 = 2^{2}$ and $6 = 2\\times 3$.',
+    'Then $3^{x}\\times 4^{2x+1} = 3^{x}\\times 2^{4x+2}$ and $6^{x+2} = 2^{x+2}\\times 3^{x+2}$.',
+    'Equate the two sides and divide both sides by $2^{x+2}\\times 3^{x}$: $2^{3x} = 3^{2} = 9$.',
+    'Take natural logarithms: $3x\\ln 2 = \\ln 9$.',
+    'Since $3\\ln 2 = \\ln 8$, this gives $x = \\frac{\\ln 9}{\\ln 8}$, as required.'
+  ]),
+  logPart('s2', 'Given $9^{x}\\times 2^{x+1} = 6^{x+2}$, show that $x = \\frac{\\ln 18}{\\ln 3}$.',
+    '$x = \\frac{\\ln 18}{\\ln 3}$', [
+    'Write $9 = 3^{2}$ and $6 = 2\\times 3$. Then $9^{x}\\times 2^{x+1} = 3^{2x}\\times 2^{x+1}$ and $6^{x+2} = 2^{x+2}\\times 3^{x+2}$.',
+    'Equate the two sides and divide both sides by $2^{x+1}\\times 3^{x}$: $3^{x-2} = 2$.',
+    'Take natural logarithms: $(x-2)\\ln 3 = \\ln 2$.',
+    'Expand and rearrange: $x\\ln 3 = 2\\ln 3 + \\ln 2 = \\ln 9 + \\ln 2 = \\ln 18$.',
+    'Hence $x = \\frac{\\ln 18}{\\ln 3}$, as required.'
+  ]),
+  logPart('s3', 'Given $2^{x}\\times 9^{x+1} = 6^{2x}$, show that $x = \\frac{\\ln 9}{\\ln 2}$.',
+    '$x = \\frac{\\ln 9}{\\ln 2}$', [
+    'Write $9 = 3^{2}$ and $6 = 2\\times 3$. Then $2^{x}\\times 9^{x+1} = 2^{x}\\times 3^{2x+2}$ and $6^{2x} = 2^{2x}\\times 3^{2x}$.',
+    'Equate the two sides and divide both sides by $3^{2x}$: $2^{x}\\times 3^{2} = 2^{2x}$, that is $9\\times 2^{x} = 2^{2x}$.',
+    'Divide both sides by $2^{x}$: $9 = 2^{x}$.',
+    'Take natural logarithms: $\\ln 9 = x\\ln 2$.',
+    'Hence $x = \\frac{\\ln 9}{\\ln 2}$, as required.'
+  ])
+];
+
+const tSolveExpShowThat = {
+  id:'solve-exp-show-that', strand:'L7', level:4, difficulty:4, isNew:true,
+  gen(){
+    const parts = pickDistinctAnswers(EXP_SHOW_PARTS, 3);
+    return buildThreePartQuestion('Show each result, giving every step of your working:',
+      parts, 'seshow',
+      'Write every base as a product of powers of small primes, substitute, then divide out common factors. Finish by taking natural logarithms and rearranging.');
   }
 };
 
@@ -3928,7 +4831,16 @@ const TOPICS = [
   tSimplifyLogBaseLaws,
   tExpressLogsInXYZ,
   tSolveLogEquationsRich,
-  tSolveLogReasoning
+  tExpressLnInAB,
+  tSolveLnAeB,
+  tSolveLogReasoning,
+  tSolveExpLogsSimple,
+  tSolveExpLogsBothSides,
+  tSolveExpLnExact,
+  tSolveExpApplied,
+  tSolveExpExactLn,
+  tSolveExpExactLog10,
+  tSolveExpShowThat
 ];
 
 
@@ -4050,7 +4962,7 @@ function generateSheet(){
     const caps = {1:8, 2:4, 3:3, 4:2};
     selected = [];
     for (const lv of [1,2,3,4]){
-      const group = pool.filter(q => q.level === lv).slice(0, caps[lv] || 99);
+      const group = shuffle(pool.filter(q => q.level === lv)).slice(0, caps[lv] || 99);
       selected = selected.concat(group);
     }
     selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
