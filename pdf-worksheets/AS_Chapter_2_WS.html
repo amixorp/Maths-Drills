@@ -1799,7 +1799,8 @@ const tSurdsSimplify = {
         T('(a)  $\\sqrt{'+a[0]+'}$'),
         T('(b)  $\\sqrt{'+b[0]+'}$') ],
       [{ text: '(a) $'+ans(a)+'$   (b) $'+ans(b)+'$' }],
-      [ T('(a)  '+step(a)),
+      [ T('Find the largest square factor inside the root, then use $\\sqrt{a^{2}b}=a\\sqrt{b}$.'),
+        T('(a)  '+step(a)),
         T('(b)  '+step(b)) ]);
   }
 };
@@ -1808,34 +1809,306 @@ const tSurdsRationalise = {
   id:'surds-rationalise', strand:'Q6', difficulty:2,
   gen(){
     const data = [
-      { q:'\\frac{1}{\\sqrt{2}}', ans:'\\frac{\\sqrt{2}}{2}',
-        step:'Multiply numerator and denominator by $\\sqrt2$: $\\frac{\\sqrt2}{2}$.' },
-      { q:'\\frac{6}{\\sqrt{3}}', ans:'2\\sqrt{3}',
-        step:'Multiply by $\\frac{\\sqrt3}{\\sqrt3}$: $\\frac{6\\sqrt3}{3}=2\\sqrt3$.' },
-      { q:'\\frac{4}{\\sqrt{5}-1}', ans:'\\sqrt{5}+1',
-        step:'Multiply by $\\frac{\\sqrt5+1}{\\sqrt5+1}$: $\\frac{4(\\sqrt5+1)}{5-1}=\\frac{4(\\sqrt5+1)}{4}=\\sqrt5+1$.' },
-      { q:'\\frac{1}{\\sqrt{3}+1}', ans:'\\frac{\\sqrt{3}-1}{2}',
-        step:'Multiply by $\\frac{\\sqrt3-1}{\\sqrt3-1}$: $\\frac{\\sqrt3-1}{3-1}=\\frac{\\sqrt3-1}{2}$.' },
-      { q:'\\frac{5}{\\sqrt{7}+\\sqrt{2}}', ans:'\\sqrt{7}-\\sqrt{2}',
-        step:'Multiply by $\\frac{\\sqrt7-\\sqrt2}{\\sqrt7-\\sqrt2}$: $\\frac{5(\\sqrt7-\\sqrt2)}{7-2}=\\frac{5(\\sqrt7-\\sqrt2)}{5}=\\sqrt7-\\sqrt2$.' },
-      { q:'\\frac{2}{\\sqrt{5}-\\sqrt{3}}', ans:'\\sqrt{5}+\\sqrt{3}',
-        step:'Multiply by $\\frac{\\sqrt5+\\sqrt3}{\\sqrt5+\\sqrt3}$: $\\frac{2(\\sqrt5+\\sqrt3)}{5-3}=\\frac{2(\\sqrt5+\\sqrt3)}{2}=\\sqrt5+\\sqrt3$.' },
-      { q:'\\frac{3}{2+\\sqrt{3}}', ans:'6-3\\sqrt{3}',
-        step:'Multiply by $\\frac{2-\\sqrt3}{2-\\sqrt3}$: $\\frac{3(2-\\sqrt3)}{4-3}=6-3\\sqrt3$.' },
-      { q:'\\frac{1}{3-\\sqrt{5}}', ans:'\\frac{3+\\sqrt{5}}{4}',
-        step:'Multiply by $\\frac{3+\\sqrt5}{3+\\sqrt5}$: $\\frac{3+\\sqrt5}{9-5}=\\frac{3+\\sqrt5}{4}$.' }
+      { q:'\\frac{1}{\\sqrt{2}}', ans:'\\frac{\\sqrt{2}}{2}', sol:[
+        'The denominator is a single surd, so multiply numerator and denominator by $\\sqrt2$.',
+        '$\\frac{1}{\\sqrt2}=\\frac{1\\times\\sqrt2}{\\sqrt2\\times\\sqrt2}=\\frac{\\sqrt2}{2}$.'
+      ] },
+      { q:'\\frac{6}{\\sqrt{3}}', ans:'2\\sqrt{3}', sol:[
+        'Multiply numerator and denominator by $\\sqrt3$.',
+        '$\\frac{6}{\\sqrt3}=\\frac{6\\sqrt3}{\\sqrt3\\times\\sqrt3}=\\frac{6\\sqrt3}{3}$.',
+        'Divide the $6$ and the $3$ by $3$: $2\\sqrt3$.'
+      ] },
+      { q:'\\frac{4}{\\sqrt{5}-1}', ans:'\\sqrt{5}+1', sol:[
+        'The denominator has two terms, so multiply numerator and denominator by its conjugate $\\sqrt5+1$.',
+        '$\\frac{4}{\\sqrt5-1}=\\frac{4(\\sqrt5+1)}{(\\sqrt5-1)(\\sqrt5+1)}$.',
+        'Use the difference of two squares: $(\\sqrt5-1)(\\sqrt5+1)=(\\sqrt5)^2-1^2=5-1=4$.',
+        'So $\\frac{4(\\sqrt5+1)}{4}=\\sqrt5+1$.'
+      ] },
+      { q:'\\frac{1}{\\sqrt{3}+1}', ans:'\\frac{\\sqrt{3}-1}{2}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt3-1$.',
+        '$\\frac{1}{\\sqrt3+1}=\\frac{\\sqrt3-1}{(\\sqrt3+1)(\\sqrt3-1)}$.',
+        'The denominator is $(\\sqrt3)^2-1^2=3-1=2$.',
+        'So the answer is $\\frac{\\sqrt3-1}{2}$.'
+      ] },
+      { q:'\\frac{5}{\\sqrt{7}+\\sqrt{2}}', ans:'\\sqrt{7}-\\sqrt{2}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt7-\\sqrt2$.',
+        '$\\frac{5}{\\sqrt7+\\sqrt2}=\\frac{5(\\sqrt7-\\sqrt2)}{(\\sqrt7+\\sqrt2)(\\sqrt7-\\sqrt2)}$.',
+        'The denominator is $7-2=5$.',
+        'So $\\frac{5(\\sqrt7-\\sqrt2)}{5}=\\sqrt7-\\sqrt2$.'
+      ] },
+      { q:'\\frac{2}{\\sqrt{5}-\\sqrt{3}}', ans:'\\sqrt{5}+\\sqrt{3}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt5+\\sqrt3$.',
+        '$\\frac{2}{\\sqrt5-\\sqrt3}=\\frac{2(\\sqrt5+\\sqrt3)}{(\\sqrt5-\\sqrt3)(\\sqrt5+\\sqrt3)}$.',
+        'The denominator is $5-3=2$.',
+        'So $\\frac{2(\\sqrt5+\\sqrt3)}{2}=\\sqrt5+\\sqrt3$.'
+      ] },
+      { q:'\\frac{3}{2+\\sqrt{3}}', ans:'6-3\\sqrt{3}', sol:[
+        'Multiply numerator and denominator by the conjugate $2-\\sqrt3$.',
+        '$\\frac{3}{2+\\sqrt3}=\\frac{3(2-\\sqrt3)}{(2+\\sqrt3)(2-\\sqrt3)}$.',
+        'The denominator is $2^2-(\\sqrt3)^2=4-3=1$.',
+        'So the answer is $3(2-\\sqrt3)=6-3\\sqrt3$.'
+      ] },
+      { q:'\\frac{1}{3-\\sqrt{5}}', ans:'\\frac{3+\\sqrt{5}}{4}', sol:[
+        'Multiply numerator and denominator by the conjugate $3+\\sqrt5$.',
+        '$\\frac{1}{3-\\sqrt5}=\\frac{3+\\sqrt5}{(3-\\sqrt5)(3+\\sqrt5)}$.',
+        'The denominator is $3^2-(\\sqrt5)^2=9-5=4$.',
+        'So the answer is $\\frac{3+\\sqrt5}{4}$.'
+      ] }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
     while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
     return Q('sr|'+a.q+'|'+b.q,
       [ T('Rationalise the denominator:'),
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('For a single surd denominator, multiply numerator and denominator by that surd. For a two-term denominator, multiply by its conjugate so that the denominator becomes a difference of two squares.'),
-        T('(a)  '+a.step),
-        T('(b)  '+b.step) ]);
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
+  }
+};
+
+const tSurdsRationaliseSingle = {
+  id:'surds-rationalise-single', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{3-\\sqrt6}{\\sqrt6}', ans:'\\frac{\\sqrt6-2}{2}', sol:[
+        'The denominator is a single surd, so multiply numerator and denominator by $\\sqrt6$.',
+        '$\\frac{3-\\sqrt6}{\\sqrt6}=\\frac{(3-\\sqrt6)\\sqrt6}{\\sqrt6\\times\\sqrt6}=\\frac{3\\sqrt6-6}{6}$.',
+        'Divide each term by $6$: $\\frac{3\\sqrt6}{6}-\\frac{6}{6}=\\frac{\\sqrt6}{2}-1$.',
+        'Write over a common denominator: $\\frac{\\sqrt6-2}{2}$.'
+      ] },
+      { q:'\\frac{\\sqrt2+\\sqrt6}{\\sqrt3}', ans:'\\frac{3\\sqrt2+\\sqrt6}{3}', sol:[
+        'Multiply numerator and denominator by $\\sqrt3$.',
+        '$\\frac{\\sqrt2+\\sqrt6}{\\sqrt3}=\\frac{(\\sqrt2+\\sqrt6)\\sqrt3}{\\sqrt3\\times\\sqrt3}=\\frac{\\sqrt6+\\sqrt{18}}{3}$.',
+        'Simplify the surd: $\\sqrt{18}=\\sqrt{9\\times2}=3\\sqrt2$.',
+        'So the expression is $\\frac{\\sqrt6+3\\sqrt2}{3}=\\frac{3\\sqrt2+\\sqrt6}{3}$.'
+      ] },
+      { q:'\\frac{4-\\sqrt7}{\\sqrt7}', ans:'\\frac{4\\sqrt7-7}{7}', sol:[
+        'Multiply numerator and denominator by $\\sqrt7$.',
+        '$\\frac{4-\\sqrt7}{\\sqrt7}=\\frac{(4-\\sqrt7)\\sqrt7}{\\sqrt7\\times\\sqrt7}=\\frac{4\\sqrt7-7}{7}$.',
+        'This cannot be simplified further because $4\\sqrt7$ and $7$ are unlike terms.'
+      ] },
+      { q:'\\frac{\\sqrt3+\\sqrt{15}}{\\sqrt3}', ans:'1+\\sqrt5', sol:[
+        'Multiply numerator and denominator by $\\sqrt3$.',
+        '$\\frac{\\sqrt3+\\sqrt{15}}{\\sqrt3}=\\frac{(\\sqrt3+\\sqrt{15})\\sqrt3}{3}=\\frac{3+\\sqrt{45}}{3}$.',
+        'Simplify $\\sqrt{45}=\\sqrt{9\\times5}=3\\sqrt5$.',
+        'So $\\frac{3+3\\sqrt5}{3}=1+\\sqrt5$.'
+      ] },
+      { q:'\\frac{\\sqrt{10}+\\sqrt5}{\\sqrt5}', ans:'\\sqrt2+1', sol:[
+        'Multiply numerator and denominator by $\\sqrt5$.',
+        '$\\frac{\\sqrt{10}+\\sqrt5}{\\sqrt5}=\\frac{(\\sqrt{10}+\\sqrt5)\\sqrt5}{5}=\\frac{\\sqrt{50}+5}{5}$.',
+        'Simplify $\\sqrt{50}=\\sqrt{25\\times2}=5\\sqrt2$.',
+        'So $\\frac{5\\sqrt2+5}{5}=\\sqrt2+1$.'
+      ] },
+      { q:'\\frac{3\\sqrt2-\\sqrt6}{\\sqrt6}', ans:'\\sqrt3-1', sol:[
+        'Multiply numerator and denominator by $\\sqrt6$.',
+        '$\\frac{3\\sqrt2-\\sqrt6}{\\sqrt6}=\\frac{(3\\sqrt2-\\sqrt6)\\sqrt6}{6}=\\frac{3\\sqrt{12}-6}{6}$.',
+        'Simplify $\\sqrt{12}=\\sqrt{4\\times3}=2\\sqrt3$, so the numerator is $3(2\\sqrt3)-6=6\\sqrt3-6$.',
+        'Divide by $6$: $\\frac{6\\sqrt3-6}{6}=\\sqrt3-1$.'
+      ] },
+      { q:'\\frac{\\sqrt8+\\sqrt2}{\\sqrt2}', ans:'3', sol:[
+        'Multiply numerator and denominator by $\\sqrt2$.',
+        '$\\frac{\\sqrt8+\\sqrt2}{\\sqrt2}=\\frac{(\\sqrt8+\\sqrt2)\\sqrt2}{2}=\\frac{\\sqrt{16}+2}{2}$.',
+        'Since $\\sqrt{16}=4$, the numerator is $4+2=6$.',
+        'So $\\frac{6}{2}=3$, an integer.'
+      ] },
+      { q:'\\frac{2\\sqrt3+\\sqrt6}{\\sqrt6}', ans:'\\sqrt2+1', sol:[
+        'Multiply numerator and denominator by $\\sqrt6$.',
+        '$\\frac{2\\sqrt3+\\sqrt6}{\\sqrt6}=\\frac{(2\\sqrt3+\\sqrt6)\\sqrt6}{6}=\\frac{2\\sqrt{18}+6}{6}$.',
+        'Simplify $\\sqrt{18}=3\\sqrt2$, so the numerator is $2(3\\sqrt2)+6=6\\sqrt2+6$.',
+        'Divide by $6$: $\\sqrt2+1$.'
+      ] },
+      { q:'\\frac{5-\\sqrt{10}}{\\sqrt5}', ans:'\\sqrt5-\\sqrt2', sol:[
+        'Multiply numerator and denominator by $\\sqrt5$.',
+        '$\\frac{5-\\sqrt{10}}{\\sqrt5}=\\frac{(5-\\sqrt{10})\\sqrt5}{5}=\\frac{5\\sqrt5-\\sqrt{50}}{5}$.',
+        'Simplify $\\sqrt{50}=5\\sqrt2$.',
+        'So $\\frac{5\\sqrt5-5\\sqrt2}{5}=\\sqrt5-\\sqrt2$.'
+      ] },
+      { q:'\\frac{2\\sqrt5+\\sqrt{10}}{\\sqrt5}', ans:'2+\\sqrt2', sol:[
+        'Multiply numerator and denominator by $\\sqrt5$.',
+        '$\\frac{2\\sqrt5+\\sqrt{10}}{\\sqrt5}=\\frac{(2\\sqrt5+\\sqrt{10})\\sqrt5}{5}=\\frac{2\\times5+\\sqrt{50}}{5}$.',
+        'Simplify $\\sqrt{50}=5\\sqrt2$.',
+        'So $\\frac{10+5\\sqrt2}{5}=2+\\sqrt2$.'
+      ] }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
+    return Q('srs|'+a.q+'|'+b.q,
+      [ T('Rationalise the denominator and simplify:'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('The denominator is a single surd. Multiply numerator and denominator by that surd, then simplify any surd that appears on top.'),
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
+  }
+};
+
+const tSurdsRationaliseConjugate = {
+  id:'surds-rationalise-conjugate', strand:'Q6', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{1}{\\sqrt2-1}', ans:'\\sqrt2+1', sol:[
+        'The conjugate of $\\sqrt2-1$ is $\\sqrt2+1$.',
+        '$\\frac{1}{\\sqrt2-1}=\\frac{\\sqrt2+1}{(\\sqrt2-1)(\\sqrt2+1)}$.',
+        'The denominator is $(\\sqrt2)^2-1^2=2-1=1$.',
+        'So $\\frac{\\sqrt2+1}{1}=\\sqrt2+1$.'
+      ] },
+      { q:'\\frac{1+\\sqrt5}{1+\\sqrt7}', ans:'\\frac{\\sqrt7-\\sqrt5+\\sqrt{35}-1}{6}', sol:[
+        'The conjugate of $1+\\sqrt7$ is $1-\\sqrt7$.',
+        '$\\frac{1+\\sqrt5}{1+\\sqrt7}=\\frac{(1+\\sqrt5)(1-\\sqrt7)}{(1+\\sqrt7)(1-\\sqrt7)}$.',
+        'Denominator: $(1+\\sqrt7)(1-\\sqrt7)=1^2-(\\sqrt7)^2=1-7=-6$.',
+        'Numerator: $(1+\\sqrt5)(1-\\sqrt7)=1-\\sqrt7+\\sqrt5-\\sqrt{35}$.',
+        'So the fraction is $\\frac{1-\\sqrt7+\\sqrt5-\\sqrt{35}}{-6}$.',
+        'Multiply top and bottom by $-1$: $\\frac{\\sqrt7-\\sqrt5+\\sqrt{35}-1}{6}$.'
+      ] },
+      { q:'\\frac{1}{\\sqrt3-\\sqrt2}', ans:'\\sqrt3+\\sqrt2', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt3+\\sqrt2$.',
+        '$\\frac{1}{\\sqrt3-\\sqrt2}=\\frac{\\sqrt3+\\sqrt2}{(\\sqrt3-\\sqrt2)(\\sqrt3+\\sqrt2)}$.',
+        'The denominator is $3-2=1$.',
+        'So the answer is $\\sqrt3+\\sqrt2$.'
+      ] },
+      { q:'\\frac{2+\\sqrt5}{\\sqrt5-2}', ans:'9+4\\sqrt5', sol:[
+        'The conjugate of $\\sqrt5-2$ is $\\sqrt5+2$.',
+        'Notice that the numerator $2+\\sqrt5$ is the same as $\\sqrt5+2$, so multiplying by the conjugate squares the numerator.',
+        '$\\frac{2+\\sqrt5}{\\sqrt5-2}=\\frac{(2+\\sqrt5)(\\sqrt5+2)}{(\\sqrt5-2)(\\sqrt5+2)}$.',
+        'The denominator is $5-4=1$, and the numerator is $(2+\\sqrt5)^2=4+4\\sqrt5+5=9+4\\sqrt5$.',
+        'So the answer is $9+4\\sqrt5$.'
+      ] },
+      { q:'\\frac{\\sqrt6-\\sqrt2}{\\sqrt6+\\sqrt2}', ans:'2-\\sqrt3', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt6-\\sqrt2$.',
+        '$\\frac{\\sqrt6-\\sqrt2}{\\sqrt6+\\sqrt2}=\\frac{(\\sqrt6-\\sqrt2)^2}{(\\sqrt6+\\sqrt2)(\\sqrt6-\\sqrt2)}$.',
+        'The denominator is $6-2=4$.',
+        'The numerator is $(\\sqrt6-\\sqrt2)^2=6-2\\sqrt{12}+2=8-4\\sqrt3$.',
+        'So the fraction is $\\frac{8-4\\sqrt3}{4}=2-\\sqrt3$.'
+      ] },
+      { q:'\\frac{3+\\sqrt2}{3-\\sqrt2}', ans:'\\frac{11+6\\sqrt2}{7}', sol:[
+        'Multiply numerator and denominator by the conjugate $3+\\sqrt2$.',
+        '$\\frac{3+\\sqrt2}{3-\\sqrt2}=\\frac{(3+\\sqrt2)^2}{(3-\\sqrt2)(3+\\sqrt2)}$.',
+        'The denominator is $3^2-(\\sqrt2)^2=9-2=7$.',
+        'The numerator is $(3+\\sqrt2)^2=9+6\\sqrt2+2=11+6\\sqrt2$.',
+        'So the answer is $\\frac{11+6\\sqrt2}{7}$.'
+      ] },
+      { q:'\\frac{1+\\sqrt3}{1-\\sqrt3}', ans:'-2-\\sqrt3', sol:[
+        'Multiply numerator and denominator by the conjugate $1+\\sqrt3$.',
+        '$\\frac{1+\\sqrt3}{1-\\sqrt3}=\\frac{(1+\\sqrt3)^2}{(1-\\sqrt3)(1+\\sqrt3)}$.',
+        'The numerator is $(1+\\sqrt3)^2=1+2\\sqrt3+3=4+2\\sqrt3$.',
+        'The denominator is $1-3=-2$.',
+        'So $\\frac{4+2\\sqrt3}{-2}=-\\frac{4+2\\sqrt3}{2}=-2-\\sqrt3$. The negative denominator changes the sign of every term.'
+      ] },
+      { q:'\\frac{\\sqrt5+\\sqrt2}{\\sqrt5-\\sqrt2}', ans:'\\frac{7+2\\sqrt{10}}{3}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt5+\\sqrt2$.',
+        '$\\frac{\\sqrt5+\\sqrt2}{\\sqrt5-\\sqrt2}=\\frac{(\\sqrt5+\\sqrt2)^2}{(\\sqrt5-\\sqrt2)(\\sqrt5+\\sqrt2)}$.',
+        'The denominator is $5-2=3$.',
+        'The numerator is $(\\sqrt5+\\sqrt2)^2=5+2\\sqrt{10}+2=7+2\\sqrt{10}$.',
+        'So the answer is $\\frac{7+2\\sqrt{10}}{3}$.'
+      ] },
+      { q:'\\frac{4+\\sqrt7}{4-\\sqrt7}', ans:'\\frac{23+8\\sqrt7}{9}', sol:[
+        'Multiply numerator and denominator by the conjugate $4+\\sqrt7$.',
+        '$\\frac{4+\\sqrt7}{4-\\sqrt7}=\\frac{(4+\\sqrt7)^2}{(4-\\sqrt7)(4+\\sqrt7)}$.',
+        'The denominator is $16-7=9$.',
+        'The numerator is $(4+\\sqrt7)^2=16+8\\sqrt7+7=23+8\\sqrt7$.',
+        'So the answer is $\\frac{23+8\\sqrt7}{9}$.'
+      ] },
+      { q:'\\frac{\\sqrt3+\\sqrt5}{\\sqrt5-\\sqrt3}', ans:'4+\\sqrt{15}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt5+\\sqrt3$.',
+        '$\\frac{\\sqrt3+\\sqrt5}{\\sqrt5-\\sqrt3}=\\frac{(\\sqrt3+\\sqrt5)^2}{(\\sqrt5-\\sqrt3)(\\sqrt5+\\sqrt3)}$.',
+        'The denominator is $5-3=2$.',
+        'The numerator is $(\\sqrt3+\\sqrt5)^2=3+2\\sqrt{15}+5=8+2\\sqrt{15}$.',
+        'So the answer is $\\frac{8+2\\sqrt{15}}{2}=4+\\sqrt{15}$.'
+      ] }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
+    return Q('src|'+a.q+'|'+b.q,
+      [ T('Rationalise the denominator and simplify:'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('For a two-term denominator, multiply numerator and denominator by its conjugate. Use $(a-b)(a+b)=a^2-b^2$ to remove the surd from the denominator.'),
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
+  }
+};
+
+const tSurdsRationaliseCreative = {
+  id:'surds-rationalise-creative', strand:'Q6', difficulty:3, isNew:true,
+  gen(){
+    const data = [
+      { key:'golden',
+        blocks:[ 'The golden ratio is $\\phi=\\frac{1+\\sqrt5}{2}$.',
+                 '(a)  Show that $\\frac{1}{\\phi-1}=\\phi$.',
+                 '(b)  Hence show that $\\phi^{2}=\\phi+1$.' ],
+        ans:'(a) shown   (b) shown',
+        sol:[
+          'First simplify $\\phi-1=\\frac{1+\\sqrt5}{2}-1=\\frac{1+\\sqrt5-2}{2}=\\frac{\\sqrt5-1}{2}$.',
+          'Now rationalise: $\\frac{1}{\\phi-1}=\\frac{2}{\\sqrt5-1}=\\frac{2(\\sqrt5+1)}{(\\sqrt5-1)(\\sqrt5+1)}=\\frac{2(\\sqrt5+1)}{5-1}=\\frac{2(\\sqrt5+1)}{4}=\\frac{\\sqrt5+1}{2}$.',
+          '(a)  This is exactly $\\phi$, so $\\frac{1}{\\phi-1}=\\phi$.',
+          '(b)  From (a), $1=\\phi(\\phi-1)=\\phi^{2}-\\phi$, so $\\phi^{2}=\\phi+1$.'
+        ] },
+      { key:'rectangle',
+        blocks:[ 'A rectangle has area $1\\text{ cm}^2$ and width $(\\sqrt2-1)\\text{ cm}$.',
+                 '(a)  Show that its length is $(\\sqrt2+1)\\text{ cm}$.',
+                 '(b)  Find its perimeter in simplest surd form.' ],
+        ans:'(a) shown   (b) $4\\sqrt2\\text{ cm}$',
+        sol:[
+          'Length $=\\frac{\\text{area}}{\\text{width}}=\\frac{1}{\\sqrt2-1}$.',
+          'Multiply numerator and denominator by the conjugate $\\sqrt2+1$: $\\frac{\\sqrt2+1}{(\\sqrt2-1)(\\sqrt2+1)}=\\frac{\\sqrt2+1}{2-1}=\\sqrt2+1$ cm.',
+          '(a)  So the length is $(\\sqrt2+1)$ cm.',
+          '(b)  Perimeter $=2[(\\sqrt2-1)+(\\sqrt2+1)]=2(2\\sqrt2)=4\\sqrt2$ cm.'
+        ] },
+      { key:'two-numbers',
+        blocks:[ 'Two positive numbers are $x=\\frac{1}{\\sqrt7-\\sqrt6}$ and $y=\\frac{1}{\\sqrt7+\\sqrt6}$.',
+                 '(a)  Simplify $x$ and $y$.',
+                 '(b)  Hence show that $xy=1$ and $x-y=2\\sqrt6$.' ],
+        ans:'(a) $x=\\sqrt7+\\sqrt6,\\ y=\\sqrt7-\\sqrt6$   (b) shown',
+        sol:[
+          '(a)  Rationalise each denominator by multiplying by its conjugate.',
+          '$x=\\frac{1}{\\sqrt7-\\sqrt6}=\\frac{\\sqrt7+\\sqrt6}{(\\sqrt7-\\sqrt6)(\\sqrt7+\\sqrt6)}=\\frac{\\sqrt7+\\sqrt6}{7-6}=\\sqrt7+\\sqrt6$.',
+          '$y=\\frac{1}{\\sqrt7+\\sqrt6}=\\frac{\\sqrt7-\\sqrt6}{(\\sqrt7+\\sqrt6)(\\sqrt7-\\sqrt6)}=\\frac{\\sqrt7-\\sqrt6}{7-6}=\\sqrt7-\\sqrt6$.',
+          '(b)  $xy=(\\sqrt7+\\sqrt6)(\\sqrt7-\\sqrt6)=7-6=1$.',
+          '$x-y=(\\sqrt7+\\sqrt6)-(\\sqrt7-\\sqrt6)=2\\sqrt6$.'
+        ] },
+      { key:'reciprocals',
+        blocks:[ 'Without using a calculator, find the exact value of $\\frac{1}{\\sqrt3-\\sqrt2}-\\frac{1}{\\sqrt3+\\sqrt2}$.',
+                 '(a)  Rationalise each fraction.',
+                 '(b)  Hence find the value of the expression.' ],
+        ans:'(a) $\\sqrt3+\\sqrt2$ and $\\sqrt3-\\sqrt2$   (b) $2\\sqrt2$',
+        sol:[
+          '(a)  $\\frac{1}{\\sqrt3-\\sqrt2}=\\frac{\\sqrt3+\\sqrt2}{(\\sqrt3-\\sqrt2)(\\sqrt3+\\sqrt2)}=\\frac{\\sqrt3+\\sqrt2}{3-2}=\\sqrt3+\\sqrt2$.',
+          '$\\frac{1}{\\sqrt3+\\sqrt2}=\\frac{\\sqrt3-\\sqrt2}{(\\sqrt3+\\sqrt2)(\\sqrt3-\\sqrt2)}=\\frac{\\sqrt3-\\sqrt2}{3-2}=\\sqrt3-\\sqrt2$.',
+          '(b)  Subtract: $(\\sqrt3+\\sqrt2)-(\\sqrt3-\\sqrt2)=2\\sqrt2$.'
+        ] },
+      { key:'integer',
+        blocks:[ '(a)  Rationalise the denominator of $\\frac{\\sqrt8+\\sqrt2}{\\sqrt2}$.',
+                 '(b)  Explain why the result is an integer.' ],
+        ans:'(a) $3$   (b) it is a whole number',
+        sol:[
+          '(a)  Multiply numerator and denominator by $\\sqrt2$: $\\frac{(\\sqrt8+\\sqrt2)\\sqrt2}{2}=\\frac{\\sqrt{16}+2}{2}=\\frac{4+2}{2}=3$.',
+          '(b)  The surds cancel completely because $\\sqrt8=2\\sqrt2$, so $\\frac{\\sqrt8+\\sqrt2}{\\sqrt2}=\\frac{3\\sqrt2}{\\sqrt2}=3$, which is a whole number.'
+        ] },
+      { key:'rational',
+        blocks:[ '(a)  Simplify $\\frac{\\sqrt{12}-\\sqrt3}{\\sqrt3}$.',
+                 '(b)  Is the result rational or irrational? Explain.' ],
+        ans:'(a) $1$   (b) rational',
+        sol:[
+          '(a)  First $\\sqrt{12}=\\sqrt{4\\times3}=2\\sqrt3$, so the numerator is $2\\sqrt3-\\sqrt3=\\sqrt3$.',
+          'Then $\\frac{\\sqrt3}{\\sqrt3}=1$.',
+          '(b)  The result is $1=\\frac11$, a fraction of two integers, so it is rational.'
+        ] }
+    ];
+    const c = pick(data);
+    return Q('srx|'+c.key,
+      c.blocks.map(s => T(s)),
+      [{ text: c.ans }],
+      c.sol.map(s => T(s)));
   }
 };
 
@@ -1843,25 +2116,56 @@ const tSurdsExpand = {
   id:'surds-expand', strand:'Q6', difficulty:2,
   gen(){
     const data = [
-      { q:'(\\sqrt{3}+2)(\\sqrt{3}-5)', ans:'-7-3\\sqrt{3}', step:'$3-5\\sqrt3+2\\sqrt3-10=-7-3\\sqrt3$.' },
-      { q:'(\\sqrt{5}+\\sqrt{2})^2', ans:'7+2\\sqrt{10}', step:'$5+2\\sqrt{10}+2=7+2\\sqrt{10}$.' },
-      { q:'(3+\\sqrt{2})(3-\\sqrt{2})', ans:'7', step:'Difference of two squares: $9-2=7$.' },
-      { q:'(2+\\sqrt{3})^2', ans:'7+4\\sqrt{3}', step:'$4+4\\sqrt3+3=7+4\\sqrt3$.' },
-      { q:'(\\sqrt{7}-\\sqrt{3})^2', ans:'10-2\\sqrt{21}', step:'$7-2\\sqrt{21}+3=10-2\\sqrt{21}$.' },
-      { q:'(1+\\sqrt{5})(2-\\sqrt{5})', ans:'-3+\\sqrt{5}', step:'$2-\\sqrt5+2\\sqrt5-5=-3+\\sqrt5$.' },
-      { q:'(\\sqrt{2}+\\sqrt{3})(\\sqrt{2}-\\sqrt{3})', ans:'-1', step:'$2-3=-1$.' }
+      { q:'(\\sqrt{3}+2)(\\sqrt{3}-5)', ans:'-7-3\\sqrt{3}', sol:[
+        'Expand using FOIL: $(\\sqrt3)(\\sqrt3)+(\\sqrt3)(-5)+(2)(\\sqrt3)+(2)(-5)$.',
+        '$=3-5\\sqrt3+2\\sqrt3-10$.',
+        'Collect like terms: $3-10=-7$ and $-5\\sqrt3+2\\sqrt3=-3\\sqrt3$.',
+        'So the answer is $-7-3\\sqrt3$.'
+      ] },
+      { q:'(\\sqrt{5}+\\sqrt{2})^2', ans:'7+2\\sqrt{10}', sol:[
+        'Use $(a+b)^2=a^2+2ab+b^2$ with $a=\\sqrt5$ and $b=\\sqrt2$.',
+        '$a^2=5$, $2ab=2\\sqrt5\\sqrt2=2\\sqrt{10}$, and $b^2=2$.',
+        'So the total is $5+2\\sqrt{10}+2=7+2\\sqrt{10}$.'
+      ] },
+      { q:'(3+\\sqrt{2})(3-\\sqrt{2})', ans:'7', sol:[
+        'This is a product of conjugates: $(a+b)(a-b)=a^2-b^2$.',
+        'Here $a=3$ and $b=\\sqrt2$, so the product is $3^2-(\\sqrt2)^2$.',
+        '$=9-2=7$.'
+      ] },
+      { q:'(2+\\sqrt{3})^2', ans:'7+4\\sqrt{3}', sol:[
+        'Use $(a+b)^2=a^2+2ab+b^2$ with $a=2$ and $b=\\sqrt3$.',
+        '$2^2=4$, $2(2)(\\sqrt3)=4\\sqrt3$, and $(\\sqrt3)^2=3$.',
+        'So the result is $4+4\\sqrt3+3=7+4\\sqrt3$.'
+      ] },
+      { q:'(\\sqrt{7}-\\sqrt{3})^2', ans:'10-2\\sqrt{21}', sol:[
+        'Use $(a-b)^2=a^2-2ab+b^2$ with $a=\\sqrt7$ and $b=\\sqrt3$.',
+        '$a^2=7$, $2ab=2\\sqrt{21}$, and $b^2=3$.',
+        'So the result is $7-2\\sqrt{21}+3=10-2\\sqrt{21}$.'
+      ] },
+      { q:'(1+\\sqrt{5})(2-\\sqrt{5})', ans:'-3+\\sqrt{5}', sol:[
+        'Expand: $1\\times2+1\\times(-\\sqrt5)+\\sqrt5\\times2+\\sqrt5\\times(-\\sqrt5)$.',
+        '$=2-\\sqrt5+2\\sqrt5-5$.',
+        'Collect: $2-5=-3$ and $-\\sqrt5+2\\sqrt5=\\sqrt5$.',
+        'So the answer is $-3+\\sqrt5$.'
+      ] },
+      { q:'(\\sqrt{2}+\\sqrt{3})(\\sqrt{2}-\\sqrt{3})', ans:'-1', sol:[
+        'This is a product of conjugates: $(a+b)(a-b)=a^2-b^2$.',
+        'Here $a=\\sqrt2$ and $b=\\sqrt3$, so the product is $(\\sqrt2)^2-(\\sqrt3)^2$.',
+        '$=2-3=-1$.'
+      ] }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
     while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
     return Q('se|'+a.q+'|'+b.q,
       [ T('Expand and simplify:'),
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('Expand using FOIL and collect like surd terms. For a square, use $(a\\pm b)^{2}=a^{2}\\pm2ab+b^{2}$; for a product of conjugates, use $(a+b)(a-b)=a^{2}-b^{2}$.'),
-        T('(a)  '+a.step),
-        T('(b)  '+b.step) ]);
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
   }
 };
 
@@ -1869,32 +2173,54 @@ const tSurdsEquation = {
   id:'surds-equation', strand:'Q6', difficulty:3,
   gen(){
     const data = [
-      { q:'\\sqrt{8}+\\sqrt{18}=k\\sqrt{2}', v:'k', ans:'k=5',
-        step:'$2\\sqrt2+3\\sqrt2=5\\sqrt2$, so $k=5$.' },
-      { q:'\\sqrt{50}-\\sqrt{32}=k\\sqrt{2}', v:'k', ans:'k=1',
-        step:'$5\\sqrt2-4\\sqrt2=\\sqrt2$, so $k=1$.' },
-      { q:'3\\sqrt{12}+2\\sqrt{27}=k\\sqrt{3}', v:'k', ans:'k=12',
-        step:'$6\\sqrt3+6\\sqrt3=12\\sqrt3$, so $k=12$.' },
-      { q:'\\sqrt{75}-\\sqrt{27}=k\\sqrt{3}', v:'k', ans:'k=2',
-        step:'$5\\sqrt3-3\\sqrt3=2\\sqrt3$, so $k=2$.' },
-      { q:'\\sqrt{n}=4\\sqrt{3}', v:'n', ans:'n=48',
-        step:'Square both sides: $n=16\\times3=48$.' },
-      { q:'\\sqrt{n}=2\\sqrt{5}', v:'n', ans:'n=20',
-        step:'Square both sides: $n=4\\times5=20$.' },
-      { q:'\\sqrt{80}+\\sqrt{45}=k\\sqrt{5}', v:'k', ans:'k=7',
-        step:'$4\\sqrt5+3\\sqrt5=7\\sqrt5$, so $k=7$.' }
+      { q:'\\sqrt{8}+\\sqrt{18}=k\\sqrt{2}', v:'k', ans:'k=5', sol:[
+        'Simplify each surd first: $\\sqrt8=\\sqrt{4\\times2}=2\\sqrt2$ and $\\sqrt{18}=\\sqrt{9\\times2}=3\\sqrt2$.',
+        'Now add the like terms: $2\\sqrt2+3\\sqrt2=5\\sqrt2$.',
+        'Comparing with $k\\sqrt2$ gives $k=5$.'
+      ] },
+      { q:'\\sqrt{50}-\\sqrt{32}=k\\sqrt{2}', v:'k', ans:'k=1', sol:[
+        'Simplify each surd: $\\sqrt{50}=\\sqrt{25\\times2}=5\\sqrt2$ and $\\sqrt{32}=\\sqrt{16\\times2}=4\\sqrt2$.',
+        'Subtract: $5\\sqrt2-4\\sqrt2=\\sqrt2=1\\sqrt2$.',
+        'Comparing with $k\\sqrt2$ gives $k=1$.'
+      ] },
+      { q:'3\\sqrt{12}+2\\sqrt{27}=k\\sqrt{3}', v:'k', ans:'k=12', sol:[
+        'Simplify the surds: $\\sqrt{12}=2\\sqrt3$ and $\\sqrt{27}=3\\sqrt3$.',
+        'So $3\\sqrt{12}=3(2\\sqrt3)=6\\sqrt3$ and $2\\sqrt{27}=2(3\\sqrt3)=6\\sqrt3$.',
+        'Add: $6\\sqrt3+6\\sqrt3=12\\sqrt3$, so $k=12$.'
+      ] },
+      { q:'\\sqrt{75}-\\sqrt{27}=k\\sqrt{3}', v:'k', ans:'k=2', sol:[
+        'Simplify the surds: $\\sqrt{75}=\\sqrt{25\\times3}=5\\sqrt3$ and $\\sqrt{27}=3\\sqrt3$.',
+        'Subtract: $5\\sqrt3-3\\sqrt3=2\\sqrt3$.',
+        'So $k=2$.'
+      ] },
+      { q:'\\sqrt{n}=4\\sqrt{3}', v:'n', ans:'n=48', sol:[
+        'Square both sides: $n=(4\\sqrt3)^2$.',
+        'Use $(4\\sqrt3)^2=4^2(\\sqrt3)^2=16\\times3$.',
+        'So $n=48$.'
+      ] },
+      { q:'\\sqrt{n}=2\\sqrt{5}', v:'n', ans:'n=20', sol:[
+        'Square both sides: $n=(2\\sqrt5)^2$.',
+        'Use $(2\\sqrt5)^2=2^2(\\sqrt5)^2=4\\times5$.',
+        'So $n=20$.'
+      ] },
+      { q:'\\sqrt{80}+\\sqrt{45}=k\\sqrt{5}', v:'k', ans:'k=7', sol:[
+        'Simplify the surds: $\\sqrt{80}=\\sqrt{16\\times5}=4\\sqrt5$ and $\\sqrt{45}=\\sqrt{9\\times5}=3\\sqrt5$.',
+        'Add: $4\\sqrt5+3\\sqrt5=7\\sqrt5$.',
+        'So $k=7$.'
+      ] }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
     while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
     return Q('sq|'+a.q+'|'+b.q,
       [ T('Find the integer in each case.'),
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('First simplify each surd so that both terms are multiples of the same surd, then add or subtract the coefficients.'),
-        T('(a)  '+a.step),
-        T('(b)  '+b.step) ]);
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
   }
 };
 
@@ -1902,25 +2228,60 @@ const tSurdsNested = {
   id:'surds-nested', strand:'Q6', difficulty:4,
   gen(){
     const data = [
-      { q:'\\sqrt{7+4\\sqrt{3}}', ans:'2+\\sqrt{3}', step:'$(2+\\sqrt3)^2=4+4\\sqrt3+3=7+4\\sqrt3$.' },
-      { q:'\\sqrt{9+4\\sqrt{5}}', ans:'2+\\sqrt{5}', step:'$(2+\\sqrt5)^2=4+4\\sqrt5+5=9+4\\sqrt5$.' },
-      { q:'\\sqrt{11+6\\sqrt{2}}', ans:'3+\\sqrt{2}', step:'$(3+\\sqrt2)^2=9+6\\sqrt2+2=11+6\\sqrt2$.' },
-      { q:'\\sqrt{12+6\\sqrt{3}}', ans:'3+\\sqrt{3}', step:'$(3+\\sqrt3)^2=9+6\\sqrt3+3=12+6\\sqrt3$.' },
-      { q:'\\sqrt{14+6\\sqrt{5}}', ans:'3+\\sqrt{5}', step:'$(3+\\sqrt5)^2=9+6\\sqrt5+5=14+6\\sqrt5$.' },
-      { q:'\\sqrt{8+2\\sqrt{15}}', ans:'\\sqrt{3}+\\sqrt{5}', step:'$(\\sqrt3+\\sqrt5)^2=3+2\\sqrt{15}+5=8+2\\sqrt{15}$.' },
-      { q:'\\sqrt{7-4\\sqrt{3}}', ans:'2-\\sqrt{3}', step:'$(2-\\sqrt3)^2=4-4\\sqrt3+3=7-4\\sqrt3$.' }
+      { q:'\\sqrt{7+4\\sqrt{3}}', ans:'2+\\sqrt{3}', sol:[
+        'Suppose $\\sqrt{7+4\\sqrt3}=a+b\\sqrt3$ for positive integers $a,b$.',
+        'Squaring gives $(a+b\\sqrt3)^2=a^2+3b^2+2ab\\sqrt3$.',
+        'Match the whole-number and surd parts: $a^2+3b^2=7$ and $2ab=4$, so $ab=2$.',
+        'Try $a=2$, $b=1$: $a^2+3b^2=4+3=7$. Hence $\\sqrt{7+4\\sqrt3}=2+\\sqrt3$.'
+      ] },
+      { q:'\\sqrt{9+4\\sqrt{5}}', ans:'2+\\sqrt{5}', sol:[
+        'Suppose $\\sqrt{9+4\\sqrt5}=a+b\\sqrt5$ for positive integers $a,b$.',
+        'Squaring gives $a^2+5b^2+2ab\\sqrt5$.',
+        'Match parts: $a^2+5b^2=9$ and $2ab=4$, so $ab=2$.',
+        'Try $a=2$, $b=1$: $4+5=9$. Hence $\\sqrt{9+4\\sqrt5}=2+\\sqrt5$.'
+      ] },
+      { q:'\\sqrt{11+6\\sqrt{2}}', ans:'3+\\sqrt{2}', sol:[
+        'Suppose $\\sqrt{11+6\\sqrt2}=a+b\\sqrt2$ for positive integers $a,b$.',
+        'Squaring gives $a^2+2b^2+2ab\\sqrt2$.',
+        'Match parts: $a^2+2b^2=11$ and $2ab=6$, so $ab=3$.',
+        'Try $a=3$, $b=1$: $9+2=11$. Hence $\\sqrt{11+6\\sqrt2}=3+\\sqrt2$.'
+      ] },
+      { q:'\\sqrt{12+6\\sqrt{3}}', ans:'3+\\sqrt{3}', sol:[
+        'Suppose $\\sqrt{12+6\\sqrt3}=a+b\\sqrt3$ for positive integers $a,b$.',
+        'Squaring gives $a^2+3b^2+2ab\\sqrt3$.',
+        'Match parts: $a^2+3b^2=12$ and $2ab=6$, so $ab=3$.',
+        'Try $a=3$, $b=1$: $9+3=12$. Hence $\\sqrt{12+6\\sqrt3}=3+\\sqrt3$.'
+      ] },
+      { q:'\\sqrt{14+6\\sqrt{5}}', ans:'3+\\sqrt{5}', sol:[
+        'Suppose $\\sqrt{14+6\\sqrt5}=a+b\\sqrt5$ for positive integers $a,b$.',
+        'Squaring gives $a^2+5b^2+2ab\\sqrt5$.',
+        'Match parts: $a^2+5b^2=14$ and $2ab=6$, so $ab=3$.',
+        'Try $a=3$, $b=1$: $9+5=14$. Hence $\\sqrt{14+6\\sqrt5}=3+\\sqrt5$.'
+      ] },
+      { q:'\\sqrt{8+2\\sqrt{15}}', ans:'\\sqrt{3}+\\sqrt{5}', sol:[
+        'Split the whole-number part into two integers whose product is $15$: choose $3$ and $5$, and $3+5=8$.',
+        'Then $(\\sqrt3+\\sqrt5)^2=3+2\\sqrt{15}+5=8+2\\sqrt{15}$.',
+        'So $\\sqrt{8+2\\sqrt{15}}=\\sqrt3+\\sqrt5$.'
+      ] },
+      { q:'\\sqrt{7-4\\sqrt{3}}', ans:'2-\\sqrt{3}', sol:[
+        'Suppose $\\sqrt{7-4\\sqrt3}=a-b\\sqrt3$ with $a>b\\sqrt3>0$.',
+        'Squaring gives $(a-b\\sqrt3)^2=a^2+3b^2-2ab\\sqrt3$.',
+        'Match parts: $a^2+3b^2=7$ and $2ab=4$, so $ab=2$.',
+        'Try $a=2$, $b=1$: $4+3=7$, so $\\sqrt{7-4\\sqrt3}=2-\\sqrt3$ (positive since $2>\\sqrt3$).'
+      ] }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
     while (b.q === a.q && guard++ < 20) b = pick(data);
+    const steps = (c, tag) => c.sol.map((s, i) => T(i === 0 ? tag + '  ' + s : s));
     return Q('sn|'+a.q+'|'+b.q,
       [ T('Simplify:'),
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
       [ T('Look for a perfect square of the form $(a+b\\sqrt{c})^{2}=a^{2}+b^{2}c+2ab\\sqrt{c}$, matching the whole-number part and the surd part separately. Then take the positive square root.'),
-        T('(a)  '+a.step),
-        T('(b)  '+b.step) ]);
+        ...steps(a, '(a)'),
+        ...steps(b, '(b)') ]);
   }
 };
 
@@ -1989,7 +2350,8 @@ const tSurdsCompare = {
       [ T('Without using a calculator, arrange these numbers in ascending order:'),
         T(list + '.') ],
       [{ text: order }],
-      [ T('Square each number: the squares are $'+sqList+'$ in ascending order.'),
+      [ T('All the numbers are positive, so squaring them keeps the order the same. The square of $a\\sqrt b$ is $a^{2}b$, and the square of $\\sqrt n$ is $n$.'),
+        T('The squares are $'+sqList+'$ in ascending order.'),
         T('Taking positive square roots preserves the order, so the ascending order is '+order+'.') ]);
   }
 };
@@ -2056,18 +2418,48 @@ const tProofConjugate = {
   id:'proof-conjugate', strand:'Q7', difficulty:4,
   gen(){
     const data = [
-      { q:'\\frac{\\sqrt3+1}{\\sqrt3-1}', ans:'2+\\sqrt3',
-        step:'Multiply by $\\frac{\\sqrt3+1}{\\sqrt3+1}$: $\\frac{(\\sqrt3+1)^2}{3-1}=\\frac{4+2\\sqrt3}{2}=2+\\sqrt3$.' },
-      { q:'\\frac{\\sqrt5+1}{\\sqrt5-1}', ans:'\\frac{3+\\sqrt5}{2}',
-        step:'Multiply by $\\frac{\\sqrt5+1}{\\sqrt5+1}$: $\\frac{(\\sqrt5+1)^2}{5-1}=\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.' },
-      { q:'\\frac{\\sqrt7+\\sqrt3}{\\sqrt7-\\sqrt3}', ans:'\\frac{5+\\sqrt{21}}{2}',
-        step:'Multiply by $\\frac{\\sqrt7+\\sqrt3}{\\sqrt7+\\sqrt3}$: $\\frac{(\\sqrt7+\\sqrt3)^2}{7-3}=\\frac{10+2\\sqrt{21}}{4}=\\frac{5+\\sqrt{21}}{2}$.' },
-      { q:'\\frac{2+\\sqrt2}{2-\\sqrt2}', ans:'3+2\\sqrt2',
-        step:'Multiply by $\\frac{2+\\sqrt2}{2+\\sqrt2}$: $\\frac{(2+\\sqrt2)^2}{4-2}=\\frac{6+4\\sqrt2}{2}=3+2\\sqrt2$.' },
-      { q:'\\frac{\\sqrt2+1}{\\sqrt2-1}', ans:'3+2\\sqrt2',
-        step:'Multiply by $\\frac{\\sqrt2+1}{\\sqrt2+1}$: $\\frac{(\\sqrt2+1)^2}{2-1}=3+2\\sqrt2$.' },
-      { q:'\\frac{3+\\sqrt5}{3-\\sqrt5}', ans:'\\frac{7+3\\sqrt5}{2}',
-        step:'Multiply by $\\frac{3+\\sqrt5}{3+\\sqrt5}$: $\\frac{(3+\\sqrt5)^2}{9-5}=\\frac{14+6\\sqrt5}{4}=\\frac{7+3\\sqrt5}{2}$.' }
+      { q:'\\frac{\\sqrt3+1}{\\sqrt3-1}', ans:'2+\\sqrt3', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt3+1$.',
+        '$\\frac{\\sqrt3+1}{\\sqrt3-1}=\\frac{(\\sqrt3+1)^2}{(\\sqrt3-1)(\\sqrt3+1)}$.',
+        'Numerator: $(\\sqrt3+1)^2=3+2\\sqrt3+1=4+2\\sqrt3$.',
+        'Denominator: $3-1=2$.',
+        'So $\\frac{4+2\\sqrt3}{2}=2+\\sqrt3$.'
+      ] },
+      { q:'\\frac{\\sqrt5+1}{\\sqrt5-1}', ans:'\\frac{3+\\sqrt5}{2}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt5+1$.',
+        '$\\frac{\\sqrt5+1}{\\sqrt5-1}=\\frac{(\\sqrt5+1)^2}{(\\sqrt5-1)(\\sqrt5+1)}$.',
+        'Numerator: $(\\sqrt5+1)^2=5+2\\sqrt5+1=6+2\\sqrt5$.',
+        'Denominator: $5-1=4$.',
+        'So $\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.'
+      ] },
+      { q:'\\frac{\\sqrt7+\\sqrt3}{\\sqrt7-\\sqrt3}', ans:'\\frac{5+\\sqrt{21}}{2}', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt7+\\sqrt3$.',
+        '$\\frac{\\sqrt7+\\sqrt3}{\\sqrt7-\\sqrt3}=\\frac{(\\sqrt7+\\sqrt3)^2}{(\\sqrt7-\\sqrt3)(\\sqrt7+\\sqrt3)}$.',
+        'Numerator: $(\\sqrt7+\\sqrt3)^2=7+2\\sqrt{21}+3=10+2\\sqrt{21}$.',
+        'Denominator: $7-3=4$.',
+        'So $\\frac{10+2\\sqrt{21}}{4}=\\frac{5+\\sqrt{21}}{2}$.'
+      ] },
+      { q:'\\frac{2+\\sqrt2}{2-\\sqrt2}', ans:'3+2\\sqrt2', sol:[
+        'Multiply numerator and denominator by the conjugate $2+\\sqrt2$.',
+        '$\\frac{2+\\sqrt2}{2-\\sqrt2}=\\frac{(2+\\sqrt2)^2}{(2-\\sqrt2)(2+\\sqrt2)}$.',
+        'Numerator: $(2+\\sqrt2)^2=4+4\\sqrt2+2=6+4\\sqrt2$.',
+        'Denominator: $4-2=2$.',
+        'So $\\frac{6+4\\sqrt2}{2}=3+2\\sqrt2$.'
+      ] },
+      { q:'\\frac{\\sqrt2+1}{\\sqrt2-1}', ans:'3+2\\sqrt2', sol:[
+        'Multiply numerator and denominator by the conjugate $\\sqrt2+1$.',
+        '$\\frac{\\sqrt2+1}{\\sqrt2-1}=\\frac{(\\sqrt2+1)^2}{(\\sqrt2-1)(\\sqrt2+1)}$.',
+        'Numerator: $(\\sqrt2+1)^2=2+2\\sqrt2+1=3+2\\sqrt2$.',
+        'Denominator: $2-1=1$.',
+        'So the answer is $3+2\\sqrt2$.'
+      ] },
+      { q:'\\frac{3+\\sqrt5}{3-\\sqrt5}', ans:'\\frac{7+3\\sqrt5}{2}', sol:[
+        'Multiply numerator and denominator by the conjugate $3+\\sqrt5$.',
+        '$\\frac{3+\\sqrt5}{3-\\sqrt5}=\\frac{(3+\\sqrt5)^2}{(3-\\sqrt5)(3+\\sqrt5)}$.',
+        'Numerator: $(3+\\sqrt5)^2=9+6\\sqrt5+5=14+6\\sqrt5$.',
+        'Denominator: $9-5=4$.',
+        'So $\\frac{14+6\\sqrt5}{4}=\\frac{7+3\\sqrt5}{2}$.'
+      ] }
     ];
     const c = pick(data);
     return Q('pc|'+c.q,
@@ -2075,7 +2467,7 @@ const tProofConjugate = {
         T('$'+c.q+'='+c.ans+'$.') ],
       [{ text: '$'+c.q+'='+c.ans+'$' }],
       [ T('Multiply numerator and denominator by the conjugate of the denominator, then expand the numerator and simplify using $(a+b)(a-b)=a^{2}-b^{2}$.'),
-        T(c.step) ]);
+        ...c.sol.map(s => T(s)) ]);
   }
 };
 
@@ -3367,7 +3759,8 @@ const TOPICS = [
   tSolvePower, tSolveExpAttached, tSolveExpVariant, tSolveDisguised,
   tFormAxpBasic, tFormAxpComposite, tFormAxpChallenge, tFormAxpFraction, tFormAxpSum, tFormAxpExpand,
   tFormPowerDifference,
-  tSurdsSimplify, tSurdsRationalise, tSurdsExpand, tSurdsEquation, tSurdsNested, tSurdsContext, tSurdsCompare,
+  tSurdsSimplify, tSurdsRationalise, tSurdsRationaliseSingle, tSurdsRationaliseConjugate,
+  tSurdsRationaliseCreative, tSurdsExpand, tSurdsEquation, tSurdsNested, tSurdsContext, tSurdsCompare,
   tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden, tReasonIndexError,
   tWordedFindK, tWordedInversePower, tWordedVolumeArea, tWordedSquareCuboid,
   tWordedSurds, tWordedSurdsChallenge,
