@@ -66,6 +66,9 @@
   .tp-item:hover{background:#f1f5f9;}
   .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
   .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; color:#fff; background:#0f172a; border-radius:20px;
+    padding:2px 7px;}
   .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
     gap:8px; justify-content:flex-end; flex-wrap:wrap;}
   .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
@@ -140,7 +143,7 @@
 <p class="hint no-print">
   Generates a <b>two-page worksheet</b> drawn from the AS logarithms topic bank.
   Use the <b>Level</b> menu to choose a difficulty; question numbers are
-  green, blue and red for levels 2, 3 and 4. Answers appear on the right
+  black, green, blue and red for levels 1, 2, 3 and 4. Answers appear on the right
   when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes full
   worked solutions. Add <kbd>?seed=12345&amp;level=2</kbd> to the URL to
   reproduce a sheet.
@@ -839,7 +842,8 @@ const tEvaluateInteger = {
       [ T('Evaluate without using a calculator: $\\log_{' + base + '} ' + arg + '$.') ],
       [ { text:'$' + exp + '$' } ],
       [ T('Let $x = \\log_{' + base + '} ' + arg + '$. By definition, $' + base + '^x = ' + arg + '$.'),
-        T('Since $' + arg + ' = ' + base + '^{' + exp + '}$, we have $x = ' + exp + '$.') ] );
+        T('Write the argument as a power of the base: $' + arg + ' = ' + base + '^{' + exp + '}$.'),
+        T('So $' + base + '^x = ' + base + '^{' + exp + '}$, and equating exponents gives $x = ' + exp + '$.') ] );
   }
 };
 
@@ -854,7 +858,8 @@ const tEvaluateOne = {
         T('(i) $\\log_{' + b1 + '} 1$'),
         T('(ii) $\\log_{' + b2 + '} ' + b2 + '$') ],
       [ { text:'(i) $0$   (ii) $1$' } ],
-      [ T('(i) Since $' + b1 + '^0 = 1$, $\\log_{' + b1 + '} 1 = 0$.'),
+      [ T('Use the two special values $\\log_{a} 1 = 0$ and $\\log_{a} a = 1$ (for any valid base $a$).'),
+        T('(i) Since $' + b1 + '^0 = 1$, $\\log_{' + b1 + '} 1 = 0$.'),
         T('(ii) Since $' + b2 + '^1 = ' + b2 + '$, $\\log_{' + b2 + '} ' + b2 + ' = 1$.') ] );
   }
 };
@@ -869,8 +874,9 @@ const tEvaluateFraction = {
     return Q('efr|' + base + '|' + exp,
       [ T('Evaluate without using a calculator: $\\log_{' + base + '} \\frac{1}{' + denom + '}$.') ],
       [ { text:'$-' + exp + '$' } ],
-      [ T('Let $x = \\log_{' + base + '} \\frac{1}{' + denom + '}$. Then $' + base + '^x = \\frac{1}{' + denom + '} = ' + base + '^{-' + exp + '}$.'),
-        T('So $x = -' + exp + '$.') ] );
+      [ T('Let $x = \\log_{' + base + '} \\frac{1}{' + denom + '}$. By definition, $' + base + '^x = \\frac{1}{' + denom + '}$.'),
+        T('Write the fraction as a negative power: $\\frac{1}{' + denom + '} = ' + base + '^{-' + exp + '}$.'),
+        T('So $' + base + '^x = ' + base + '^{-' + exp + '}$, giving $x = -' + exp + '$.') ] );
   }
 };
 
@@ -899,8 +905,9 @@ const tEvaluateRoot = {
     return Q('ert|' + v.base + '|' + v.arg,
       [ T('Evaluate without using a calculator: $\\log_{' + v.base + '} ' + v.arg + '$.') ],
       [ { text:'$' + v.ans + '$' } ],
-      [ T('Let $x = \\log_{' + v.base + '} ' + v.arg + '$. Then $' + v.base + '^x = ' + v.arg + '$.'),
-        T('Since $' + v.work + '$, we get $x = ' + v.ans + '$.') ] );
+      [ T('Let $x = \\log_{' + v.base + '} ' + v.arg + '$. By definition, $' + v.base + '^x = ' + v.arg + '$.'),
+        T('Write both sides using powers of the same base: $' + v.work + '$.'),
+        T('Equating the exponents gives $x = ' + v.ans + '$.') ] );
   }
 };
 
@@ -1031,10 +1038,13 @@ const tSolveExponential = {
   id:'solve-exponential', strand:'L7', difficulty:2,
   gen(){
     const v = pick(SOLVE_EXPONENTIAL);
+    const sol = [ T('Write both sides as powers of the same base, then equate the exponents.') ]
+      .concat(v.sol.map(s => T(s)))
+      .concat([ T('Check: substituting $x = ' + v.ans + '$ into the original equation makes both sides equal.') ]);
     return Q('sev|' + v.q,
       [ T('Solve $' + v.q + '$.') ],
       [ { text:'$x = ' + v.ans + '$' } ],
-      v.sol.map(s => T(s)) );
+      sol);
   }
 };
 
@@ -1059,10 +1069,13 @@ const tSolveLogDefinition = {
   id:'solve-log-definition', strand:'L7', difficulty:2,
   gen(){
     const v = pick(SOLVE_LOG_DEF);
+    const sol = [ T('The definition of a logarithm says $\\log_{a} c = b \\iff a^{b} = c$.') ]
+      .concat(v.sol.map(s => T(s)))
+      .concat([ T('Check: the base and argument are positive, and the base is not $1$, so this value is valid.') ]);
     return Q('sld|' + v.q,
       [ T('Solve $' + v.q + '$.') ],
       [ { text:'$x = ' + v.ans + '$' } ],
-      v.sol.map(s => T(s)) );
+      sol);
   }
 };
 
@@ -1079,8 +1092,11 @@ const tLogLawProduct = {
     return Q('llp|' + base + '|' + p + '|' + q,
       [ T('Use the laws of logarithms to write $\\log_{' + base + '} ' + m + ' + \\log_{' + base + '} ' + n + '$ as a single logarithm, and hence evaluate it.') ],
       [ { text:'$\\log_{' + base + '} ' + (m*n) + ' = ' + total + '$' } ],
-      [ T('$\\log_{' + base + '} ' + m + ' + \\log_{' + base + '} ' + n + ' = \\log_{' + base + '}(' + m + ' \\times ' + n + ')$'),
-        T('$= \\log_{' + base + '} ' + (m*n) + ' = ' + total + '$.') ] );
+      [ T('The product law says $\\log_{a} M + \\log_{a} N = \\log_{a}(MN)$, provided both logarithms have the same base.'),
+        T('So $\\log_{' + base + '} ' + m + ' + \\log_{' + base + '} ' + n + ' = \\log_{' + base + '}(' + m + ' \\times ' + n + ')$'),
+        T('$= \\log_{' + base + '} ' + (m*n) + '$.'),
+        T('Since $' + m + ' = ' + base + '^{' + p + '}$ and $' + n + ' = ' + base + '^{' + q + '}$, we have $' + (m*n) + ' = ' + base + '^{' + p + '} \\times ' + base + '^{' + q + '} = ' + base + '^{' + total + '}$.'),
+        T('Hence $\\log_{' + base + '} ' + (m*n) + ' = ' + total + '$.') ] );
   }
 };
 
@@ -1096,8 +1112,10 @@ const tLogLawQuotient = {
     return Q('llq|' + base + '|' + p + '|' + k,
       [ T('Use the laws of logarithms to write $\\log_{' + base + '} ' + m + ' - \\log_{' + base + '} ' + n + '$ as a single logarithm, and hence evaluate it.') ],
       [ { text:'$\\log_{' + base + '} ' + Math.pow(base, p) + ' = ' + p + '$' } ],
-      [ T('$\\log_{' + base + '} ' + m + ' - \\log_{' + base + '} ' + n + ' = \\log_{' + base + '}\\left(\\frac{' + m + '}{' + n + '}\\right)$'),
-        T('$= \\log_{' + base + '} ' + Math.pow(base, p) + ' = ' + p + '$.') ] );
+      [ T('The quotient law says $\\log_{a} M - \\log_{a} N = \\log_{a}\\left(\\frac{M}{N}\\right)$, provided both logarithms have the same base.'),
+        T('So $\\log_{' + base + '} ' + m + ' - \\log_{' + base + '} ' + n + ' = \\log_{' + base + '}\\left(\\frac{' + m + '}{' + n + '}\\right)$'),
+        T('$= \\log_{' + base + '} ' + Math.pow(base, p) + '$.'),
+        T('Since $' + Math.pow(base, p) + ' = ' + base + '^{' + p + '}$, the value is $' + p + '$.') ] );
   }
 };
 
@@ -3390,6 +3408,482 @@ const tSolveLogReasoning = {
 };
 
 /* ============================================================
+   Core (black-badge) additions - the sample exercise style,
+   with rich, creative and original-angle variants
+   ============================================================ */
+
+function logPart(id, text, ans, sol){ return { id:id, text:text, ans:ans, sol:sol }; }
+function pickDistinct(arr, n){ return shuffle(arr.slice()).slice(0, n); }
+
+/* ---------- Simplifying logs of powers and roots of the base ---------- */
+
+const LOG_BASE_POWER_PARTS = [
+  logPart('p4', '$\\log_{b} b^{4}$', '$4$', [
+    'Let $x=\\log_{b} b^{4}$. By the definition of a logarithm, $b^{x}=b^{4}$.',
+    'The bases are the same, so the exponents must be equal: $x=4$.',
+    'Hence $\\log_{b} b^{4}=4$.'
+  ]),
+  logPart('p7', '$\\log_{b} b^{7}$', '$7$', [
+    'Let $x=\\log_{b} b^{7}$. Then $b^{x}=b^{7}$.',
+    'Equating exponents gives $x=7$.',
+    'So $\\log_{b} b^{7}=7$.'
+  ]),
+  logPart('pneg3', '$\\log_{b} b^{-3}$', '$-3$', [
+    'Let $x=\\log_{b} b^{-3}$. Then $b^{x}=b^{-3}$.',
+    'Equating exponents gives $x=-3$.',
+    'So $\\log_{b} b^{-3}=-3$.'
+  ]),
+  logPart('psqrt', '$\\log_{b} \\sqrt{b}$', '$\\frac{1}{2}$', [
+    'Write the square root as a fractional power: $\\sqrt{b}=b^{1/2}$.',
+    'So $\\log_{b}\\sqrt{b}=\\log_{b} b^{1/2}$.',
+    'Using $\\log_{b} b^{k}=k$ gives $\\log_{b}\\sqrt{b}=\\frac{1}{2}$.'
+  ]),
+  logPart('pcube', '$\\log_{b} \\sqrt[3]{b}$', '$\\frac{1}{3}$', [
+    'Write the cube root as a fractional power: $\\sqrt[3]{b}=b^{1/3}$.',
+    'Then $\\log_{b}\\sqrt[3]{b}=\\log_{b} b^{1/3}$.',
+    'Hence the value is $\\frac{1}{3}$.'
+  ]),
+  logPart('pfourth', '$\\log_{b} \\sqrt[4]{b^{3}}$', '$\\frac{3}{4}$', [
+    'A fourth root is a power of $\\frac{1}{4}$: $\\sqrt[4]{b^{3}}=(b^{3})^{1/4}=b^{3/4}$.',
+    'So $\\log_{b}\\sqrt[4]{b^{3}}=\\log_{b} b^{3/4}$.',
+    'Using $\\log_{b} b^{k}=k$ gives $\\frac{3}{4}$.'
+  ]),
+  logPart('pb2', '$\\log_{b^{2}} b$', '$\\frac{1}{2}$', [
+    'Let $x=\\log_{b^{2}} b$. Then $(b^{2})^{x}=b$.',
+    'Use the power rule: $(b^{2})^{x}=b^{2x}$, so $b^{2x}=b^{1}$.',
+    'Equate exponents: $2x=1$, giving $x=\\frac{1}{2}$.'
+  ]),
+  logPart('pb3', '$\\log_{b^{3}} b^{2}$', '$\\frac{2}{3}$', [
+    'Let $x=\\log_{b^{3}} b^{2}$. Then $(b^{3})^{x}=b^{2}$.',
+    'So $b^{3x}=b^{2}$.',
+    'Equate exponents: $3x=2$, giving $x=\\frac{2}{3}$.'
+  ]),
+  logPart('psqrtbase', '$\\log_{\\sqrt{b}} b^{3}$', '$6$', [
+    'Since $\\sqrt{b}=b^{1/2}$, let $x=\\log_{b^{1/2}} b^{3}$.',
+    'Then $(b^{1/2})^{x}=b^{3}$, that is $b^{x/2}=b^{3}$.',
+    'Equate exponents: $\\frac{x}{2}=3$, so $x=6$.'
+  ]),
+  logPart('psqrtbase1', '$\\log_{\\sqrt{b}} b$', '$2$', [
+    'Since $\\sqrt{b}=b^{1/2}$, let $x=\\log_{b^{1/2}} b$.',
+    'Then $(b^{1/2})^{x}=b^{1}$, so $b^{x/2}=b^{1}$.',
+    'Equate exponents: $\\frac{x}{2}=1$, so $x=2$.'
+  ]),
+  logPart('pcubebase', '$\\log_{b^{1/3}} b^{2}$', '$6$', [
+    'Let $x=\\log_{b^{1/3}} b^{2}$. Then $(b^{1/3})^{x}=b^{2}$.',
+    'So $b^{x/3}=b^{2}$.',
+    'Equate exponents: $\\frac{x}{3}=2$, giving $x=6$.'
+  ]),
+  logPart('pfrac', '$\\log_{b} b^{3/2}$', '$\\frac{3}{2}$', [
+    'Use the key fact $\\log_{b} b^{k}=k$ with $k=\\frac{3}{2}$.',
+    'So $\\log_{b} b^{3/2}=\\frac{3}{2}$.'
+  ]),
+  logPart('pcube2', '$\\log_{b} \\sqrt[3]{b^{2}}$', '$\\frac{2}{3}$', [
+    'Write the cube root as a power: $\\sqrt[3]{b^{2}}=b^{2/3}$.',
+    'Then $\\log_{b}\\sqrt[3]{b^{2}}=\\log_{b} b^{2/3}$.',
+    'So the value is $\\frac{2}{3}$.'
+  ]),
+  logPart('pinv', '$\\log_{b} \\left(\\frac{1}{b^{2}}\\right)$', '$-2$', [
+    'Write the fraction as a negative power: $\\frac{1}{b^{2}}=b^{-2}$.',
+    'So $\\log_{b}\\left(\\frac{1}{b^{2}}\\right)=\\log_{b} b^{-2}$.',
+    'Hence the value is $-2$.'
+  ])
+];
+
+const tSimplifyLogBasePower = {
+  id:'simplify-log-base-power', strand:'L7', difficulty:2, isNew:true,
+  gen(){
+    const parts = pickDistinct(LOG_BASE_POWER_PARTS, 3);
+    return buildThreePartQuestion('Given $b>0$, simplify each of the following:',
+      parts, 'slbp');
+  }
+};
+
+/* ---------- Simplifying combinations using the log laws ---------- */
+
+const LOG_BASE_LAW_PARTS = [
+  logPart('lsum', '$\\log_{b} b^{3} + \\log_{b} b^{4}$', '$7$', [
+    'The product law gives $\\log_{b} b^{3}+\\log_{b} b^{4}=\\log_{b}(b^{3}\\times b^{4})$.',
+    'Multiply the powers: $b^{3}\\times b^{4}=b^{3+4}=b^{7}$.',
+    'So the expression is $\\log_{b} b^{7}=7$.'
+  ]),
+  logPart('ldif', '$\\log_{b} b^{6} - \\log_{b} b^{2}$', '$4$', [
+    'The quotient law gives $\\log_{b} b^{6}-\\log_{b} b^{2}=\\log_{b}\\left(\\frac{b^{6}}{b^{2}}\\right)$.',
+    'Subtract the exponents: $\\frac{b^{6}}{b^{2}}=b^{6-2}=b^{4}$.',
+    'So the expression is $\\log_{b} b^{4}=4$.'
+  ]),
+  logPart('lcoef', '$3\\log_{b} b^{2}$', '$6$', [
+    'The power law gives $3\\log_{b} b^{2}=\\log_{b}(b^{2})^{3}$.',
+    '$\\log_{b} b^{2}=2$, so $3\\log_{b} b^{2}=3\\times 2=6$.',
+    'Equivalently, $\\log_{b}(b^{2})^{3}=\\log_{b} b^{6}=6$.'
+  ]),
+  logPart('lhalf', '$\\frac{1}{2}\\log_{b} b^{6}$', '$3$', [
+    'Since $\\log_{b} b^{6}=6$, halving it gives $\\frac{1}{2}\\times 6=3$.',
+    'Equivalently, $\\frac{1}{2}\\log_{b} b^{6}=\\log_{b}(b^{6})^{1/2}=\\log_{b} b^{3}=3$.'
+  ]),
+  logPart('l2sqrt', '$\\log_{b} b^{2} + \\log_{b} \\sqrt{b}$', '$\\frac{5}{2}$', [
+    'Use the product law: $\\log_{b} b^{2}+\\log_{b}\\sqrt{b}=\\log_{b}(b^{2}\\times b^{1/2})$.',
+    'Add the exponents: $b^{2}\\times b^{1/2}=b^{2+1/2}=b^{5/2}$.',
+    'So the value is $\\log_{b} b^{5/2}=\\frac{5}{2}$.'
+  ]),
+  logPart('l5sqrt', '$\\log_{b} b^{5} - \\log_{b} \\sqrt{b}$', '$\\frac{9}{2}$', [
+    '$\\sqrt{b}=b^{1/2}$, so $\\log_{b}\\sqrt{b}=\\frac{1}{2}$.',
+    'And $\\log_{b} b^{5}=5$.',
+    'Therefore the expression equals $5-\\frac{1}{2}=\\frac{9}{2}$.'
+  ]),
+  logPart('lsqrtmix', '$\\log_{b} \\sqrt{b} + \\log_{\\sqrt{b}} b$', '$\\frac{5}{2}$', [
+    'First term: $\\sqrt{b}=b^{1/2}$, so $\\log_{b}\\sqrt{b}=\\frac{1}{2}$.',
+    'Second term: let $x=\\log_{\\sqrt{b}} b$. Since $\\sqrt{b}=b^{1/2}$, $(b^{1/2})^{x}=b$, so $\\frac{x}{2}=1$ and $x=2$.',
+    'Add the values: $\\frac{1}{2}+2=\\frac{5}{2}$.'
+  ]),
+  logPart('l2coef', '$2\\log_{b} b^{3} - \\frac{1}{2}\\log_{b} b^{2}$', '$5$', [
+    '$\\log_{b} b^{3}=3$, so $2\\log_{b} b^{3}=2\\times 3=6$.',
+    '$\\log_{b} b^{2}=2$, so $\\frac{1}{2}\\log_{b} b^{2}=\\frac{1}{2}\\times 2=1$.',
+    'Subtract: $6-1=5$.'
+  ]),
+  logPart('linv', '$\\log_{b} b^{4} + \\log_{b}\\left(\\frac{1}{b}\\right)$', '$3$', [
+    '$\\log_{b} b^{4}=4$.',
+    '$\\frac{1}{b}=b^{-1}$, so $\\log_{b}\\left(\\frac{1}{b}\\right)=-1$.',
+    'Add: $4+(-1)=3$.'
+  ]),
+  logPart('lquot', '$\\log_{b}\\left(\\frac{b^{5}}{b^{2}}\\right)$', '$3$', [
+    'Simplify inside the logarithm first: $\\frac{b^{5}}{b^{2}}=b^{5-2}=b^{3}$.',
+    'So the expression is $\\log_{b} b^{3}$.',
+    'Hence the value is $3$.'
+  ]),
+  logPart('lprodinside', '$\\log_{b}\\left(b^{2}\\sqrt{b}\\right)$', '$\\frac{5}{2}$', [
+    'Write the square root as a power: $\\sqrt{b}=b^{1/2}$.',
+    'Multiply: $b^{2}\\times b^{1/2}=b^{2+1/2}=b^{5/2}$.',
+    'So $\\log_{b}(b^{5/2})=\\frac{5}{2}$.'
+  ]),
+  logPart('lfracinside', '$\\log_{b}\\left(\\frac{\\sqrt{b}}{b^{3}}\\right)$', '$-\\frac{5}{2}$', [
+    'Write $\\sqrt{b}=b^{1/2}$, so $\\frac{\\sqrt{b}}{b^{3}}=\\frac{b^{1/2}}{b^{3}}$.',
+    'Subtract exponents: $b^{1/2-3}=b^{-5/2}$.',
+    'So $\\log_{b}(b^{-5/2})=-\\frac{5}{2}$.'
+  ]),
+  logPart('lmult', '$(\\log_{b} b^{2})(\\log_{b} b^{5})$', '$10$', [
+    'Evaluate each logarithm separately: $\\log_{b} b^{2}=2$ and $\\log_{b} b^{5}=5$.',
+    'Multiply the two values: $2\\times 5=10$.'
+  ]),
+  logPart('ldiv', '$\\log_{b} b^{2} \\div \\log_{b} b^{4}$', '$\\frac{1}{2}$', [
+    'Evaluate each logarithm: $\\log_{b} b^{2}=2$ and $\\log_{b} b^{4}=4$.',
+    'Divide: $\\frac{2}{4}=\\frac{1}{2}$.'
+  ]),
+  logPart('linverse', '$b^{\\log_{b} 5}$', '$5$', [
+    'By definition, $\\log_{b} 5$ is the power to which $b$ must be raised to obtain $5$.',
+    'So raising $b$ to that power returns $5$: $b^{\\log_{b} 5}=5$.'
+  ]),
+  logPart('lminus', '$\\log_{b} b^{3} - 3$', '$0$', [
+    '$\\log_{b} b^{3}=3$.',
+    'So the expression is $3-3=0$.'
+  ]),
+  logPart('lneg', '$\\log_{b} b^{2} + \\log_{b} b^{-5}$', '$-3$', [
+    '$\\log_{b} b^{2}=2$ and $\\log_{b} b^{-5}=-5$.',
+    'Add: $2+(-5)=-3$.',
+    'Equivalently, $\\log_{b}(b^{2}\\times b^{-5})=\\log_{b} b^{-3}=-3$.'
+  ])
+];
+
+const tSimplifyLogBaseLaws = {
+  id:'simplify-log-base-laws', strand:'L7', difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinct(LOG_BASE_LAW_PARTS, 3);
+    return buildThreePartQuestion('Given $b>0$, simplify each of the following:',
+      parts, 'slbl');
+  }
+};
+
+/* ---------- Expressing logarithms in terms of log a, log b, log c ---------- */
+
+const EXPRESS_XYZ_PARTS = [
+  logPart('b7', '$\\log b^{7}$', '$7y$', [
+    'Use the power law: $\\log b^{7}=7\\log b$.',
+    'Since $y=\\log b$, this is $7y$.',
+    'There is no $a$ or $c$ in the expression, so $x$ and $z$ do not appear.'
+  ]),
+  logPart('a2b', '$\\log(a^{2}b)$', '$2x+y$', [
+    'Use the product law: $\\log(a^{2}b)=\\log a^{2}+\\log b$.',
+    'Use the power law on the first term: $\\log a^{2}=2\\log a=2x$.',
+    'So the expression is $2x+y$.'
+  ]),
+  logPart('ab2c', '$\\log\\left(\\frac{ab^{2}}{c}\\right)$', '$x+2y-z$', [
+    'Use the quotient law: $\\log\\left(\\frac{ab^{2}}{c}\\right)=\\log(ab^{2})-\\log c$.',
+    'Use the product and power laws: $\\log(ab^{2})=\\log a+2\\log b=x+2y$.',
+    'Since $z=\\log c$, the expression is $x+2y-z$.'
+  ]),
+  logPart('a2bc3', '$\\log\\left(\\frac{a^{2}}{bc^{3}}\\right)$', '$2x-y-3z$', [
+    'Use the quotient law: $\\log\\left(\\frac{a^{2}}{bc^{3}}\\right)=\\log a^{2}-\\log(bc^{3})$.',
+    'Expand each part: $\\log a^{2}=2x$ and $\\log(bc^{3})=\\log b+3\\log c=y+3z$.',
+    'So the expression is $2x-(y+3z)=2x-y-3z$.'
+  ]),
+  logPart('100bc5', '$\\log\\left(\\frac{100}{bc^{5}}\\right)$', '$2-y-5z$', [
+    'Use the quotient law: $\\log\\left(\\frac{100}{bc^{5}}\\right)=\\log 100-\\log(bc^{5})$.',
+    'Since $10^{2}=100$, $\\log 100=2$. Also $\\log(bc^{5})=\\log b+5\\log c=y+5z$.',
+    'So the expression is $2-(y+5z)=2-y-5z$.'
+  ]),
+  logPart('5b2c2', '$\\log(5b)+\\log(2c^{2})$', '$1+y+2z$', [
+    'Combine with the product law: $\\log(5b)+\\log(2c^{2})=\\log(5b\\times 2c^{2})=\\log(10bc^{2})$.',
+    'Split the product: $\\log(10bc^{2})=\\log 10+\\log b+\\log c^{2}$.',
+    'Now $\\log 10=1$, $\\log b=y$ and $\\log c^{2}=2z$.',
+    'So the expression is $1+y+2z$.'
+  ]),
+  logPart('a3_2ab2', '$\\log a^{3}-2\\log(ab^{2})$', '$x-4y$', [
+    'Power law on the first term: $\\log a^{3}=3\\log a=3x$.',
+    'Expand the second term: $2\\log(ab^{2})=2(\\log a+2\\log b)=2(x+2y)=2x+4y$.',
+    'Subtract: $3x-(2x+4y)=x-4y$.'
+  ]),
+  logPart('4b5ac', '$\\log(4b)+2\\log(5ac)$', '$2+2x+y+2z$', [
+    'Power law on the second term: $2\\log(5ac)=\\log(25a^{2}c^{2})$.',
+    'Combine with the product law: $\\log(4b)+\\log(25a^{2}c^{2})=\\log(100a^{2}bc^{2})$.',
+    'Split: $\\log 100+2\\log a+\\log b+2\\log c=2+2x+y+2z$.'
+  ]),
+  logPart('sqrtab3', '$\\log(\\sqrt{a}\\,b^{3})$', '$\\frac{1}{2}x+3y$', [
+    'Use the product law: $\\log(\\sqrt{a}\\,b^{3})=\\log\\sqrt{a}+\\log b^{3}$.',
+    'Write $\\sqrt{a}=a^{1/2}$, so $\\log\\sqrt{a}=\\frac{1}{2}\\log a=\\frac{1}{2}x$.',
+    'And $\\log b^{3}=3\\log b=3y$, so the expression is $\\frac{1}{2}x+3y$.'
+  ]),
+  logPart('a3b2', '$\\log\\left(\\frac{a^{3}}{b^{2}}\\right)$', '$3x-2y$', [
+    'Quotient law: $\\log\\left(\\frac{a^{3}}{b^{2}}\\right)=\\log a^{3}-\\log b^{2}$.',
+    'Power law: $\\log a^{3}=3x$ and $\\log b^{2}=2y$.',
+    'So the expression is $3x-2y$.'
+  ]),
+  logPart('1000abc2', '$\\log\\left(\\frac{1000a}{bc^{2}}\\right)$', '$3+x-y-2z$', [
+    'Quotient law: $\\log\\left(\\frac{1000a}{bc^{2}}\\right)=\\log(1000a)-\\log(bc^{2})$.',
+    '$\\log(1000a)=\\log 1000+\\log a=3+x$ because $10^{3}=1000$.',
+    '$\\log(bc^{2})=\\log b+2\\log c=y+2z$.',
+    'So the expression is $3+x-(y+2z)=3+x-y-2z$.'
+  ]),
+  logPart('cycle', '$\\log\\left(\\frac{a}{b}\\right)+\\log\\left(\\frac{b}{c}\\right)+\\log\\left(\\frac{c}{a}\\right)$', '$0$', [
+    'Use the quotient law on each term: the expression becomes $(x-y)+(y-z)+(z-x)$.',
+    'The terms cancel in pairs, leaving $0$.',
+    'Equivalently, the product is $\\frac{a}{b}\\times\\frac{b}{c}\\times\\frac{c}{a}=1$ and $\\log 1=0$.'
+  ]),
+  logPart('10a2bc', '$\\log\\left(\\frac{10a^{2}}{bc}\\right)$', '$1+2x-y-z$', [
+    'Quotient law: $\\log\\left(\\frac{10a^{2}}{bc}\\right)=\\log(10a^{2})-\\log(bc)$.',
+    '$\\log(10a^{2})=\\log 10+2\\log a=1+2x$.',
+    '$\\log(bc)=\\log b+\\log c=y+z$.',
+    'So the expression is $1+2x-y-z$.'
+  ]),
+  logPart('invb2', '$\\log\\left(\\frac{1}{b^{2}}\\right)$', '$-2y$', [
+    'Write the fraction as a negative power: $\\frac{1}{b^{2}}=b^{-2}$.',
+    'So $\\log\\left(\\frac{1}{b^{2}}\\right)=-2\\log b$.',
+    'Since $y=\\log b$, the expression is $-2y$.'
+  ]),
+  logPart('cuberoota', '$\\log\\sqrt[3]{a}$', '$\\frac{x}{3}$', [
+    'Write the cube root as a power: $\\sqrt[3]{a}=a^{1/3}$.',
+    'So $\\log\\sqrt[3]{a}=\\frac{1}{3}\\log a$.',
+    'Since $x=\\log a$, this is $\\frac{x}{3}$.'
+  ]),
+  logPart('100b2sqrtc', '$\\log\\left(\\frac{100b^{2}}{\\sqrt{c}}\\right)$', '$2+2y-\\frac{z}{2}$', [
+    'Quotient law: $\\log\\left(\\frac{100b^{2}}{\\sqrt{c}}\\right)=\\log(100b^{2})-\\log\\sqrt{c}$.',
+    '$\\log(100b^{2})=\\log 100+2\\log b=2+2y$.',
+    '$\\log\\sqrt{c}=\\log c^{1/2}=\\frac{1}{2}\\log c=\\frac{z}{2}$.',
+    'So the expression is $2+2y-\\frac{z}{2}$.'
+  ]),
+  logPart('7a7b', '$\\log(7a)-\\log(7b)$', '$x-y$', [
+    'Quotient law: $\\log(7a)-\\log(7b)=\\log\\left(\\frac{7a}{7b}\\right)=\\log\\left(\\frac{a}{b}\\right)$.',
+    'The constant $7$ cancels, so it does not appear in the answer.',
+    'Now $\\log\\left(\\frac{a}{b}\\right)=\\log a-\\log b=x-y$.'
+  ]),
+  logPart('a2b3_100', '$\\log\\left(\\frac{a^{2}b^{3}}{100}\\right)$', '$2x+3y-2$', [
+    'Quotient law: $\\log\\left(\\frac{a^{2}b^{3}}{100}\\right)=\\log(a^{2}b^{3})-\\log 100$.',
+    '$\\log(a^{2}b^{3})=2\\log a+3\\log b=2x+3y$.',
+    '$\\log 100=2$, so the expression is $2x+3y-2$.'
+  ]),
+  logPart('001a', '$\\log(0.01a)$', '$x-2$', [
+    'Write the decimal as a power of $10$: $0.01=10^{-2}$.',
+    'Product law: $\\log(0.01a)=\\log 10^{-2}+\\log a=-2+x$.',
+    'So the expression is $x-2$.'
+  ]),
+  logPart('absqrtc', '$\\log\\left(\\frac{ab}{\\sqrt{c}}\\right)$', '$x+y-\\frac{z}{2}$', [
+    'Quotient law: $\\log\\left(\\frac{ab}{\\sqrt{c}}\\right)=\\log(ab)-\\log\\sqrt{c}$.',
+    '$\\log(ab)=\\log a+\\log b=x+y$.',
+    '$\\log\\sqrt{c}=\\frac{1}{2}\\log c=\\frac{z}{2}$.',
+    'So the expression is $x+y-\\frac{z}{2}$.'
+  ])
+];
+
+const tExpressLogsInXYZ = {
+  id:'express-logs-in-xyz', strand:'L7', difficulty:3, isNew:true,
+  gen(){
+    const parts = pickDistinct(EXPRESS_XYZ_PARTS, 3);
+    return buildThreePartQuestion('If $x=\\log a$, $y=\\log b$ and $z=\\log c$, express each of the following in terms of $x$, $y$ and $z$:',
+      parts, 'exyz');
+  }
+};
+
+/* ---------- Rich log equations, including domain and extraneous roots ---------- */
+
+const LOG_EQ_ITEMS = {
+  A: logPart('A', '$\\log_{3}\\left(\\frac{2+x}{2-x}\\right)=1$', '$x=1$', [
+    'The argument must be positive. This needs $-2<x<2$, so $2-x>0$.',
+    'By definition, $\\frac{2+x}{2-x}=3^{1}=3$.',
+    'Multiply both sides by $2-x$: $2+x=3(2-x)=6-3x$.',
+    'Collect terms: $x+3x=6-2$, so $4x=4$ and $x=1$.',
+    'Check: $1$ lies between $-2$ and $2$, so the solution is valid.'
+  ]),
+  B: logPart('B', '$\\log_{2}(7x+4)=5$', '$x=4$', [
+    'By definition, $7x+4=2^{5}$.',
+    'Evaluate the power: $2^{5}=32$, so $7x+4=32$.',
+    'Subtract $4$: $7x=28$, giving $x=4$.',
+    'Check: $7(4)+4=32>0$, so the argument is positive.'
+  ]),
+  C: logPart('C', '$\\log_{3}x-\\log_{3}(x-6)=1$', '$x=9$', [
+    'Both arguments must be positive, so $x>6$.',
+    'Use the quotient law: $\\log_{3}\\left(\\frac{x}{x-6}\\right)=1$.',
+    'By definition, $\\frac{x}{x-6}=3^{1}=3$.',
+    'Multiply both sides by $x-6$: $x=3(x-6)=3x-18$.',
+    'Solve: $18=2x$, so $x=9$.',
+    'Check: $9>6$, so both arguments are positive and the solution is valid.'
+  ]),
+  D: logPart('D', '$\\log_{3}x-2\\log_{3}\\left(\\frac{1}{x}\\right)=1$', '$x=\\sqrt[3]{3}$', [
+    'The argument must be positive, so $x>0$.',
+    'Simplify the second term: $2\\log_{3}\\left(\\frac{1}{x}\\right)=2\\log_{3}(x^{-1})=-2\\log_{3}x$.',
+    'So the left-hand side is $\\log_{3}x-(-2\\log_{3}x)=3\\log_{3}x$.',
+    'Hence $3\\log_{3}x=1$, so $\\log_{3}x=\\frac{1}{3}$.',
+    'By definition, $x=3^{1/3}=\\sqrt[3]{3}$.',
+    'Check: $\\sqrt[3]{3}>0$, so the solution is valid.'
+  ]),
+  E: logPart('E', '$\\log_{3}(x-7)+\\log_{3}(x+1)=2$', '$x=8$', [
+    'Both arguments must be positive. Since $x-7>0$, we need $x>7$.',
+    'Use the product law: $\\log_{3}((x-7)(x+1))=2$.',
+    'By definition, $(x-7)(x+1)=3^{2}=9$.',
+    'Expand: $x^{2}-6x-7=9$, so $x^{2}-6x-16=0$.',
+    'Factorise: $(x-8)(x+2)=0$, giving $x=8$ or $x=-2$.',
+    'But $x>7$, so $x=-2$ is rejected. Hence $x=8$.'
+  ]),
+  F: logPart('F', '$2\\log(x-2)-\\log x=0$', '$x=4$', [
+    'The arguments must be positive, so $x>2$.',
+    'Use the power law: $\\log((x-2)^{2})-\\log x=0$.',
+    'Use the quotient law: $\\log\\left(\\frac{(x-2)^{2}}{x}\\right)=0$.',
+    'By definition, $\\frac{(x-2)^{2}}{x}=10^{0}=1$.',
+    'So $(x-2)^{2}=x$, which expands to $x^{2}-5x+4=0$.',
+    'Factorise: $(x-1)(x-4)=0$, giving $x=1$ or $x=4$.',
+    'But $x>2$, so $x=1$ is rejected. Hence $x=4$.'
+  ]),
+  G: logPart('G', '$\\log_{2}(x+3)+\\log_{2}(x-3)=4$', '$x=5$', [
+    'Both arguments must be positive, so $x>3$.',
+    'Product law: $\\log_{2}((x+3)(x-3))=4$.',
+    'Simplify the product: $(x+3)(x-3)=x^{2}-9$.',
+    'By definition, $x^{2}-9=2^{4}=16$.',
+    'So $x^{2}=25$, giving $x=5$ or $x=-5$.',
+    'But $x>3$, so $x=-5$ is rejected. Hence $x=5$.'
+  ]),
+  H: logPart('H', '$\\log_{4}x+\\log_{4}(x-6)=2$', '$x=8$', [
+    'Both arguments must be positive, so $x>6$.',
+    'Product law: $\\log_{4}(x(x-6))=2$.',
+    'By definition, $x(x-6)=4^{2}=16$.',
+    'Expand: $x^{2}-6x-16=0$.',
+    'Factorise: $(x-8)(x+2)=0$, giving $x=8$ or $x=-2$.',
+    'But $x>6$, so $x=-2$ is rejected. Hence $x=8$.'
+  ]),
+  I: logPart('I', '$\\log_{2}(x+5)-\\log_{2}x=3$', '$x=\\frac{5}{7}$', [
+    'The arguments must be positive, so $x>0$.',
+    'Quotient law: $\\log_{2}\\left(\\frac{x+5}{x}\\right)=3$.',
+    'By definition, $\\frac{x+5}{x}=2^{3}=8$.',
+    'Multiply by $x$: $x+5=8x$.',
+    'So $7x=5$, giving $x=\\frac{5}{7}$.',
+    'Check: $\\frac{5}{7}>0$, so the solution is valid.'
+  ]),
+  J: logPart('J', '$\\log_{3}(2x-1)=2$', '$x=5$', [
+    'By definition, $2x-1=3^{2}$.',
+    'So $2x-1=9$.',
+    'Add $1$: $2x=10$, giving $x=5$.',
+    'Check: $2(5)-1=9>0$, so the argument is positive.'
+  ]),
+  K: logPart('K', '$\\log_{5}(3x+2)=2$', '$x=\\frac{23}{3}$', [
+    'By definition, $3x+2=5^{2}=25$.',
+    'Subtract $2$: $3x=23$.',
+    'Divide by $3$: $x=\\frac{23}{3}$.',
+    'Check: $3\\left(\\frac{23}{3}\\right)+2=25>0$, so the answer is valid.'
+  ]),
+  L: logPart('L', '$\\log_{2}(x^{2})=4$', '$x=\\pm 4$', [
+    'The argument $x^{2}$ is positive for every $x\\ne 0$.',
+    'By definition, $x^{2}=2^{4}=16$.',
+    'Take square roots: $x=4$ or $x=-4$.',
+    'Both values are valid because $(\\pm 4)^{2}=16>0$.',
+    'So $x=\\pm 4$.'
+  ]),
+  M: logPart('M', '$\\log_{2}(x^{2}-3x)=2$', '$x=4$ or $x=-1$', [
+    'By definition, $x^{2}-3x=2^{2}=4$.',
+    'Rearrange: $x^{2}-3x-4=0$.',
+    'Factorise: $(x-4)(x+1)=0$, giving $x=4$ or $x=-1$.',
+    'Check each value. For $x=4$, $x^{2}-3x=16-12=4>0$.',
+    'For $x=-1$, $x^{2}-3x=1+3=4>0$. Both are valid.',
+    'So $x=4$ or $x=-1$.'
+  ]),
+  N: logPart('N', '$2\\log_{5}x=\\log_{5}(x+6)$', '$x=3$', [
+    'The argument must be positive, so $x>0$.',
+    'Use the power law on the left: $\\log_{5}(x^{2})=\\log_{5}(x+6)$.',
+    'Equal logarithms mean equal arguments: $x^{2}=x+6$.',
+    'Rearrange: $x^{2}-x-6=0$.',
+    'Factorise: $(x-3)(x+2)=0$, giving $x=3$ or $x=-2$.',
+    'But $x>0$, so $x=-2$ is rejected. Hence $x=3$.'
+  ]),
+  P: logPart('P', '$\\log_{2}(3x-2)-\\log_{2}(x-1)=1$', '$\\text{no solution}$', [
+    'Both arguments must be positive. This needs $x>1$.',
+    'Quotient law: $\\log_{2}\\left(\\frac{3x-2}{x-1}\\right)=1$.',
+    'By definition, $\\frac{3x-2}{x-1}=2$.',
+    'Multiply by $x-1$: $3x-2=2(x-1)=2x-2$.',
+    'So $x=0$.',
+    'But $x=0$ does not satisfy $x>1$, so it is rejected.',
+    'There is no solution.'
+  ]),
+  R: logPart('R', '$\\log_{2}(x+2)-\\log_{2}(x-2)=2$', '$x=\\frac{10}{3}$', [
+    'Both arguments must be positive, so $x>2$.',
+    'Quotient law: $\\log_{2}\\left(\\frac{x+2}{x-2}\\right)=2$.',
+    'By definition, $\\frac{x+2}{x-2}=2^{2}=4$.',
+    'Multiply by $x-2$: $x+2=4(x-2)=4x-8$.',
+    'Rearrange: $10=3x$, giving $x=\\frac{10}{3}$.',
+    'Check: $\\frac{10}{3}>2$, so the solution is valid.'
+  ]),
+  S: logPart('S', '$2\\log_{3}(x-1)=\\log_{3}4$', '$x=3$', [
+    'The argument must be positive, so $x>1$.',
+    'Power law: $\\log_{3}((x-1)^{2})=\\log_{3}4$.',
+    'Equal logarithms mean equal arguments: $(x-1)^{2}=4$.',
+    'Take square roots: $x-1=2$ or $x-1=-2$.',
+    'So $x=3$ or $x=-1$.',
+    'But $x>1$, so $x=-1$ is rejected. Hence $x=3$.'
+  ]),
+  T: logPart('T', '$\\log_{5}(x+1)+\\log_{5}(x-1)=1$', '$x=\\sqrt{6}$', [
+    'Both arguments must be positive, so $x>1$.',
+    'Product law: $\\log_{5}((x+1)(x-1))=1$.',
+    'Simplify: $(x+1)(x-1)=x^{2}-1$, so $\\log_{5}(x^{2}-1)=1$.',
+    'By definition, $x^{2}-1=5^{1}=5$.',
+    'So $x^{2}=6$, giving $x=\\sqrt{6}$ or $x=-\\sqrt{6}$.',
+    'But $x>1$, so $-\\sqrt{6}$ is rejected. Hence $x=\\sqrt{6}$.'
+  ]),
+  U: logPart('U', '$\\log_{2}(5-x)=\\log_{2}(2x-1)$', '$x=2$', [
+    'The arguments must be positive: $5-x>0$ and $2x-1>0$.',
+    'Equal logarithms mean equal arguments: $5-x=2x-1$.',
+    'Collect terms: $6=3x$, giving $x=2$.',
+    'Check: $5-2=3>0$ and $2(2)-1=3>0$, so the solution is valid.'
+  ]),
+  V: logPart('V', '$\\log_{4}x+\\log_{4}(x+6)=2$', '$x=2$', [
+    'Both arguments must be positive, so $x>0$.',
+    'Product law: $\\log_{4}(x(x+6))=2$.',
+    'By definition, $x(x+6)=4^{2}=16$.',
+    'Expand: $x^{2}+6x-16=0$.',
+    'Factorise: $(x+8)(x-2)=0$, giving $x=-8$ or $x=2$.',
+    'But $x>0$, so $x=-8$ is rejected. Hence $x=2$.'
+  ])
+};
+
+const LOG_EQ_TRIOS = [
+  ['A','C','F'], ['B','E','D'], ['I','G','M'], ['H','J','P'],
+  ['K','L','N'], ['R','S','T'], ['U','V','A'], ['B','F','G'],
+  ['C','T','L'], ['E','P','K']
+];
+
+const tSolveLogEquationsRich = {
+  id:'solve-log-equations-rich', strand:'L7', difficulty:3, isNew:true,
+  gen(){
+    const trio = pick(LOG_EQ_TRIOS).map(function(k){ return LOG_EQ_ITEMS[k]; });
+    return buildThreePartQuestion('Solve each equation for $x$, checking that your solutions are valid:',
+      trio, 'sleq');
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3430,6 +3924,10 @@ const TOPICS = [
   tSolveLogQuadratic,
   tSolveLogQuadraticArgs,
   tSolveLogSimultaneous,
+  tSimplifyLogBasePower,
+  tSimplifyLogBaseLaws,
+  tExpressLogsInXYZ,
+  tSolveLogEquationsRich,
   tSolveLogReasoning
 ];
 
@@ -3837,7 +4335,13 @@ function buildTopicsPanel(){
       });
       const name = document.createElement('span');
       name.className = 'name'; name.textContent = t.id;
-      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+      row.appendChild(cb); row.appendChild(name);
+      if (t.isNew){
+        const chip = document.createElement('span');
+        chip.className = 'tp-new'; chip.textContent = 'New';
+        row.appendChild(chip);
+      }
+      body.appendChild(row);
     });
   });
   refreshCount();
