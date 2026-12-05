@@ -28,6 +28,9 @@
     background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
     font-size:14px;}
   .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:#2f9e44; color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
   .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
   .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
     border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
@@ -74,6 +77,9 @@
   .tp-item:hover{background:#f1f5f9;}
   .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
   .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.6px;
+    text-transform:uppercase; color:#fff; background:#2f9e44; border-radius:999px;
+    padding:2px 7px;}
   .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
     gap:8px; justify-content:flex-end; flex-wrap:wrap;}
   .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
@@ -101,6 +107,7 @@
 
 <div class="toolbar no-print">
   <span class="tb-title">📐 AS Chapter 2 - Indices and Surds</span>
+  <span class="tb-new">New questions</span>
   <label>Sheet title
     <input id="titleInput" type="text" value="AS Chapter 2 - Indices and Surds" spellcheck="false">
   </label>
@@ -588,7 +595,7 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
 
   let contentY = qTop + fs*0.78;
 
-  const level = q.level || 1;
+  const level = q.level || q.difficulty || 1;
   {
     const radius = fs*0.72;
     const cx = MG + numColW/2;
@@ -900,11 +907,11 @@ const tEvalFractionNeg = {
     const ans = c => fracStr(c.num, c.den);
     return Q('evf|'+a.n+'|'+a.d+'|'+a.e+'|'+b.n+'|'+b.d+'|'+b.e,
       [ T('Evaluate without a calculator.'),
-        T('(a)  $\\left(\\dfrac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'}$'),
-        T('(b)  $\\left(\\dfrac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'}$') ],
+        T('(a)  $\\left(\\frac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'}$'),
+        T('(b)  $\\left(\\frac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'}$') ],
       [{ text: '(a) $'+ans(a)+'$   (b) $'+ans(b)+'$' }],
-      [ T('(a)  $\\left(\\dfrac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'} = \\left(\\dfrac{'+a.d+'}{'+a.n+'}\\right)^{'+a.e+'} = '+ans(a)+'$.'),
-        T('(b)  $\\left(\\dfrac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'} = \\left(\\dfrac{'+b.d+'}{'+b.n+'}\\right)^{'+b.e+'} = '+ans(b)+'$.') ]);
+      [ T('(a)  $\\left(\\frac{'+a.n+'}{'+a.d+'}\\right)^{-'+a.e+'} = \\left(\\frac{'+a.d+'}{'+a.n+'}\\right)^{'+a.e+'} = '+ans(a)+'$.'),
+        T('(b)  $\\left(\\frac{'+b.n+'}{'+b.d+'}\\right)^{-'+b.e+'} = \\left(\\frac{'+b.d+'}{'+b.n+'}\\right)^{'+b.e+'} = '+ans(b)+'$.') ]);
   }
 };
 
@@ -958,7 +965,7 @@ const tEvalDecimal = {
       { q:'0.25^{1/2}', ans:'\\frac{1}{2}',
         step:'$0.25=\\frac{1}{4}$, so $0.25^{1/2}=\\sqrt{\\frac{1}{4}}=\\frac{1}{2}$.' },
       { q:'0.5^{-2}', ans:'4',
-        step:'$0.5^{-2}=\\left(\\dfrac{1}{2}\\right)^{-2}=2^2=4$.' },
+        step:'$0.5^{-2}=\\left(\\frac{1}{2}\\right)^{-2}=2^2=4$.' },
       { q:'32^{0.2}', ans:'2',
         step:'$32^{0.2}=32^{1/5}=\\sqrt[5]{32}=2$.' },
       { q:'81^{-0.25}', ans:'\\frac{1}{3}',
@@ -966,7 +973,7 @@ const tEvalDecimal = {
       { q:'0.125^{1/3}', ans:'\\frac{1}{2}',
         step:'$0.125=\\frac{1}{8}$, so $0.125^{1/3}=\\sqrt[3]{\\frac{1}{8}}=\\frac{1}{2}$.' },
       { q:'0.04^{-1/2}', ans:'5',
-        step:'$0.04=\\frac{1}{25}$, so $0.04^{-1/2}=\\left(\\dfrac{1}{25}\\right)^{-1/2}=25^{1/2}=5$.' },
+        step:'$0.04=\\frac{1}{25}$, so $0.04^{-1/2}=\\left(\\frac{1}{25}\\right)^{-1/2}=25^{1/2}=5$.' },
       { q:'0.09^{1/2}', ans:'0.3',
         step:'$0.09^{1/2}=\\sqrt{0.09}=0.3$.' },
       { q:'16^{0.25}', ans:'2',
@@ -1008,14 +1015,14 @@ const tEvalChallenge = {
     const mk = c => {
       const num = Math.pow(c.D, c.p), den = Math.pow(c.N, c.p);
       return {
-        q: '\\left(\\dfrac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'}',
+        q: '\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'}',
         ans: fracStr(num, den),
         num, den
       };
     };
     const A = mk(a), B = mk(b);
     const step = (c, A) =>
-      '$\\left(\\dfrac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'} = \\left(\\dfrac{'+c.d+'}{'+c.n+'}\\right)^{'+c.p+'/'+c.r+'} = \\left(\\dfrac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
+      '$\\left(\\frac{'+c.n+'}{'+c.d+'}\\right)^{-'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.d+'}{'+c.n+'}\\right)^{'+c.p+'/'+c.r+'} = \\left(\\frac{'+c.D+'}{'+c.N+'}\\right)^{'+c.p+'} = '+A.ans+'$.';
     return Q('evc|'+a.n+'|'+a.d+'|'+b.n+'|'+b.d,
       [ T('Evaluate without a calculator.'),
         T('(a)  $'+A.q+'$'),
@@ -1051,7 +1058,8 @@ const tForm4Basic = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $4^{'+a.p+'}$   (b) $4^{'+b.p+'}$' }],
-      [ T('(a)  '+a.step),
+      [ T('Remember $4=2^{2}$, so $4^{p}=\\left(2^{2}\\right)^{p}=2^{2p}$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1077,7 +1085,8 @@ const tForm4Roots = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $4^{'+a.p+'}$   (b) $4^{'+b.p+'}$' }],
-      [ T('(a)  '+a.step),
+      [ T('First write the expression as a power of $2$, then use $2=4^{1/2}$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1103,7 +1112,8 @@ const tForm4Combine = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $4^{'+a.p+'}$   (b) $4^{'+b.p+'}$' }],
-      [ T('(a)  '+a.step),
+      [ T('Use the index laws to combine the powers, then write the result as a power of $4$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1114,13 +1124,13 @@ const tSimplifyMonomial = {
   id:'simplify-monomial', strand:'Q3', difficulty:1,
   gen(){
     const data = [
-      { q:'(x^6)^{1/2}', ans:'x^3', step:'$6\\times\\frac{1}{2}=3$, so $x^3$.' },
-      { q:'(x^9)^{4/3}', ans:'x^{12}', step:'$9\\times\\frac{4}{3}=12$, so $x^{12}$.' },
-      { q:'(x^8)^{3/4}', ans:'x^6', step:'$8\\times\\frac{3}{4}=6$, so $x^6$.' },
-      { q:'(x^{10})^{0.5}', ans:'x^5', step:'$10\\times0.5=5$, so $x^5$.' },
-      { q:'(x^{12})^{-1/3}', ans:'x^{-4}', step:'$12\\times(-\\frac{1}{3})=-4$, so $x^{-4}$.' },
-      { q:'(x^6)^{-2/3}', ans:'x^{-4}', step:'$6\\times(-\\frac{2}{3})=-4$, so $x^{-4}$.' },
-      { q:'(x^{15})^{2/5}', ans:'x^6', step:'$15\\times\\frac{2}{5}=6$, so $x^6$.' }
+      { q:'(x^6)^{1/2}', ans:'x^3', step:'$\\left(x^{6}\\right)^{1/2}=x^{6\\times\\frac{1}{2}}=x^{3}$.' },
+      { q:'(x^9)^{4/3}', ans:'x^{12}', step:'$\\left(x^{9}\\right)^{4/3}=x^{9\\times\\frac{4}{3}}=x^{12}$.' },
+      { q:'(x^8)^{3/4}', ans:'x^6', step:'$\\left(x^{8}\\right)^{3/4}=x^{8\\times\\frac{3}{4}}=x^{6}$.' },
+      { q:'(x^{10})^{0.5}', ans:'x^5', step:'$\\left(x^{10}\\right)^{0.5}=x^{10\\times0.5}=x^{5}$.' },
+      { q:'(x^{12})^{-1/3}', ans:'x^{-4}', step:'$\\left(x^{12}\\right)^{-1/3}=x^{12\\times\\left(-\\frac{1}{3}\\right)}=x^{-4}$.' },
+      { q:'(x^6)^{-2/3}', ans:'x^{-4}', step:'$\\left(x^{6}\\right)^{-2/3}=x^{6\\times\\left(-\\frac{2}{3}\\right)}=x^{-4}$.' },
+      { q:'(x^{15})^{2/5}', ans:'x^6', step:'$\\left(x^{15}\\right)^{2/5}=x^{15\\times\\frac{2}{5}}=x^{6}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1130,7 +1140,8 @@ const tSimplifyMonomial = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Use the index law $(x^m)^n=x^{mn}$: multiply the two indices.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1140,19 +1151,19 @@ const tSimplifyCoeff = {
   gen(){
     const data = [
       { q:'(4x^{10})^{1/2}', ans:'2x^5',
-        step:'$4^{1/2}=2$ and $x^{10\\times\\frac{1}{2}}=x^5$, so $2x^5$.' },
+        step:'$\\left(4x^{10}\\right)^{1/2}=4^{1/2}\\left(x^{10}\\right)^{1/2}=2x^{5}$.' },
       { q:'(8x^{12})^{-1/3}', ans:'\\frac{1}{2x^4}',
-        step:'$8^{-1/3}=\\frac{1}{2}$ and $x^{12\\times(-\\frac{1}{3})}=x^{-4}$, so $\\frac{1}{2x^4}$.' },
+        step:'$\\left(8x^{12}\\right)^{-1/3}=8^{-1/3}\\left(x^{12}\\right)^{-1/3}=\\frac{1}{2}x^{-4}=\\frac{1}{2x^{4}}$.' },
       { q:'(9x^8)^{1/2}', ans:'3x^4',
-        step:'$9^{1/2}=3$ and $x^{8\\times\\frac{1}{2}}=x^4$, so $3x^4$.' },
+        step:'$\\left(9x^{8}\\right)^{1/2}=9^{1/2}\\left(x^{8}\\right)^{1/2}=3x^{4}$.' },
       { q:'(16x^{12})^{3/4}', ans:'8x^9',
-        step:'$16^{3/4}=8$ and $x^{12\\times\\frac{3}{4}}=x^9$, so $8x^9$.' },
+        step:'$\\left(16x^{12}\\right)^{3/4}=16^{3/4}\\left(x^{12}\\right)^{3/4}=8x^{9}$.' },
       { q:'(27x^6)^{-2/3}', ans:'\\frac{1}{9x^4}',
-        step:'$27^{-2/3}=\\frac{1}{9}$ and $x^{6\\times(-\\frac{2}{3})}=x^{-4}$, so $\\frac{1}{9x^4}$.' },
+        step:'$\\left(27x^{6}\\right)^{-2/3}=27^{-2/3}\\left(x^{6}\\right)^{-2/3}=\\frac{1}{9}x^{-4}=\\frac{1}{9x^{4}}$.' },
       { q:'(25x^4)^{-1/2}', ans:'\\frac{1}{5x^2}',
-        step:'$25^{-1/2}=\\frac{1}{5}$ and $x^{4\\times(-\\frac{1}{2})}=x^{-2}$, so $\\frac{1}{5x^2}$.' },
+        step:'$\\left(25x^{4}\\right)^{-1/2}=25^{-1/2}\\left(x^{4}\\right)^{-1/2}=\\frac{1}{5}x^{-2}=\\frac{1}{5x^{2}}$.' },
       { q:'(32x^{10})^{2/5}', ans:'4x^4',
-        step:'$32^{2/5}=4$ and $x^{10\\times\\frac{2}{5}}=x^4$, so $4x^4$.' }
+        step:'$\\left(32x^{10}\\right)^{2/5}=32^{2/5}\\left(x^{10}\\right)^{2/5}=4x^{4}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1162,7 +1173,8 @@ const tSimplifyCoeff = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Apply the power to the coefficient and to the $x$ term separately.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1171,20 +1183,20 @@ const tSimplifyFraction = {
   id:'simplify-fraction', strand:'Q3', difficulty:2,
   gen(){
     const data = [
-      { q:'\\left(\\dfrac{27x^9}{64}\\right)^{1/3}', ans:'\\frac{3x^3}{4}',
-        step:'$27^{1/3}=3$, $64^{1/3}=4$ and $x^{9\\times\\frac{1}{3}}=x^3$, so $\\frac{3x^3}{4}$.' },
-      { q:'\\left(\\dfrac{x^4}{y^8}\\right)^{-1.5}', ans:'\\frac{y^{12}}{x^6}',
-        step:'$-1.5=-\\frac{3}{2}$, so $x^{4\\times(-\\frac{3}{2})}=x^{-6}$ and $y^{8\\times\\frac{3}{2}}=y^{12}$.' },
-      { q:'\\left(\\dfrac{16x^8}{y^4}\\right)^{3/4}', ans:'\\frac{8x^6}{y^3}',
-        step:'$16^{3/4}=8$, $x^{8\\times\\frac{3}{4}}=x^6$ and $y^{4\\times\\frac{3}{4}}=y^3$.' },
+      { q:'\\left(\\frac{27x^9}{64}\\right)^{1/3}', ans:'\\frac{3x^3}{4}',
+        step:'$\\left(\\frac{27x^{9}}{64}\\right)^{1/3}=\\frac{27^{1/3}\\left(x^{9}\\right)^{1/3}}{64^{1/3}}=\\frac{3x^{3}}{4}$.' },
+      { q:'\\left(\\frac{x^4}{y^8}\\right)^{-1.5}', ans:'\\frac{y^{12}}{x^6}',
+        step:'$-1.5=-\\frac{3}{2}$, so $\\left(\\frac{x^{4}}{y^{8}}\\right)^{-3/2}=\\frac{x^{4\\times(-3/2)}}{y^{8\\times(-3/2)}}=x^{-6}y^{12}=\\frac{y^{12}}{x^{6}}$.' },
+      { q:'\\left(\\frac{16x^8}{y^4}\\right)^{3/4}', ans:'\\frac{8x^6}{y^3}',
+        step:'$\\left(\\frac{16x^{8}}{y^{4}}\\right)^{3/4}=\\frac{16^{3/4}\\left(x^{8}\\right)^{3/4}}{\\left(y^{4}\\right)^{3/4}}=\\frac{8x^{6}}{y^{3}}$.' },
       { q:'\\left(x^6y^{-3}\\right)^{-2/3}', ans:'\\frac{y^2}{x^4}',
-        step:'$x^{6\\times(-\\frac{2}{3})}=x^{-4}$ and $y^{-3\\times(-\\frac{2}{3})}=y^2$, so $\\frac{y^2}{x^4}$.' },
-      { q:'\\left(\\dfrac{8x^3}{y^6}\\right)^{2/3}', ans:'\\frac{4x^2}{y^4}',
-        step:'$8^{2/3}=4$, $x^{3\\times\\frac{2}{3}}=x^2$ and $y^{6\\times\\frac{2}{3}}=y^4$.' },
-      { q:'\\left(\\dfrac{x^2}{y^6}\\right)^{-1/2}', ans:'\\frac{y^3}{x}',
-        step:'$x^{2\\times(-\\frac{1}{2})}=x^{-1}$ and $y^{6\\times\\frac{1}{2}}=y^3$, so $\\frac{y^3}{x}$.' },
-      { q:'\\left(\\dfrac{81x^4}{16y^8}\\right)^{3/4}', ans:'\\frac{27x^3}{8y^6}',
-        step:'$81^{3/4}=27$, $16^{3/4}=8$, $x^{4\\times\\frac{3}{4}}=x^3$ and $y^{8\\times\\frac{3}{4}}=y^6$.' }
+        step:'$\\left(x^{6}y^{-3}\\right)^{-2/3}=x^{6\\times(-2/3)}y^{-3\\times(-2/3)}=x^{-4}y^{2}=\\frac{y^{2}}{x^{4}}$.' },
+      { q:'\\left(\\frac{8x^3}{y^6}\\right)^{2/3}', ans:'\\frac{4x^2}{y^4}',
+        step:'$\\left(\\frac{8x^{3}}{y^{6}}\\right)^{2/3}=\\frac{8^{2/3}\\left(x^{3}\\right)^{2/3}}{\\left(y^{6}\\right)^{2/3}}=\\frac{4x^{2}}{y^{4}}$.' },
+      { q:'\\left(\\frac{x^2}{y^6}\\right)^{-1/2}', ans:'\\frac{y^3}{x}',
+        step:'$\\left(\\frac{x^{2}}{y^{6}}\\right)^{-1/2}=\\frac{x^{2\\times(-1/2)}}{y^{6\\times(-1/2)}}=x^{-1}y^{3}=\\frac{y^{3}}{x}$.' },
+      { q:'\\left(\\frac{81x^4}{16y^8}\\right)^{3/4}', ans:'\\frac{27x^3}{8y^6}',
+        step:'$\\left(\\frac{81x^{4}}{16y^{8}}\\right)^{3/4}=\\frac{81^{3/4}\\left(x^{4}\\right)^{3/4}}{16^{3/4}\\left(y^{8}\\right)^{3/4}}=\\frac{27x^{3}}{8y^{6}}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1194,7 +1206,8 @@ const tSimplifyFraction = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('The power applies to the number on top, the number below and every index.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1203,13 +1216,13 @@ const tSimplifyCombine = {
   id:'simplify-combine', strand:'Q3', difficulty:3,
   gen(){
     const data = [
-      { q:'\\frac{(2x^3)^2}{4x^4}', ans:'x^2', step:'$(2x^3)^2=4x^6$, so $\\frac{4x^6}{4x^4}=x^2$.' },
-      { q:'(3x^2)^2\\times2x^{-3}', ans:'18x', step:'$(3x^2)^2=9x^4$, so $9x^4\\times2x^{-3}=18x$.' },
-      { q:'\\frac{8x^6}{2x^{-2}}', ans:'4x^8', step:'$8x^6\\div2x^{-2}=4x^{6-(-2)}=4x^8$.' },
-      { q:'(2x^{1/2})^4', ans:'16x^2', step:'$2^4=16$ and $x^{\\frac{1}{2}\\times4}=x^2$, so $16x^2$.' },
-      { q:'\\frac{(4x^4)^{1/2}}{2x}', ans:'x', step:'$(4x^4)^{1/2}=2x^2$, so $\\frac{2x^2}{2x}=x$.' },
-      { q:'\\frac{(9x^4)^{1/2}}{(3x)^2}', ans:'\\frac{1}{3}', step:'$(9x^4)^{1/2}=3x^2$ and $(3x)^2=9x^2$, so $\\frac{3x^2}{9x^2}=\\frac{1}{3}$.' },
-      { q:'\\frac{(2x^2)^3}{4x^5}', ans:'2x', step:'$(2x^2)^3=8x^6$, so $\\frac{8x^6}{4x^5}=2x$.' }
+      { q:'\\frac{(2x^3)^2}{4x^4}', ans:'x^2', step:'First $(2x^{3})^{2}=2^{2}x^{6}=4x^{6}$. Then $\\frac{4x^{6}}{4x^{4}}=x^{6-4}=x^{2}$.' },
+      { q:'(3x^2)^2\\times2x^{-3}', ans:'18x', step:'$(3x^{2})^{2}=9x^{4}$, so $9x^{4}\\times2x^{-3}=18x^{4-3}=18x$.' },
+      { q:'\\frac{8x^6}{2x^{-2}}', ans:'4x^8', step:'$\\frac{8x^{6}}{2x^{-2}}=4x^{6-(-2)}=4x^{8}$.' },
+      { q:'(2x^{1/2})^4', ans:'16x^2', step:'$\\left(2x^{1/2}\\right)^{4}=2^{4}x^{\\frac{1}{2}\\times4}=16x^{2}$.' },
+      { q:'\\frac{(4x^4)^{1/2}}{2x}', ans:'x', step:'$(4x^{4})^{1/2}=2x^{2}$, so $\\frac{2x^{2}}{2x}=x^{2-1}=x$.' },
+      { q:'\\frac{(9x^4)^{1/2}}{(3x)^2}', ans:'\\frac{1}{3}', step:'$(9x^{4})^{1/2}=3x^{2}$ and $(3x)^{2}=9x^{2}$, so $\\frac{3x^{2}}{9x^{2}}=\\frac{1}{3}$.' },
+      { q:'\\frac{(2x^2)^3}{4x^5}', ans:'2x', step:'$(2x^{2})^{3}=8x^{6}$, so $\\frac{8x^{6}}{4x^{5}}=2x^{6-5}=2x$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1219,8 +1232,198 @@ const tSimplifyCombine = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Simplify the numerator and denominator separately, then subtract the indices.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
+  }
+};
+
+/* New 2026 additions — matching the negative-power and multi-step simplification style */
+
+const tSimplifyNegFraction = {
+  id:'simplify-negative-fraction', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { b:100, xp:4, n:1, d:2, rc:10, rx:2 },
+      { b:64, xp:6, n:2, d:3, rc:16, rx:4 },
+      { b:81, xp:8, n:3, d:4, rc:27, rx:6 },
+      { b:25, xp:6, n:3, d:2, rc:125, rx:9 },
+      { b:16, xp:4, n:3, d:2, rc:64, rx:6 },
+      { b:49, xp:10, n:1, d:2, rc:7, rx:5 },
+      { b:8, xp:9, n:4, d:3, rc:16, rx:12 },
+      { b:125, xp:12, n:2, d:3, rc:25, rx:8 },
+      { b:36, xp:14, n:1, d:2, rc:6, rx:7 },
+      { b:27, xp:15, n:2, d:3, rc:9, rx:10 }
+    ];
+    const mk = c => {
+      const q = '\\left(' + c.b + 'x^{' + c.xp + '}\\right)^{-' + c.n + '/' + c.d + '}';
+      const ans = '\\frac{1}{' + c.rc + 'x^{' + c.rx + '}}';
+      const s1 = '$' + q + ' = \\frac{1}{\\left(' + c.b + 'x^{' + c.xp + '}\\right)^{' + c.n + '/' + c.d + '}}$.';
+      const s2 = '$= \\frac{1}{' + c.b + '^{' + c.n + '/' + c.d + '}\\left(x^{' + c.xp + '}\\right)^{' + c.n + '/' + c.d + '}} = \\frac{1}{' + c.rc + 'x^{' + c.rx + '}}$.';
+      return { q, ans, s1, s2 };
+    };
+    const a = mk(pick(data));
+    let b = mk(pick(data)), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = mk(pick(data));
+    return Q('snf|'+a.q+'|'+b.q,
+      [ T('Simplify, where $x>0$:'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('A negative index means take the reciprocal first, then apply the positive power.'),
+        T('(a)  '+a.s1),
+        T(a.s2),
+        T('(b)  '+b.s1),
+        T(b.s2) ]);
+  }
+};
+
+const tSimplifyPowerChain = {
+  id:'simplify-power-chain', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{x^{2/3}\\times x^{1/2}}{x^{1/6}}', ans:'x',
+        s:'$\\frac{x^{2/3}\\times x^{1/2}}{x^{1/6}} = x^{\\frac{2}{3}+\\frac{1}{2}-\\frac{1}{6}} = x^{\\frac{4}{6}+\\frac{3}{6}-\\frac{1}{6}} = x^{1} = x$.' },
+      { q:'\\frac{x^{3/4}\\times x^{1/2}}{x^{1/4}}', ans:'x',
+        s:'$\\frac{x^{3/4}\\times x^{1/2}}{x^{1/4}} = x^{\\frac{3}{4}+\\frac{1}{2}-\\frac{1}{4}} = x^{\\frac{3}{4}+\\frac{2}{4}-\\frac{1}{4}} = x^{1} = x$.' },
+      { q:'\\frac{x^{5/6}\\times x^{1/3}}{x^{1/2}}', ans:'x^{2/3}',
+        s:'$\\frac{x^{5/6}\\times x^{1/3}}{x^{1/2}} = x^{\\frac{5}{6}+\\frac{1}{3}-\\frac{1}{2}} = x^{\\frac{5}{6}+\\frac{2}{6}-\\frac{3}{6}} = x^{\\frac{4}{6}} = x^{2/3}$.' },
+      { q:'\\frac{x^{3/2}\\times x^{1/3}}{x^{5/6}}', ans:'x',
+        s:'$\\frac{x^{3/2}\\times x^{1/3}}{x^{5/6}} = x^{\\frac{3}{2}+\\frac{1}{3}-\\frac{5}{6}} = x^{\\frac{9}{6}+\\frac{2}{6}-\\frac{5}{6}} = x^{1} = x$.' },
+      { q:'\\frac{x^{2/3}\\times x^{3/4}}{x^{5/12}}', ans:'x',
+        s:'$\\frac{x^{2/3}\\times x^{3/4}}{x^{5/12}} = x^{\\frac{2}{3}+\\frac{3}{4}-\\frac{5}{12}} = x^{\\frac{8}{12}+\\frac{9}{12}-\\frac{5}{12}} = x^{1} = x$.' },
+      { q:'\\frac{x^{4/5}\\times x^{1/2}}{x^{3/10}}', ans:'x',
+        s:'$\\frac{x^{4/5}\\times x^{1/2}}{x^{3/10}} = x^{\\frac{4}{5}+\\frac{1}{2}-\\frac{3}{10}} = x^{\\frac{8}{10}+\\frac{5}{10}-\\frac{3}{10}} = x^{1} = x$.' },
+      { q:'\\frac{x^{3/4}\\times x^{2/3}}{x^{1/12}}', ans:'x^{4/3}',
+        s:'$\\frac{x^{3/4}\\times x^{2/3}}{x^{1/12}} = x^{\\frac{3}{4}+\\frac{2}{3}-\\frac{1}{12}} = x^{\\frac{9}{12}+\\frac{8}{12}-\\frac{1}{12}} = x^{\\frac{16}{12}} = x^{4/3}$.' },
+      { q:'\\frac{x^{5/8}\\times x^{1/4}}{x^{3/8}}', ans:'x^{1/2}',
+        s:'$\\frac{x^{5/8}\\times x^{1/4}}{x^{3/8}} = x^{\\frac{5}{8}+\\frac{1}{4}-\\frac{3}{8}} = x^{\\frac{5}{8}+\\frac{2}{8}-\\frac{3}{8}} = x^{\\frac{4}{8}} = x^{1/2}$.' },
+      { q:'\\frac{x^{3/4}\\times x^{-1/2}}{x^{-1/4}}', ans:'x^{1/2}',
+        s:'$\\frac{x^{3/4}\\times x^{-1/2}}{x^{-1/4}} = x^{\\frac{3}{4}-\\frac{1}{2}+\\frac{1}{4}} = x^{\\frac{3}{4}-\\frac{2}{4}+\\frac{1}{4}} = x^{\\frac{2}{4}} = x^{1/2}$.' },
+      { q:'\\frac{8x^{2/3}\\times2x^{1/2}}{4x^{1/6}}', ans:'4x',
+        s:'$\\frac{8x^{2/3}\\times2x^{1/2}}{4x^{1/6}} = \\frac{16}{4}x^{\\frac{2}{3}+\\frac{1}{2}-\\frac{1}{6}} = 4x^{1} = 4x$.' },
+      { q:'\\frac{6x^{3/4}\\times2x^{1/2}}{3x^{1/4}}', ans:'4x',
+        s:'$\\frac{6x^{3/4}\\times2x^{1/2}}{3x^{1/4}} = \\frac{12}{3}x^{\\frac{3}{4}+\\frac{1}{2}-\\frac{1}{4}} = 4x^{1} = 4x$.' },
+      { q:'\\frac{9x^{5/6}\\times2x^{1/3}}{6x^{1/2}}', ans:'3x^{2/3}',
+        s:'$\\frac{9x^{5/6}\\times2x^{1/3}}{6x^{1/2}} = \\frac{18}{6}x^{\\frac{5}{6}+\\frac{1}{3}-\\frac{1}{2}} = 3x^{\\frac{2}{3}}$.' },
+      { q:'\\frac{10x^{2/3}\\times3x^{1/2}}{5x^{1/6}}', ans:'6x',
+        s:'$\\frac{10x^{2/3}\\times3x^{1/2}}{5x^{1/6}} = \\frac{30}{5}x^{\\frac{2}{3}+\\frac{1}{2}-\\frac{1}{6}} = 6x^{1} = 6x$.' },
+      { q:'\\frac{12x^{3/4}\\times x^{1/4}}{4x^{1/2}}', ans:'3x^{1/2}',
+        s:'$\\frac{12x^{3/4}\\times x^{1/4}}{4x^{1/2}} = \\frac{12}{4}x^{\\frac{3}{4}+\\frac{1}{4}-\\frac{1}{2}} = 3x^{1/2}$.' }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('spc|'+a.q+'|'+b.q,
+      [ T('Simplify, where $x>0$:'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('When multiplying powers of $x$, add the indices; when dividing, subtract them.'),
+        T('(a)  '+a.s),
+        T('(b)  '+b.s) ]);
+  }
+};
+
+const tSimplifyRadicalQuotient = {
+  id:'simplify-radical-quotient', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{\\sqrt[3]{64p^{6}q^{4}}}{2q}', ans:'2p^{2}\\sqrt[3]{q}',
+        s1:'$\\sqrt[3]{64p^{6}q^{4}}=\\sqrt[3]{4^{3}}\\times\\sqrt[3]{(p^{2})^{3}}\\times\\sqrt[3]{q^{3}\\times q}=4p^{2}q\\sqrt[3]{q}$.',
+        s2:'$\\frac{4p^{2}q\\sqrt[3]{q}}{2q}=2p^{2}\\sqrt[3]{q}$.' },
+      { q:'\\frac{\\sqrt[3]{27a^{9}b^{5}}}{3b}', ans:'a^{3}\\sqrt[3]{b^{2}}',
+        s1:'$\\sqrt[3]{27a^{9}b^{5}}=\\sqrt[3]{3^{3}}\\times\\sqrt[3]{(a^{3})^{3}}\\times\\sqrt[3]{b^{3}\\times b^{2}}=3a^{3}b\\sqrt[3]{b^{2}}$.',
+        s2:'$\\frac{3a^{3}b\\sqrt[3]{b^{2}}}{3b}=a^{3}\\sqrt[3]{b^{2}}$.' },
+      { q:'\\frac{\\sqrt[3]{8x^{3}y^{7}}}{2y}', ans:'xy\\sqrt[3]{y}',
+        s1:'$\\sqrt[3]{8x^{3}y^{7}}=\\sqrt[3]{2^{3}}\\times\\sqrt[3]{x^{3}}\\times\\sqrt[3]{y^{6}\\times y}=2xy^{2}\\sqrt[3]{y}$.',
+        s2:'$\\frac{2xy^{2}\\sqrt[3]{y}}{2y}=xy\\sqrt[3]{y}$.' },
+      { q:'\\frac{\\sqrt[3]{125m^{6}n^{4}}}{5n}', ans:'m^{2}\\sqrt[3]{n}',
+        s1:'$\\sqrt[3]{125m^{6}n^{4}}=\\sqrt[3]{5^{3}}\\times\\sqrt[3]{(m^{2})^{3}}\\times\\sqrt[3]{n^{3}\\times n}=5m^{2}n\\sqrt[3]{n}$.',
+        s2:'$\\frac{5m^{2}n\\sqrt[3]{n}}{5n}=m^{2}\\sqrt[3]{n}$.' },
+      { q:'\\frac{\\sqrt[3]{216a^{6}b^{7}}}{6b}', ans:'a^{2}b\\sqrt[3]{b}',
+        s1:'$\\sqrt[3]{216a^{6}b^{7}}=\\sqrt[3]{6^{3}}\\times\\sqrt[3]{(a^{2})^{3}}\\times\\sqrt[3]{b^{6}\\times b}=6a^{2}b^{2}\\sqrt[3]{b}$.',
+        s2:'$\\frac{6a^{2}b^{2}\\sqrt[3]{b}}{6b}=a^{2}b\\sqrt[3]{b}$.' },
+      { q:'\\frac{\\sqrt[3]{1000u^{9}v^{4}}}{10u^{3}v}', ans:'\\sqrt[3]{v}',
+        s1:'$\\sqrt[3]{1000u^{9}v^{4}}=\\sqrt[3]{10^{3}}\\times\\sqrt[3]{(u^{3})^{3}}\\times\\sqrt[3]{v^{3}\\times v}=10u^{3}v\\sqrt[3]{v}$.',
+        s2:'$\\frac{10u^{3}v\\sqrt[3]{v}}{10u^{3}v}=\\sqrt[3]{v}$.' },
+      { q:'\\frac{\\sqrt[3]{343p^{12}q^{5}}}{7p^{4}q}', ans:'\\sqrt[3]{q^{2}}',
+        s1:'$\\sqrt[3]{343p^{12}q^{5}}=\\sqrt[3]{7^{3}}\\times\\sqrt[3]{(p^{4})^{3}}\\times\\sqrt[3]{q^{3}\\times q^{2}}=7p^{4}q\\sqrt[3]{q^{2}}$.',
+        s2:'$\\frac{7p^{4}q\\sqrt[3]{q^{2}}}{7p^{4}q}=\\sqrt[3]{q^{2}}$.' },
+      { q:'\\frac{\\sqrt[3]{64x^{9}y^{10}}}{4x^{3}y^{2}}', ans:'y\\sqrt[3]{y}',
+        s1:'$\\sqrt[3]{64x^{9}y^{10}}=\\sqrt[3]{4^{3}}\\times\\sqrt[3]{(x^{3})^{3}}\\times\\sqrt[3]{y^{9}\\times y}=4x^{3}y^{3}\\sqrt[3]{y}$.',
+        s2:'$\\frac{4x^{3}y^{3}\\sqrt[3]{y}}{4x^{3}y^{2}}=y\\sqrt[3]{y}$.' },
+      { q:'\\frac{\\sqrt[3]{27a^{6}b^{10}}}{3a^{2}b^{2}}', ans:'b\\sqrt[3]{b}',
+        s1:'$\\sqrt[3]{27a^{6}b^{10}}=\\sqrt[3]{3^{3}}\\times\\sqrt[3]{(a^{2})^{3}}\\times\\sqrt[3]{b^{9}\\times b}=3a^{2}b^{3}\\sqrt[3]{b}$.',
+        s2:'$\\frac{3a^{2}b^{3}\\sqrt[3]{b}}{3a^{2}b^{2}}=b\\sqrt[3]{b}$.' },
+      { q:'\\frac{\\sqrt[3]{125x^{6}y^{4}}}{5y}', ans:'x^{2}\\sqrt[3]{y}',
+        s1:'$\\sqrt[3]{125x^{6}y^{4}}=\\sqrt[3]{5^{3}}\\times\\sqrt[3]{(x^{2})^{3}}\\times\\sqrt[3]{y^{3}\\times y}=5x^{2}y\\sqrt[3]{y}$.',
+        s2:'$\\frac{5x^{2}y\\sqrt[3]{y}}{5y}=x^{2}\\sqrt[3]{y}$.' }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('srq|'+a.q+'|'+b.q,
+      [ T('Simplify:'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('Take the cube root of each factor, taking out perfect cubes, then divide.'),
+        T('(a)  '+a.s1),
+        T(a.s2),
+        T('(b)  '+b.s1),
+        T(b.s2) ]);
+  }
+};
+
+const tSimplifyFindIndex = {
+  id:'simplify-find-index', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{x^{2/3}\\times x^{1/2}}{x^{a}}=x', ans:'a=\\frac{1}{6}',
+        s1:'$\\frac{x^{2/3}\\times x^{1/2}}{x^{a}}=x^{\\frac{2}{3}+\\frac{1}{2}-a}=x^{\\frac{7}{6}-a}$.',
+        s2:'Comparing with $x^{1}$: $\\frac{7}{6}-a=1$, so $a=\\frac{1}{6}$.' },
+      { q:'\\frac{x^{3/4}\\times x^{1/2}}{x^{a}}=x^{2/3}', ans:'a=\\frac{7}{12}',
+        s1:'$\\frac{x^{3/4}\\times x^{1/2}}{x^{a}}=x^{\\frac{3}{4}+\\frac{1}{2}-a}=x^{\\frac{5}{4}-a}$.',
+        s2:'Comparing with $x^{2/3}$: $\\frac{5}{4}-a=\\frac{2}{3}$, so $a=\\frac{5}{4}-\\frac{2}{3}=\\frac{15}{12}-\\frac{8}{12}=\\frac{7}{12}$.' },
+      { q:'\\frac{x^{5/6}\\times x^{1/3}}{x^{a}}=x^{1/2}', ans:'a=\\frac{2}{3}',
+        s1:'$\\frac{x^{5/6}\\times x^{1/3}}{x^{a}}=x^{\\frac{5}{6}+\\frac{1}{3}-a}=x^{\\frac{7}{6}-a}$.',
+        s2:'Comparing with $x^{1/2}$: $\\frac{7}{6}-a=\\frac{1}{2}$, so $a=\\frac{7}{6}-\\frac{3}{6}=\\frac{4}{6}=\\frac{2}{3}$.' },
+      { q:'\\left(x^{a}\\right)^{3/4}\\times x^{1/2}=x^{2}', ans:'a=2',
+        s1:'$\\left(x^{a}\\right)^{3/4}\\times x^{1/2}=x^{\\frac{3a}{4}+\\frac{1}{2}}$.',
+        s2:'Comparing with $x^{2}$: $\\frac{3a}{4}+\\frac{1}{2}=2$, so $\\frac{3a}{4}=\\frac{3}{2}$ and $a=2$.' },
+      { q:'\\left(x^{a}\\right)^{2}\\times x^{1/2}=x^{7/2}', ans:'a=\\frac{3}{2}',
+        s1:'$\\left(x^{a}\\right)^{2}\\times x^{1/2}=x^{2a+\\frac{1}{2}}$.',
+        s2:'Comparing with $x^{7/2}$: $2a+\\frac{1}{2}=\\frac{7}{2}$, so $2a=3$ and $a=\\frac{3}{2}$.' },
+      { q:'\\frac{x^{a}\\times x^{2/3}}{x^{1/6}}=x^{3/2}', ans:'a=1',
+        s1:'$\\frac{x^{a}\\times x^{2/3}}{x^{1/6}}=x^{a+\\frac{2}{3}-\\frac{1}{6}}=x^{a+\\frac{1}{2}}$.',
+        s2:'Comparing with $x^{3/2}$: $a+\\frac{1}{2}=\\frac{3}{2}$, so $a=1$.' },
+      { q:'\\sqrt{x^{a}}\\times x^{1/3}=x^{5/3}', ans:'a=\\frac{8}{3}',
+        s1:'$\\sqrt{x^{a}}\\times x^{1/3}=x^{\\frac{a}{2}+\\frac{1}{3}}$.',
+        s2:'Comparing with $x^{5/3}$: $\\frac{a}{2}+\\frac{1}{3}=\\frac{5}{3}$, so $\\frac{a}{2}=\\frac{4}{3}$ and $a=\\frac{8}{3}$.' },
+      { q:'\\frac{x^{a}}{x^{1/4}}=x^{3/4}', ans:'a=1',
+        s1:'$\\frac{x^{a}}{x^{1/4}}=x^{a-\\frac{1}{4}}$.',
+        s2:'Comparing with $x^{3/4}$: $a-\\frac{1}{4}=\\frac{3}{4}$, so $a=1$.' },
+      { q:'\\left(x^{a}\\right)^{1/2}\\times x^{3/2}=x^{11/4}', ans:'a=\\frac{5}{2}',
+        s1:'$\\left(x^{a}\\right)^{1/2}\\times x^{3/2}=x^{\\frac{a}{2}+\\frac{3}{2}}$.',
+        s2:'Comparing with $x^{11/4}$: $\\frac{a}{2}+\\frac{3}{2}=\\frac{11}{4}$, so $\\frac{a}{2}=\\frac{5}{4}$ and $a=\\frac{5}{2}$.' },
+      { q:'\\frac{x^{2a}\\times x^{1/2}}{x^{1/3}}=x^{2}', ans:'a=\\frac{11}{12}',
+        s1:'$\\frac{x^{2a}\\times x^{1/2}}{x^{1/3}}=x^{2a+\\frac{1}{2}-\\frac{1}{3}}=x^{2a+\\frac{1}{6}}$.',
+        s2:'Comparing with $x^{2}$: $2a+\\frac{1}{6}=2$, so $2a=\\frac{11}{6}$ and $a=\\frac{11}{12}$.' }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('sfi|'+a.q+'|'+b.q,
+      [ T('Find the value of $a$ in each case.'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('Combine the left-hand side into a single power of $x$, then compare indices.'),
+        T('(a)  '+a.s1),
+        T(a.s2),
+        T('(b)  '+b.s1),
+        T(b.s2) ]);
   }
 };
 
@@ -1231,11 +1434,11 @@ const tSolvePower = {
   gen(){
     const data = [
       { q:'x^{-5/2}=32', ans:'\\frac{1}{4}', step:'$x=32^{-2/5}=(2^5)^{-2/5}=2^{-2}=\\frac{1}{4}$.' },
-      { q:'x^{3/2}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\dfrac{8}{27}\\right)^{2/3}=\\left(\\dfrac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{2/3}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\dfrac{9}{16}\\right)^{3/2}=\\left(\\dfrac{3}{4}\\right)^3=\\frac{27}{64}$.' },
-      { q:'x^{-3/2}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\dfrac{27}{8}\\right)^{-2/3}=\\left(\\dfrac{8}{27}\\right)^{2/3}=\\left(\\dfrac{2}{3}\\right)^2=\\frac{4}{9}$.' },
-      { q:'x^{3/2}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\dfrac{27}{8}\\right)^{2/3}=\\left(\\dfrac{3}{2}\\right)^2=\\frac{9}{4}$.' },
-      { q:'x^{-2/3}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\dfrac{25}{4}\\right)^{-3/2}=\\left(\\dfrac{4}{25}\\right)^{3/2}=\\left(\\dfrac{2}{5}\\right)^3=\\frac{8}{125}$.' },
+      { q:'x^{3/2}=\\frac{8}{27}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{2/3}=\\frac{9}{16}', ans:'\\frac{27}{64}', step:'$x=\\left(\\frac{9}{16}\\right)^{3/2}=\\left(\\frac{3}{4}\\right)^3=\\frac{27}{64}$.' },
+      { q:'x^{-3/2}=\\frac{27}{8}', ans:'\\frac{4}{9}', step:'$x=\\left(\\frac{27}{8}\\right)^{-2/3}=\\left(\\frac{8}{27}\\right)^{2/3}=\\left(\\frac{2}{3}\\right)^2=\\frac{4}{9}$.' },
+      { q:'x^{3/2}=\\frac{27}{8}', ans:'\\frac{9}{4}', step:'$x=\\left(\\frac{27}{8}\\right)^{2/3}=\\left(\\frac{3}{2}\\right)^2=\\frac{9}{4}$.' },
+      { q:'x^{-2/3}=\\frac{25}{4}', ans:'\\frac{8}{125}', step:'$x=\\left(\\frac{25}{4}\\right)^{-3/2}=\\left(\\frac{4}{25}\\right)^{3/2}=\\left(\\frac{2}{5}\\right)^3=\\frac{8}{125}$.' },
       { q:'x^{4/3}=16', ans:'8', step:'$x=16^{3/4}=(2^4)^{3/4}=2^3=8$.' }
     ];
     const a = pick(data);
@@ -1339,7 +1542,8 @@ const tFormAxpBasic = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Use $\\sqrt{x}=x^{1/2}$, $\\sqrt[3]{x}=x^{1/3}$ and $\\frac{1}{x^{n}}=x^{-n}$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1364,7 +1568,8 @@ const tFormAxpComposite = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Write every root as a fractional index, then use $x^{m}\\times x^{n}=x^{m+n}$ and $x^{m}\\div x^{n}=x^{m-n}$.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1375,10 +1580,10 @@ const tFormAxpChallenge = {
     const data = [
       { q:'\\frac{1}{\\sqrt{x}\\sqrt[3]{x}}', ans:'x^{-5/6}', step:'$\\sqrt{x}\\sqrt[3]{x}=x^{\\frac{1}{2}+\\frac{1}{3}}=x^{5/6}$, so the reciprocal is $x^{-5/6}$.' },
       { q:'\\frac{x\\sqrt{x}}{x^{1/3}}', ans:'x^{7/6}', step:'$x^1\\times x^{1/2}\\div x^{1/3}=x^{1+\\frac{1}{2}-\\frac{1}{3}}=x^{7/6}$.' },
-      { q:'\\left(\\dfrac{8}{x^6}\\right)^{-2/3}', ans:'\\frac{1}{4}x^4', step:'$8^{-2/3}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
-      { q:'\\left(\\dfrac{x^4}{16}\\right)^{-3/4}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{3/4}=8$, so $8x^{-3}$.' },
+      { q:'\\left(\\frac{8}{x^6}\\right)^{-2/3}', ans:'\\frac{1}{4}x^4', step:'$8^{-2/3}=\\frac{1}{4}$ and $x^{6\\times\\frac{2}{3}}=x^4$, so $\\frac{1}{4}x^4$.' },
+      { q:'\\left(\\frac{x^4}{16}\\right)^{-3/4}', ans:'8x^{-3}', step:'$x^{4\\times(-\\frac{3}{4})}=x^{-3}$ and $16^{3/4}=8$, so $8x^{-3}$.' },
       { q:'\\frac{\\sqrt[3]{x^2}}{x\\sqrt{x}}', ans:'x^{-5/6}', step:'$x^{2/3}\\div x^{1+\\frac{1}{2}}=x^{\\frac{2}{3}-\\frac{3}{2}}=x^{-5/6}$.' },
-      { q:'\\left(\\dfrac{2}{x}\\right)^3\\div x^{-2}', ans:'8x^{-1}', step:'$\\left(\\dfrac{2}{x}\\right)^3=8x^{-3}$, so $8x^{-3}\\div x^{-2}=8x^{-1}$.' }
+      { q:'\\left(\\frac{2}{x}\\right)^3\\div x^{-2}', ans:'8x^{-1}', step:'$\\left(\\frac{2}{x}\\right)^3=8x^{-3}$, so $8x^{-3}\\div x^{-2}=8x^{-1}$.' }
     ];
     const a = pick(data);
     let b = pick(data), guard = 0;
@@ -1388,7 +1593,8 @@ const tFormAxpChallenge = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Deal with the number and the $x$ part separately, then combine the indices.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1430,7 +1636,8 @@ const tFormAxpFraction = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Move each power of $x$ to the numerator and change the sign of its index.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1474,7 +1681,8 @@ const tFormAxpSum = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Divide each term in the numerator by the denominator separately.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
   }
 };
@@ -1508,8 +1716,62 @@ const tFormAxpExpand = {
         T('(a)  $'+a.q+'$'),
         T('(b)  $'+b.q+'$') ],
       [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
-      [ T('(a)  '+a.step),
+      [ T('Expand the numerator first, then divide each term by the denominator.'),
+        T('(a)  '+a.step),
         T('(b)  '+b.step) ]);
+  }
+};
+
+/* New 2026 addition — writing a quotient as a difference of powers */
+
+const tFormPowerDifference = {
+  id:'form-power-difference', strand:'Q5', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\frac{1-x^{3}}{\\sqrt[3]{x}}', ans:'x^{-1/3}-x^{8/3}',
+        s1:'$\\sqrt[3]{x}=x^{1/3}$, so $\\frac{1-x^{3}}{x^{1/3}}=\\frac{1}{x^{1/3}}-\\frac{x^{3}}{x^{1/3}}$.',
+        s2:'$=x^{-1/3}-x^{3-\\frac{1}{3}}=x^{-1/3}-x^{8/3}$.' },
+      { q:'\\frac{1-x^{4}}{\\sqrt{x}}', ans:'x^{-1/2}-x^{7/2}',
+        s1:'$\\sqrt{x}=x^{1/2}$, so $\\frac{1-x^{4}}{x^{1/2}}=\\frac{1}{x^{1/2}}-\\frac{x^{4}}{x^{1/2}}$.',
+        s2:'$=x^{-1/2}-x^{4-\\frac{1}{2}}=x^{-1/2}-x^{7/2}$.' },
+      { q:'\\frac{1-x^{2}}{\\sqrt[4]{x}}', ans:'x^{-1/4}-x^{7/4}',
+        s1:'$\\sqrt[4]{x}=x^{1/4}$, so $\\frac{1-x^{2}}{x^{1/4}}=\\frac{1}{x^{1/4}}-\\frac{x^{2}}{x^{1/4}}$.',
+        s2:'$=x^{-1/4}-x^{2-\\frac{1}{4}}=x^{-1/4}-x^{7/4}$.' },
+      { q:'\\frac{1-x^{5}}{x^{2/3}}', ans:'x^{-2/3}-x^{13/3}',
+        s1:'$\\frac{1-x^{5}}{x^{2/3}}=\\frac{1}{x^{2/3}}-\\frac{x^{5}}{x^{2/3}}$.',
+        s2:'$=x^{-2/3}-x^{5-\\frac{2}{3}}=x^{-2/3}-x^{13/3}$.' },
+      { q:'\\frac{1-x^{6}}{\\sqrt[3]{x^{2}}}', ans:'x^{-2/3}-x^{16/3}',
+        s1:'$\\sqrt[3]{x^{2}}=x^{2/3}$, so $\\frac{1-x^{6}}{x^{2/3}}=\\frac{1}{x^{2/3}}-\\frac{x^{6}}{x^{2/3}}$.',
+        s2:'$=x^{-2/3}-x^{6-\\frac{2}{3}}=x^{-2/3}-x^{16/3}$.' },
+      { q:'\\frac{x^{2}-x^{5}}{\\sqrt[3]{x}}', ans:'x^{5/3}-x^{14/3}',
+        s1:'$\\sqrt[3]{x}=x^{1/3}$, so $\\frac{x^{2}-x^{5}}{x^{1/3}}=\\frac{x^{2}}{x^{1/3}}-\\frac{x^{5}}{x^{1/3}}$.',
+        s2:'$=x^{2-\\frac{1}{3}}-x^{5-\\frac{1}{3}}=x^{5/3}-x^{14/3}$.' },
+      { q:'\\frac{x-x^{4}}{\\sqrt{x}}', ans:'x^{1/2}-x^{7/2}',
+        s1:'$\\sqrt{x}=x^{1/2}$, so $\\frac{x-x^{4}}{x^{1/2}}=\\frac{x}{x^{1/2}}-\\frac{x^{4}}{x^{1/2}}$.',
+        s2:'$=x^{1-\\frac{1}{2}}-x^{4-\\frac{1}{2}}=x^{1/2}-x^{7/2}$.' },
+      { q:'\\frac{1-x^{3}}{x^{1/4}}', ans:'x^{-1/4}-x^{11/4}',
+        s1:'$\\frac{1-x^{3}}{x^{1/4}}=\\frac{1}{x^{1/4}}-\\frac{x^{3}}{x^{1/4}}$.',
+        s2:'$=x^{-1/4}-x^{3-\\frac{1}{4}}=x^{-1/4}-x^{11/4}$.' },
+      { q:'\\frac{1-x^{4}}{\\sqrt[3]{x^{2}}}', ans:'x^{-2/3}-x^{10/3}',
+        s1:'$\\sqrt[3]{x^{2}}=x^{2/3}$, so $\\frac{1-x^{4}}{x^{2/3}}=\\frac{1}{x^{2/3}}-\\frac{x^{4}}{x^{2/3}}$.',
+        s2:'$=x^{-2/3}-x^{4-\\frac{2}{3}}=x^{-2/3}-x^{10/3}$.' },
+      { q:'\\frac{x^{3}-x^{6}}{\\sqrt{x}}', ans:'x^{5/2}-x^{11/2}',
+        s1:'$\\sqrt{x}=x^{1/2}$, so $\\frac{x^{3}-x^{6}}{x^{1/2}}=\\frac{x^{3}}{x^{1/2}}-\\frac{x^{6}}{x^{1/2}}$.',
+        s2:'$=x^{3-\\frac{1}{2}}-x^{6-\\frac{1}{2}}=x^{5/2}-x^{11/2}$.' }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.q === a.q && guard++ < 20) b = pick(data);
+    return Q('fpd|'+a.q+'|'+b.q,
+      [ T('Write each of the following in the form $x^{a}-x^{b}$.'),
+        T('(a)  $'+a.q+'$'),
+        T('(b)  $'+b.q+'$') ],
+      [{ text: '(a) $'+a.ans+'$   (b) $'+b.ans+'$' }],
+      [ T('Split the fraction into two terms, then use $x^{m}\\div x^{n}=x^{m-n}$.'),
+        T('(a)  '+a.s1),
+        T(a.s2),
+        T('(b)  '+b.s1),
+        T(b.s2) ]);
   }
 };
 
@@ -1816,9 +2078,62 @@ const tChallengeGolden = {
         T('(a)  Show that $\\phi^2=\\phi+1$.'),
         T('(b)  Hence show that $\\phi^3=2\\phi+1$.') ],
       [{ text: '(a) shown   (b) shown' }],
-      [ T('(a)  $\\phi^2=\\left(\\dfrac{1+\\sqrt5}{2}\\right)^2=\\frac{1+2\\sqrt5+5}{4}=\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.'),
+      [ T('(a)  $\\phi^2=\\left(\\frac{1+\\sqrt5}{2}\\right)^2=\\frac{1+2\\sqrt5+5}{4}=\\frac{6+2\\sqrt5}{4}=\\frac{3+\\sqrt5}{2}$.'),
         T('Also $\\phi+1=\\frac{1+\\sqrt5}{2}+1=\\frac{3+\\sqrt5}{2}$, so $\\phi^2=\\phi+1$.'),
         T('(b)  $\\phi^3=\\phi\\cdot\\phi^2=\\phi(\\phi+1)=\\phi^2+\\phi=(\\phi+1)+\\phi=2\\phi+1$.') ]);
+  }
+};
+
+/* New 2026 addition — diagnose common index errors */
+
+const tReasonIndexError = {
+  id:'reason-index-error', strand:'Q7', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { wrong:'\\left(100x^{4}\\right)^{-1/2}=-10x^{2}', correct:'\\frac{1}{10x^{2}}',
+        why1:'A negative index does not make the answer negative; it means take the reciprocal.',
+        why2:'$\\left(100x^{4}\\right)^{-1/2}=\\frac{1}{\\left(100x^{4}\\right)^{1/2}}=\\frac{1}{10x^{2}}$.' },
+      { wrong:'x^{2/3}\\times x^{1/2}=x^{1/3}', correct:'x^{7/6}',
+        why1:'When multiplying powers with the same base, add the indices; do not multiply them.',
+        why2:'$x^{2/3}\\times x^{1/2}=x^{\\frac{2}{3}+\\frac{1}{2}}=x^{\\frac{4}{6}+\\frac{3}{6}}=x^{7/6}$.' },
+      { wrong:'\\left(x^{3}\\right)^{1/3}=x^{10/3}', correct:'x',
+        why1:'A power of a power means multiply the indices; it does not add them.',
+        why2:'$\\left(x^{3}\\right)^{1/3}=x^{3\\times\\frac{1}{3}}=x^{1}=x$.' },
+      { wrong:'\\frac{x^{5}}{x^{2}}=x^{5/2}', correct:'x^{3}',
+        why1:'When dividing powers with the same base, subtract the indices; do not divide them.',
+        why2:'$\\frac{x^{5}}{x^{2}}=x^{5-2}=x^{3}$.' },
+      { wrong:'\\left(2x^{3}\\right)^{2}=2x^{6}', correct:'4x^{6}',
+        why1:'The power must be applied to the coefficient as well as to $x$.',
+        why2:'$\\left(2x^{3}\\right)^{2}=2^{2}\\left(x^{3}\\right)^{2}=4x^{6}$.' },
+      { wrong:'\\left(16x^{8}\\right)^{1/2}=8x^{4}', correct:'4x^{4}',
+        why1:'$\\left(16x^{8}\\right)^{1/2}$ means the square root of $16$, which is $4$, not $8$.',
+        why2:'$\\left(16x^{8}\\right)^{1/2}=16^{1/2}\\left(x^{8}\\right)^{1/2}=4x^{4}$.' },
+      { wrong:'x^{-1/2}=-\\sqrt{x}', correct:'\\frac{1}{\\sqrt{x}}',
+        why1:'A negative index gives a reciprocal, not a negative value.',
+        why2:'$x^{-1/2}=\\frac{1}{x^{1/2}}=\\frac{1}{\\sqrt{x}}$.' },
+      { wrong:'\\left(9x^{4}\\right)^{1/2}=9x^{2}', correct:'3x^{2}',
+        why1:'The square root must be taken of the coefficient $9$ as well as of $x^{4}$.',
+        why2:'$\\left(9x^{4}\\right)^{1/2}=9^{1/2}\\left(x^{4}\\right)^{1/2}=3x^{2}$.' },
+      { wrong:'\\frac{x^{3/4}}{x^{1/2}}=x^{3/2}', correct:'x^{1/4}',
+        why1:'Subtract the indices when dividing: $\\frac{3}{4}-\\frac{1}{2}=\\frac{1}{4}$.',
+        why2:'$\\frac{x^{3/4}}{x^{1/2}}=x^{\\frac{3}{4}-\\frac{1}{2}}=x^{1/4}$.' },
+      { wrong:'\\left(x^{2/3}\\right)^{3/2}=x^{2}', correct:'x',
+        why1:'Multiply the indices: $\\frac{2}{3}\\times\\frac{3}{2}=1$, so the answer is $x$, not $x^{2}$.',
+        why2:'$\\left(x^{2/3}\\right)^{3/2}=x^{\\frac{2}{3}\\times\\frac{3}{2}}=x^{1}=x$.' }
+    ];
+    const a = pick(data);
+    let b = pick(data), guard = 0;
+    while (b.wrong === a.wrong && guard++ < 20) b = pick(data);
+    return Q('rie|'+a.wrong+'|'+b.wrong,
+      [ T('A student made a mistake in each line below.'),
+        T('(a)  $'+a.wrong+'$'),
+        T('(b)  $'+b.wrong+'$'),
+        T('For each part, explain the mistake and write the correct simplification.') ],
+      [{ text: '(a) $'+a.correct+'$   (b) $'+b.correct+'$' }],
+      [ T('(a)  '+a.why1),
+        T(a.why2),
+        T('(b)  '+b.why1),
+        T(b.why2) ]);
   }
 };
 
@@ -1826,10 +2141,12 @@ const TOPICS = [
   tEvalUnit, tEvalNegative, tEvalFractionNeg, tEvalRational, tEvalDecimal, tEvalChallenge,
   tForm4Basic, tForm4Roots, tForm4Combine,
   tSimplifyMonomial, tSimplifyCoeff, tSimplifyFraction, tSimplifyCombine,
+  tSimplifyNegFraction, tSimplifyPowerChain, tSimplifyRadicalQuotient, tSimplifyFindIndex,
   tSolvePower, tSolveExpAttached, tSolveExpVariant, tSolveDisguised,
   tFormAxpBasic, tFormAxpComposite, tFormAxpChallenge, tFormAxpFraction, tFormAxpSum, tFormAxpExpand,
+  tFormPowerDifference,
   tSurdsSimplify, tSurdsRationalise, tSurdsExpand, tSurdsEquation, tSurdsNested, tSurdsContext, tSurdsCompare,
-  tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden
+  tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden, tReasonIndexError
 ];
 
 const STRAND_LABEL = {
@@ -2111,7 +2428,13 @@ function buildTopicsPanel(){
       });
       const name = document.createElement('span');
       name.className = 'name'; name.textContent = t.id;
-      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+      row.appendChild(cb); row.appendChild(name);
+      if (t.isNew){
+        const chip = document.createElement('span');
+        chip.className = 'tp-new'; chip.textContent = 'New';
+        row.appendChild(chip);
+      }
+      body.appendChild(row);
     });
   });
   refreshCount();
