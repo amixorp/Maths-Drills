@@ -4287,6 +4287,404 @@ const tExamWordedIndex = {
   }
 };
 
+/* ============================================================
+   GREEN-BADGE ADDITIONS (difficulty 2) — questions in the style
+   of the Chapter 2 sample set, plus richer and original variants.
+   ============================================================ */
+
+const tSurdSquareForm = {
+  id:'surds-square-form-green', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { q:'\\left(n+\\sqrt5\\right)^2', k:'5', first:'n^2', last:'5',
+        cross:'2\\cdot n\\cdot\\sqrt5=2n\\sqrt5', expand:'n^2+2n\\sqrt5+5', a:'n^2+5', b:'2n' },
+      { q:'\\left(n-\\sqrt3\\right)^2', k:'3', first:'n^2', last:'3',
+        cross:'-2\\cdot n\\cdot\\sqrt3=-2n\\sqrt3', expand:'n^2-2n\\sqrt3+3', a:'n^2+3', b:'-2n' },
+      { q:'\\left(2n+\\sqrt7\\right)^2', k:'7', first:'4n^2', last:'7',
+        cross:'2\\cdot(2n)\\cdot\\sqrt7=4n\\sqrt7', expand:'4n^2+4n\\sqrt7+7', a:'4n^2+7', b:'4n' },
+      { q:'\\left(3n-\\sqrt2\\right)^2', k:'2', first:'9n^2', last:'2',
+        cross:'-2\\cdot(3n)\\cdot\\sqrt2=-6n\\sqrt2', expand:'9n^2-6n\\sqrt2+2', a:'9n^2+2', b:'-6n' },
+      { q:'\\left(\\sqrt2\\,n+3\\right)^2', k:'2', first:'2n^2', last:'9',
+        cross:'2\\cdot\\sqrt2 n\\cdot3=6n\\sqrt2', expand:'2n^2+6n\\sqrt2+9', a:'2n^2+9', b:'6n' },
+      { q:'\\left(\\sqrt3\\,n-2\\right)^2', k:'3', first:'3n^2', last:'4',
+        cross:'-2\\cdot\\sqrt3 n\\cdot2=-4n\\sqrt3', expand:'3n^2-4n\\sqrt3+4', a:'3n^2+4', b:'-4n' },
+      { q:'\\left(2n+\\sqrt{10}\\right)^2', k:'10', first:'4n^2', last:'10',
+        cross:'2\\cdot2n\\cdot\\sqrt{10}=4n\\sqrt{10}', expand:'4n^2+4n\\sqrt{10}+10', a:'4n^2+10', b:'4n' },
+      { q:'\\left(\\sqrt5\\,n+\\sqrt2\\right)^2', k:'10', first:'5n^2', last:'2',
+        cross:'2\\cdot\\sqrt5 n\\cdot\\sqrt2=2n\\sqrt{10}', expand:'5n^2+2n\\sqrt{10}+2', a:'5n^2+2', b:'2n' },
+      { q:'\\left(\\sqrt7\\,n-\\sqrt3\\right)^2', k:'21', first:'7n^2', last:'3',
+        cross:'-2\\cdot\\sqrt7 n\\cdot\\sqrt3=-2n\\sqrt{21}', expand:'7n^2-2n\\sqrt{21}+3', a:'7n^2+3', b:'-2n' }
+    ];
+    const steps = c => [
+      'Expand using $(p\\pm q)^2=p^2\\pm2pq+q^2$.',
+      'The first term is $'+c.first+'$ and the last term is $'+c.last+'$.',
+      'The cross term is $'+c.cross+'$.',
+      'So $'+c.q+'='+c.expand+'$.',
+      'Comparing with $a+b\\sqrt{'+c.k+'}$: $a='+c.a+'$ and $b='+c.b+'$.'
+    ];
+    const A = pick(data);
+    let B = pick(data), guard = 0;
+    while (B.q === A.q && guard++ < 20) B = pick(data);
+    const ans = c => 'a='+c.a+',\\ b='+c.b;
+    const lines = (c, tag) => {
+      const s = steps(c);
+      return [ T(tag+'  '+s[0]) ].concat(s.slice(1).map(x => T(x)));
+    };
+    return Q('sgr|'+A.q+'|'+B.q,
+      [ T('Express each of the following in the form $a+b\\sqrt{k}$, where $a$ and $b$ are in terms of $n$.'),
+        T('(a)  $'+A.q+'$'),
+        T('(b)  $'+B.q+'$') ],
+      [{ text:'(a)  $'+ans(A)+'$' },
+       { text:'(b)  $'+ans(B)+'$' }],
+      lines(A, '(a)').concat(lines(B, '(b)')) );
+  }
+};
+
+const tSubstituteIndexGreen = {
+  id:'substitute-index-green', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { zDef:'xy^2', yVal:'3x', sub:'x(3x)^2', mid:'x\\cdot 9x^2=9x^3', ans:'9x^3', k:'9', a:'3' },
+      { zDef:'x^2y', yVal:'2x', sub:'x^2(2x)', mid:'2x^3', ans:'2x^3', k:'2', a:'3' },
+      { zDef:'xy^3', yVal:'2x', sub:'x(2x)^3', mid:'x\\cdot 8x^3=8x^4', ans:'8x^4', k:'8', a:'4' },
+      { zDef:'x^2y^2', yVal:'3x', sub:'x^2(3x)^2', mid:'x^2\\cdot 9x^2=9x^4', ans:'9x^4', k:'9', a:'4' },
+      { zDef:'\\frac{x}{y^2}', yVal:'2x', sub:'\\frac{x}{(2x)^2}', mid:'\\frac{x}{4x^2}=\\frac{1}{4x}=\\frac14 x^{-1}', ans:'\\frac14 x^{-1}', k:'\\frac14', a:'-1' },
+      { zDef:'\\frac{x^2}{y}', yVal:'2x', sub:'\\frac{x^2}{2x}', mid:'\\frac{x}{2}=\\frac12 x', ans:'\\frac12 x', k:'\\frac12', a:'1' },
+      { zDef:'\\frac{y^3}{x}', yVal:'2x', sub:'\\frac{(2x)^3}{x}', mid:'\\frac{8x^3}{x}=8x^2', ans:'8x^2', k:'8', a:'2' },
+      { zDef:'xy^2', yVal:'\\sqrt{x}', sub:'x(\\sqrt{x})^2', mid:'x\\cdot x=x^2', ans:'x^2', k:'1', a:'2' },
+      { zDef:'x^2y', yVal:'\\sqrt{x}', sub:'x^2\\sqrt{x}', mid:'x^2\\cdot x^{1/2}=x^{5/2}', ans:'x^{5/2}', k:'1', a:'\\frac52' },
+      { zDef:'xy^2', yVal:'\\frac{1}{x}', sub:'x\\left(\\frac{1}{x}\\right)^2', mid:'x\\cdot \\frac{1}{x^2}=x^{-1}', ans:'x^{-1}', k:'1', a:'-1' },
+      { zDef:'\\frac{y^2}{x}', yVal:'3x', sub:'\\frac{(3x)^2}{x}', mid:'\\frac{9x^2}{x}=9x', ans:'9x', k:'9', a:'1' },
+      { zDef:'y^3', yVal:'\\frac{2}{x}', sub:'\\left(\\frac{2}{x}\\right)^3', mid:'\\frac{8}{x^3}=8x^{-3}', ans:'8x^{-3}', k:'8', a:'-3' },
+      { zDef:'x^2y', yVal:'\\frac{1}{x^2}', sub:'x^2\\cdot\\frac{1}{x^2}', mid:'1=x^0', ans:'1', k:'1', a:'0' },
+      { zDef:'x^3y^2', yVal:'\\frac{1}{x}', sub:'x^3\\cdot\\left(\\frac{1}{x}\\right)^2', mid:'x^3\\cdot\\frac{1}{x^2}=x', ans:'x', k:'1', a:'1' }
+    ];
+    const c = pick(data);
+    return Q('sig|'+c.zDef+'|'+c.yVal,
+      [ T('If $z='+c.zDef+'$ and $y='+c.yVal+'$, express $z$ in terms of $x$ only, in the form $kx^a$.') ],
+      [{ text:'$z='+c.ans+'$   ($k='+c.k+',\\ a='+c.a+'$)' }],
+      [ T('Substitute $y='+c.yVal+'$ into $z='+c.zDef+'$: $z='+c.sub+'$.'),
+        T('Simplify: $z='+c.mid+'$.'),
+        T('This is in the form $kx^a$ with $k='+c.k+'$ and $a='+c.a+'$.') ]);
+  }
+};
+
+const tSurdsSumOfRootsGreen = {
+  id:'surds-sum-of-roots-green', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const cases = [
+      { key:'28-8', m:2, p:7, qv:2, op:'-' },
+      { key:'45-27', m:3, p:5, qv:3, op:'-' },
+      { key:'20-12', m:2, p:5, qv:3, op:'-' },
+      { key:'52-12', m:2, p:13, qv:3, op:'-' },
+      { key:'99-18', m:3, p:11, qv:2, op:'-' },
+      { key:'96-32', m:4, p:6, qv:2, op:'-' },
+      { key:'44-28', m:2, p:11, qv:7, op:'-' },
+      { key:'180-72', m:6, p:5, qv:2, op:'-' },
+      { key:'160-96', m:4, p:10, qv:6, op:'-' },
+      { key:'125-50', m:5, p:5, qv:2, op:'-' },
+      { key:'28+8', m:2, p:7, qv:2, op:'+' },
+      { key:'45+27', m:3, p:5, qv:3, op:'+' },
+      { key:'96+32', m:4, p:6, qv:2, op:'+' },
+      { key:'99+18', m:3, p:11, qv:2, op:'+' },
+      { key:'52+12', m:2, p:13, qv:3, op:'+' },
+      { key:'44+28', m:2, p:11, qv:7, op:'+' }
+    ];
+    const c = pick(cases);
+    const m2p = c.m*c.m*c.p, m2q = c.m*c.m*c.qv;
+    const k = c.m*(c.p - c.qv);
+    const km = c.p - c.qv;
+    const op = c.op;
+    const q = '\\frac{'+k+'}{\\sqrt{'+m2p+'}'+op+'\\sqrt{'+m2q+'}}';
+    const conj = op === '-' ? '+' : '-';
+    const form = '\\sqrt a'+conj+'\\sqrt b';
+    const ans = '\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'}';
+    return Q('ssrg2|'+c.key,
+      [ T('Show that this fraction can be written in the form $'+form+'$, where $a,b$ are integers:'),
+        T('$\\displaystyle '+q+'$') ],
+      [{ text:'$'+ans+'$   (with $a='+c.p+'$ and $b='+c.qv+'$)' }],
+      [ T('First simplify the surds: $\\sqrt{'+m2p+'}=\\sqrt{'+(c.m*c.m)+'\\times '+c.p+'}= '+c.m+'\\sqrt{'+c.p+'}$ and $\\sqrt{'+m2q+'}=\\sqrt{'+(c.m*c.m)+'\\times '+c.qv+'}= '+c.m+'\\sqrt{'+c.qv+'}$.'),
+        T('Take out the common factor in the denominator: $'+c.m+'\\sqrt{'+c.p+'}'+op+c.m+'\\sqrt{'+c.qv+'}='+c.m+'(\\sqrt{'+c.p+'}'+op+'\\sqrt{'+c.qv+'})$.'),
+        T('So the fraction becomes $\\frac{'+k+'}{'+c.m+'(\\sqrt{'+c.p+'}'+op+'\\sqrt{'+c.qv+'})}=\\frac{'+km+'}{\\sqrt{'+c.p+'}'+op+'\\sqrt{'+c.qv+'}}$.'),
+        T('Multiply the numerator and denominator by the conjugate $\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'}$:'),
+        T('$\\frac{'+km+'(\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'})}{(\\sqrt{'+c.p+'}'+op+'\\sqrt{'+c.qv+'})(\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'})}$.'),
+        T('Using $(x-y)(x+y)=x^2-y^2$, the denominator is $'+c.p+'-'+c.qv+'='+(c.p-c.qv)+'$.'),
+        T('So the fraction is $\\frac{'+km+'(\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'})}{'+(c.p-c.qv)+'}=\\sqrt{'+c.p+'}'+conj+'\\sqrt{'+c.qv+'}$.'),
+        T('Hence $a='+c.p+'$ and $b='+c.qv+'$.') ]);
+  }
+};
+
+const tNegativePowerSurdGreen = {
+  id:'negative-power-surd-green', strand:'Q5', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { yDef:'\\frac{2}{\\sqrt x}', yPow:'2x^{-1/2}', pTex:'-4', prod:'2^{-4}x^{2}', ans:'\\frac{1}{16}x^{2}', k:'\\frac{1}{16}', a:'2' },
+      { yDef:'\\frac{3}{\\sqrt x}', yPow:'3x^{-1/2}', pTex:'-2', prod:'3^{-2}x^{1}', ans:'\\frac{1}{9}x', k:'\\frac19', a:'1' },
+      { yDef:'\\frac{4}{\\sqrt[3]{x}}', yPow:'4x^{-1/3}', pTex:'-3', prod:'4^{-3}x^{1}', ans:'\\frac{1}{64}x', k:'\\frac1{64}', a:'1' },
+      { yDef:'\\frac{2}{x^{1/4}}', yPow:'2x^{-1/4}', pTex:'-4', prod:'2^{-4}x^{1}', ans:'\\frac{1}{16}x', k:'\\frac1{16}', a:'1' },
+      { yDef:'\\frac{1}{2\\sqrt x}', yPow:'\\frac12 x^{-1/2}', pTex:'-2', prod:'\\left(\\frac12\\right)^{-2}x^{1}', ans:'4x', k:'4', a:'1' },
+      { yDef:'2\\sqrt x', yPow:'2x^{1/2}', pTex:'-2', prod:'2^{-2}x^{-1}', ans:'\\frac{1}{4}x^{-1}', k:'\\frac14', a:'-1' },
+      { yDef:'3x^{-2}', yPow:'3x^{-2}', pTex:'-3', prod:'3^{-3}x^{6}', ans:'\\frac{1}{27}x^{6}', k:'\\frac1{27}', a:'6' },
+      { yDef:'\\frac{2}{x^{1/3}}', yPow:'2x^{-1/3}', pTex:'-6', prod:'2^{-6}x^{2}', ans:'\\frac{1}{64}x^{2}', k:'\\frac1{64}', a:'2' },
+      { yDef:'\\frac{\\sqrt x}{2}', yPow:'\\frac12 x^{1/2}', pTex:'-2', prod:'\\left(\\frac12\\right)^{-2}x^{-1}', ans:'4x^{-1}', k:'4', a:'-1' },
+      { yDef:'\\frac{5}{\\sqrt[3]{x^2}}', yPow:'5x^{-2/3}', pTex:'-3', prod:'5^{-3}x^{2}', ans:'\\frac{1}{125}x^{2}', k:'\\frac1{125}', a:'2' },
+      { yDef:'\\frac14 x^{3}', yPow:'\\frac14 x^{3}', pTex:'-2', prod:'\\left(\\frac14\\right)^{-2}x^{-6}', ans:'16x^{-6}', k:'16', a:'-6' },
+      { yDef:'2\\sqrt x', yPow:'2x^{1/2}', pTex:'-4', prod:'2^{-4}x^{-2}', ans:'\\frac{1}{16}x^{-2}', k:'\\frac1{16}', a:'-2' }
+    ];
+    const c = pick(data);
+    return Q('nps|'+c.yDef+'|'+c.pTex,
+      [ T('If $y='+c.yDef+'$, write $y^{'+c.pTex+'}$ in the form $kx^a$, where $k$ and $a$ are constants.') ],
+      [{ text:'$y^{'+c.pTex+'}= '+c.ans+'$   ($k='+c.k+',\\ a='+c.a+'$)' }],
+      [ T('Write $y$ as a power of $x$: $y='+c.yDef+'='+c.yPow+'$.'),
+        T('Then $y^{'+c.pTex+'}=\\left('+c.yPow+'\\right)^{'+c.pTex+'}$.'),
+        T('Apply the power to the number and to $x$: $='+c.prod+'$.'),
+        T('Evaluating gives $'+c.ans+'$, so $k='+c.k+'$ and $a='+c.a+'$.') ]);
+  }
+};
+
+const tSurdsLinearGreen = {
+  id:'surds-linear-green', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const data = [
+      { key:'8-2-32', eq:'3x\\sqrt8=x\\sqrt2+\\sqrt{32}', ans:'x=\\frac45', sol:[
+        'Simplify the surds: $\\sqrt8=2\\sqrt2$ and $\\sqrt{32}=4\\sqrt2$.',
+        'The equation becomes $3x(2\\sqrt2)=x\\sqrt2+4\\sqrt2$, that is $6x\\sqrt2=x\\sqrt2+4\\sqrt2$.',
+        'Subtract $x\\sqrt2$ from both sides: $5x\\sqrt2=4\\sqrt2$.',
+        'Divide both sides by $\\sqrt2$: $5x=4$.',
+        'So $x=\\frac45$.'] },
+      { key:'18-2-50', eq:'2x\\sqrt{18}=3x\\sqrt2+\\sqrt{50}', ans:'x=\\frac53', sol:[
+        'Simplify the surds: $\\sqrt{18}=3\\sqrt2$ and $\\sqrt{50}=5\\sqrt2$.',
+        'Substitute: $2x(3\\sqrt2)=3x\\sqrt2+5\\sqrt2$, so $6x\\sqrt2=3x\\sqrt2+5\\sqrt2$.',
+        'Subtract $3x\\sqrt2$: $3x\\sqrt2=5\\sqrt2$.',
+        'Divide by $\\sqrt2$: $3x=5$, so $x=\\frac53$.'] },
+      { key:'27-12-3', eq:'x\\sqrt{27}+2\\sqrt{12}=5x\\sqrt3', ans:'x=2', sol:[
+        'Simplify the surds: $\\sqrt{27}=3\\sqrt3$ and $\\sqrt{12}=2\\sqrt3$, so $2\\sqrt{12}=4\\sqrt3$.',
+        'Substitute: $3x\\sqrt3+4\\sqrt3=5x\\sqrt3$.',
+        'Subtract $3x\\sqrt3$: $4\\sqrt3=2x\\sqrt3$.',
+        'Divide by $2\\sqrt3$: $x=2$.'] },
+      { key:'2-8-2', eq:'5x\\sqrt2-2\\sqrt8=3x\\sqrt2', ans:'x=2', sol:[
+        'Simplify the surds: $\\sqrt8=2\\sqrt2$, so $2\\sqrt8=4\\sqrt2$.',
+        'Substitute: $5x\\sqrt2-4\\sqrt2=3x\\sqrt2$.',
+        'Subtract $3x\\sqrt2$: $2x\\sqrt2-4\\sqrt2=0$.',
+        'So $2x\\sqrt2=4\\sqrt2$, giving $x=2$.'] },
+      { key:'20-5-45', eq:'2x\\sqrt{20}-x\\sqrt5=3\\sqrt{45}', ans:'x=3', sol:[
+        'Simplify the surds: $\\sqrt{20}=2\\sqrt5$ and $\\sqrt{45}=3\\sqrt5$.',
+        'So $2x\\sqrt{20}=4x\\sqrt5$ and $3\\sqrt{45}=9\\sqrt5$.',
+        'Substitute: $4x\\sqrt5-x\\sqrt5=9\\sqrt5$, that is $3x\\sqrt5=9\\sqrt5$.',
+        'Divide by $3\\sqrt5$: $x=3$.'] },
+      { key:'3-75-3', eq:'4x\\sqrt3+\\sqrt{75}=6x\\sqrt3', ans:'x=\\frac52', sol:[
+        'Simplify the surd: $\\sqrt{75}=5\\sqrt3$.',
+        'Substitute: $4x\\sqrt3+5\\sqrt3=6x\\sqrt3$.',
+        'Subtract $4x\\sqrt3$: $5\\sqrt3=2x\\sqrt3$.',
+        'Divide by $2\\sqrt3$: $x=\\frac52$.'] },
+      { key:'50-2-18', eq:'x\\sqrt{50}=2x\\sqrt2+\\sqrt{18}', ans:'x=1', sol:[
+        'Simplify the surds: $\\sqrt{50}=5\\sqrt2$ and $\\sqrt{18}=3\\sqrt2$.',
+        'Substitute: $5x\\sqrt2=2x\\sqrt2+3\\sqrt2$.',
+        'Subtract $2x\\sqrt2$: $3x\\sqrt2=3\\sqrt2$.',
+        'Divide by $3\\sqrt2$: $x=1$.'] },
+      { key:'2-18-8', eq:'3x\\sqrt2+\\sqrt{18}=x\\sqrt8+2\\sqrt2', ans:'x=-1', sol:[
+        'Simplify the surds: $\\sqrt{18}=3\\sqrt2$ and $\\sqrt8=2\\sqrt2$.',
+        'Substitute: $3x\\sqrt2+3\\sqrt2=2x\\sqrt2+2\\sqrt2$.',
+        'Subtract $2x\\sqrt2$ and $3\\sqrt2$: $x\\sqrt2=-\\sqrt2$.',
+        'Divide by $\\sqrt2$: $x=-1$.'] },
+      { key:'none', eq:'x\\sqrt{45}+2\\sqrt{20}=3x\\sqrt5', ans:'No solution', raw:true, sol:[
+        'Simplify the surds: $\\sqrt{45}=3\\sqrt5$ and $\\sqrt{20}=2\\sqrt5$, so $2\\sqrt{20}=4\\sqrt5$.',
+        'Substitute: $3x\\sqrt5+4\\sqrt5=3x\\sqrt5$.',
+        'Subtract $3x\\sqrt5$ from both sides: $4\\sqrt5=0$.',
+        'This is impossible because $\\sqrt5\\ne0$, so no value of $x$ works.'] },
+      { key:'6-3-27-12', eq:'6x\\sqrt3-2\\sqrt{27}=x\\sqrt{12}', ans:'x=\\frac32', sol:[
+        'Simplify the surds: $\\sqrt{27}=3\\sqrt3$ and $\\sqrt{12}=2\\sqrt3$.',
+        'So $2\\sqrt{27}=6\\sqrt3$ and the equation becomes $6x\\sqrt3-6\\sqrt3=2x\\sqrt3$.',
+        'Subtract $2x\\sqrt3$: $4x\\sqrt3-6\\sqrt3=0$, so $4x\\sqrt3=6\\sqrt3$.',
+        'Divide by $4\\sqrt3$: $x=\\frac64=\\frac32$.'] },
+      { key:'identity', eq:'x\\sqrt{12}+\\sqrt{48}=2x\\sqrt3+4\\sqrt3', ans:'All values of $x$', raw:true, sol:[
+        'Simplify the surds: $\\sqrt{12}=2\\sqrt3$ and $\\sqrt{48}=4\\sqrt3$.',
+        'The equation becomes $2x\\sqrt3+4\\sqrt3=2x\\sqrt3+4\\sqrt3$.',
+        'Both sides are identical, so the equation is true for every value of $x$.'] },
+      { key:'80-5', eq:'4x\\sqrt5=\\sqrt{80}+x\\sqrt5', ans:'x=\\frac43', sol:[
+        'Simplify the surd: $\\sqrt{80}=4\\sqrt5$.',
+        'Substitute: $4x\\sqrt5=4\\sqrt5+x\\sqrt5$.',
+        'Subtract $x\\sqrt5$: $3x\\sqrt5=4\\sqrt5$.',
+        'Divide by $3\\sqrt5$: $x=\\frac43$.'] }
+    ];
+    const c = pick(data);
+    return Q('slg|'+c.key,
+      [ T('Solve the equation $'+c.eq+'$.') ],
+      [{ text: c.raw ? c.ans : '$'+c.ans+'$' }],
+      c.sol.map(T));
+  }
+};
+
+const tSimplifyMixedGreen = {
+  id:'simplify-mixed-green', strand:'Q3', difficulty:2, isNew:true,
+  gen(){
+    const roots = [
+      { q:'\\left(\\sqrt[3]{x}\\right)^6', ans:'x^2',
+        sol:'$\\left(\\sqrt[3]{x}\\right)^6=\\left(x^{1/3}\\right)^6=x^{6/3}=x^2$.' },
+      { q:'\\left(\\sqrt{x}\\right)^6', ans:'x^3',
+        sol:'$\\left(\\sqrt{x}\\right)^6=\\left(x^{1/2}\\right)^6=x^{6/2}=x^3$.' },
+      { q:'\\left(\\sqrt[4]{x}\\right)^8', ans:'x^2',
+        sol:'$\\left(\\sqrt[4]{x}\\right)^8=\\left(x^{1/4}\\right)^8=x^{8/4}=x^2$.' },
+      { q:'\\left(\\sqrt[3]{x^2}\\right)^6', ans:'x^4',
+        sol:'$\\left(\\sqrt[3]{x^2}\\right)^6=\\left(x^{2/3}\\right)^6=x^{12/3}=x^4$.' },
+      { q:'\\left(\\sqrt[5]{x}\\right)^{10}', ans:'x^2',
+        sol:'$\\left(\\sqrt[5]{x}\\right)^{10}=\\left(x^{1/5}\\right)^{10}=x^{10/5}=x^2$.' },
+      { q:'\\left(\\sqrt[3]{x^4}\\right)^3', ans:'x^4',
+        sol:'$\\left(\\sqrt[3]{x^4}\\right)^3=\\left(x^{4/3}\\right)^3=x^{12/3}=x^4$.' },
+      { q:'\\left(\\sqrt[4]{x^3}\\right)^4', ans:'x^3',
+        sol:'$\\left(\\sqrt[4]{x^3}\\right)^4=\\left(x^{3/4}\\right)^4=x^{12/4}=x^3$.' },
+      { q:'\\left(\\sqrt{x^3}\\right)^4', ans:'x^6',
+        sol:'$\\left(\\sqrt{x^3}\\right)^4=\\left(x^{3/2}\\right)^4=x^{12/2}=x^6$.' },
+      { q:'\\left(\\sqrt[5]{x^2}\\right)^{15}', ans:'x^6',
+        sol:'$\\left(\\sqrt[5]{x^2}\\right)^{15}=\\left(x^{2/5}\\right)^{15}=x^{30/5}=x^6$.' },
+      { q:'\\left(\\sqrt[3]{x}\\right)^{-6}', ans:'x^{-2}',
+        sol:'$\\left(\\sqrt[3]{x}\\right)^{-6}=\\left(x^{1/3}\\right)^{-6}=x^{-2}$.' },
+      { q:'\\left(\\sqrt[4]{x}\\right)^{-8}', ans:'x^{-2}',
+        sol:'$\\left(\\sqrt[4]{x}\\right)^{-8}=\\left(x^{1/4}\\right)^{-8}=x^{-2}$.' },
+      { q:'\\left(\\sqrt[6]{x^5}\\right)^{12}', ans:'x^{10}',
+        sol:'$\\left(\\sqrt[6]{x^5}\\right)^{12}=\\left(x^{5/6}\\right)^{12}=x^{60/6}=x^{10}$.' }
+    ];
+    const fracs = [
+      { q:'\\frac{3y^4\\times(10y)^3}{2y^5}', ans:'1500y^2',
+        work:['$(10y)^3=1000y^3$, so the numerator is $3y^4\\times1000y^3=3000y^7$.',
+              '$\\frac{3000y^7}{2y^5}=1500y^{7-5}=1500y^2$.'] },
+      { q:'\\frac{(2y^3)^2\\times5y^4}{4y^5}', ans:'5y^5',
+        work:['$(2y^3)^2=4y^6$, so the numerator is $4y^6\\times5y^4=20y^{10}$.',
+              '$\\frac{20y^{10}}{4y^5}=5y^{10-5}=5y^5$.'] },
+      { q:'\\frac{4y^2\\times(3y)^2}{6y^3}', ans:'6y',
+        work:['$(3y)^2=9y^2$, so the numerator is $4y^2\\times9y^2=36y^4$.',
+              '$\\frac{36y^4}{6y^3}=6y^{4-3}=6y$.'] },
+      { q:'\\frac{(5y^2)^3\\times2y}{10y^4}', ans:'25y^3',
+        work:['$(5y^2)^3=125y^6$, so the numerator is $125y^6\\times2y=250y^7$.',
+              '$\\frac{250y^7}{10y^4}=25y^{7-4}=25y^3$.'] },
+      { q:'\\frac{(2y^4)^2}{8y^5}', ans:'\\frac12 y^3',
+        work:['$(2y^4)^2=4y^8$.',
+              '$\\frac{4y^8}{8y^5}=\\frac12 y^{8-5}=\\frac12 y^3$.'] },
+      { q:'\\frac{(3y^3)^2\\times(2y)^3}{12y^5}', ans:'6y^4',
+        work:['$(3y^3)^2=9y^6$ and $(2y)^3=8y^3$, so the numerator is $9y^6\\times8y^3=72y^9$.',
+              '$\\frac{72y^9}{12y^5}=6y^{9-5}=6y^4$.'] },
+      { q:'\\frac{6y^5\\times(2y^2)^3}{3y^4}', ans:'16y^7',
+        work:['$(2y^2)^3=8y^6$, so the numerator is $6y^5\\times8y^6=48y^{11}$.',
+              '$\\frac{48y^{11}}{3y^4}=16y^{11-4}=16y^7$.'] },
+      { q:'\\frac{\\sqrt{9y^8}}{3y^2}', ans:'y^2',
+        work:['$\\sqrt{9y^8}=3y^4$.',
+              '$\\frac{3y^4}{3y^2}=y^{4-2}=y^2$.'] },
+      { q:'\\frac{\\sqrt[3]{8y^6}\\times y^2}{2y}', ans:'y^3',
+        work:['$\\sqrt[3]{8y^6}=2y^2$, so the numerator is $2y^2\\times y^2=2y^4$.',
+              '$\\frac{2y^4}{2y}=y^{4-1}=y^3$.'] },
+      { q:'\\frac{(4y^3)^2}{2y^4}', ans:'8y^2',
+        work:['$(4y^3)^2=16y^6$.',
+              '$\\frac{16y^6}{2y^4}=8y^{6-4}=8y^2$.'] },
+      { q:'\\frac{9y^6\\times(2y)^2}{6y^4}', ans:'6y^4',
+        work:['$(2y)^2=4y^2$, so the numerator is $9y^6\\times4y^2=36y^8$.',
+              '$\\frac{36y^8}{6y^4}=6y^{8-4}=6y^4$.'] },
+      { q:'\\frac{(2y)^4\\times3y^2}{8y^3}', ans:'6y^3',
+        work:['$(2y)^4=16y^4$, so the numerator is $16y^4\\times3y^2=48y^6$.',
+              '$\\frac{48y^6}{8y^3}=6y^{6-3}=6y^3$.'] }
+    ];
+    const A = pick(roots);
+    const B = pick(fracs);
+    return Q('smg|'+A.q+'|'+B.q,
+      [ T('Simplify:'),
+        T('(a)  $'+A.q+'$'),
+        T('(b)  $\\displaystyle '+B.q+'$') ],
+      [{ text:'(a) $'+A.ans+'$   (b) $'+B.ans+'$' }],
+      [ T('Use $\\sqrt[n]{x^m}=x^{m/n}$ and $(x^m)^n=x^{mn}$; when dividing powers, subtract the indices.'),
+        T('(a)  '+A.sol),
+        T('(b)  '+B.work[0]),
+        T(B.work[1]) ]);
+  }
+};
+
+const tOriginalAngleGreen = {
+  id:'surds-original-angle-green', strand:'Q6', difficulty:2, isNew:true,
+  gen(){
+    const cases = [];
+    for (const pair of [[2,3],[3,2],[5,5],[4,7],[1,5]]){
+      const a = pair[0], b = pair[1];
+      const sum = 2*a, prod = a*a - b;
+      cases.push({
+        key:'conj-'+a+'-'+b,
+        blocks:[
+          'The numbers $('+a+'+\\sqrt{'+b+'})$ and $('+a+'-\\sqrt{'+b+'})$ are called conjugates.',
+          '(a)  Show that their sum is an integer, and state it.',
+          '(b)  Show that their product is an integer, and state it.'
+        ],
+        answers:['(a) $'+sum+'$', '(b) $'+prod+'$'],
+        sol:[
+          'Add the two numbers: $('+a+'+\\sqrt{'+b+'})+('+a+'-\\sqrt{'+b+'})='+a+'+'+a+'='+sum+'$. The surd terms cancel.',
+          'Multiply using $(p+q)(p-q)=p^2-q^2$: $('+a+'+\\sqrt{'+b+'})('+a+'-\\sqrt{'+b+'})='+a+'^2-(\\sqrt{'+b+'})^2='+(a*a)+'-'+b+'='+prod+'$.',
+          'So the sum is the integer $'+sum+'$ and the product is the integer $'+prod+'$.'
+        ]
+      });
+    }
+    for (const d of [{L:1,p:5,e:3},{L:1,p:2,e:5},{L:1,p:7,e:4},{L:2,p:3,e:1}]){
+      const L = d.L, p = d.p, e = d.e;
+      const lead = (L === 1 ? 'n' : L+'n');
+      const side = lead+' + \\sqrt{'+p+'}';
+      const aLead = (L*L === 1 ? 'n^2' : (L*L)+'n^2');
+      const aVar = aLead+'+'+p;
+      const bVar = (2*L === 1 ? 'n' : (2*L)+'n');
+      const evalA = L*L*e*e + p, evalB = 2*L*e;
+      cases.push({
+        key:'area-'+L+'-'+p+'-'+e,
+        blocks:[
+          'A square has side length $('+side+')\\text{ cm}$.',
+          '(a)  Show that its area can be written in the form $a+b\\sqrt{'+p+'}$, where $a$ and $b$ are in terms of $n$.',
+          '(b)  Hence find the exact area when $n='+e+'$.'
+        ],
+        answers:[
+          '(a) $('+aVar+')+'+bVar+'\\sqrt{'+p+'}$',
+          '(b) $('+evalA+'+'+evalB+'\\sqrt{'+p+'})\\text{ cm}^2$'
+        ],
+        sol:[
+          '(a)  Area $=('+side+')^2='+aLead+'+'+(2*L)+'n\\sqrt{'+p+'}+'+p+'$ using $(x+y)^2=x^2+2xy+y^2$.',
+          'So $a='+aVar+'$ and $b='+bVar+'$.',
+          '(b)  Substitute $n='+e+'$: area $='+evalA+'+'+evalB+'\\sqrt{'+p+'}\\text{ cm}^2$.'
+        ]
+      });
+    }
+    for (const k of [1,2,3,4,5]){
+      const m = k*k + 1;
+      cases.push({
+        key:'rec-'+k,
+        blocks:[
+          '(a)  Show that $(\\sqrt{'+m+'}+'+k+')(\\sqrt{'+m+'}-'+k+')=1$.',
+          '(b)  Hence rationalise the denominator of $\\frac{1}{\\sqrt{'+m+'}+'+k+'}$.'
+        ],
+        answers:['(a) shown', '(b) $\\sqrt{'+m+'}-'+k+'$'],
+        sol:[
+          '(a)  Use $(p+q)(p-q)=p^2-q^2$ with $p=\\sqrt{'+m+'}$ and $q='+k+'$: $(\\sqrt{'+m+'}+'+k+')(\\sqrt{'+m+'}-'+k+')='+m+'-'+(k*k)+'='+(m-k*k)+'$.',
+          '(b)  Since $(\\sqrt{'+m+'}+'+k+')(\\sqrt{'+m+'}-'+k+')=1$, dividing both sides by $\\sqrt{'+m+'}+'+k+'$ gives $\\sqrt{'+m+'}-'+k+'=\\frac{1}{\\sqrt{'+m+'}+'+k+'}$.',
+          'So $\\frac{1}{\\sqrt{'+m+'}+'+k+'}=\\sqrt{'+m+'}-'+k+'$.'
+        ]
+      });
+    }
+    for (const pair of [[2,5],[3,4],[5,2],[2,3],[5,3],[10,2]]){
+      const base = pair[0], val = pair[1];
+      const v2 = val*val, v3 = val*val*val;
+      cases.push({
+        key:'pow-'+base+'-'+val,
+        blocks:[
+          'It is given that $'+base+'^x='+val+'$.',
+          '(a)  Find the value of $'+(base*base)+'^x$.',
+          '(b)  Find the value of $'+(base*base*base)+'^x$.'
+        ],
+        answers:['(a) $'+v2+'$', '(b) $'+v3+'$'],
+        sol:[
+          '(a)  $'+(base*base)+'^x=\\left('+base+'^2\\right)^x=\\left('+base+'^x\\right)^2='+val+'^2='+v2+'$.',
+          '(b)  $'+(base*base*base)+'^x=\\left('+base+'^3\\right)^x=\\left('+base+'^x\\right)^3='+val+'^3='+v3+'$.'
+        ]
+      });
+    }
+    const c = pick(cases);
+    return Q('oag|'+c.key,
+      c.blocks.map(T),
+      c.answers.map(s => ({ text:s })),
+      c.sol.map(T));
+  }
+};
+
 const TOPICS = [
   tEvalUnit, tEvalNegative, tEvalFractionNeg, tEvalRational, tEvalDecimal, tEvalChallenge,
   tForm4Basic, tForm4Roots, tForm4Combine,
@@ -4301,7 +4699,9 @@ const TOPICS = [
   tReasonComparePowers, tReasonLastDigit, tProofConjugate, tChallengeGolden, tReasonIndexError,
   tWordedFindK, tWordedInversePower, tWordedVolumeArea, tWordedSquareCuboid,
   tWordedSurds, tWordedSurdsChallenge, tWordedSurdsCreative,
-  tExamCombinePower, tExamPowersInTerms, tExamExpandPower, tExamMakeSubject, tExamWordedIndex
+  tExamCombinePower, tExamPowersInTerms, tExamExpandPower, tExamMakeSubject, tExamWordedIndex,
+  tSurdSquareForm, tSubstituteIndexGreen, tSurdsSumOfRootsGreen, tNegativePowerSurdGreen,
+  tSurdsLinearGreen, tSimplifyMixedGreen, tOriginalAngleGreen
 ];
 
 const STRAND_LABEL = {
