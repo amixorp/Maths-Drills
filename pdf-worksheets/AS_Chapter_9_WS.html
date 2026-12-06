@@ -130,7 +130,10 @@
 <p class="hint no-print">
   Generates a <b>two-page</b> worksheet drawn from the AS binomial expansion topic bank.
   Black-numbered questions are warm-up questions and are placed first; green-numbered
-  questions are quick practice and follow them.
+  questions are quick practice and follow them. Blue-numbered questions are core practice
+  (complete-the-expansion, coefficient, first-four-terms and term-recovery questions);
+  red-numbered questions are challenge questions on constant terms, named terms and
+  two-variable expansions.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and, where available, exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -657,7 +660,7 @@ const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
 const QUESTION_GAP = 14;
 const BLOCK_GAP = FIXED_FS*0.35;
-const BADGE_COLORS = { black:[0,0,0], green:[47,158,68] };
+const BADGE_COLORS = { black:[0,0,0], green:[47,158,68], blue:[37,99,235], red:[185,28,28] };
 
 function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
 function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
@@ -2472,6 +2475,462 @@ const tGreenEqualCoefficientHunt = {
 };
 
 /* ============================================================
+   BLUE TOPICS — core practice (blue badges, difficulty 3)
+   Image-style "complete the expansion", coefficient of x^k,
+   first four terms, recover n and a, and the quotient trick
+   (substitute 1/x). Worked solutions give every step.
+   ============================================================ */
+
+/* B1. Complete a rational-power expansion that begins with two given terms. */
+const BLUE_COMPLETE_POWER = [
+  { n:4, a:2, p:2, b:3, q:1 },
+  { n:3, a:2, p:3, b:3, q:1 },
+  { n:4, a:3, p:1, b:2, q:1 },
+  { n:3, a:3, p:2, b:2, q:1 },
+  { n:4, a:2, p:1, b:3, q:2 },
+  { n:3, a:2, p:4, b:3, q:2 },
+  { n:5, a:2, p:1, b:3, q:1 }
+];
+
+function ratPowerBaseTex(a, p, b, q){
+  const first = (a === 1 ? '' : String(a)) + 'z' + (p === 1 ? '' : '^{' + p + '}');
+  const den = q === 1 ? 'z' : 'z^{' + q + '}';
+  return '\\left(' + first + ' + \\frac{' + b + '}{' + den + '}\\right)';
+}
+
+function linearPowTex(lead, slope){
+  if (slope === 0) return String(lead);
+  if (slope === 1) return lead + ' + r';
+  if (slope === -1) return lead + ' - r';
+  return lead + (slope < 0 ? ' - ' : ' + ') + Math.abs(slope) + 'r';
+}
+
+/* Split an expansion into one math span per term so the answer column can wrap. */
+function expandAnswerTex(terms){
+  const parts = [];
+  let first = true;
+  for (const t of terms){
+    if (!t.c) continue;
+    let body = monoTermTex(t.c, t.factors, first);
+    if (!first) body = body.replace(/^\s+/, '');
+    parts.push('$' + body + '$');
+    first = false;
+  }
+  return parts.join(' ');
+}
+
+const tBlueCompletePower = {
+  id:'blue-complete-power-expansion', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_COMPLETE_POWER);
+    const n = v.n, a = v.a, p = v.p, b = v.b, q = v.q;
+    const firstCoef = Math.pow(a, n), firstPow = p * n;
+    const secondCoef = n * Math.pow(a, n - 1) * b;
+    const secondPow = p * (n - 1) - q;
+    const firstTex = monoTermTex(firstCoef, [{v:'z', p:firstPow}], true);
+    const beginTex = termsTex([
+      { c:firstCoef, factors:[{v:'z', p:firstPow}] },
+      { c:secondCoef, factors:[{v:'z', p:secondPow}] }
+    ]);
+    const allTerms = [];
+    for (let r = 0; r <= n; r++)
+      allTerms.push({ c: C(n, r) * Math.pow(a, n - r) * Math.pow(b, r),
+                      factors:[{v:'z', p: p * (n - r) - q * r}] });
+    const fullTex = termsTex(allTerms);
+    const base = ratPowerBaseTex(a, p, b, q);
+    const aFac = (a === 1 ? '' : String(a)) + 'z' + (p === 1 ? '' : '^{' + p + '}');
+    const zDen = q === 1 ? 'z' : 'z^{' + q + '}';
+    const sol = [
+      T('(i) The first term is obtained by taking $' + aFac + '$ from every bracket:'),
+      T('$(' + aFac + ')^{' + n + '} = ' + firstTex + '$.'),
+      T('Comparing coefficients, $' + a + '^{' + n + '} = ' + firstCoef + '$, so $n = ' + n + '$. (The power $' + (p === 1 ? 'n' : p + 'n') + ' = ' + firstPow + '$ agrees.)'),
+      T('(ii) The general term is $\\binom{' + n + '}{r}(' + aFac + ')^{' + n + '-r}\\left(\\frac{' + b + '}{' + zDen + '}\\right)^r = \\binom{' + n + '}{r}' + a + '^{' + n + '-r}' + b + '^r z^{' + (p * n) + ' - ' + (p + q) + 'r}$.')
+    ];
+    for (let r = 0; r <= n; r++){
+      const c = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+      const e = p * (n - r) - q * r;
+      sol.push(T('$r = ' + r + '$:  $\\binom{' + n + '}{' + r + '}(' + aFac + ')^{' + (n - r) + '}\\left(\\frac{' + b + '}{' + zDen + '}\\right)^{' + r + '} = ' + monoTermTex(c, [{v:'z', p:e}], true) + '$.'));
+    }
+    sol.push(T('Adding these terms, in descending powers of $z$:'));
+    sol.push(T('$' + base + '^{' + n + '} = ' + fullTex + '$.'));
+    return Q('bcp|' + n + '|' + a + '|' + p + '|' + b + '|' + q,
+      [ T('The expansion of $' + base + '^{' + n + '}$, in descending powers of $z$, begins'),
+        T('$' + beginTex + '$.'),
+        T('(i) Write down the value of $n$. [1]'),
+        T('(ii) Complete and simplify the expansion. [4]') ],
+      [ { text:'(i) $n = ' + n + '$' }, { text:'(ii) ' + expandAnswerTex(allTerms) } ],
+      sol);
+  }
+};
+
+/* B2. Coefficient of x^k in (x + a/x)^n. */
+const BLUE_RECIP_COEF = [
+  { n:8, a:1, k:2 },
+  { n:6, a:2, k:2 },
+  { n:10, a:1, k:2 },
+  { n:8, a:2, k:-2 },
+  { n:6, a:1, k:4 },
+  { n:12, a:1, k:6 },
+  { n:10, a:2, k:6 }
+];
+
+const tBlueReciprocalCoefficient = {
+  id:'blue-coefficient-reciprocal-power', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_RECIP_COEF);
+    const n = v.n, a = v.a, k = v.k;
+    const r = (n - k) / 2;
+    const coef = C(n, r) * Math.pow(a, r);
+    const aFrac = a === 1 ? '\\frac{1}{x}' : '\\frac{' + a + '}{x}';
+    const base = '\\left(x + ' + aFrac + '\\right)^{' + n + '}';
+    const kTex = powTex('x', k);
+    const aGen = a === 1 ? '' : a + '^r';
+    const aSub = a === 1 ? '' : a + '^{' + r + '}';
+    const coefLine = '\\binom{' + n + '}{' + r + '}' + aSub;
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}x^{' + n + '-r}\\left(' + aFrac + '\\right)^r = \\binom{' + n + '}{r}' + aGen + 'x^{' + n + ' - 2r}$.'),
+      T('For the term in $' + kTex + '$, the power of $x$ must be $' + k + '$:'),
+      T('$' + n + ' - 2r = ' + k + '$, so $2r = ' + (n - k) + '$ and $r = ' + r + '$.'),
+      T('Substituting $r = ' + r + '$:'),
+      T('coefficient $= ' + coefLine + ' = ' + coef + '$.'),
+      T('So the coefficient of $' + kTex + '$ is $' + coef + '$.')
+    ];
+    return Q('brc|' + n + '|' + a + '|' + k,
+      [ T('Find the coefficient of $' + kTex + '$ in the expansion of $' + base + '$. [3]') ],
+      [ { text:'$' + coef + '$' } ], sol);
+  }
+};
+
+/* B3. First four terms of (ay + by^m)^n in ascending powers. */
+const BLUE_FIRST_FOUR = [
+  { n:6, a:1, b:3, m:2 },
+  { n:5, a:2, b:1, m:2 },
+  { n:4, a:1, b:2, m:3 },
+  { n:5, a:1, b:2, m:2 },
+  { n:4, a:2, b:3, m:2 },
+  { n:6, a:1, b:2, m:3 }
+];
+
+const tBlueFirstFourTwoVariable = {
+  id:'blue-first-four-two-variable', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_FIRST_FOUR);
+    const n = v.n, a = v.a, b = v.b, m = v.m;
+    const f1 = (a === 1 ? '' : String(a)) + 'y';
+    const f2 = (b === 1 ? '' : String(b)) + 'y^{' + m + '}';
+    const base = '\\left(' + f1 + ' + ' + f2 + '\\right)';
+    const terms = [];
+    for (let r = 0; r <= 3; r++)
+      terms.push({ c: C(n, r) * Math.pow(a, n - r) * Math.pow(b, r),
+                   factors:[{v:'y', p: n + r * (m - 1)}] });
+    const ans = termsTex(terms);
+    const coefProd = (a === 1 ? '' : a + '^{' + n + '-r}') + (b === 1 ? '' : b + '^r');
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}(' + f1 + ')^{' + n + '-r}(' + f2 + ')^r = \\binom{' + n + '}{r}' + coefProd + 'y^{' + linearPowTex(n, m - 1) + '}$.')
+    ];
+    for (let r = 0; r <= 3; r++){
+      const c = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+      const e = n + r * (m - 1);
+      sol.push(T('$r = ' + r + '$:  $\\binom{' + n + '}{' + r + '}(' + f1 + ')^{' + (n - r) + '}(' + f2 + ')^{' + r + '} = ' + monoTermTex(c, [{v:'y', p:e}], true) + '$.'));
+    }
+    sol.push(T('Therefore the first four terms, in ascending powers of $y$, are'));
+    sol.push(T('$' + ans + '$.'));
+    return Q('bf4|' + n + '|' + a + '|' + b + '|' + m,
+      [ T('Find the first four terms, in ascending powers of $y$, in the expansion of $' + base + '^{' + n + '}$. [4]') ],
+      [ { text: expandAnswerTex(terms) } ], sol);
+  }
+};
+
+/* B4. Recover n and a from one named term of (x + ay)^n. */
+const BLUE_RECOVER_NA = [
+  { a:2, q:2, n:6 },
+  { a:3, q:2, n:5 },
+  { a:2, q:3, n:5 },
+  { a:2, q:1, n:6 },
+  { a:3, q:3, n:4 },
+  { a:2, q:2, n:5 },
+  { a:3, q:1, n:7 }
+];
+
+const tBlueRecoverNA = {
+  id:'blue-recover-n-and-a', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_RECOVER_NA);
+    const a = v.a, q = v.q, n = v.n;
+    const p = n - q;
+    const K = C(n, q) * Math.pow(a, q);
+    const ratio = K / C(n, q);
+    const rootName = q === 2 ? 'square root' : (q === 3 ? 'cube root' : 'root');
+    const sol = [
+      T('(a) The term in $y^{' + q + '}$ comes from taking $(ay)^{' + q + '}$, which uses $r = ' + q + '$ in the general term $\\binom{n}{r}x^{n-r}(ay)^r$.'),
+      T('The power of $x$ is then $n - ' + q + '$. Comparing with the given $x^{' + p + '}$: $n - ' + q + ' = ' + p + '$, so $n = ' + n + '$.'),
+      T('(b) With $n = ' + n + '$ and $r = ' + q + '$, the coefficient of this term is $\\binom{' + n + '}{' + q + '}a^{' + q + '}$.'),
+      T('This must equal the coefficient in the given term: $\\binom{' + n + '}{' + q + '}a^{' + q + '} = ' + K + '$.'),
+      T('Now $\\binom{' + n + '}{' + q + '} = ' + C(n, q) + '$, so $' + C(n, q) + 'a^{' + q + '} = ' + K + '$.'),
+      T('Hence $a^{' + q + '} = ' + ratio + '$.'),
+      T('Taking the positive ' + rootName + ', $a = ' + a + '$.')
+    ];
+    return Q('brna|' + a + '|' + q + '|' + n,
+      [ T('The expansion of $(x + ay)^{' + n + '}$ contains the term $' + K + 'x^{' + p + '}y^{' + q + '}$.'),
+        T('a  Write down the value of $n$. [1]'),
+        T('b  Find the value of $a$. [2]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $a = ' + a + '$' } ],
+      sol);
+  }
+};
+
+/* B5. Expand (1 + kx)^n, then use it with x replaced by 1/x. */
+const BLUE_QUOTIENT = [
+  { n:4, k:2 },
+  { n:3, k:3 },
+  { n:4, k:1 },
+  { n:3, k:2 },
+  { n:4, k:3 },
+  { n:5, k:2 }
+];
+
+const tBlueQuotientBinomial = {
+  id:'blue-quotient-binomial', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_QUOTIENT);
+    const n = v.n, k = v.k;
+    const coeffs = expansionCoeffs(k, 1, n);
+    const partA = expansionTex(coeffs);
+    const negTerms = [];
+    for (let r = 0; r <= n; r++)
+      negTerms.push({ c: C(n, r) * Math.pow(k, r), factors:[{v:'x', p:-r}] });
+    const posTerms = [];
+    for (let r = 0; r <= n; r++)
+      posTerms.push({ c: C(n, r) * Math.pow(k, r), factors:[{v:'x', p:r}] });
+    const partB = termsTex(negTerms);
+    const kStr = k === 1 ? '' : String(k);
+    const baseA = '\\left(1 + ' + kStr + 'x\\right)^{' + n + '}';
+    const baseB = '\\left(\\frac{x + ' + k + '}{x}\\right)^{' + n + '}';
+    const kFac = k === 1 ? 'x' : k + 'x';
+    const sol = [
+      T('(a) Use the general term $\\binom{' + n + '}{r}(' + kFac + ')^r$:')
+    ];
+    for (let r = 0; r <= n; r++){
+      sol.push(T('$r = ' + r + '$:  $\\binom{' + n + '}{' + r + '}(' + kFac + ')^{' + r + '} = ' + monoTermTex(coeffs[r], [{v:'x', p:r}], true) + '$.'));
+    }
+    sol.push(T('So $' + baseA + ' = ' + partA + '$.'));
+    const kInv = (k === 1 ? '' : String(k)) + 'x^{-1}';
+    sol.push(T('(b) Write $\\frac{x + ' + k + '}{x} = 1 + \\frac{' + k + '}{x} = 1 + ' + kInv + '$.'));
+    sol.push(T('This is the bracket in part (a) with $x$ replaced by $x^{-1}$. Replacing each $x^{r}$ by $x^{-r}$:'));
+    sol.push(T('the constant term stays $1$;'));
+    for (let r = 1; r <= n; r++){
+      sol.push(T('$x^{' + r + '} \\to x^{-' + r + '}$ gives the term $' + monoTermTex(C(n, r) * Math.pow(k, r), [{v:'x', p:-r}], true) + '$.'));
+    }
+    sol.push(T('Therefore $' + baseB + ' = ' + partB + '$.'));
+    return Q('bqb|' + n + '|' + k,
+      [ T('(a) Find the expansion of $' + baseA + '$, in ascending powers of $x$. [3]'),
+        T('(b) Hence, by replacing $x$ with $\\frac{1}{x}$, expand $' + baseB + '$. [2]') ],
+      [ { text:'(a) ' + expandAnswerTex(posTerms) }, { text:'(b) ' + expandAnswerTex(negTerms) } ],
+      sol);
+  }
+};
+
+/* ============================================================
+   RED TOPICS — challenge (red badges, difficulty 4)
+   Constant/independent term, term in x^k, two-variable
+   completion and the reverse "recover k from the constant
+   term" question. Full worked solutions throughout.
+   ============================================================ */
+
+function redPowerBaseTex(a, b, p, q){
+  const aStr = (a === 1 ? '' : String(a)) + 'x' + (p === 1 ? '' : '^{' + p + '}');
+  const bAbs = Math.abs(b);
+  const sign = b < 0 ? ' ' + MINUS + ' ' : ' + ';
+  const den = q === 1 ? 'x' : 'x^{' + q + '}';
+  return '\\left(' + aStr + sign + '\\frac{' + bAbs + '}{' + den + '}\\right)';
+}
+
+function redPowerFacTex(a, p){
+  return '(' + (a === 1 ? '' : String(a)) + 'x' + (p === 1 ? '' : '^{' + p + '}') + ')';
+}
+
+function redCoefFactors(n, r, a, b){
+  const facs = [String(C(n, r))];
+  if (a !== 1) facs.push(String(Math.pow(a, n - r)));
+  facs.push('(' + nStr(Math.pow(b, r)) + ')');
+  return facs.join(' \\times ');
+}
+
+/* R1. Constant term / term independent of x in (ax^p + b/x^q)^n. */
+const RED_CONSTANT = [
+  { a:1, b:-2, p:1, q:2, n:9 },
+  { a:2, b:-1, p:1, q:1, n:6 },
+  { a:3, b:2,  p:1, q:1, n:4 },
+  { a:2, b:3,  p:2, q:1, n:6 },
+  { a:3, b:-2, p:2, q:1, n:3 },
+  { a:1, b:-3, p:2, q:1, n:6 },
+  { a:2, b:-3, p:1, q:2, n:6 }
+];
+
+const tRedConstantTerm = {
+  id:'red-constant-term-negative-powers', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_CONSTANT);
+    const a = v.a, b = v.b, p = v.p, q = v.q, n = v.n;
+    const r = (p * n) / (p + q);
+    const coef = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+    const base = redPowerBaseTex(a, b, p, q);
+    const aFac = redPowerFacTex(a, p);
+    const bFac = '(' + nStr(b) + ' x^{-' + q + '})';
+    const aGen = a === 1 ? '' : a + '^{' + n + '-r}';
+    const word = pick(['constant term', 'term independent of $x$']);
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}' + aFac + '^{' + n + '-r}' + bFac + '^r = \\binom{' + n + '}{r}' + aGen + '(' + nStr(b) + ')^r x^{' + (p * n) + ' - ' + (p + q) + 'r}$.'),
+      T('For the ' + word + ', the power of $x$ is zero:'),
+      T('$' + (p * n) + ' - ' + (p + q) + 'r = 0$, so $r = ' + r + '$.'),
+      T('Substituting $r = ' + r + '$, the constant term is'),
+      T('$\\binom{' + n + '}{' + r + '}' + (a === 1 ? '' : a + '^{' + (n - r) + '}') + '(' + nStr(b) + ')^{' + r + '} = ' + redCoefFactors(n, r, a, b) + ' = ' + nStr(coef) + '$.')
+    ];
+    return Q('rct|' + a + '|' + b + '|' + p + '|' + q + '|' + n,
+      [ T('Find the ' + word + ' in the expansion of $' + base + '^{' + n + '}$. [4]') ],
+      [ { text:'$' + nStr(coef) + '$' } ], sol);
+  }
+};
+
+/* R2. Find the term in x^k in (ax^p + b/x^q)^n. */
+const RED_TERM_X = [
+  { a:1, b:-3, p:2, q:1, n:7, k:5 },
+  { a:2, b:1,  p:1, q:2, n:8, k:2 },
+  { a:2, b:-1, p:3, q:1, n:5, k:7 },
+  { a:1, b:2,  p:2, q:1, n:8, k:10 },
+  { a:2, b:-3, p:1, q:1, n:6, k:4 },
+  { a:3, b:-1, p:2, q:1, n:6, k:6 }
+];
+
+const tRedTermInX = {
+  id:'red-term-in-x-power', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_TERM_X);
+    const a = v.a, b = v.b, p = v.p, q = v.q, n = v.n, k = v.k;
+    const r = (p * n - k) / (p + q);
+    const coef = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+    const term = monoTermTex(coef, [{v:'x', p:k}], true);
+    const base = redPowerBaseTex(a, b, p, q);
+    const aFac = redPowerFacTex(a, p);
+    const bFac = '(' + nStr(b) + ' x^{-' + q + '})';
+    const aGen = a === 1 ? '' : a + '^{' + n + '-r}';
+    const kTex = powTex('x', k);
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}' + aFac + '^{' + n + '-r}' + bFac + '^r = \\binom{' + n + '}{r}' + aGen + '(' + nStr(b) + ')^r x^{' + (p * n) + ' - ' + (p + q) + 'r}$.'),
+      T('For the term in $' + kTex + '$, the power of $x$ must be $' + k + '$:'),
+      T('$' + (p * n) + ' - ' + (p + q) + 'r = ' + k + '$, so $r = ' + r + '$.'),
+      T('Substituting $r = ' + r + '$:'),
+      T('$\\binom{' + n + '}{' + r + '}' + (a === 1 ? '' : a + '^{' + (n - r) + '}') + '(' + nStr(b) + ')^{' + r + '}x^{' + k + '} = ' + term + '$.'),
+      T('So the term in $' + kTex + '$ is $' + term + '$.')
+    ];
+    return Q('rtx|' + a + '|' + b + '|' + p + '|' + q + '|' + n + '|' + k,
+      [ T('Find the term in $' + kTex + '$ in the expansion of $' + base + '^{' + n + '}$. [4]') ],
+      [ { text:'$' + term + '$' } ], sol);
+  }
+};
+
+/* R3. Two-variable expansion: write down n, then complete and simplify. */
+const RED_TWO_VAR = [
+  { a:3, n:3, b:5, u:2, v:1, s:1, t:1 },
+  { a:2, n:3, b:3, u:1, v:2, s:0, t:1 },
+  { a:3, n:2, b:2, u:2, v:1, s:0, t:1 },
+  { a:2, n:4, b:1, u:1, v:1, s:0, t:1 },
+  { a:2, n:3, b:5, u:2, v:1, s:0, t:1 }
+];
+
+function redTwoVarFactorTex(cfg, which){
+  const a = cfg.a, b = cfg.b, u = cfg.u, v = cfg.v, s = cfg.s, t = cfg.t;
+  if (which === 0){
+    return (a === 1 ? '' : String(a)) + 'x' + (u === 1 ? '' : '^{' + u + '}') +
+           (v === 1 ? 'y' : 'y^{' + v + '}');
+  }
+  let num;
+  if (s === 0) num = String(b);
+  else num = (b === 1 ? '' : String(b)) + 'x' + (s === 1 ? '' : '^{' + s + '}');
+  return '\\frac{' + num + '}{' + (t === 1 ? 'y' : 'y^{' + t + '}') + '}';
+}
+
+const tRedTwoVariableComplete = {
+  id:'red-two-variable-complete', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_TWO_VAR);
+    const a = cfg.a, n = cfg.n, b = cfg.b, u = cfg.u, v = cfg.v, s = cfg.s, t = cfg.t;
+    const f1 = redTwoVarFactorTex(cfg, 0);
+    const f2 = redTwoVarFactorTex(cfg, 1);
+    const base = '\\left(' + f1 + ' + ' + f2 + '\\right)';
+    const allTerms = [], firstTerms = [];
+    for (let r = 0; r <= n; r++){
+      const c = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+      const xe = u * (n - r) + s * r;
+      const ye = v * (n - r) - t * r;
+      const term = { c:c, factors:[{v:'x', p:xe}, {v:'y', p:ye}] };
+      allTerms.push(term);
+      if (r <= 1) firstTerms.push(term);
+    }
+    const fullTex = termsTex(allTerms);
+    const beginTex = termsTex(firstTerms);
+    const firstTermTex = monoTermTex(Math.pow(a, n),
+      [{v:'x', p:u * n}, {v:'y', p:v * n}], true);
+    const sol = [
+      T('(a) Taking the first term from all $' + n + '$ brackets gives $(' + f1 + ')^{' + n + '} = ' + firstTermTex + '$.'),
+      T('The numerical coefficient is $' + a + '^{' + n + '} = ' + Math.pow(a, n) + '$, so $n = ' + n + '$.'),
+      T('(b) The general term is $\\binom{' + n + '}{r}(' + f1 + ')^{' + n + '-r}\\left(' + f2 + '\\right)^r = \\binom{' + n + '}{r}' + (a === 1 ? '' : a + '^{' + n + '-r}') + (b === 1 ? '' : b + '^r') + 'x^{' + linearPowTex(u * n, s - u) + '}y^{' + linearPowTex(v * n, -(v + t)) + '}$.')
+    ];
+    for (let r = 0; r <= n; r++){
+      const c = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+      const xe = u * (n - r) + s * r;
+      const ye = v * (n - r) - t * r;
+      sol.push(T('$r = ' + r + '$:  $\\binom{' + n + '}{' + r + '}(' + f1 + ')^{' + (n - r) + '}\\left(' + f2 + '\\right)^{' + r + '} = ' + monoTermTex(c, [{v:'x', p:xe}, {v:'y', p:ye}], true) + '$.'));
+    }
+    sol.push(T('Therefore the complete expansion is'));
+    sol.push(T('$' + base + '^{' + n + '} = ' + fullTex + '$.'));
+    return Q('rtv|' + a + '|' + n + '|' + b + '|' + u + '|' + v + '|' + s + '|' + t,
+      [ T('The expansion of $' + base + '^{' + n + '}$ begins with'),
+        T('$' + beginTex + '$.'),
+        T('a  Write down the value of $n$. [1]'),
+        T('b  Complete and simplify the expansion. [3]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) ' + expandAnswerTex(allTerms) } ],
+      sol);
+  }
+};
+
+/* R4. Reverse question: recover k from a given constant term. */
+const RED_REVERSE_CONST = [
+  { a:2, p:2, q:1, n:6, k:2 },
+  { a:3, p:1, q:1, n:4, k:2 },
+  { a:2, p:2, q:1, n:3, k:3 },
+  { a:2, p:1, q:2, n:6, k:2 },
+  { a:2, p:3, q:1, n:4, k:2 }
+];
+
+const tRedReverseConstant = {
+  id:'red-reverse-constant-term', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_REVERSE_CONST);
+    const a = v.a, p = v.p, q = v.q, n = v.n, k = v.k;
+    const r = (p * n) / (p + q);
+    const factor = C(n, r) * Math.pow(a, n - r);
+    const target = factor * Math.pow(k, r);
+    const aStr = (a === 1 ? '' : String(a)) + 'x' + (p === 1 ? '' : '^{' + p + '}');
+    const den = q === 1 ? 'x' : 'x^{' + q + '}';
+    const base = '\\left(' + aStr + ' + \\frac{k}{' + den + '}\\right)';
+    const aFac = redPowerFacTex(a, p);
+    const rootName = r === 2 ? 'square root' : (r === 3 ? 'cube root' : (r === 4 ? 'fourth root' : 'root'));
+    const aGen = a === 1 ? '' : a + '^{' + n + '-r}';
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}' + aFac + '^{' + n + '-r}\\left(\\frac{k}{' + den + '}\\right)^r = \\binom{' + n + '}{r}' + aGen + 'k^r x^{' + (p * n) + ' - ' + (p + q) + 'r}$.'),
+      T('The term is independent of $x$ when the power of $x$ is zero: $' + (p * n) + ' - ' + (p + q) + 'r = 0$, so $r = ' + r + '$.'),
+      T('The constant term is therefore $\\binom{' + n + '}{' + r + '}' + (a === 1 ? '' : a + '^{' + (n - r) + '}') + 'k^{' + r + '} = ' + factor + 'k^{' + r + '}$.'),
+      T('Set $' + factor + 'k^{' + r + '} = ' + target + '$, so $k^{' + r + '} = ' + Math.pow(k, r) + '$.'),
+      T('Taking the positive ' + rootName + ', $k = ' + k + '$.')
+    ];
+    return Q('rrc|' + a + '|' + p + '|' + q + '|' + n + '|' + k,
+      [ T('The term independent of $x$ in the expansion of $' + base + '^{' + n + '}$ is $' + target + '$. Given that $k$ is a positive constant, find the value of $k$. [4]') ],
+      [ { text:'$k = ' + k + '$' } ], sol);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2490,6 +2949,15 @@ const TOPICS = [
   tGreenFindTerm,
   tGreenErrorDetective,
   tGreenEqualCoefficientHunt,
+  tBlueCompletePower,
+  tBlueReciprocalCoefficient,
+  tBlueFirstFourTwoVariable,
+  tBlueRecoverNA,
+  tBlueQuotientBinomial,
+  tRedConstantTerm,
+  tRedTermInX,
+  tRedTwoVariableComplete,
+  tRedReverseConstant,
   tSolveNFromCoefficient,
   tExpandConditionCubic,
   tCoefficientSpecific,
