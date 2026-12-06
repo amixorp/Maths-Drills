@@ -129,7 +129,8 @@
 
 <p class="hint no-print">
   Generates a <b>two-page</b> worksheet drawn from the AS binomial expansion topic bank.
-  Black-numbered questions are warm-up questions and are placed first.
+  Black-numbered questions are warm-up questions and are placed first; green-numbered
+  questions are quick practice and follow them.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and, where available, exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -656,6 +657,7 @@ const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
 const QUESTION_GAP = 14;
 const BLOCK_GAP = FIXED_FS*0.35;
+const BADGE_COLORS = { black:[0,0,0], green:[47,158,68] };
 
 function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
 function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
@@ -720,11 +722,12 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
     contentY += fs * 1.1 + 4;
   }
 
-  if (q.badge === 'black'){
+  const badgeColor = q.badge ? BADGE_COLORS[q.badge] : null;
+  if (badgeColor){
     const radius = fs * 0.72;
     const cx = MG + numColW / 2;
     const cy = contentY - fs * 0.35;
-    items.push({ t:'badge', cx:cx, cy:cy, r:radius, color:[0,0,0],
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius, color:badgeColor,
                  text:String(index+1), size:fs*0.9 });
   } else {
     items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
@@ -737,8 +740,8 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   /* WS marker — small red marker for questions with a worked solution */
   items.push({
     t: 'text',
-    x: q.badge === 'black' ? MG + numColW + 2 : MG,
-    y: qTop + qH - 3,
+    x: MG,
+    y: q.badge ? qTop + qH + 2 : qTop + qH - 3,
     size: 5,
     bold: true,
     s: 'WS',
@@ -2291,6 +2294,184 @@ const tExpandCombinedPowers = {
 };
 
 /* ============================================================
+   GREEN TOPICS — quick practice (green badges, difficulty 2)
+   These follow the black warm-ups. They mirror the classic
+   "expand / which term / coefficient / term" family and add
+   detective and reverse-engineering variants.
+   ============================================================ */
+
+/* G1. Expand a small binomial completely, e.g. (3 + x)^3. */
+const tGreenExpandBinomial = {
+  id:'green-expand-binomial', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    const n = pick([3,3,4]);
+    const a = pick([2,3,4,5]);
+    const b = pick([1,2,3]) * pick([-1,1]);
+    const factor = binomialFactorTex(a, b, 0);
+    const coeffs = expansionCoeffs(a, b, n);
+    const sol = [
+      T('Use the binomial theorem. The general term of $' + factor + '^{' + n + '}$ is $\\binom{' + n + '}{r}(' + a + ')^{' + n + '-r}(' + nStr(b) + 'x)^r$.')
+    ];
+    for (let r = 0; r <= n; r++){
+      sol.push(T('$r = ' + r + '$:  $\\binom{' + n + '}{' + r + '}(' + a + ')^{' + (n - r) + '}(' + nStr(b) + 'x)^{' + r + '} = ' + monoTermTex(coeffs[r], [{v:'x',p:r}], true) + '$.'));
+    }
+    sol.push(T('Adding these terms, in ascending powers of $x$:'));
+    sol.push(T('$' + factor + '^{' + n + '} = ' + binomExpansionTex(a, b, n, 0) + '$.'));
+    return Q('geb|' + a + '|' + b + '|' + n,
+      [ T('Find the expansion of $' + factor + '^{' + n + '}$, simplifying each term.') ],
+      [ { text:'$' + binomExpansionTex(a, b, n, 0) + '$' } ],
+      sol);
+  }
+};
+
+/* G2. Determine which term has a given coefficient (two parts). */
+const tGreenWhichTermCoefficient = {
+  id:'green-which-term-coefficient', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    const cfg = pick([
+      { n:5, k:-2 }, { n:5, k:-3 }, { n:6, k:-2 }, { n:6, k:-3 }
+    ]);
+    const n = cfg.n, k = cfg.k;
+    const coeffs = [];
+    for (let r = 0; r <= n; r++) coeffs.push(C(n, r) * Math.pow(k, r));
+    const evens = [], odds = [];
+    for (let r = 2; r <= n; r += 2)
+      if (coeffs.filter(function(v){ return v === coeffs[r]; }).length === 1) evens.push(r);
+    for (let r = 3; r <= n; r += 2)
+      if (coeffs.filter(function(v){ return v === coeffs[r]; }).length === 1) odds.push(r);
+    const rA = evens.length ? pick(evens) : 2;
+    const rB = odds.length ? pick(odds) : 3;
+    const termA = monoTermTex(coeffs[rA], [{v:'y',p:rA}], true);
+    const termB = monoTermTex(coeffs[rB], [{v:'y',p:rB}], true);
+    const list = [];
+    for (let r = 0; r <= n; r++) list.push('$r = ' + r + '$: $' + nStr(coeffs[r]) + '$');
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}(1)^{' + n + '-r}(' + nStr(k) + 'y)^r = \\binom{' + n + '}{r}(' + nStr(k) + ')^r y^r$.'),
+      T('So the coefficient of $y^r$ is $\\binom{' + n + '}{r}(' + nStr(k) + ')^r$.'),
+      T('Working through the values of $r$:  ' + list.join(',  ') + '.'),
+      T('(a) The coefficient $' + nStr(coeffs[rA]) + '$ occurs when $r = ' + rA + '$, so it is the coefficient of $y^{' + rA + '}$. The term is $' + termA + '$.'),
+      T('(b) The coefficient $' + nStr(coeffs[rB]) + '$ occurs when $r = ' + rB + '$, so it is the coefficient of $y^{' + rB + '}$. The term is $' + termB + '$.')
+    ];
+    return Q('gwtc|' + n + '|' + k + '|' + rA + '|' + rB,
+      [ T('Determine which term in the expansion of $(1 ' + (k < 0 ? MINUS : '+') + ' ' + Math.abs(k) + 'y)^{' + n + '}$ has the given coefficient:'),
+        T('a  $' + nStr(coeffs[rA]) + '$'),
+        T('b  $' + nStr(coeffs[rB]) + '$') ],
+      [ { text:'(a) the term in $y^{' + rA + '}$ ($' + termA + '$); (b) the term in $y^{' + rB + '}$ ($' + termB + '$)' } ],
+      sol);
+  }
+};
+
+/* G3. Find the coefficient of x^r in (a + bx)^n. */
+const tGreenFindCoefficient = {
+  id:'green-find-coefficient', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    const n = pick([6,7,8,9]);
+    const a = pick([1,2,3]);
+    const b = pick([-5,-3,-2,2,3,5]);
+    const r = ri(2, Math.min(4, n - 1));
+    const coef = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+    const bPow = Math.pow(b, r);
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{k}(' + a + ')^{' + n + '-k}(' + nStr(b) + 'x)^k = \\binom{' + n + '}{k}(' + a + ')^{' + n + '-k}(' + nStr(b) + ')^k x^k$.'),
+      T('The term in $x^{' + r + '}$ has $k = ' + r + '$.'),
+      T('Coefficient $= \\binom{' + n + '}{' + r + '}(' + a + ')^{' + (n - r) + '}(' + nStr(b) + ')^{' + r + '}$.'),
+      T('$= ' + C(n, r) + ' \\times ' + Math.pow(a, n - r) + ' \\times (' + nStr(bPow) + ') = ' + nStr(coef) + '$.'),
+      T('So the coefficient of $x^{' + r + '}$ is $' + nStr(coef) + '$.')
+    ];
+    return Q('gfc|' + n + '|' + a + '|' + b + '|' + r,
+      [ T('Find the coefficient of $x^{' + r + '}$ in the expansion of $(' + a + ' ' + (b < 0 ? MINUS : '+') + ' ' + Math.abs(b) + 'x)^{' + n + '}$.') ],
+      [ { text:'$' + nStr(coef) + '$' } ],
+      sol);
+  }
+};
+
+/* G4. Find the term in x^r in (a + bx)^n. */
+const tGreenFindTerm = {
+  id:'green-find-term', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    const n = pick([5,6,7]);
+    const a = pick([2,3]);
+    const b = pick([-3,-2,2,3]);
+    const r = ri(2, Math.min(3, n - 1));
+    const coef = C(n, r) * Math.pow(a, n - r) * Math.pow(b, r);
+    const term = monoTermTex(coef, [{v:'x',p:r}], true);
+    const bPow = Math.pow(b, r);
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{k}(' + a + ')^{' + n + '-k}(' + nStr(b) + 'x)^k = \\binom{' + n + '}{k}(' + a + ')^{' + n + '-k}(' + nStr(b) + ')^k x^k$.'),
+      T('The term in $x^{' + r + '}$ has $k = ' + r + '$.'),
+      T('$\\binom{' + n + '}{' + r + '}(' + a + ')^{' + (n - r) + '}(' + nStr(b) + 'x)^{' + r + '}$'),
+      T('$= ' + C(n, r) + ' \\times ' + Math.pow(a, n - r) + ' \\times (' + nStr(bPow) + ')x^{' + r + '} = ' + term + '$.'),
+      T('So the term in $x^{' + r + '}$ is $' + term + '$.')
+    ];
+    return Q('gft|' + n + '|' + a + '|' + b + '|' + r,
+      [ T('Find the term in $x^{' + r + '}$ in the expansion of $(' + a + ' ' + (b < 0 ? MINUS : '+') + ' ' + Math.abs(b) + 'x)^{' + n + '}$.') ],
+      [ { text:'$' + term + '$' } ],
+      sol);
+  }
+};
+
+/* G5. Original angle: one coefficient in a student's expansion is wrong. */
+const tGreenErrorDetective = {
+  id:'green-error-detective', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    let n = pick([4,5]);
+    let a = pick([2,3]);
+    let b = pick([2,3]);
+    if (n === 5 && a === 3 && b === 3){ a = 2; }
+    const trueCoeffs = expansionCoeffs(a, b, n);
+    const q = ri(1, n - 1);
+    const qTeX = q === 1 ? 'x' : 'x^{' + q + '}';
+    const deltas = [3,5,7,-3,-5,-7];
+    let wrongVal = trueCoeffs[q], delta = 0, guard = 0;
+    do {
+      delta = pick(deltas);
+      wrongVal = trueCoeffs[q] + delta;
+    } while ((wrongVal === trueCoeffs[q] || wrongVal === 0) && guard++ < 20);
+    const wrongCoeffs = trueCoeffs.slice();
+    wrongCoeffs[q] = wrongVal;
+    const wrongTerm = monoTermTex(wrongVal, [{v:'x',p:q}], true);
+    const rightTerm = monoTermTex(trueCoeffs[q], [{v:'x',p:q}], true);
+    const sol = [
+      T('Use the binomial theorem. The general term of $(' + a + ' + ' + b + 'x)^{' + n + '}$ is $\\binom{' + n + '}{r}(' + a + ')^{' + n + '-r}(' + b + 'x)^r$.')
+    ];
+    for (let r = 0; r <= n; r++){
+      sol.push(T('$r = ' + r + '$:  $' + binomTex(n, r) + '(' + a + ')^{' + (n - r) + '}(' + b + 'x)^{' + r + '} = ' + monoTermTex(trueCoeffs[r], [{v:'x',p:r}], true) + '$.'));
+    }
+    sol.push(T('Comparing with the student\'s expansion, the $' + qTeX + '$ term is wrong: the student wrote $' + wrongTerm + '$, but the correct term is $' + rightTerm + '$.'));
+    sol.push(T('So the incorrect term is the $' + qTeX + '$ term. The fully correct expansion is $' + expansionTex(trueCoeffs) + '$.'));
+    return Q('ged|' + a + '|' + b + '|' + n + '|' + q,
+      [ T('A student expands $(' + a + ' + ' + b + 'x)^{' + n + '}$ and writes'),
+        T('$' + expansionTex(wrongCoeffs) + '$'),
+        T('Exactly one coefficient is wrong. (i) Identify the incorrect term. (ii) Write the fully correct expansion.') ],
+      [ { text:'(i) the $' + qTeX + '$ term; (ii) $' + expansionTex(trueCoeffs) + '$' } ],
+      sol);
+  }
+};
+
+/* G6. Original angle: reverse-engineer n from two equal coefficients. */
+const tGreenEqualCoefficientHunt = {
+  id:'green-equal-coefficient-hunt', strand:'S9', difficulty:2, badge:'green',
+  gen(){
+    const n = pick([5,8,11]);
+    const a = (n - 2) / 3;
+    const sol = [
+      T('The coefficient of $x^2$ is $\\binom{n}{2}a^{n-2}$ and the coefficient of $x^3$ is $\\binom{n}{3}a^{n-3}$, where $a = ' + a + '$.'),
+      T('Set them equal: $\\binom{n}{2}a^{n-2} = \\binom{n}{3}a^{n-3}$.'),
+      T('Divide both sides by $a^{n-3}$ (which is positive): $' + a + '\\binom{n}{2} = \\binom{n}{3}$.'),
+      T('Use $\\binom{n}{2} = \\frac{n(n-1)}{2}$ and $\\binom{n}{3} = \\frac{n(n-1)(n-2)}{6}$:'),
+      T('$' + a + '\\cdot\\frac{n(n-1)}{2} = \\frac{n(n-1)(n-2)}{6}$.'),
+      T('Since $n \\geq 3$, divide both sides by $n(n-1)$: $\\frac{' + a + '}{2} = \\frac{n-2}{6}$.'),
+      T('So $' + (3 * a) + ' = n - 2$, giving $n = ' + (3 * a + 2) + '$.'),
+      T('Check with $n = ' + n + '$: the coefficient of $x^2$ is $\\binom{' + n + '}{2}(' + a + ')^{' + (n - 2) + '} = ' + (C(n, 2) * Math.pow(a, n - 2)) + '$, and the coefficient of $x^3$ is $\\binom{' + n + '}{3}(' + a + ')^{' + (n - 3) + '} = ' + (C(n, 3) * Math.pow(a, n - 3)) + '$. They are equal, so $n = ' + n + '$.')
+    ];
+    return Q('gec|' + n,
+      [ T('In the expansion of $(' + a + ' + x)^n$, the coefficients of $x^2$ and $x^3$ are equal. Find the value of the positive integer $n$.') ],
+      [ { text:'$n = ' + n + '$' } ],
+      sol);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2303,6 +2484,12 @@ const TOPICS = [
   tTermInY,
   tCoefficientFraction,
   tExpandCombinedPowers,
+  tGreenExpandBinomial,
+  tGreenWhichTermCoefficient,
+  tGreenFindCoefficient,
+  tGreenFindTerm,
+  tGreenErrorDetective,
+  tGreenEqualCoefficientHunt,
   tSolveNFromCoefficient,
   tExpandConditionCubic,
   tCoefficientSpecific,
@@ -2377,8 +2564,9 @@ function generateSheet(){
   const out = [];
   const active = activeTopics();
   const warm = active.filter(function(t){ return t.badge === 'black'; });
-  const rest = active.filter(function(t){ return t.badge !== 'black'; });
-  const order = warm.concat(strandOrder(rest));
+  const green = active.filter(function(t){ return t.badge === 'green'; });
+  const rest = active.filter(function(t){ return t.badge !== 'black' && t.badge !== 'green'; });
+  const order = warm.concat(green).concat(strandOrder(rest));
   for (const topic of order){
     if (usedTopics.has(topic.id)) continue;
     let cand = null;
@@ -2408,7 +2596,14 @@ function generateSheet(){
     if (out.length >= 20) break;
   }
 
-  out.sort((a, b) => a.difficulty - b.difficulty);
+  const badgeRank = function(q){
+    return q.badge === 'black' ? 0 : (q.badge === 'green' ? 1 : 2);
+  };
+  out.sort(function(a, b){
+    const ra = badgeRank(a), rb = badgeRank(b);
+    if (ra !== rb) return ra - rb;
+    return a.difficulty - b.difficulty;
+  });
   while (out.length > 0 &&
          layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
     out.pop();
