@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Addition Maze</title>
+<style>
+:root{
+  --ink:#0f172a;
+  --muted:#64748b;
+  --accent:#2563eb;
+  --accent-dark:#1d4ed8;
+  --page-bg:#eef2f7;
+  --leaf:#5fa832;
+  --leaf-dark:#3f8a1f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--page-bg);
+  color:var(--ink);
+  font-size:16px;
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+}
+
+/* ---------------- toolbar ---------------- */
+.toolbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  padding:12px 20px;
+  background:#0f172a;color:#f8fafc;
+  box-shadow:0 2px 10px rgba(15,23,42,.25);
+  font-size:14px;
+}
+.tb-title{font-weight:800;font-size:15px;letter-spacing:.3px;white-space:nowrap}
+.toolbar label{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.toolbar select{
+  padding:8px 12px;border-radius:9px;border:1px solid #334155;
+  background:#1e293b;color:#f8fafc;font:inherit;font-weight:700;cursor:pointer;
+}
+.toolbar button{
+  padding:8px 15px;border-radius:9px;border:1px solid #334155;
+  background:#1e293b;color:#f8fafc;font:inherit;font-weight:700;
+  cursor:pointer;white-space:nowrap;
+}
+.toolbar button:hover{background:#334155}
+.toolbar button.primary{background:var(--accent);border-color:var(--accent)}
+.toolbar button.primary:hover{background:var(--accent-dark)}
+.toolbar button.active{background:var(--leaf);border-color:var(--leaf)}
+
+/* ---------------- page ---------------- */
+.viewport{padding:28px 0 44px;display:flex;justify-content:center}
+.page-wrap{position:relative;overflow:hidden}
+.page{
+  position:absolute;top:0;left:0;
+  width:297mm;height:210mm;
+  background:#fff;
+  box-shadow:0 6px 26px rgba(15,23,42,.16);
+  transform-origin:top left;
+  display:flex;flex-direction:column;
+  font-family:Helvetica,Arial,sans-serif;
+  color:#000;
+  overflow:hidden;
+  border-radius:12px;
+}
+
+/* header banner */
+.sheet-head{
+  position:relative;
+  margin:11px 12px 0;
+  background:linear-gradient(180deg,#93d46d 0%,#66b23f 100%);
+  border:3px solid #ffffff;
+  border-radius:18px;
+  padding:11px 150px 11px 26px;
+  box-shadow:0 2px 0 rgba(0,0,0,.07), inset 0 0 0 3px rgba(255,255,255,.35);
+}
+.sheet-head h1{
+  margin:0;
+  font-size:31px;
+  line-height:1;
+  color:#ffffff;
+  font-weight:900;
+  letter-spacing:.4px;
+  text-shadow:0 2px 0 rgba(0,0,0,.18);
+}
+.subtitle{
+  display:inline-block;
+  margin-top:7px;
+  padding:4px 14px;
+  border-radius:999px;
+  background:#4e9b2e;
+  color:#ffffff;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.2px;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);
+}
+.subtitle b{color:#fff8c7}
+.sum-badge{
+  position:absolute;
+  right:20px;top:50%;transform:translateY(-50%);
+  width:82px;height:82px;border-radius:50%;
+  background:#fffdf3;
+  border:4px solid #e0a91b;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 3px 7px rgba(0,0,0,.18);
+}
+.sum-badge .badge-cap{
+  font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
+  color:#a17a00;font-weight:800;
+}
+.sum-badge .badge-num{
+  font-size:32px;font-weight:900;color:#0f172a;line-height:1;
+}
+
+/* name + content */
+.name-row{
+  display:flex;align-items:flex-end;gap:8px;
+  padding:8px 30px 0;
+  font-size:13px;color:#333;font-family:Arial,sans-serif;
+}
+.name-row .name-rule{width:230px;height:15px;border-bottom:1.5px solid #94a3b8}
+
+.maze-container{
+  flex:1;min-height:0;
+  display:flex;justify-content:center;align-items:center;
+  padding:4px 16px 0;
+}
+#mazeSvg{width:100%;height:100%;display:block}
+
+/* footer */
+.page-foot{
+  padding:0 30px 14px;
+  font-size:9pt;color:#333;
+  display:flex;justify-content:space-between;align-items:flex-end;
+}
+.foot-brand{color:#9aa3af;font-size:8pt;font-weight:700;letter-spacing:.2px}
+
+/* ---------------- print ---------------- */
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  .no-print{display:none !important}
+  .viewport{padding:0 !important;display:block}
+  .page-wrap{width:auto !important;height:auto !important;overflow:visible !important}
+  .page{
+    position:relative !important;
+    transform:none !important;
+    box-shadow:none !important;
+    width:297mm !important;
+    height:210mm !important;
+    border-radius:0 !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- =============== TOOLBAR =============== -->
+<div class="toolbar no-print">
+  <span class="tb-title">Addition Maze</span>
+  <label for="targetSelect">Shade boxes that make
+    <select id="targetSelect">
+      <option>3</option><option>4</option><option>5</option><option>6</option>
+      <option>7</option><option>8</option><option value="9" selected>9</option>
+      <option>10</option><option>11</option><option>12</option><option>13</option>
+      <option>14</option><option>15</option><option>16</option><option>17</option>
+      <option>18</option><option>19</option><option>20</option>
+    </select>
+  </label>
+  <button id="regenBtn" class="primary">New sheet</button>
+  <button id="revealBtn">Show answer</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<!-- =============== PAGE =============== -->
+<div class="viewport" id="viewport">
+  <div class="page-wrap" id="pageWrap">
+    <div class="page" id="page">
+
+      <div class="sheet-head">
+        <h1>Addition Math Maze</h1>
+        <div class="subtitle">Only go through the boxes where the sum is equal to <b id="targetEcho">9</b>.</div>
+        <div class="sum-badge">
+          <span class="badge-cap">Make</span>
+          <span class="badge-num" id="badgeNum">9</span>
+        </div>
+      </div>
+
+      <div class="name-row">Name: <span class="name-rule"></span></div>
+
+      <div class="maze-container">
+        <svg id="mazeSvg" viewBox="0 0 1272 592" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="page-foot">
+        <span>Addition Maze</span>
+        <span class="foot-brand">Maths Drills</span>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ===================== GENERATION CORE (testable) ===================== */
+  const ROWS = 8;
+  const COLS = 11;
+  const START = [0, 0];
+  const END = [ROWS - 1, COLS - 1];
+  const MIN_ADD = 0;
+  const MAX_ADD = 12;
+  const TARGET_MIN = 3;
+  const TARGET_MAX = 20;
+
+  const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+  const keyOf = (r, c) => r * COLS + c;
+  const inBounds = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+
+  function shuffle(list){
+    for (let i = list.length - 1; i > 0; i--){
+      const j = rand(0, i);
+      const t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+
+  /* Random simple path of exactly `len` cells from START to END. */
+  function findPath(len){
+    const path = [];
+    const visited = new Set();
+
+    function dfs(r, c){
+      path.push([r, c]);
+      visited.add(keyOf(r, c));
+
+      if (path.length === len){
+        if (r === END[0] && c === END[1]) return true;
+        path.pop(); visited.delete(keyOf(r, c));
+        return false;
+      }
+      if (r === END[0] && c === END[1]){
+        path.pop(); visited.delete(keyOf(r, c));
+        return false;
+      }
+
+      const besideEnd = Math.max(Math.abs(r - END[0]), Math.abs(c - END[1])) === 1;
+      if (besideEnd && path.length !== len - 1){
+        path.pop(); visited.delete(keyOf(r, c));
+        return false;
+      }
+
+      const remaining = len - path.length;
+      const dist = Math.abs(r - END[0]) + Math.abs(c - END[1]);
+      if (remaining < dist || ((remaining - dist) % 2 !== 0)){
+        path.pop(); visited.delete(keyOf(r, c));
+        return false;
+      }
+
+      const nbrs = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]]
+        .filter(([nr, nc]) => inBounds(nr, nc) && !visited.has(keyOf(nr, nc)));
+
+      nbrs.sort((a, b) => {
+        const da = Math.abs(a[0] - END[0]) + Math.abs(a[1] - END[1]);
+        const db = Math.abs(b[0] - END[0]) + Math.abs(b[1] - END[1]);
+        return (da + Math.random() * 3) - (db + Math.random() * 3);
+      });
+
+      for (const [nr, nc] of nbrs){
+        if (dfs(nr, nc)) return true;
+      }
+
+      path.pop(); visited.delete(keyOf(r, c));
+      return false;
+    }
+
+    for (let attempt = 0; attempt < 6000; attempt++){
+      path.length = 0;
+      visited.clear();
+      if (dfs(START[0], START[1])) return path.slice();
+    }
+    return null;
+  }
+
+  /* An addend pair whose sum is exactly S. */
+  function pairForSum(S){
+    const lo = Math.max(MIN_ADD, S - MAX_ADD);
+    const hi = Math.min(MAX_ADD, S - MIN_ADD);
+    const a = rand(lo, hi);
+    const b = S - a;
+    return Math.random() < 0.5 ? [a, b] : [b, a];
+  }
+
+  function exprForSum(S){
+    const p = pairForSum(S);
+    return p[0] + '+' + p[1];
+  }
+
+  /* An addend pair whose sum is NOT the target, biased near it to look tempting. */
+  function decoyPair(target){
+    for (let i = 0; i < 80; i++){
+      let a, b;
+      if (Math.random() < 0.5){
+        let s = target + (Math.random() < 0.5 ? -1 : 1) * rand(1, 4);
+        s = Math.max(0, Math.min(MAX_ADD * 2, s));
+        if (s === target) continue;
+        const lo = Math.max(MIN_ADD, s - MAX_ADD);
+        const hi = Math.min(MAX_ADD, s - MIN_ADD);
+        if (hi < lo) continue;
+        a = rand(lo, hi);
+        b = s - a;
+      } else {
+        a = rand(MIN_ADD, MAX_ADD);
+        b = rand(MIN_ADD, MAX_ADD);
+      }
+      if (a + b !== target && a + b >= 0) return [a, b];
+    }
+    for (let a = MIN_ADD; a <= MAX_ADD; a++){
+      for (let b = MIN_ADD; b <= MAX_ADD; b++){
+        if (a + b !== target) return [a, b];
+      }
+    }
+    return [0, target + 1];
+  }
+
+  /* Count (up to `cap`) simple paths START->END using only cells equal to target. */
+  function countSolutions(val, target, cap, budget){
+    let count = 0;
+    let steps = 0;
+    let over = false;
+    const visited = new Set();
+
+    function dfs(r, c){
+      if (count >= cap || over) return;
+      if (++steps > budget){ over = true; return; }
+      visited.add(keyOf(r, c));
+
+      if (r === END[0] && c === END[1]){
+        count++;
+        visited.delete(keyOf(r, c));
+        return;
+      }
+
+      const nbrs = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]];
+      for (const [nr, nc] of nbrs){
+        if (over || count >= cap) break;
+        if (!inBounds(nr, nc)) continue;
+        if (val[nr][nc] !== target) continue;
+        const k = keyOf(nr, nc);
+        if (visited.has(k)) continue;
+        dfs(nr, nc);
+      }
+      visited.delete(keyOf(r, c));
+    }
+
+    if (val[START[0]][START[1]] === target) dfs(START[0], START[1]);
+    if (over) return cap;
+    return count;
+  }
+
+  function buildMaze(target){
+    const lengths = [20, 22, 24, 26, 28];
+
+    for (let outer = 0; outer < 200; outer++){
+      const len = lengths[rand(0, lengths.length - 1)];
+      const path = findPath(len);
+      if (!path) continue;
+
+      const onPath = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      const val = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      const expr = Array.from({ length: ROWS }, () => Array(COLS).fill(''));
+
+      path.forEach(([r, c]) => {
+        onPath[r][c] = true;
+        val[r][c] = target;
+        expr[r][c] = exprForSum(target);
+      });
+
+      /* Fill the rest with non-target sums (with plenty of near-miss decoys). */
+      for (let r = 0; r < ROWS; r++){
+        for (let c = 0; c < COLS; c++){
+          if (onPath[r][c]) continue;
+          const p = decoyPair(target);
+          val[r][c] = p[0] + p[1];
+          expr[r][c] = p[0] + '+' + p[1];
+        }
+      }
+
+      /* Sprinkle extra correct-sum decoys, keeping the solution unique. */
+      const spare = [];
+      for (let r = 0; r < ROWS; r++){
+        for (let c = 0; c < COLS; c++) if (!onPath[r][c]) spare.push([r, c]);
+      }
+      shuffle(spare);
+
+      const wanted = Math.min(spare.length, Math.round(ROWS * COLS * 0.2));
+      let added = 0;
+      for (const [r, c] of spare){
+        if (added >= wanted) break;
+        const oldVal = val[r][c];
+        const oldExpr = expr[r][c];
+        const p = pairForSum(target);
+        val[r][c] = target;
+        expr[r][c] = p[0] + '+' + p[1];
+
+        if (countSolutions(val, target, 2, 150000) === 1){
+          added++;
+        } else {
+          val[r][c] = oldVal;
+          expr[r][c] = oldExpr;
+        }
+      }
+
+      if (val[START[0]][START[1]] !== target) continue;
+      if (val[END[0]][END[1]] !== target) continue;
+      if (countSolutions(val, target, 2, 300000) !== 1) continue;
+
+      return { val, expr, path, target };
+    }
+    return null;
+  }
+  /* =================== END GENERATION CORE =================== */
+
+  /* ---------------- rendering ---------------- */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs){
+    const node = document.createElementNS(SVG_NS, name);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+
+  let currentModel = null;
+  let showAnswer = false;
+
+  function renderMaze(model){
+    const svg = document.getElementById('mazeSvg');
+    svg.innerHTML = '';
+
+    const CELL_W = 100, CELL_H = 72, INSET = 4, PAD_X = 86, PAD_Y = 8;
+    const boxW = CELL_W - 2 * INSET;
+    const boxH = CELL_H - 2 * INSET;
+    const vbW = PAD_X * 2 + COLS * CELL_W;
+    const vbH = PAD_Y * 2 + ROWS * CELL_H;
+
+    svg.setAttribute('viewBox', '0 0 ' + vbW + ' ' + vbH);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    const onPath = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    if (showAnswer){
+      model.path.forEach(([r, c]) => { onPath[r][c] = true; });
+    }
+
+    for (let r = 0; r < ROWS; r++){
+      for (let c = 0; c < COLS; c++){
+        const isStart = (r === START[0] && c === START[1]);
+        const isEnd = (r === END[0] && c === END[1]);
+        const x = PAD_X + c * CELL_W + INSET;
+        const y = PAD_Y + r * CELL_H + INSET;
+        const cx = PAD_X + c * CELL_W + CELL_W / 2;
+        const cy = PAD_Y + r * CELL_H + CELL_H / 2;
+
+        let fill = '#ffffff';
+        let stroke = '#243447';
+        let sw = 1.6;
+        if (isStart){ fill = '#eaf7ea'; stroke = '#2f9e44'; sw = 2.6; }
+        if (isEnd){ fill = '#fff7e0'; stroke = '#c98a12'; sw = 2.6; }
+        if (onPath[r][c]){ fill = '#bdead0'; stroke = '#2f9e44'; sw = 2.2; }
+
+        svg.appendChild(el('rect', {
+          x: x, y: y, width: boxW, height: boxH, rx: 9, ry: 9,
+          fill: fill, stroke: stroke, 'stroke-width': sw
+        }));
+
+        const label = model.expr[r][c];
+        const n = label.length;
+        const fs = n <= 3 ? 36 : (n === 4 ? 31 : 26);
+        const text = el('text', {
+          x: cx, y: cy, fill: '#111827',
+          'font-size': fs, 'font-family': 'Arial, Helvetica, sans-serif',
+          'font-weight': 'bold', 'text-anchor': 'middle', 'dominant-baseline': 'central'
+        });
+        text.textContent = label;
+        svg.appendChild(text);
+      }
+    }
+
+    /* start arrow (points right into the top-left box) */
+    const ay = PAD_Y + CELL_H / 2;
+    svg.appendChild(el('line', {
+      x1: 6, y1: ay, x2: PAD_X - 16, y2: ay,
+      stroke: '#2f9e44', 'stroke-width': 7, 'stroke-linecap': 'round'
+    }));
+    svg.appendChild(el('path', {
+      d: 'M' + (PAD_X - 18) + ' ' + (ay - 12) + ' L' + (PAD_X - 2) + ' ' + ay +
+         ' L' + (PAD_X - 18) + ' ' + (ay + 12) + ' Z',
+      fill: '#2f9e44'
+    }));
+    const startLabel = el('text', {
+      x: 46, y: ay + 31, fill: '#2f9e44', 'font-size': 15,
+      'font-family': 'Arial, Helvetica, sans-serif', 'font-weight': 'bold',
+      'text-anchor': 'middle', 'letter-spacing': '.5'
+    });
+    startLabel.textContent = 'START';
+    svg.appendChild(startLabel);
+
+    /* finish arrow (points right out of the bottom-right box) */
+    const fy = PAD_Y + END[0] * CELL_H + CELL_H / 2;
+    const x0 = PAD_X + COLS * CELL_W + 14;
+    const x1 = vbW - 8;
+    svg.appendChild(el('line', {
+      x1: x0, y1: fy, x2: x1 - 16, y2: fy,
+      stroke: '#2f9e44', 'stroke-width': 7, 'stroke-linecap': 'round'
+    }));
+    svg.appendChild(el('path', {
+      d: 'M' + (x1 - 18) + ' ' + (fy - 12) + ' L' + (x1 - 2) + ' ' + fy +
+         ' L' + (x1 - 18) + ' ' + (fy + 12) + ' Z',
+      fill: '#2f9e44'
+    }));
+    const finishLabel = el('text', {
+      x: (x0 + x1) / 2, y: fy + 31, fill: '#2f9e44', 'font-size': 15,
+      'font-family': 'Arial, Helvetica, sans-serif', 'font-weight': 'bold',
+      'text-anchor': 'middle', 'letter-spacing': '.5'
+    });
+    finishLabel.textContent = 'FINISH';
+    svg.appendChild(finishLabel);
+  }
+
+  /* ---------------- page plumbing ---------------- */
+  function fitPage(){
+    const vp = document.getElementById('viewport');
+    const pw = 297 * 96 / 25.4;
+    const ph = 210 * 96 / 25.4;
+
+    const availW = vp.clientWidth - 48;
+    const availH = window.innerHeight - 130;
+    const z = Math.max(0.2, Math.min(1, availW / pw, availH / ph));
+
+    document.getElementById('pageWrap').style.width = (pw * z) + 'px';
+    document.getElementById('pageWrap').style.height = (ph * z) + 'px';
+    document.getElementById('page').style.transform = 'scale(' + z + ')';
+  }
+
+  function updateHeader(target){
+    document.getElementById('targetEcho').textContent = target;
+    document.getElementById('badgeNum').textContent = target;
+  }
+
+  function syncRevealButton(){
+    const btn = document.getElementById('revealBtn');
+    btn.textContent = showAnswer ? 'Hide answer' : 'Show answer';
+    btn.classList.toggle('active', showAnswer);
+  }
+
+  function regenerate(){
+    const select = document.getElementById('targetSelect');
+    let target = parseInt(select.value, 10);
+    if (!(target >= TARGET_MIN && target <= TARGET_MAX)) target = 9;
+
+    let model = null;
+    while (!model) model = buildMaze(target);
+
+    currentModel = model;
+    showAnswer = false;
+    syncRevealButton();
+    updateHeader(target);
+    renderMaze(model);
+    fitPage();
+  }
+
+  document.getElementById('regenBtn').addEventListener('click', regenerate);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('targetSelect').addEventListener('change', regenerate);
+  document.getElementById('revealBtn').addEventListener('click', () => {
+    if (!currentModel) return;
+    showAnswer = !showAnswer;
+    syncRevealButton();
+    renderMaze(currentModel);
+  });
+  window.addEventListener('resize', fitPage);
+
+  if (document.readyState === 'complete') regenerate();
+  else window.addEventListener('load', regenerate, { once: true });
+
+})();
+</script>
+</body>
+</html>
