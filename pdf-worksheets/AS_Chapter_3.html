@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AS Quadratic Functions Worksheet Generator</title>
 <!-- KaTeX (local copy, sibling folder) -->
-<link rel="stylesheet" href="katex/katex.min.css">
-<script defer src="katex/katex.min.js"></script>
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
 
 <style>
   :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
@@ -20,6 +20,9 @@
     background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
     font-size:14px;}
   .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:var(--accent); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
   .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
   .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
     border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
@@ -89,6 +92,7 @@
 
 <div class="toolbar no-print">
   <span class="tb-title">📐 AS Quadratic Functions</span>
+  <span class="tb-new">Worked solutions</span>
   <label>Sheet title
     <input id="titleInput" type="text" value="Quadratic Functions — Revision" spellcheck="false">
   </label>
@@ -99,7 +103,7 @@
   <button id="regenBtn" class="primary">🎲 Generate New</button>
   <button id="topicsBtn">📋 Topics</button>
   <button id="dlBtn">⬇️ Worksheet PDF</button>
-  <button id="dlAnsBtn">⬇️ Answers PDF</button>
+  <button id="dlAnsBtn">📄 Answers &amp; Solutions</button>
   <button id="printBtn">🖨️ Print</button>
 </div>
 
@@ -126,7 +130,9 @@
 
 <p class="hint no-print">
   Generates a <b>two-page</b> worksheet drawn from the AS Chapter 3 topic bank.
-  Answers appear on the right when you click <b>Reveal answers</b>.
+  Answers appear on the right when you click <b>Reveal answers</b>; the
+  <b>Answers &amp; Solutions</b> window contains clear, step-by-step worked
+  solutions that you can print or save as a PDF.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
 
@@ -149,6 +155,18 @@ function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
   while(b){ const t=a%b; a=b; b=t; } return a; }
 const MINUS = '\u2212';
 function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+/* Exact fraction as LaTeX (reduced, sign carried by the numerator). */
+function fracT(n, d){
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(n, d) || 1;
+  n /= g; d /= g;
+  if (d === 1) return nStr(n);
+  return (n < 0 ? MINUS : '') + '\\frac{' + Math.abs(n) + '}{' + d + '}';
+}
+/* Factor (x - r) written with the correct sign. */
+function xFactor(r){ return r === 0 ? 'x' : (r > 0 ? '(x ' + MINUS + ' ' + r + ')' : '(x + ' + (-r) + ')'); }
+/* The expression "± |v|" used inside (x ... v). */
+function xPlusMinus(v){ return v >= 0 ? '+ ' + v : MINUS + ' ' + (-v); }
 function T(text){ return { type:'text', text: text }; }
 function Q(key, blocks, answers, solution, opts){
   const q = { key, blocks, answers: answers||[], solution: solution||null };
@@ -842,9 +860,14 @@ const tSolveFactorise = {
     return Q('fq|'+a+'|'+b+'|'+c+'|'+d+'|'+e,
       [ T('Solve the equation  $'+lhs+' = '+rhs+'$') ],
       [{ text: '$x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$' }],
-      [ T('Rearrange:  $'+arr+' = 0$'),
-        T('Factorise:  $'+f1+f2+' = 0$'),
-        T('So  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
+      [ T('Start by moving every term to the left-hand side:'),
+        T('$'+lhs+' = '+rhs+'$   becomes   $'+lhs+' - ('+rhs+') = 0$.'),
+        T('Collect like terms: the $x^2$ terms give $x^2$, and the $x$ terms and constants cancel down. This leaves'),
+        T('$'+arr+' = 0$.'),
+        T('Now factorise. We need two numbers that multiply to give $'+C+'$ and add to give $'+B+'$. They are $'+nStr(r1)+'$ and $'+nStr(r2)+'$:'),
+        T('$'+f1+f2+' = 0$.'),
+        T('A product is zero when one of the brackets is zero, so $'+f1+' = 0$ gives $x = '+nStr(r1)+'$, and $'+f2+' = 0$ gives $x = '+nStr(r2)+'$.'),
+        T('Therefore  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
   }
 };
 
@@ -868,10 +891,13 @@ const tSolveBracket = {
     return Q('sb|'+a+'|'+b+'|'+c,
       [ T('Solve  $'+lhsBracket+' = '+rhs+'$') ],
       [{ text: '$x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$' }],
-      [ T('Expand:  $x^2 + '+(b-a)+'x - '+a*b+' = '+rhs+'$'),
-        T('Rearrange:  $'+expanded+' = 0$'),
-        T('Factorise:  $'+f1+f2+' = 0$'),
-        T('So  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
+      [ T('Expand the left-hand side:  $'+lhsBracket+' = '+fmtQuad(1, b-a, -a*b)+'$.'),
+        T('So the equation is  $'+fmtQuad(1, b-a, -a*b)+' = '+rhs+'$.'),
+        T('Move every term to the left-hand side:  $'+expanded+' = 0$.'),
+        T('We need two numbers that multiply to give $'+C+'$ and add to give $'+B+'$. They are $'+nStr(r1)+'$ and $'+nStr(r2)+'$:'),
+        T('$'+f1+f2+' = 0$.'),
+        T('So $'+f1+' = 0$ gives $x = '+nStr(r1)+'$, and $'+f2+' = 0$ gives $x = '+nStr(r2)+'$.'),
+        T('Therefore  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
   }
 };
 
@@ -886,15 +912,19 @@ const tSolveFraction = {
     const lhs = 'x';
     const rhs = b + ' + \\frac{' + c + '}{x}';
     const expanded = fmtQuad(1, -b, -c);
+    const bTerm = b === 1 ? 'x' : b + 'x';
     const f1 = r1 > 0 ? `(x - ${r1})` : `(x + ${-r1})`;
     const f2 = r2 > 0 ? `(x - ${r2})` : `(x + ${-r2})`;
     return Q('sfr|'+L+'|'+b+'|'+c,
       [ T('Solve  $'+lhs+' = '+rhs+'$') ],
       [{ text: '$x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$' }],
-      [ T('Multiply both sides by $x$:  $x^2 = '+b+'x + '+c+'$'),
-        T('Rearrange:  $'+expanded+' = 0$'),
-        T('Factorise:  $'+f1+f2+' = 0$'),
-        T('So  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
+      [ T('Note that $x \\neq 0$ (we cannot divide by zero). Multiply every term by $x$ to clear the fraction:'),
+        T('$x^2 = '+bTerm+' + '+c+'$.'),
+        T('Move everything to the left-hand side:  $'+expanded+' = 0$.'),
+        T('We need two numbers that multiply to give $'+(-c)+'$ and add to give $'+b+'$. They are $'+nStr(r1)+'$ and $'+nStr(r2)+'$:'),
+        T('$'+f1+f2+' = 0$.'),
+        T('So $'+f1+' = 0$ gives $x = '+nStr(r1)+'$, and $'+f2+' = 0$ gives $x = '+nStr(r2)+'$.'),
+        T('Therefore  $x = '+nStr(r1)+'$ or $x = '+nStr(r2)+'$.') ]);
   }
 };
 
@@ -903,7 +933,7 @@ const tSolveFormula = {
   gen(){
     const cases = [
       {B:-4, C:-3, a:1, simp:[2,7]},
-      {B:6,  C:7,  a:1, simp:[3,2]},
+      {B:-6, C:7,  a:1, simp:[3,2]},
       {B:-2, C:-4, a:1, simp:[1,5]},
       {B:-6, C:4,  a:1, simp:[3,5]},
       {B:-8, C:9,  a:1, simp:[4,7]},
@@ -918,9 +948,13 @@ const tSolveFormula = {
     return Q('sfo|'+a+'|'+b+'|'+cc,
       [ T('Solve  $'+lhs+' = 0$, giving exact answers.') ],
       [{ text: ans }],
-      [ T('Use the quadratic formula:  $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$'),
-        T('Discriminant:  $b^2 - 4ac = '+discVal+'$'),
-        T('Simplifies to give '+ans+'.') ]);
+      [ T('Identify $a = '+a+'$, $b = '+b+'$, $c = '+cc+'$.'),
+        T('The quadratic formula is  $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.'),
+        T('Find the discriminant first:  $b^2 - 4ac = ('+b+')^2 - 4('+a+')('+cc+') = '+discVal+'$.'),
+        T('Substitute into the formula:  $x = \\frac{'+(-b)+' \\pm \\sqrt{'+discVal+'}}{'+2*a+'}$.'),
+        T('Since $'+discVal+' = 4 \\times '+k+'$, we have $\\sqrt{'+discVal+'} = 2\\sqrt{'+k+'}$.'),
+        T('So  $x = \\frac{'+(-b)+' \\pm 2\\sqrt{'+k+'}}{'+2*a+'} = '+nStr(p)+' \\pm \\sqrt{'+k+'}$.'),
+        T('Therefore  '+ans+'.') ]);
   }
 };
 
@@ -948,16 +982,22 @@ const tGraphSketch = {
     const ys = [0, c, vy];
     const xPad = Math.max(1.5, (xs[2]-xs[0])*0.3);
     const yPad = Math.max(2, (Math.max(...ys)-Math.min(...ys))*0.3);
+    const aStr = a===1 ? '' : (a===-1 ? MINUS : String(a));
+    const factored = aStr + xFactor(r1) + xFactor(r2);
     return Q('gsk|'+a+'|'+b+'|'+c,
       [ T('Sketch the graph of  $'+eq+'$,  labelling all axis intercepts.'),
         { type:'quad-graph', a, b, c, blank:true,
           xMin: Math.floor(xs[0]-xPad), xMax: Math.ceil(xs[2]+xPad),
           yMin: Math.floor(Math.min(...ys)-yPad), yMax: Math.ceil(Math.max(...ys)+yPad) } ],
       [{ text: 'See sketch — '+dirTxt+'; '+rootsTxt+'; '+yIntTxt+'; '+vertexTxt+'.' }],
-      [ T('Direction: '+dirTxt+'.'),
-        T('x-intercepts: '+rootsTxt+'.'),
-        T('y-intercept: '+yIntTxt+'.'),
-        T('Vertex: '+vertexTxt+'.') ]);
+      [ T('The coefficient of $x^2$ is $'+a+'$, which is '+(a>0?'positive':'negative')+', so the parabola opens '+(a>0?'upwards (a U-shape)':'downwards (an upside-down U)')+'.'),
+        T('For the x-intercepts, set $y = 0$. The expression factorises as'),
+        T('$y = '+factored+' = 0$.'),
+        T('So $'+xFactor(r1)+' = 0$ gives $x = '+nStr(r1)+'$, and $'+xFactor(r2)+' = 0$ gives $x = '+nStr(r2)+'$.'),
+        T('For the y-intercept, set $x = 0$:  $y = '+nStr(c)+'$, so the point is $(0, '+nStr(c)+')$.'),
+        T('The axis of symmetry is halfway between the roots:  $x = \\frac{'+ (r1+r2) +'}{2} = '+vxR+'$.'),
+        T('Substituting this value gives the turning point $('+vxR+', '+vyR+')$.'),
+        T('Plot the two x-intercepts, the y-intercept and the turning point, then join them with a smooth curve.') ]);
   }
 };
 
@@ -989,10 +1029,13 @@ const tGraphFromRoots = {
           xMin: Math.floor(xs[0]-xPad), xMax: Math.ceil(xs[2]+xPad),
           yMin: Math.floor(Math.min(...ys)-yPad), yMax: Math.ceil(Math.max(...ys)+yPad) } ],
       [{ text: '$y = ' + fmtQuad(a, b, c) + '$' }],
-      [ T('The parabola crosses the x-axis at $x = '+nStr(r1)+'$ and $x = '+nStr(r2)+'$.'),
-        T('So the factorised form is  $y = k'+f1+f2+'$.'),
-        T('The y-intercept $(0, '+nStr(c)+')$ gives $k \\cdot ('+r1+') \\cdot ('+r2+') = '+nStr(c)+'$, so $k = '+a+'$.'),
-        T('Thus  $y = '+a+f1+f2+' = '+fmtQuad(a, b, c)+'$.') ]);
+      [ T('The graph crosses the x-axis at $x = '+nStr(r1)+'$ and $x = '+nStr(r2)+'$, so the equation has the form'),
+        T('$y = k'+f1+f2+'$.'),
+        T('Use the y-intercept $(0, '+nStr(c)+')$. Put $x = 0$:'),
+        T('$y = k('+nStr(-r1)+')('+nStr(-r2)+') = k \\cdot ('+nStr(r1*r2)+')$.'),
+        T('So  $'+nStr(c)+' = ('+nStr(r1*r2)+')k$, which gives $k = '+a+'$.'),
+        T('Therefore  $y = '+(a===1?'':(a===-1?MINUS:String(a)))+f1+f2+'$.'),
+        T('Expanding the brackets gives  $y = '+fmtQuad(a, b, c)+'$.') ]);
   }
 };
 
@@ -1016,7 +1059,9 @@ const tGraphFromVertex = {
     const xPad = 1.5;
     const yPad = Math.max(2, (ys[2]-ys[0])*0.25);
     
-    const aStr = (a === 1 ? '' : (a === -1 ? '-' : a));
+    const aStr = (a === 1 ? '' : (a === -1 ? MINUS : String(a)));
+    const dX = x0 - h;
+    const diffY = y0 - k;
     
     return Q('gfv|'+a+'|'+h+'|'+k+'|'+x0+'|'+y0,
       [ T('The graph of a quadratic function has a turning point at $('+
@@ -1027,12 +1072,14 @@ const tGraphFromVertex = {
           xMin: Math.floor(xs[0]-xPad), xMax: Math.ceil(xs[1]+xPad),
           yMin: Math.floor(ys[0]-yPad), yMax: Math.ceil(ys[2]+yPad) } ],
       [{ text: `$y = ${aStr}(x ${h>=0?'- ':'+ '}${Math.abs(h)})^2 ${k>=0?'+ ':MINUS+' '}${Math.abs(k)}$` }],
-      [ T('Vertex form:  $y = a(x '+(h>=0?'- ':'+ ')+Math.abs(h)+')^2 '+
-          (k>=0?'+ '+k:'- '+Math.abs(k))+'$.'),
-        T('Using $('+nStr(x0)+', '+nStr(y0)+')$:  $'+nStr(y0)+' = a('+
-          nStr(x0)+' '+(h>=0?'- ':'+ ')+Math.abs(h)+')^2 '+(k>=0?'+ '+k:'- '+Math.abs(k))+'$'),
-        T('So $a = '+a+'$.'),
-        T('Expanding gives  $y = '+eqExpanded+'$.') ]);
+      [ T('The turning point is $('+nStr(h)+', '+nStr(k)+')$, so in the form $y = a(x - p)^2 + q$ we have $p = '+nStr(h)+'$ and $q = '+nStr(k)+'$.'),
+        T('That gives the part-filled equation  $y = a(x '+(h>=0?MINUS+' ':'+ ')+Math.abs(h)+')^2 '+(k>=0?'+ '+k:MINUS+' '+Math.abs(k))+'$.'),
+        T('Now use the point $('+nStr(x0)+', '+nStr(y0)+')$. Substitute $x = '+nStr(x0)+'$ and $y = '+nStr(y0)+'$:'),
+        T('$'+nStr(y0)+' = a('+nStr(dX)+')^2 '+(k>=0?'+ '+k:MINUS+' '+Math.abs(k))+'$.'),
+        T('Since $('+nStr(dX)+')^2 = '+dX*dX+'$, this is  $'+nStr(y0)+' = '+dX*dX+'a '+(k>=0?'+ '+k:MINUS+' '+Math.abs(k))+'$.'),
+        T((k>=0?'Subtract $'+k+'$':'Add $'+(-k)+'$')+' to both sides:  $'+diffY+' = '+dX*dX+'a$, so $a = \\frac{'+diffY+'}{'+dX*dX+'} = '+a+'$.'),
+        T('Therefore  $y = '+aStr+'(x '+(h>=0?MINUS+' ':'+ ')+Math.abs(h)+')^2 '+(k>=0?'+ '+k:MINUS+' '+Math.abs(k))+'$.'),
+        T('(Optional: expanding gives  $y = '+eqExpanded+'$.)') ]);
   }
 };
 
@@ -1051,9 +1098,12 @@ const tCtsBasic = {
     return Q('cb|'+B+'|'+C,
       [ T('Write  $'+eq+'$  in the form $(x + p)^2 + q$, stating $p$ and $q$.') ],
       [{ text: '$'+ansStr+'$   ($p = '+nStr(halfB)+'$, $q = '+nStr(q)+'$)' }],
-      [ T('Halve the coefficient of $x$:  $'+B+' \\div 2 = '+halfB+'$.'),
-        T('Subtract the square of this:  $(x '+(halfB>=0?'+ ':MINUS+' ')+Math.abs(halfB)+')^2 '+MINUS+' '+halfB*halfB+'$'),
-        T('Result:  $'+ansStr+'$.') ]);
+      [ T('Halve the coefficient of $x$:  $'+B+' \\div 2 = '+nStr(halfB)+'$.'),
+        T('The square of this number is  $('+nStr(halfB)+')^2 = '+halfB*halfB+'$.'),
+        T('Now  $'+eq+' = (x '+(halfB>=0?'+ ':MINUS+' ')+Math.abs(halfB)+')^2 - '+halfB*halfB+' + ('+nStr(C)+')$.'),
+        T('Combine the numbers:  $'+ (-halfB*halfB) +' + ('+nStr(C)+') = '+nStr(q)+'$.'),
+        T('So  $'+eq+' = '+ansStr+'$.'),
+        T('Comparing with $(x + p)^2 + q$ gives $p = '+nStr(halfB)+'$ and $q = '+nStr(q)+'$.') ]);
   }
 };
 
@@ -1062,17 +1112,19 @@ const tCtsFractional = {
   gen(){
     const B = pick([-7,-5,-3,-1,1,3,5,7,9]);
     const C = ri(2, 12);
-    const halfB = B/2;
-    const q = C - B*B/4;
     const eq = fmtQuad(1, B, C);
-    const pStr = Number.isInteger(halfB) ? Math.abs(halfB) : Math.abs(halfB*2)+'/2';
-    const ansStr = '(x ' + (halfB>=0?'+ ':MINUS+' ') + pStr + ')^2 ' + (q>=0?'+ ':MINUS+' ')+Math.abs(q).toFixed(2);
+    const pInside = (B>=0 ? '+ ' : MINUS + ' ') + fracT(Math.abs(B), 2);
+    const qNum = 4*C - B*B;
+    const qTex = (qNum>=0 ? '+ ' + fracT(qNum, 4) : MINUS + ' ' + fracT(-qNum, 4));
+    const ansStr = '(x ' + pInside + ')^2 ' + qTex;
     return Q('cbf|'+B+'|'+C,
       [ T('Write  $'+eq+'$  in the form $(x + p)^2 + q$.') ],
       [{ text: '$'+ansStr+'$' }],
-      [ T('Halve the coefficient of $x$:  $'+B+'/2 = '+pStr+'$.'),
-        T('Subtract its square:  $'+((B*B)/4).toFixed(2)+'$'),
-        T('Result:  $'+ansStr+'$.') ]);
+      [ T('Halve the coefficient of $x$:  $'+B+' \\div 2 = '+fracT(B,2)+'$.'),
+        T('Square this value:  $('+fracT(B,2)+')^2 = \\frac{'+B*B+'}{4}$.'),
+        T('Now  $'+eq+' = (x '+pInside+')^2 - \\frac{'+B*B+'}{4} + ('+C+')$.'),
+        T('Combine the numbers:  $-\\frac{'+B*B+'}{4} + '+C+' = '+fracT(qNum,4)+'$.'),
+        T('So  $'+eq+' = '+ansStr+'$, so $p = '+fracT(B,2)+'$ and $q = '+fracT(qNum,4)+'$.') ]);
   }
 };
 
@@ -1080,22 +1132,31 @@ const tCtsLeading = {
   id:'cts-leading', strand:'Q3', difficulty: 2,
   gen(){
     const a = pick([2, 3, -1, -2]);
-    const B = a * ri(-4, 4);
-    if (B === 0) return tCtsLeading.gen();
+    const k = ri(-4, 4) || 1;
+    const B = a * k;
     const C = ri(-4, 8);
-    const p = B / (2*a);
-    const q = C - a*p*p;
     const eq = fmtQuad(a, B, C);
-    const pStr = Number.isInteger(p) ? Math.abs(p) : Math.abs(p*2)+'/2';
-    const qStr = Number.isInteger(q) ? nStr(q) : q.toFixed(2);
-    const ansStr = a + '(x ' + (p>=0?'+ ':MINUS+' ') + pStr + ')^2 ' +
-                   (q>=0?'+ '+qStr:MINUS+' '+Math.abs(q).toFixed(2));
+    const pInside = (B>=0 ? '+ ' : MINUS + ' ') + fracT(Math.abs(B), Math.abs(2*a));
+    const qNum = 4*a*C - B*B;
+    const qDen = 4*a;
+    const qT = fracT(qNum, qDen);
+    const qNeg = qT.indexOf(MINUS) === 0;
+    const qAbs = fracT(Math.abs(qNum), Math.abs(qDen));
+    const ac2T = fracT(a*B*B, 4*a*a);
+    const kAbs = Math.abs(k);
+    const kTerm = (k>=0 ? '+ ' : MINUS + ' ') + (kAbs === 1 ? '' : kAbs) + 'x';
+    const ansStr = a + '(x ' + pInside + ')^2 ' + (qNeg ? MINUS + ' ' + qAbs : '+ ' + qAbs);
     return Q('cl|'+a+'|'+B+'|'+C,
       [ T('Write  $'+eq+'$  in the form $a(x + p)^2 + q$.') ],
       [{ text: '$'+ansStr+'$' }],
-      [ T('Factor out $'+a+'$:  $'+a+'(x^2 '+(B/a>=0?'+ '+B/a:MINUS+' '+Math.abs(B/a))+'x)$'),
-        T('Complete the square inside:  $p = '+pStr+'$.'),
-        T('Result:  $'+ansStr+'$.') ]);
+      [ T('Take out a factor of $'+a+'$ from the $x^2$ and $x$ terms:'),
+        T('$'+eq+' = '+a+'(x^2 '+kTerm+') + '+C+'$.'),
+        T('Inside the bracket, halve the coefficient of $x$:  $'+k+' \\div 2 = '+fracT(B,2*a)+'$.'),
+        T('Complete the square inside:  $x^2 '+kTerm+' = (x '+pInside+')^2 - ('+fracT(B,2*a)+')^2$.'),
+        T('So  $'+eq+' = '+a+'[(x '+pInside+')^2 - ('+fracT(B,2*a)+')^2] + '+C+'$.'),
+        T('$= '+a+'(x '+pInside+')^2 - ('+a+') \\cdot '+fracT(B*B,4*a*a)+' + '+C+'$.'),
+        T('Now  $('+a+') \\cdot '+fracT(B*B,4*a*a)+' = '+ac2T+'$, so the constant part is  $- ('+ac2T+') + '+C+' = '+qT+'$.'),
+        T('Therefore  $'+eq+' = '+ansStr+'$, so $p = '+fracT(B,2*a)+'$ and $q = '+qT+'$.') ]);
   }
 };
 
@@ -1112,11 +1173,16 @@ const tCtsVertex = {
     const vxR = Math.round(vx*100)/100;
     const vyR = Math.round(vy*100)/100;
     const vertexStr = '(' + vxR + ', ' + vyR + ')';
+    const aCoef = a===1 ? '' : (a===-1 ? MINUS : String(a));
+    const vertTex = aCoef + '(x '+(vxR>=0?MINUS+' ':'+ ')+Math.abs(vxR)+')^2 '+(vyR>=0?'+ '+vyR:MINUS+' '+Math.abs(vyR));
     return Q('cv|'+a+'|'+B+'|'+C,
       [ T('Find the coordinates of the turning point of  $'+eq+'$.') ],
       [{ text: '$'+vertexStr+'$' }],
-      [ T('Complete the square to get  $y = '+a+'(x '+(vxR>=0?'- ':MINUS+' ')+Math.abs(vxR)+')^2 '+nStr(vyR)+'$.'),
-        T('So the vertex is at $'+vertexStr+'$.') ]);
+      [ T('The x-coordinate of the turning point is  $x = -\\frac{b}{2a} = \\frac{'+(-B)+'}{'+2*a+'} = '+vxR+'$.'),
+        T('Substitute $x = '+vxR+'$ into $y = '+eq+'$:'),
+        T('$y = '+vyR+'$.'),
+        T('So the turning point is $'+vertexStr+'$.'),
+        T('Check by completing the square:  $'+eq+' = '+vertTex+'$.') ]);
   }
 };
 
@@ -1134,9 +1200,13 @@ const tCtsNoReal = {
       [ T('a)  Complete the square for  $'+eqFmt+'$.'),
         T('b)  Hence explain why the equation  $'+eqFmt+' = 0$  has no real solutions.') ],
       [{ text: 'a)  $'+completed+'$.  b)  This has maximum $'+nStr(q)+' < 0$, so never $0$.' }],
-      [ T('a)  $'+eqFmt+' = '+completed+'$.'),
-        T('b)  $-(x - '+p+')^2 \\le 0$ always, so $'+completed+' \\le '+nStr(q)+' < 0$.'),
-        T('Therefore $'+eqFmt+'$ is never 0.') ]);
+      [ T('(a) Factor out $-1$:  $'+eqFmt+' = -(x^2 - '+B+'x) - '+C+'$.'),
+        T('Complete the square inside:  $x^2 - '+B+'x = (x - '+p+')^2 - '+p*p+'$.'),
+        T('So  $'+eqFmt+' = -[(x - '+p+')^2 - '+p*p+'] - '+C+'$.'),
+        T('$= -(x - '+p+')^2 + '+p*p+' - '+C+' = '+completed+'$.'),
+        T('(b) For every real value of $x$, $(x - '+p+')^2 \\ge 0$, so $-(x - '+p+')^2 \\le 0$.'),
+        T('Therefore  $'+eqFmt+' \\le '+nStr(q)+'$, and $'+nStr(q)+' < 0$, so the expression is always negative.'),
+        T('It can never equal $0$, so the equation has no real solutions.') ]);
   }
 };
 
@@ -1148,16 +1218,16 @@ const tIneqFactorised = {
     let a, b;
     do { a = ri(-5, 5); b = ri(-5, 5); } while (a === b || a === 0 && b === 0);
     const op = pick(['>', '<']);
-    const ea = a > 0 ? '+ '+a : MINUS+' '+(-a);
-    const eb = b > 0 ? '+ '+b : MINUS+' '+(-b);
-    const eq = '(x '+ea+')(x '+eb+') '+op+' 0';
+    const eq = xFactor(a) + xFactor(b) + ' ' + op + ' 0';
     const lo = Math.min(a,b), hi = Math.max(a,b);
-    const soln = op === '>' ? ('$x < '+lo+'$ or $x > '+hi+'$') : ('$'+lo+' < x < '+hi+'$');
+    const soln = op === '>' ? ('$x < '+nStr(lo)+'$ or $x > '+nStr(hi)+'$') : ('$'+nStr(lo)+' < x < '+nStr(hi)+'$');
     return Q('iqf|'+a+'|'+b+'|'+op,
       [ T('Solve the inequality  $'+eq+'$.') ],
       [{ text: soln }],
-      [ T(op === '>' ? 'Roots at '+lo+' and '+hi+'; upward parabola, so outside the roots: $x < '+lo+'$ or $x > '+hi+'$.'
-                     : 'Roots at '+lo+' and '+hi+'; upward parabola, so between the roots: $'+lo+' < x < '+hi+'$.') ]);
+      [ T('The brackets are zero when $x = '+nStr(a)+'$ and $x = '+nStr(b)+'$. These are the roots, where the curve crosses the x-axis.'),
+        T('The parabola $y = '+xFactor(a)+xFactor(b)+'$ opens upwards because the coefficient of $x^2$ is $1 > 0$.'),
+        T(op === '>' ? 'We need $y > 0$, i.e. the part of the curve above the x-axis. That happens outside the roots:  $x < '+nStr(lo)+'$ or $x > '+nStr(hi)+'$.'
+                     : 'We need $y < 0$, i.e. the part of the curve below the x-axis. That happens between the roots:  $'+nStr(lo)+' < x < '+nStr(hi)+'$.') ]);
   }
 };
 
@@ -1179,13 +1249,17 @@ const tIneqRearrange = {
     const rearranged = fmtQuad(coef, B, C) + ' ' + op + ' 0';
     const lo = Math.min(r1, r2), hi = Math.max(r1, r2);
     const soln = op === '<'
-      ? '$' + lo + ' < x < ' + hi + '$'
-      : '$x < ' + lo + '$ or $x > ' + hi + '$';
+      ? '$' + nStr(lo) + ' < x < ' + nStr(hi) + '$'
+      : '$x < ' + nStr(lo) + '$ or $x > ' + nStr(hi) + '$';
     return Q('iqr|'+coef+'|'+p+'|'+q+'|'+r+'|'+op,
       [T('Solve the inequality  $' + eq + '$.')],
       [{ text: soln }],
-      [ T('Rearrange:  $' + rearranged + '$.'),
-        T('Solution:  ' + soln + '.') ]);
+      [ T('Move every term to one side by subtracting the right-hand side from both sides:'),
+        T('$' + eq + '$   becomes   $' + rearranged + '$.'),
+        T('Factorise the left-hand side:  $' + (coef===1?'':String(coef)) + xFactor(r1)+xFactor(r2)+' '+op+' 0$.'),
+        T('The roots are $x = ' + nStr(lo) + '$ and $x = ' + nStr(hi) + '$. The parabola opens upwards, so it is ' + (op==='<'?'below the x-axis between the roots':'above the x-axis outside the roots') + '.'),
+        T(op === '<' ? 'Therefore  $' + nStr(lo) + ' < x < ' + nStr(hi) + '$.'
+                     : 'Therefore  $x < ' + nStr(lo) + '$ or $x > ' + nStr(hi) + '$.') ]);
   }
 };
 
@@ -1202,17 +1276,15 @@ const tIneqSimultaneous = {
     const eq1 = fmtQuad(1, -(r1+r2), r1*r2) + ' < 0';
     const eq2 = fmtQuad(1, -(r3+r4), r3*r4) + ' > 0';
 
-    const lo1 = Math.min(r1,r2), hi1 = Math.max(r1,r2);
-    const lo2 = Math.min(r3,r4), hi2 = Math.max(r3,r4);
-
-    const soln = `$${lo1} < x < ${lo2}$`;
+    const soln = '$' + nStr(r1) + ' < x < ' + nStr(r2) + '$';
 
     return Q('iqs|'+r1+'|'+r2+'|'+r3+'|'+r4,
       [ T('Solve simultaneously  $'+eq1+'$ and $'+eq2+'$.') ],
       [{ text: soln }],
-      [ T('First inequality:  $'+fmtQuad(1, -(r1+r2), r1*r2)+' < 0  \\Rightarrow  '+r1+' < x < '+r2+'$.'),
-        T('Second inequality:  $'+fmtQuad(1, -(r3+r4), r3*r4)+' > 0  \\Rightarrow  x < '+r3+'$ or $x > '+r4+'$.'),
-        T('Intersection of these regions:  '+soln+'.') ]);
+      [ T('First inequality:  $'+eq1+'$. Factorising gives  $'+xFactor(r1)+xFactor(r2)+' < 0$, so the parabola is negative between its roots:  $'+nStr(r1)+' < x < '+nStr(r2)+'$.'),
+        T('Second inequality:  $'+eq2+'$. Factorising gives  $'+xFactor(r3)+xFactor(r4)+' > 0$, so the parabola is positive outside its roots:  $x < '+nStr(r3)+'$ or $x > '+nStr(r4)+'$.'),
+        T('We need both to be true at once. Since $'+nStr(r1)+' < '+nStr(r2)+' < '+nStr(r3)+'$, the whole interval $'+nStr(r1)+' < x < '+nStr(r2)+'$ lies inside $x < '+nStr(r3)+'$.'),
+        T('Therefore the solution is  $'+nStr(r1)+' < x < '+nStr(r2)+'$.') ]);
   }
 };
 
@@ -1221,18 +1293,22 @@ const tIneqWordProblem = {
   gen(){
     let m = ri(1, 5);
     let n = ri(5, 10);
+    if (n <= m) n = m + 1;
     const k = n - m;
     const A = m * n;
+    const xTerm = k === 1 ? 'x' : k + 'x';
 
     return Q('iqw|'+m+'|'+n,
       [ T('A rectangular garden has length $(x + '+k+')$ m and width $x$ m.'),
         T('The area of the garden is at least $'+A+'\\text{ m}^2$.'),
         T('Find the range of possible values of $x$.') ],
       [{ text: '$x \\ge '+m+'$' }],
-      [ T('Area:  $x(x + '+k+') \\ge '+A+'$'),
-        T('$x^2 + '+k+'x - '+A+' \\ge 0$'),
-        T('Factorise:  $(x + '+n+')(x - '+m+') \\ge 0$'),
-        T('Since $x > 0$, we must have $x \\ge '+m+'$.') ]);
+      [ T('Area of a rectangle is length $\\times$ width, so  $x(x + '+k+') \\ge '+A+'$.'),
+        T('Expand:  $x^2 + '+xTerm+' \\ge '+A+'$, so  $x^2 + '+xTerm+' - '+A+' \\ge 0$.'),
+        T('Factorise. Two numbers with product $'+(-A)+'$ and sum $'+k+'$ are $'+n+'$ and $'+nStr(-m)+'$:'),
+        T('$(x + '+n+')(x - '+m+') \\ge 0$.'),
+        T('The roots are $x = '+nStr(-n)+'$ and $x = '+m+'$. The parabola opens upwards, so it is $\\ge 0$ when $x \\le '+nStr(-n)+'$ or $x \\ge '+m+'$.'),
+        T('But $x$ is a length, so $x > 0$. The region $x \\le '+nStr(-n)+'$ is impossible, leaving  $x \\ge '+m+'$.') ]);
   }
 };
 
@@ -1254,9 +1330,10 @@ const tDiscEvaluate = {
         T('(a)  find the discriminant.'),
         T('(b)  state the number of real roots.') ],
       [{ text: '(a)  $\\Delta = '+disc+'$    (b)  '+kind }],
-      [ T('$a = '+a+'$, $b = '+b+'$, $c = '+c+'$.'),
-        T('$\\Delta = b^2 - 4ac = '+disc+'$.'),
-        T('So the equation has '+kind+'.') ]);
+      [ T('Comparing with $ax^2 + bx + c = 0$:  $a = '+a+'$, $b = '+b+'$, $c = '+c+'$.'),
+        T('The discriminant is  $\\Delta = b^2 - 4ac$.'),
+        T('$\\Delta = ('+b+')^2 - 4('+a+')('+c+') = '+b*b+' - ('+4*a*c+') = '+disc+'$.'),
+        T('(b) Since $\\Delta = '+disc+' '+(disc>0?'> 0':disc===0?'= 0':'< 0')+'$, the equation has '+kind+'.') ]);
   }
 };
 
@@ -1267,9 +1344,13 @@ const tDiscRepeated = {
       [ T('The quadratic equation  $kx^2 - (k + 2)x + 3 = 0$  has a repeated root.'),
         T('Find the exact values of $k$.') ],
       [{ text: '$k = 4 \\pm 2\\sqrt{3}$' }],
-      [ T('Repeated root $\\Rightarrow \\Delta = 0$.'),
-        T('$(k + 2)^2 - 12k = k^2 - 8k + 4 = 0$.'),
-        T('$k = \\frac{8 \\pm \\sqrt{48}}{2} = 4 \\pm 2\\sqrt{3}$.') ]);
+      [ T('A repeated root means the discriminant is zero:  $\\Delta = 0$.'),
+        T('Here $a = k$, $b = -(k + 2)$ and $c = 3$.'),
+        T('$\\Delta = b^2 - 4ac = [-(k + 2)]^2 - 4(k)(3) = (k + 2)^2 - 12k$.'),
+        T('Expand:  $k^2 + 4k + 4 - 12k = k^2 - 8k + 4$.'),
+        T('Set this equal to zero:  $k^2 - 8k + 4 = 0$.'),
+        T('Use the quadratic formula to solve for $k$:  $k = \\frac{8 \\pm \\sqrt{(-8)^2 - 4(1)(4)}}{2} = \\frac{8 \\pm \\sqrt{64 - 16}}{2} = \\frac{8 \\pm \\sqrt{48}}{2}$.'),
+        T('Since $\\sqrt{48} = \\sqrt{16 \\times 3} = 4\\sqrt{3}$, we get  $k = \\frac{8 \\pm 4\\sqrt{3}}{2} = 4 \\pm 2\\sqrt{3}$.') ]);
   }
 };
 
@@ -1279,9 +1360,13 @@ const tDiscTwoDistinct = {
     return Q('dtd|10|39',
       [ T('Find the set of values of $k$ for which  $2x^2 - (k + 1)x + (5 - k) = 0$  has two distinct real solutions.') ],
       [{ text: '$k < -13$ or $k > 3$' }],
-      [ T('$\\Delta = (k + 1)^2 - 8(5 - k) = k^2 + 10k - 39 > 0$.'),
-        T('$(k + 13)(k - 3) > 0$.'),
-        T('So $k < -13$ or $k > 3$.') ]);
+      [ T('Two distinct real solutions means the discriminant is positive:  $\\Delta > 0$.'),
+        T('Here $a = 2$, $b = -(k + 1)$ and $c = 5 - k$.'),
+        T('$\\Delta = b^2 - 4ac = (k + 1)^2 - 4(2)(5 - k) = (k + 1)^2 - 8(5 - k)$.'),
+        T('Expand:  $k^2 + 2k + 1 - 40 + 8k = k^2 + 10k - 39$.'),
+        T('So we need  $k^2 + 10k - 39 > 0$.'),
+        T('Factorise:  $(k + 13)(k - 3) > 0$.'),
+        T('The roots are $k = -13$ and $k = 3$. The parabola opens upwards, so it is positive outside the roots:  $k < -13$ or $k > 3$.') ]);
   }
 };
 
@@ -1292,9 +1377,12 @@ const tDiscAlwaysPositive = {
       [ T('The quadratic  $y = -3x^2 + kx - 12$  is negative for all values of $x$.'),
         T('Find the range of values of $k$.') ],
       [{ text: '$-12 < k < 12$' }],
-      [ T('$a = -3 < 0$, so the parabola opens downward.'),
-        T('For $y < 0$ always, we need $\\Delta < 0$:'),
-        T('$k^2 - 144 < 0 \\Rightarrow -12 < k < 12$.') ]);
+      [ T('The coefficient of $x^2$ is $-3 < 0$, so the parabola opens downwards.'),
+        T('A downward parabola is negative for every $x$ only if it never touches the x-axis, i.e. it has no real roots:  $\\Delta < 0$.'),
+        T('Here $a = -3$, $b = k$ and $c = -12$, so'),
+        T('$\\Delta = b^2 - 4ac = k^2 - 4(-3)(-12) = k^2 - 144$.'),
+        T('We need  $k^2 - 144 < 0$. Factorise:  $(k - 12)(k + 12) < 0$.'),
+        T('This is negative between the roots $-12$ and $12$, so  $-12 < k < 12$.') ]);
   }
 };
 
@@ -1308,7 +1396,13 @@ const tDisguisedQuartic = {
     while (r1 === r2 || r1 === 0 || r2 === 0 || Math.sign(r1) === Math.sign(r2));
     const B = -(r1 + r2);
     const C = r1 * r2;
-    const quarticStr = 'x^4 ' + (B>0?'+ '+B:'- '+(-B)) + 'x^2 ' + (C>0?'+ '+C:'- '+(-C)) + ' = 0';
+    const cTerm = C > 0 ? ' + ' + C : ' ' + MINUS + ' ' + (-C);
+    const bAbs = Math.abs(B);
+    const bCoef = bAbs === 1 ? '' : bAbs;
+    const x2Term = B === 0 ? '' : (B > 0 ? ' + ' + bCoef + 'x^2' : ' ' + MINUS + ' ' + bCoef + 'x^2');
+    const yTerm = B === 0 ? '' : (B > 0 ? ' + ' + bCoef + 'y' : ' ' + MINUS + ' ' + bCoef + 'y');
+    const quarticStr = 'x^4' + x2Term + cTerm + ' = 0';
+    const yPoly = 'y^2' + yTerm + cTerm;
     const posR = Math.max(r1, r2);
     const sqrts = [Math.sqrt(posR), -Math.sqrt(posR)].filter(v => Number.isInteger(v));
     if (sqrts.length === 0) return tDisguisedQuartic.gen();
@@ -1318,10 +1412,12 @@ const tDisguisedQuartic = {
     return Q('dq|'+r1+'|'+r2,
       [ T('Solve  $'+quarticStr+'$') ],
       [{ text: ans }],
-      [ T('Let $y = x^2$.  Then $y^2 '+(B>0?'+ '+B:'- '+(-B))+'y '+(C>0?'+ '+C:'- '+(-C))+' = 0$.'),
-        T('Factorise:  $'+f1+f2+' = 0  \\Rightarrow  y = '+nStr(r1)+'$ or $y = '+nStr(r2)+'$.'),
-        T('$y = '+nStr(Math.min(r1,r2))+'$ gives $x^2 < 0$ — rejected.'),
-        T('$y = '+posR+'$ gives $x = \\pm'+Math.sqrt(posR)+'$.  So '+ans+'.') ]);
+      [ T('Let $y = x^2$, so $x^4 = y^2$. The equation becomes'),
+        T('$'+yPoly+' = 0$.'),
+        T('Factorise in $y$:  $'+f1+f2+' = 0$, so $y = '+nStr(r1)+'$ or $y = '+nStr(r2)+'$.'),
+        T('But $y = x^2$ and a square cannot be negative, so $y = '+nStr(Math.min(r1,r2))+'$ gives no real solutions.'),
+        T('The value $y = '+posR+'$ gives  $x^2 = '+posR+'$, so  $x = \\pm\\sqrt{'+posR+'} = \\pm'+Math.sqrt(posR)+'$.'),
+        T('Therefore  '+ans+'.') ]);
   }
 };
 
@@ -1342,9 +1438,11 @@ const tDisguisedReciprocal = {
     }
     return Q('dre|'+y1+'|'+y2, [T('Solve  $'+eq+'$.  Give your answers in exact form.')],
       [{ text: answer }],
-      [ T('Multiply by $x^2$:  $x^4 - '+c+'x^2 + '+k+' = 0$.'),
-        T('Let $y = x^2$:  $y^2 - '+c+'y + '+k+' = 0  \\Rightarrow  y = '+y1+'$ or $y = '+y2+'$.'),
-        T('So $x^2 = '+y1+'$ or $x^2 = '+y2+'  \\Rightarrow  '+answer+'$.') ]);
+      [ T('Note that $x \\neq 0$. Multiply every term by $x^2$ to clear the fraction:'),
+        T('$x^4 - '+c+'x^2 + '+k+' = 0$.'),
+        T('Let $y = x^2$, so $x^4 = y^2$. The equation becomes  $y^2 - '+c+'y + '+k+' = 0$.'),
+        T('Factorise:  $(y - '+y1+')(y - '+y2+') = 0$, so $y = '+y1+'$ or $y = '+y2+'$.'),
+        T('Therefore $x^2 = '+y1+'$ or $x^2 = '+y2+'$. Taking square roots gives  '+answer+'.') ]);
   }
 };
 
@@ -1356,15 +1454,16 @@ const tDisguisedExp = {
     const B = r1 + r2, C = r1 * r2;
     const eq = '2^{2x} - '+B+' \\cdot 2^x + '+C+' = 0';
     const l1 = Math.log2(r1), l2 = Math.log2(r2);
-    let answer;
-    if (Number.isInteger(l1) && Number.isInteger(l2)){
-      answer = '$x = '+l1+'$ or $x = '+l2+'$';
-    } else {
-      answer = '$x = \\log_2('+r1+')$ or $x = \\log_2('+r2+')$';
-    }
+    const sol1 = Number.isInteger(l1) ? 'x = '+l1 : 'x = \\log_2('+r1+')';
+    const sol2 = Number.isInteger(l2) ? 'x = '+l2 : 'x = \\log_2('+r2+')';
+    const a1 = '$'+sol1+'$';
+    const a2 = '$'+sol2+'$';
+    const answer = a1 + ' or ' + a2;
     return Q('dex|'+r1+'|'+r2, [T('Solve  $'+eq+'$.')], [{ text: answer }],
-      [ T('Let $y = 2^x$.  $y^2 - '+B+'y + '+C+' = 0  \\Rightarrow  y = '+r1+'$ or $y = '+r2+'$.'),
-        T('$2^x = '+r1+' \\Rightarrow x = '+l1+'$;  $2^x = '+r2+' \\Rightarrow x = '+l2+'$.') ]);
+      [ T('Notice that $2^{2x} = (2^x)^2$. Let $y = 2^x$.'),
+        T('The equation becomes  $y^2 - '+B+'y + '+C+' = 0$.'),
+        T('Factorise:  $(y - '+r1+')(y - '+r2+') = 0$, so $y = '+r1+'$ or $y = '+r2+'$.'),
+        T('Now $y = 2^x$, so $2^x = '+r1+' \\Rightarrow '+sol1+'$, and $2^x = '+r2+' \\Rightarrow '+sol2+'$.') ]);
   }
 };
 
@@ -1378,8 +1477,11 @@ const tDisguisedSqrt = {
     const x1 = r1*r1, x2 = r2*r2;
     return Q('dsq|'+r1+'|'+r2, [T('Solve  $'+eq+'$.')],
       [{ text: '$x = '+x1+'$ or $x = '+x2+'$' }],
-      [ T('Let $y = \\sqrt{x}$.  Then $y^2 - '+B+'y + '+C+' = 0  \\Rightarrow  y = '+r1+'$ or $y = '+r2+'$.'),
-        T('$\\sqrt{x} = '+r1+' \\Rightarrow x = '+x1+'$;  $\\sqrt{x} = '+r2+' \\Rightarrow x = '+x2+'$.') ]);
+      [ T('Let $y = \\sqrt{x}$. Then $x = y^2$ and the equation becomes  $y^2 - '+B+'y + '+C+' = 0$.'),
+        T('Factorise:  $(y - '+r1+')(y - '+r2+') = 0$, so $y = '+r1+'$ or $y = '+r2+'$.'),
+        T('Since $y = \\sqrt{x} \\ge 0$, both values are allowed. Square each one:'),
+        T('$\\sqrt{x} = '+r1+' \\Rightarrow x = '+r1+'^2 = '+x1+'$, and $\\sqrt{x} = '+r2+' \\Rightarrow x = '+r2+'^2 = '+x2+'$.'),
+        T('Therefore  $x = '+x1+'$ or $x = '+x2+'$.') ]);
   }
 };
 
@@ -1396,19 +1498,22 @@ const tChallengingTangent = {
     const c = q - num / 4;
     
     const curveEq = 'y = ' + fmtQuad(1, p, q);
-    const lineEq = 'y = ' + m + 'x + c';
-    const rearranged = fmtQuad(1, p - m, q - c);
-    const deltaEq = '(' + (p-m) + ')^2 - 4(' + (q-c) + ') = 0';
+    const mTerm = m === 1 ? 'x' : (m === -1 ? MINUS + 'x' : m + 'x');
+    const lineExpr = m === 0 ? 'c' : mTerm + ' + c';
+    const lineEq = 'y = ' + lineExpr;
+    const constPart = q >= 0 ? '(' + q + ' - c)' : '(' + MINUS + (-q) + ' - c)';
 
     return Q('cht|'+p+'|'+q+'|'+m,
       [ T('The line $'+lineEq+'$ is a tangent to the curve $'+curveEq+'$.'),
         T('Find the value of $c$.') ],
       [{ text: '$c = '+c+'$' }],
-      [ T('At the point of intersection:  $'+curveEq+' = '+lineEq+'$'),
-        T('$'+rearranged+' = 0$'),
-        T('Since the line is a tangent, the discriminant is zero:'),
-        T('$\\Delta = '+deltaEq+'$'),
-        T('$'+(p-m)*(p-m)+' - 4q + 4c = 0  \\Rightarrow  c = '+c+'$.') ]);
+      [ T('At the point of intersection the curve and the line have the same $y$-value:  $'+fmtQuad(1,p,q)+' = '+lineExpr+'$.'),
+        T('Collect everything on the left-hand side:  $'+(fmtQuad(1,p-m,0))+' + '+constPart+' = 0$.'),
+        T('A tangent touches the curve exactly once, so this quadratic has a repeated root:  $\\Delta = 0$.'),
+        T('$\\Delta = ('+(p-m)+')^2 - 4'+constPart+' = 0$.'),
+        T('Expand:  $'+(p-m)*(p-m)+' - 4 \\times ('+q+') + 4c = 0$.'),
+        T('Rearrange for $c$:  $4c = 4 \\times ('+q+') - '+(p-m)*(p-m)+' = '+ (4*q - num) +'$.'),
+        T('Therefore  $c = \\frac{'+ (4*q - num) +'}{4} = '+c+'$.') ]);
   }
 };
 
@@ -1419,10 +1524,12 @@ const tChallengingRoots = {
       [ T('The equation $x^2 - kx + (k - 2) = 0$ has roots $\\alpha$ and $\\beta$.'),
         T('Given that $\\alpha^2 + \\beta^2 = 12$, find the possible values of $k$.') ],
       [{ text: '$k = 4$ or $k = -2$' }],
-      [ T('Sum of roots: $\\alpha + \\beta = k$;  product of roots: $\\alpha\\beta = k - 2$.'),
-        T('$\\alpha^2 + \\beta^2 = (\\alpha + \\beta)^2 - 2\\alpha\\beta = k^2 - 2(k - 2) = k^2 - 2k + 4$.'),
-        T('So $k^2 - 2k + 4 = 12  \\Rightarrow  k^2 - 2k - 8 = 0$.'),
-        T('Factorise: $(k - 4)(k + 2) = 0  \\Rightarrow  k = 4$ or $k = -2$.') ]);
+      [ T('For $x^2 - kx + (k - 2) = 0$, the sum and product of the roots are'),
+        T('$\\alpha + \\beta = -\\frac{\\text{coefficient of } x}{\\text{coefficient of } x^2} = k$,   and   $\\alpha\\beta = \\frac{\\text{constant term}}{\\text{coefficient of } x^2} = k - 2$.'),
+        T('Use the identity  $\\alpha^2 + \\beta^2 = (\\alpha + \\beta)^2 - 2\\alpha\\beta$.'),
+        T('Substitute:  $\\alpha^2 + \\beta^2 = k^2 - 2(k - 2) = k^2 - 2k + 4$.'),
+        T('We are told this equals $12$, so  $k^2 - 2k + 4 = 12$, giving  $k^2 - 2k - 8 = 0$.'),
+        T('Factorise:  $(k - 4)(k + 2) = 0$, so  $k = 4$ or $k = -2$.') ]);
   }
 };
 
@@ -1451,7 +1558,7 @@ const tChallengingConjugate = {
 
     return Q('ccr|'+p+'|'+q,
       [
-        T('The equation $' + eq + '$, where $b$ and $c$ are integers, has $' + rootStr + '$ as one of its roots.'),
+        T('The equation $x^2 + bx + c = 0$, where $b$ and $c$ are integers, has $' + rootStr + '$ as one of its roots.'),
         T('(a) Find the exact values of $b$ and $c$.'),
         T('(b) Hence, write the expression $x^2 + bx + c$ in the form $(x + m)^2 + n$, where $m$ and $n$ are integers to be found.')
       ],
@@ -1459,11 +1566,12 @@ const tChallengingConjugate = {
         { text: '(a) $b = ' + b + '$, $c = ' + c + '$   (b) $' + compSquare + '$' }
       ],
       [
-        T('(a) Since the coefficients are integers and the root is irrational, the conjugate $' + p + ' + \\sqrt{' + q + '}$ must also be a root.'),
-        T('Sum of roots: $(' + p + ' - \\sqrt{' + q + '}) + (' + p + ' + \\sqrt{' + q + '}) = ' + (2*p) + '$, so $b = -2p = ' + b + '$.'),
-        T('Product of roots: $(' + p + ' - \\sqrt{' + q + '})(' + p + ' + \\sqrt{' + q + '}) = ' + p + '^2 - (' + q + ') = ' + c + '$.'),
-        T('(b) Complete the square: $x^2 - ' + (2*p) + 'x + ' + c + ' = (x - ' + p + ')^2 - ' + q + '$.'),
-        T('So $m = ' + m + '$ and $n = ' + n + '$.')
+        T('(a) The coefficients $b$ and $c$ are integers, but the root $' + rootStr + '$ is irrational. Irrational roots of a quadratic with integer coefficients occur in conjugate pairs, so $' + p + ' + \\sqrt{' + q + '}$ must be the other root.'),
+        T('Sum of the roots:  $(' + p + ' - \\sqrt{' + q + '}) + (' + p + ' + \\sqrt{' + q + '}) = ' + (2*p) + '$. For $x^2 + bx + c = 0$ the sum of the roots is $-b$, so  $-b = ' + (2*p) + '$, giving $b = ' + b + '$.'),
+        T('Product of the roots:  $(' + p + ' - \\sqrt{' + q + '})(' + p + ' + \\sqrt{' + q + '}) = ' + p + '^2 - (' + q + ') = ' + c + '$. For this equation the product of the roots is $c$, so $c = ' + c + '$.'),
+        T('So the equation is  $' + eq + '$.'),
+        T('(b) Complete the square for the $x$ terms:  $x^2 ' + bStr + 'x ' + cStr + ' = (x ' + mStr + ')^2 ' + nStr + '$.'),
+        T('Comparing with $(x + m)^2 + n$ gives $m = ' + m + '$ and $n = ' + n + '$.')
       ]
     );
   }
@@ -1478,10 +1586,12 @@ const tCtsMaximum = {
     return Q('chm|'+h+'|'+k,
       [ T('Write $'+eq+'$ in the form $(x - p)^2 + q$.'),
         T('Hence find the maximum value of $\\frac{1}{'+eq+'}$.') ],
-      [{ text: '$(x - '+h+')^2 + '+k+'$;  maximum is $\\frac{1}{'+k+'}$' }],
-      [ T('Complete the square: $'+eq+' = (x '+(h>=0?'- ':MINUS+' ')+Math.abs(h)+')^2 + '+k+'$.'),
-        T('The minimum value of the quadratic is $'+k+'$ (at $x = '+h+'$).'),
-        T('Therefore, the maximum value of the reciprocal is $\\frac{1}{'+k+'}$.') ]);
+      [{ text: '$(x '+(h>=0?MINUS+' ':'+ ')+Math.abs(h)+')^2 + '+k+'$;  maximum is $\\frac{1}{'+k+'}$' }],
+      [ T('Complete the square:  $'+eq+' = (x '+(h>=0?MINUS+' ':'+ ')+Math.abs(h)+')^2 + '+k+'$.'),
+        T('A square is never negative, so $(x '+(h>=0?MINUS+' ':'+ ')+Math.abs(h)+')^2 \\ge 0$. Adding $'+k+'$ shows the whole expression is at least $'+k+'$.'),
+        T('The minimum value is $'+k+'$, and it occurs when $x = '+nStr(h)+'$.'),
+        T('Now $'+eq+' \\ge '+k+' > 0$, so taking reciprocals reverses the inequality:  $\\frac{1}{'+eq+'} \\le \\frac{1}{'+k+'}$.'),
+        T('Therefore the maximum value of the reciprocal is $\\frac{1}{'+k+'}$, at $x = '+nStr(h)+'$.') ]);
   }
 };
 
@@ -1491,10 +1601,11 @@ const tChallengingDisguised = {
     return Q('chd|5|4',
       [ T('Solve the equation $4^x - 5(2^x) + 4 = 0$.') ],
       [{ text: '$x = 0$ or $x = 2$' }],
-      [ T('Notice that $4^x = (2^x)^2 = 2^{2x}$.'),
-        T('Let $y = 2^x$. The equation becomes $y^2 - 5y + 4 = 0$.'),
-        T('Factorise: $(y - 1)(y - 4) = 0  \\Rightarrow  y = 1$ or $y = 4$.'),
-        T('$2^x = 1 \\Rightarrow x = 0$;  $2^x = 4 \\Rightarrow x = 2$.') ]);
+      [ T('Notice that $4^x = (2^2)^x = 2^{2x} = (2^x)^2$.'),
+        T('Let $y = 2^x$. Then $4^x = y^2$ and the equation becomes  $y^2 - 5y + 4 = 0$.'),
+        T('Factorise:  $(y - 1)(y - 4) = 0$, so $y = 1$ or $y = 4$.'),
+        T('$2^x = 1 = 2^0 \\Rightarrow x = 0$, and $2^x = 4 = 2^2 \\Rightarrow x = 2$.'),
+        T('Therefore  $x = 0$ or $x = 2$.') ]);
   }
 };
 
@@ -1511,16 +1622,17 @@ const tExtraDistinctRoots = {
     const g = gcd(m*m, 4);
     const num = m*m / g;
     const den = 4 / g;
-    const fracStr = den === 1 ? String(num) : `${num}/${den}`;
+    const boundTex = den === 1 ? MINUS + String(num) : MINUS + '\\frac{' + num + '}{' + den + '}';
 
     return Q('edr|'+m+'|'+n,
       [ T(`Find all values of $k$ for which the equation $${eq}$ has two distinct real roots.`) ],
-      [{ text: `$k > -${fracStr}, k \\neq 0$` }],
-      [ T(`For two distinct real roots, we need $a \\neq 0$ and $\\Delta > 0$.`),
-        T(`Here $a = k$, so $k \\neq 0$.`),
-        T(`$\\Delta = (2k - ${m})^2 - 4(k)(k - ${n}) = 4k^2 - ${4*m}k + ${m*m} - 4k^2 + ${4*n}k = ${4*(n-m)}k + ${m*m}$.`),
-        T(`So $${4*(n-m)}k + ${m*m} > 0 \\Rightarrow k > -${fracStr}$.`),
-        T(`Therefore, $k > -${fracStr}$ and $k \\neq 0$.`) ]);
+      [{ text: `$k > ${boundTex}, \\ k \\neq 0$` }],
+      [ T(`For two distinct real roots we need $a \\neq 0$ (so the equation really is quadratic) and $\\Delta > 0$.`),
+        T(`Here $a = k$, so we must have $k \\neq 0$.`),
+        T(`Find the discriminant:  $\\Delta = b^2 - 4ac = (2k - ${m})^2 - 4(k)(k - ${n})$.`),
+        T(`Expand:  $4k^2 - ${4*m}k + ${m*m} - (4k^2 - ${4*n}k) = ${4*(n-m)}k + ${m*m}$.`),
+        T(`We need  $${4*(n-m)}k + ${m*m} > 0$, so  $${4*(n-m)}k > -${m*m}$, giving  $k > ${boundTex}$.`),
+        T(`Combining with $k \\neq 0$:  $k > ${boundTex}$ and $k \\neq 0$.`) ]);
   }
 };
 
@@ -1537,11 +1649,14 @@ const tExtraTwoIneq = {
         T(`$${eq1} \\quad \\text{and} \\quad ${eq2}$.`),
         T(`Give your answer in surd form.`) ],
       [{ text: ans }],
-      [ T(`First inequality: $x^2 - ${2*p}x + ${p*p - q} = 0$ gives $x = ${p} \\pm \\sqrt{${q}}$.`),
-        T(`Since the parabola opens upward, the solution is $${p} - \\sqrt{${q}} < x < ${p} + \\sqrt{${q}}$.`),
-        T(`Second inequality: $x^2 - ${r+s}x + ${r*s} = 0$ gives $x = ${r}$ or $x = ${s}$.`),
-        T(`The solution is $x \\le ${r}$ or $x \\ge ${s}$.`),
-        T(`The intersection of these two regions is $${p} - \\sqrt{${q}} < x \\le ${r}$ or $${s} \\le x < ${p} + \\sqrt{${q}}$.`) ]);
+      [ T(`First inequality: set $x^2 - ${2*p}x + ${p*p - q} = 0$ and use the quadratic formula.`),
+        T(`The discriminant is  $(${2*p})^2 - 4(1)(${p*p - q}) = ${4*p*p} - ${4*(p*p-q)} = ${4*q}$.`),
+        T(`So  $x = \\frac{${2*p} \\pm \\sqrt{${4*q}}}{2} = \\frac{${2*p} \\pm 2\\sqrt{${q}}}{2} = ${p} \\pm \\sqrt{${q}}$.`),
+        T(`The parabola opens upwards, so it is negative between the roots:  $${p} - \\sqrt{${q}} < x < ${p} + \\sqrt{${q}}$.`),
+        T(`Second inequality:  $x^2 - ${r+s}x + ${r*s} = (x - ${r})(x - ${s}) \\ge 0$.`),
+        T(`This is $\\ge 0$ outside the roots:  $x \\le ${r}$ or $x \\ge ${s}$.`),
+        T(`Now combine the two regions. The interval $(${p} - \\sqrt{${q}},\\ ${p} + \\sqrt{${q}})$ overlaps $x \\le ${r}$ on the left and $x \\ge ${s}$ on the right.`),
+        T(`Therefore  $${p} - \\sqrt{${q}} < x \\le ${r}$ or $${s} \\le x < ${p} + \\sqrt{${q}}$.`) ]);
   }
 };
 
@@ -1557,11 +1672,13 @@ const tExtraParamIneq = {
         T(`State clearly for which values of $p$ any solutions exist at all.`),
         T(`(b) Find the values of $p$ for which $x = 0$ satisfies this inequality.`) ],
       [{ text: `a) $p - \\sqrt{p + ${c}} < x < p + \\sqrt{p + ${c}}$, exists if $p > -${c}$.  b) $-${m} < p < ${m+1}$` }],
-      [ T(`(a) Complete the square: $(x - p)^2 - (p + ${c}) < 0 \\Rightarrow (x - p)^2 < p + ${c}$.`),
-        T(`For solutions to exist, we need $p + ${c} > 0 \\Rightarrow p > -${c}$.`),
-        T(`The solution is $p - \\sqrt{p + ${c}} < x < p + \\sqrt{p + ${c}}$.`),
-        T(`(b) Substitute $x = 0$: $p^2 - p - ${c} < 0$.`),
-        T(`Factorise: $(p - ${m+1})(p + ${m}) < 0 \\Rightarrow -${m} < p < ${m+1}$.`) ]);
+      [ T(`(a) Complete the square in $x$:  $x^2 - 2px + p^2 - p - ${c} = (x - p)^2 - (p + ${c})$.`),
+        T(`So the inequality becomes  $(x - p)^2 < p + ${c}$.`),
+        T(`A square is always $\\ge 0$, so solutions exist only when $p + ${c} > 0$, i.e. $p > -${c}$.`),
+        T(`When this holds, take square roots:  $|x - p| < \\sqrt{p + ${c}}$, so  $p - \\sqrt{p + ${c}} < x < p + \\sqrt{p + ${c}}$.`),
+        T(`(b) Substitute $x = 0$:  $p^2 - p - ${c} < 0$.`),
+        T(`Factorise:  $(p - ${m+1})(p + ${m}) < 0$.`),
+        T(`The roots are $p = ${m+1}$ and $p = -${m}$. The parabola opens upwards, so it is negative between the roots:  $-${m} < p < ${m+1}$.`) ]);
   }
 };
 
@@ -1571,17 +1688,24 @@ const tExtraSymmetric = {
     const a = pick([2, 3, 4, 5]);
     const b = a*a - 1;
     const c = 4*a*a - 2;
+    let k = 1, m = b;
+    for (let d = 2; d*d <= m; d++){
+      while (m % (d*d) === 0){ m /= d*d; k *= d; }
+    }
+    const rootTerm = m === 1 ? String(k) : ((k === 1 ? '' : k) + '\\sqrt{' + m + '}');
+    const coeff = 4*a*k;
     return Q('esy|'+a+'|'+b,
       [ T(`Solve, for real $x$,`) ,
         T(`$x^2 + \\frac{1}{x^2} = ${c}$`),
         T(`giving all your answers in their simplest surd form.`) ],
-      [{ text: `$x = \\pm (${a} \\pm \\sqrt{${b}})$` }],
-      [ T(`Multiply by $x^2$: $x^4 - ${c}x^2 + 1 = 0$.`),
-        T(`Let $y = x^2$. Then $y^2 - ${c}y + 1 = 0$.`),
-        T(`$y = \\frac{${c} \\pm \\sqrt{${c*c} - 4}}{2} = \\frac{${c} \\pm \\sqrt{${c*c - 4}}}{2}$.`),
-        T(`Notice that $x^2 = ${a*a} + ${b} \\pm 2(${a})\\sqrt{${b}}$.`),
-        T(`So $x^2 = (${a} \\pm \\sqrt{${b}})^2$.`),
-        T(`Therefore, $x = \\pm (${a} \\pm \\sqrt{${b}})$.`) ]);
+      [{ text: `$x = \\pm (${a} \\pm ${rootTerm})$` }],
+      [ T(`Multiply every term by $x^2$ (with $x \\neq 0$):  $x^4 - ${c}x^2 + 1 = 0$.`),
+        T(`Let $y = x^2$. Then $x^4 = y^2$ and the equation becomes  $y^2 - ${c}y + 1 = 0$.`),
+        T(`Use the quadratic formula:  $y = \\frac{${c} \\pm \\sqrt{${c}^2 - 4}}{2} = \\frac{${c} \\pm \\sqrt{${c*c - 4}}}{2}$.`),
+        T(`Now $${c*c - 4} = 16 \\times ${a*a} \\times ${b}$, so  $\\sqrt{${c*c - 4}} = 4 \\times ${a} \\times ${rootTerm} = ${coeff}\\sqrt{${m}}$.`),
+        T(`Thus  $y = \\frac{${c} \\pm ${coeff}\\sqrt{${m}}}{2} = ${c/2} \\pm ${coeff/2}\\sqrt{${m}}$.`),
+        T(`Write this as a perfect square:  $y = ${a*a} + ${b} \\pm 2 \\times ${a} \\times ${rootTerm} = (${a} \\pm ${rootTerm})^2$.`),
+        T(`Since $y = x^2$, we get  $x = \\pm(${a} \\pm ${rootTerm})$.`) ]);
   }
 };
 
@@ -1594,12 +1718,15 @@ const tExtraMinimum = {
         T(`(b) Hence, or otherwise, show that $x + \\frac{${c}}{x} \\ge 2\\sqrt{${c}}$ for all $x > 0$,`),
         T(`and find the value of $x$ for which equality holds.`) ],
       [{ text: `a) $k \\le -2\\sqrt{${c}}$ or $k \\ge 2\\sqrt{${c}}$.  b) equality at $x = \\sqrt{${c}}$` }],
-      [ T(`(a) For real roots, $\\Delta \\ge 0$: $k^2 - 4(${c}) \\ge 0 \\Rightarrow k^2 \\ge ${4*c}$.`),
-        T(`So $k \\le -2\\sqrt{${c}}$ or $k \\ge 2\\sqrt{${c}}$.`),
-        T(`(b) Consider the equation $x^2 - kx + ${c} = 0$ with $k = x + \\frac{${c}}{x}$.`),
-        T(`For this to have real roots, we need $k \\ge 2\\sqrt{${c}}$ (since $x>0$, $k>0$).`),
-        T(`So $x + \\frac{${c}}{x} \\ge 2\\sqrt{${c}}$.`),
-        T(`Equality holds when $\\Delta = 0$, i.e. $x^2 - 2\\sqrt{${c}}x + ${c} = 0 \\Rightarrow (x - \\sqrt{${c}})^2 = 0 \\Rightarrow x = \\sqrt{${c}}$.`) ]);
+      [ T(`(a) A quadratic has real roots when $\\Delta \\ge 0$. Here $a = 1$, $b = -k$ and $c = ${c}$, so`),
+        T(`$\\Delta = (-k)^2 - 4(1)(${c}) = k^2 - ${4*c} \\ge 0$, i.e. $k^2 \\ge ${4*c}$.`),
+        T(`Taking square roots:  $k \\le -2\\sqrt{${c}}$ or $k \\ge 2\\sqrt{${c}}$.`),
+        T(`(b) Let $k = x + \\frac{${c}}{x}$ and consider  $t^2 - kt + ${c} = 0$.`),
+        T(`Substituting $t = x$ gives  $x^2 - (x + \\frac{${c}}{x})x + ${c} = x^2 - x^2 - ${c} + ${c} = 0$, so $t = x$ is a real root.`),
+        T(`A quadratic with a real root has $\\Delta \\ge 0$, so  $k^2 - 4(${c}) \\ge 0$.`),
+        T(`For $x > 0$ we have $k = x + \\frac{${c}}{x} > 0$, so the valid part is  $k \\ge 2\\sqrt{${c}}$.`),
+        T(`That is  $x + \\frac{${c}}{x} \\ge 2\\sqrt{${c}}$.`),
+        T(`Equality needs $\\Delta = 0$, i.e. a repeated root, so $x = \\frac{k}{2}$. Then $2x = x + \\frac{${c}}{x}$, giving $x^2 = ${c}$ and hence $x = \\sqrt{${c}}$.`) ]);
   }
 };
 
@@ -1705,8 +1832,9 @@ function renderMath(text) {
   let html = '';
   for (let p of parts) {
     if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
       try {
-        html += katex.renderToString(p.slice(1, -1), { throwOnError: false, displayMode: false });
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
       } catch(e) {
         html += esc(p);
       }
@@ -1785,7 +1913,6 @@ const revealBtn = document.getElementById('revealBtn');
 
 let currentQuestions = [];
 let lastSheetPages = [];
-let lastAnswerPages = [];
 let revealState = false;
 
 function sheetTitle(){ return titleInput.value.trim() || 'Quadratic Functions — Revision'; }
@@ -1793,7 +1920,6 @@ function sheetTitle(){ return titleInput.value.trim() || 'Quadratic Functions �
 function renderSheet(){
   const sx = window.scrollX, sy = window.scrollY;
   lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
-  lastAnswerPages = layoutCompactAnswers({ title: sheetTitle(), questions: currentQuestions, seed: seedInput.value });
   drawHTML(lastSheetPages);
   pagesEl.classList.toggle('revealed', revealState);
   fitPage();
@@ -1850,8 +1976,7 @@ document.getElementById('dlBtn').addEventListener('click', () => {
   downloadPDF(lastSheetPages, 'quadratics-'+safeFilename(sheetTitle())+'-'+seedInput.value+'.pdf');
 });
 document.getElementById('dlAnsBtn').addEventListener('click', () => {
-  if (!lastAnswerPages.length) return;
-  downloadPDF(lastAnswerPages, 'quadratics-'+safeFilename(sheetTitle())+'-ANSWERS-'+seedInput.value+'.pdf');
+  printAnswersHTML();
 });
 document.getElementById('printBtn').addEventListener('click', () => window.print());
 seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
@@ -1921,6 +2046,95 @@ document.getElementById('tpReset').addEventListener('click', () => {
   try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
   buildTopicsPanel(); scheduleRegen();
 });
+
+/* ============================================================
+   Answers + full worked solutions (printable window)
+   ============================================================ */
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (Array.isArray(q.solution) && q.solution.length){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + renderMath(b.text) + '</div>';
+        }
+      }
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers &amp; Solutions</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-sub { text-align: center; color: #555; font-size: 9.5pt; margin: -4mm 0 6mm 0; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 2pt 0; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers &amp; Solutions</h1>\n' +
+    '<div class="qa-sub">Full worked solutions for every question</div>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
 
 /* Boot */
 function boot(){
