@@ -132,8 +132,8 @@
   Black-numbered questions are warm-up questions and are placed first; green-numbered
   questions are quick practice and follow them. Blue-numbered questions are core practice
   (complete-the-expansion, coefficient, first-four-terms and term-recovery questions);
-  red-numbered questions are challenge questions on constant terms, named terms and
-  two-variable expansions.
+  red-numbered questions are challenge questions on constant terms, named terms,
+  two-variable expansions, parameter recovery and greatest coefficients.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and, where available, exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -2764,7 +2764,8 @@ const RED_CONSTANT = [
   { a:2, b:3,  p:2, q:1, n:6 },
   { a:3, b:-2, p:2, q:1, n:3 },
   { a:1, b:-3, p:2, q:1, n:6 },
-  { a:2, b:-3, p:1, q:2, n:6 }
+  { a:2, b:-3, p:1, q:2, n:6 },
+  { a:2, b:-5, p:1, q:2, n:12 }
 ];
 
 const tRedConstantTerm = {
@@ -2885,8 +2886,9 @@ const tRedTwoVariableComplete = {
     sol.push(T('Therefore the complete expansion is'));
     sol.push(T('$' + base + '^{' + n + '} = ' + fullTex + '$.'));
     return Q('rtv|' + a + '|' + n + '|' + b + '|' + u + '|' + v + '|' + s + '|' + t,
-      [ T('The expansion of $' + base + '^{' + n + '}$ begins with'),
-        T('$' + beginTex + '$.'),
+      [ T('The expansion of'),
+        T('$' + base + '^{' + n + '}$'),
+        T('begins with $' + beginTex + '$.'),
         T('a  Write down the value of $n$. [1]'),
         T('b  Complete and simplify the expansion. [3]') ],
       [ { text:'(a) $n = ' + n + '$' }, { text:'(b) ' + expandAnswerTex(allTerms) } ],
@@ -2931,6 +2933,381 @@ const tRedReverseConstant = {
 };
 
 /* ============================================================
+   RED TOPICS — additional challenge variants
+   ============================================================ */
+
+function rootWord(r){
+  if (r === 2) return 'square root';
+  if (r === 3) return 'cube root';
+  if (r === 4) return 'fourth root';
+  if (r === 5) return 'fifth root';
+  if (r === 6) return 'sixth root';
+  return 'root';
+}
+
+function expTex(lead, slope){
+  if (slope === 0) return String(lead);
+  if (lead === 0){
+    if (slope === 1) return 'r';
+    if (slope === -1) return MINUS + 'r';
+    return (slope < 0 ? MINUS : '') + Math.abs(slope) + 'r';
+  }
+  if (slope === 1) return lead + ' + r';
+  if (slope === -1) return lead + ' ' + MINUS + ' r';
+  return lead + (slope < 0 ? ' ' + MINUS + ' ' : ' + ') + Math.abs(slope) + 'r';
+}
+
+function redTwoVarSignedSecondTex(cfg){
+  const b = cfg.b, s = cfg.s, t = cfg.t;
+  let num = String(b);
+  if (s > 0) num = (b === 1 ? '' : String(b)) + 'x' + (s === 1 ? '' : '^{' + s + '}');
+  return '\\frac{' + num + '}{' + (t === 1 ? 'y' : 'y^{' + t + '}') + '}';
+}
+
+function redTwoVarSignedBaseTex(cfg){
+  const f1 = redTwoVarFactorTex(cfg, 0);
+  const f2 = redTwoVarSignedSecondTex(cfg);
+  const sign = cfg.sign < 0 ? ' ' + MINUS + ' ' : ' + ';
+  return '\\left(' + f1 + sign + f2 + '\\right)';
+}
+
+function redTwoVarSignedTerms(cfg){
+  const terms = [];
+  for (let r = 0; r <= cfg.n; r++){
+    const c = C(cfg.n, r) * Math.pow(cfg.a, cfg.n - r) * Math.pow(cfg.sign * cfg.b, r);
+    const xe = cfg.u * (cfg.n - r) + cfg.s * r;
+    const ye = cfg.v * (cfg.n - r) - cfg.t * r;
+    terms.push({ c:c, factors:[{v:'x', p:xe}, {v:'y', p:ye}] });
+  }
+  return terms;
+}
+
+function redTwoVarSignedGeneralTex(cfg){
+  const n = cfg.n;
+  const f1 = redTwoVarFactorTex(cfg, 0);
+  const f2 = redTwoVarSignedSecondTex(cfg);
+  const sign = cfg.sign < 0 ? MINUS : '';
+  const raw = '\\binom{' + n + '}{r}(' + f1 + ')^{' + n + '-r}\\left(' +
+              sign + f2 + '\\right)^r';
+  const aPart = cfg.a === 1 ? '' : cfg.a + '^{' + n + '-r}';
+  const bPart = '(' + nStr(cfg.sign * cfg.b) + ')^r';
+  const simpl = '\\binom{' + n + '}{r}' + aPart + bPart +
+    'x^{' + expTex(cfg.u * n, cfg.s - cfg.u) + '}' +
+    'y^{' + expTex(cfg.v * n, -(cfg.v + cfg.t)) + '}';
+  return { raw:raw, simpl:simpl };
+}
+
+/* R5. Two-variable expansion with a negative second term. */
+const RED_TWO_VAR_SIGNED = [
+  { a:2, b:3, n:4, u:2, v:1, s:1, t:1, sign:-1 },
+  { a:3, b:2, n:3, u:1, v:2, s:2, t:1, sign:-1 },
+  { a:2, b:4, n:3, u:3, v:1, s:0, t:2, sign:-1 },
+  { a:2, b:3, n:4, u:1, v:1, s:1, t:1, sign:-1 },
+  { a:3, b:5, n:3, u:2, v:1, s:1, t:1, sign:-1 }
+];
+
+const tRedTwoVariableSigned = {
+  id:'red-two-variable-signed', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_TWO_VAR_SIGNED);
+    const n = cfg.n;
+    const terms = redTwoVarSignedTerms(cfg);
+    const base = redTwoVarSignedBaseTex(cfg);
+    const beginTex = termsTex([terms[0], terms[1]]);
+    const fullTex = termsTex(terms);
+    const firstTermTex = monoTermTex(terms[0].c, terms[0].factors, true);
+    const f1 = redTwoVarFactorTex(cfg, 0);
+    const f2 = redTwoVarSignedSecondTex(cfg);
+    const sign = cfg.sign < 0 ? MINUS : '';
+    const g = redTwoVarSignedGeneralTex(cfg);
+    const sol = [
+      T('(a) The first term is obtained by taking $' + f1 + '$ from every bracket:'),
+      T('$(' + f1 + ')^{' + n + '} = ' + firstTermTex + '$.'),
+      T('Comparing the coefficient gives $' + cfg.a + '^{' + n + '} = ' +
+        Math.pow(cfg.a, n) + '$, so $n = ' + n + '$.'),
+      T('The powers agree: the $x$-power is $' + cfg.u + ' \\times ' + n + ' = ' +
+        (cfg.u * n) + '$ and the $y$-power is $' + cfg.v + ' \\times ' + n + ' = ' +
+        (cfg.v * n) + '$.'),
+      T('(b) The general term is $' + g.raw + '$.'),
+      T('$= ' + g.simpl + '$.')
+    ];
+    for (let r = 0; r <= n; r++){
+      sol.push(T('$r = ' + r + '$:  $' + binomTex(n, r) + '(' + f1 + ')^{' + (n - r) +
+        '}\\left(' + sign + f2 + '\\right)^{' + r + '} = ' +
+        monoTermTex(terms[r].c, terms[r].factors, true) + '$.'));
+    }
+    sol.push(T('Adding the terms gives'));
+    sol.push(T('$' + base + '^{' + n + '} = ' + fullTex + '$.'));
+    return Q('rtvs|' + cfg.a + '|' + cfg.b + '|' + cfg.n + '|' + cfg.u + '|' +
+      cfg.v + '|' + cfg.s + '|' + cfg.t,
+      [ T('The expansion of'),
+        T('$' + base + '^{' + n + '}$'),
+        T('begins with $' + beginTex + '$.'),
+        T('a  Write down the value of $n$. [1]'),
+        T('b  Complete and simplify the expansion. [4]') ],
+      [ { text:'(a) $n = ' + n + '$' },
+        { text:'(b) ' + expandAnswerTex(terms) } ],
+      sol);
+  }
+};
+
+/* R6. Recover a, b and n from the first two terms of a two-variable expansion. */
+const RED_TWO_VAR_RECOVER = [
+  { a:2, b:3, n:3, u:2, v:1, s:1, t:1, sign:1 },
+  { a:3, b:2, n:3, u:1, v:2, s:2, t:1, sign:1 },
+  { a:2, b:3, n:4, u:3, v:0, s:0, t:1, sign:1 },
+  { a:2, b:5, n:3, u:1, v:1, s:1, t:1, sign:1 },
+  { a:3, b:4, n:2, u:2, v:1, s:0, t:2, sign:1 }
+];
+
+function redTwoVarSymbolicBaseTex(cfg){
+  const first = 'a' + powTex('x', cfg.u) + powTex('y', cfg.v);
+  const num = cfg.s === 0 ? 'b' : 'b' + powTex('x', cfg.s);
+  const second = '\\frac{' + num + '}{' + powTex('y', cfg.t) + '}';
+  return '\\left(' + first + ' + ' + second + '\\right)';
+}
+
+const tRedTwoVariableRecover = {
+  id:'red-two-variable-recover', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_TWO_VAR_RECOVER);
+    const n = cfg.n, a = cfg.a, b = cfg.b, u = cfg.u, v = cfg.v, s = cfg.s, t = cfg.t;
+    const terms = redTwoVarSignedTerms(cfg);
+    const beginTex = termsTex([terms[0], terms[1]]);
+    const fullTex = termsTex(terms);
+    const baseSym = redTwoVarSymbolicBaseTex(cfg);
+    const firstTermTex = monoTermTex(terms[0].c, terms[0].factors, true);
+    const secondTermTex = monoTermTex(terms[1].c, terms[1].factors, true);
+    const secondFactorSym = '\\frac{' + (s === 0 ? 'b' : 'b' + powTex('x', s)) +
+      '}{' + powTex('y', t) + '}';
+    const secondCoefBase = n * Math.pow(a, n - 1);
+    const g = redTwoVarSignedGeneralTex(cfg);
+    const sol = [
+      T('(a) The first term is $(a' + powTex('x', u) + powTex('y', v) + ')^{' + n +
+        '} = a^{' + n + '}' + powTex('x', u * n) + powTex('y', v * n) + '$.'),
+      T('Comparing with $' + firstTermTex + '$, the coefficient gives $a^{' + n +
+        '} = ' + Math.pow(a, n) + '$, so $a = ' + a + '$.'),
+      T('The $x$-power is $' + u + 'n = ' + (u * n) + '$, so $n = ' + n + '$.')
+    ];
+    if (v > 0){
+      sol.push(T('The $y$-power is $' + v + 'n = ' + (v * n) +
+        '$, which agrees with $n = ' + n + '$.'));
+    } else {
+      sol.push(T('There is no $y$ in the first term, which agrees with $v = 0$.'));
+    }
+    sol.push(T('The second term is $\\binom{' + n + '}{1}(a' + powTex('x', u) +
+      powTex('y', v) + ')^{' + (n - 1) + '}\\left(' + secondFactorSym +
+      '\\right) = ' + n + 'a^{' + (n - 1) + '}b' +
+      powTex('x', u * (n - 1) + s) + powTex('y', v * (n - 1) - t) + '$.'));
+    sol.push(T('Substituting $a = ' + a + '$ gives $' + secondCoefBase + 'b' +
+      powTex('x', u * (n - 1) + s) + powTex('y', v * (n - 1) - t) + '$.'));
+    sol.push(T('Comparing with $' + secondTermTex + '$, $' + secondCoefBase +
+      'b = ' + terms[1].c + '$, so $b = ' + b + '$.'));
+    sol.push(T('(b) The general term is $' + g.raw + '$.'));
+    sol.push(T('$= ' + g.simpl + '$.'));
+    for (let r = 0; r <= n; r++){
+      sol.push(T('$r = ' + r + '$:  $' + binomTex(n, r) + '(' + redTwoVarFactorTex(cfg, 0) +
+        ')^{' + (n - r) + '}\\left(' + redTwoVarSignedSecondTex(cfg) + '\\right)^{' + r +
+        '} = ' + monoTermTex(terms[r].c, terms[r].factors, true) + '$.'));
+    }
+    sol.push(T('Adding the terms gives'));
+    sol.push(T('$' + redTwoVarSymbolicBaseTex(cfg) + '^{' + n + '} = ' + fullTex + '$.'));
+    return Q('rtvr|' + a + '|' + b + '|' + n + '|' + u + '|' + v + '|' + s + '|' + t,
+      [ T('The expansion of $' + baseSym + '^{' + n + '}$,'),
+        T('where $a$, $b$ and $n$ are positive integers, begins with'),
+        T('$' + beginTex + '$.'),
+        T('a  Find the values of $a$, $b$ and $n$. [4]'),
+        T('b  Complete and simplify the expansion. [4]') ],
+      [ { text:'(a) $a = ' + a + ',\\ b = ' + b + ',\\ n = ' + n + '$' },
+        { text:'(b) ' + expandAnswerTex(terms) } ],
+      sol);
+  }
+};
+
+/* R7. Given the constant term, recover a parameter in the first factor. */
+const RED_CONST_PARAM = [
+  { p:1, q:2, n:6, b:2, k:2 },
+  { p:2, q:1, n:6, b:2, k:3 },
+  { p:1, q:1, n:6, b:3, k:2 },
+  { p:1, q:3, n:4, b:4, k:2 }
+];
+
+const tRedConstantParameter = {
+  id:'red-constant-parameter', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_CONST_PARAM);
+    const p = cfg.p, q = cfg.q, n = cfg.n, b = cfg.b, k = cfg.k;
+    const r = (p * n) / (p + q);
+    const exp = n - r;
+    const coefBase = C(n, r) * Math.pow(b, r);
+    const target = coefBase * Math.pow(k, exp);
+    const base = '\\left(k' + powTex('x', p) + ' + \\frac{' + b + '}{' +
+      powTex('x', q) + '}\\right)^{' + n + '}';
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}(k' + powTex('x', p) + ')^{' +
+        n + '-r}\\left(\\frac{' + b + '}{' + powTex('x', q) + '}\\right)^r$.'),
+      T('$= \\binom{' + n + '}{r}k^{' + n + '-r}' + b + '^r x^{' + (p * n) +
+        ' - ' + (p + q) + 'r}$.'),
+      T('For the constant term the power of $x$ is zero: $' + (p * n) + ' - ' +
+        (p + q) + 'r = 0$, so $r = ' + r + '$.'),
+      T('The constant term is $\\binom{' + n + '}{' + r + '}k^{' + exp + '}' +
+        b + '^{' + r + '} = ' + coefBase + 'k^{' + exp + '}$.'),
+      T('Set $' + coefBase + 'k^{' + exp + '} = ' + target + '$, so $k^{' +
+        exp + '} = ' + (target / coefBase) + '$.'),
+      T('Taking the positive ' + rootWord(exp) + ', $k = ' + k + '$.')
+    ];
+    return Q('rcp|' + p + '|' + q + '|' + n + '|' + b,
+      [ T('The constant term in the expansion of'),
+        T('$' + base + '$'),
+        T('is $' + target + '$. Given that $k$ is a positive constant, find $k$. [4]') ],
+      [ { text:'$k = ' + k + '$' } ], sol);
+  }
+};
+
+/* R8. Given the coefficient of a named power, recover a parameter. */
+const RED_TERM_PARAM = [
+  { p:2, q:1, n:7, m:5, k:3 },
+  { p:1, q:2, n:8, m:2, k:4 },
+  { p:2, q:1, n:6, m:3, k:2 },
+  { p:1, q:1, n:6, m:2, k:4 }
+];
+
+const tRedTermParameter = {
+  id:'red-term-parameter', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_TERM_PARAM);
+    const p = cfg.p, q = cfg.q, n = cfg.n, m = cfg.m, k = cfg.k;
+    const r = (p * n - m) / (p + q);
+    const coefBase = C(n, r);
+    const target = coefBase * Math.pow(k, r);
+    const base = '\\left(' + powTex('x', p) + ' + \\frac{k}{' + powTex('x', q) +
+      '}\\right)^{' + n + '}';
+    const sol = [
+      T('The general term is $\\binom{' + n + '}{r}(' + powTex('x', p) + ')^{' +
+        n + '-r}\\left(\\frac{k}{' + powTex('x', q) + '}\\right)^r$.'),
+      T('$= \\binom{' + n + '}{r}k^r x^{' + (p * n) + ' - ' + (p + q) + 'r}$.'),
+      T('For the term in $' + powTex('x', m) + '$, the power of $x$ is $' + m + '$:'),
+      T('$' + (p * n) + ' - ' + (p + q) + 'r = ' + m + '$, so $r = ' + r + '$.'),
+      T('The coefficient of $' + powTex('x', m) + '$ is $\\binom{' + n + '}{' + r +
+        '}k^{' + r + '} = ' + coefBase + 'k^{' + r + '}$.'),
+      T('Set $' + coefBase + 'k^{' + r + '} = ' + target + '$, so $k^{' + r +
+        '} = ' + (target / coefBase) + '$.'),
+      T('Taking the positive ' + rootWord(r) + ', $k = ' + k + '$.')
+    ];
+    return Q('rtp|' + p + '|' + q + '|' + n + '|' + m,
+      [ T('The coefficient of $' + powTex('x', m) + '$ in the expansion of'),
+        T('$' + base + '$'),
+        T('is $' + target + '$. Given that $k$ is a positive constant, find $k$. [4]') ],
+      [ { text:'$k = ' + k + '$' } ], sol);
+  }
+};
+
+/* R9. Find the term with the greatest coefficient. */
+const RED_GREATEST = [
+  { a:2, b:3, n:6 },
+  { a:3, b:2, n:6 },
+  { a:1, b:2, n:6 },
+  { a:2, b:5, n:5 },
+  { a:3, b:4, n:5 }
+];
+
+const tRedGreatestCoefficient = {
+  id:'red-greatest-coefficient', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_GREATEST);
+    const a = cfg.a, b = cfg.b, n = cfg.n;
+    const top = n * b - a;
+    const bottom = a + b;
+    const rMax = Math.floor(top / bottom) + 1;
+    const coef = function(r){ return C(n, r) * Math.pow(a, n - r) * Math.pow(b, r); };
+    const cMax = coef(rMax);
+    const ratioBefore = rMax > 0
+      ? fracTex((n - rMax + 1) * b, rMax * a) : null;
+    const ratioAfter = rMax < n
+      ? fracTex((n - rMax) * b, (rMax + 1) * a) : null;
+    const termTex = monoTermTex(cMax, [{v:'x', p:rMax}], true);
+    const sol = [
+      T('The coefficient of $x^r$ is $c_r = \\binom{' + n + '}{r}' + a + '^{' +
+        n + '-r}' + b + '^r$.'),
+      T('Compare consecutive coefficients:'),
+      T('$\\frac{c_{r+1}}{c_r} = \\frac{\\binom{' + n + '}{r+1}}{\\binom{' + n +
+        '}{r}} \\cdot \\frac{' + b + '}{' + a + '} = \\frac{' + n + '-r}{r+1}\\cdot\\frac{' +
+        b + '}{' + a + '}$.'),
+      T('The coefficients increase while this ratio is greater than 1:'),
+      T('$\\frac{' + n + '-r}{r+1}\\cdot\\frac{' + b + '}{' + a + '} > 1 \\iff (' +
+        n + '-r)\\cdot ' + b + ' > (r+1)\\cdot ' + a + '$.'),
+      T('This simplifies to $' + (n * b) + ' - ' + a + ' > ' + bottom + 'r$, i.e. $' +
+        top + ' > ' + bottom + 'r$.'),
+      T('So the coefficients increase for $r < ' + fracTex(top, bottom) + '$.'),
+      T('The largest integer below this value is ' + (rMax - 1) +
+        ', so the greatest coefficient is at $r = ' + rMax + '$.')
+    ];
+    if (ratioBefore !== null){
+      sol.push(T('Check: $\\frac{c_{' + rMax + '}}{c_{' + (rMax - 1) + '}} = ' +
+        ratioBefore + ' > 1$, so $c_{' + rMax + '} > c_{' + (rMax - 1) + '}$.'));
+    }
+    if (ratioAfter !== null){
+      sol.push(T('Also $\\frac{c_{' + (rMax + 1) + '}}{c_{' + rMax + '}} = ' +
+        ratioAfter + ' < 1$, so $c_{' + (rMax + 1) + '} < c_{' + rMax + '}$.'));
+    }
+    sol.push(T('The greatest coefficient is $c_{' + rMax + '} = \\binom{' + n +
+      '}{' + rMax + '}' + a + '^{' + (n - rMax) + '}' + b + '^{' + rMax + '} = ' +
+      cMax + '$.'));
+    sol.push(T('So the term with the greatest coefficient is $' + termTex + '$.'));
+    return Q('rgc|' + a + '|' + b + '|' + n,
+      [ T('In the expansion of $(' + a + ' + ' + b + 'x)^{' + n +
+          '}$, find the term with the greatest coefficient. Give the coefficient and the power of $x$. [5]') ],
+      [ { text:'coefficient $' + cMax + '$, power $' + rMax +
+          '$ (the term $' + termTex + '$)' } ], sol);
+  }
+};
+
+/* R10. Smallest n for which a constant term exists. */
+const RED_SMALLEST_N = [
+  { p:2, q:1, b:1 },
+  { p:3, q:2, b:1 },
+  { p:1, q:2, b:1 },
+  { p:2, q:1, b:2 },
+  { p:3, q:1, b:3 },
+  { p:1, q:3, b:4 }
+];
+
+const tRedSmallestNConstant = {
+  id:'red-smallest-n-constant', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const cfg = pick(RED_SMALLEST_N);
+    const p = cfg.p, q = cfg.q, b = cfg.b;
+    const n = p + q;
+    const r = p;
+    const coef = C(n, r) * Math.pow(b, r);
+    const base = '\\left(' + powTex('x', p) + ' + \\frac{' + b + '}{' +
+      powTex('x', q) + '}\\right)^n';
+    const sol = [
+      T('The general term is $\\binom{n}{r}(' + powTex('x', p) + ')^{n-r}\\left(\\frac{' +
+        b + '}{' + powTex('x', q) + '}\\right)^r$.'),
+      T('$= \\binom{n}{r}' + b + '^r x^{' + p + 'n - ' + (p + q) + 'r}$.'),
+      T('For a constant term the power of $x$ is zero: $' + p + 'n - ' +
+        (p + q) + 'r = 0$, so $r = \\frac{' + p + 'n}{' + (p + q) + '}$.'),
+      T('The numbers $' + p + '$ and $' + (p + q) +
+        '$ have no common factor other than 1: any common factor would also divide $' + q +
+        '$, and $\\gcd(' + p + ',' + q + ') = 1$.'),
+      T('Therefore $' + (p + q) + '$ must divide $n$.'),
+      T('The smallest possible positive value is $n = ' + (p + q) + '$.'),
+      T('For this value, $r = ' + r + '$.'),
+      T('The constant term is $\\binom{' + n + '}{' + r + '}' + b + '^{' + r +
+        '} = ' + coef + '$.')
+    ];
+    return Q('rsnc|' + p + '|' + q + '|' + b,
+      [ T('The expansion of'),
+        T('$' + base + '$,'),
+        T('where $n$ is a positive integer, has a constant term.'),
+        T('a  Find the smallest possible value of $n$. [2]'),
+        T('b  For this value of $n$, find the constant term. [3]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $' + coef + '$' } ], sol);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2958,6 +3335,12 @@ const TOPICS = [
   tRedTermInX,
   tRedTwoVariableComplete,
   tRedReverseConstant,
+  tRedTwoVariableSigned,
+  tRedTwoVariableRecover,
+  tRedConstantParameter,
+  tRedTermParameter,
+  tRedGreatestCoefficient,
+  tRedSmallestNConstant,
   tSolveNFromCoefficient,
   tExpandConditionCubic,
   tCoefficientSpecific,
