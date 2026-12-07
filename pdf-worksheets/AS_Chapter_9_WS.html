@@ -131,7 +131,8 @@
   Generates a <b>two-page</b> worksheet drawn from the AS binomial expansion topic bank.
   Black-numbered questions are warm-up questions and are placed first; green-numbered
   questions are quick practice and follow them. Blue-numbered questions are core practice
-  (complete-the-expansion, coefficient, first-four-terms and term-recovery questions);
+  (complete-the-expansion, coefficient, first-four-terms, term-recovery and recovering
+  <i>n</i> or a coefficient from given terms);
   red-numbered questions are challenge questions on constant terms, named terms,
   two-variable expansions, parameter recovery and greatest coefficients.
   Answers appear on the right when you click <b>Reveal answers</b>; the
@@ -2296,6 +2297,45 @@ const tExpandCombinedPowers = {
   }
 };
 
+/* W10. Image-style warm-up: recover n from simple binomial-coefficient equations. */
+const tBlackFindNFromCoefficients = {
+  id:'black-find-n-from-coefficients', strand:'S9', difficulty:1, badge:'black',
+  gen(){
+    function distinctFrom(count, lo, hi, taken){
+      const out = [];
+      let guard = 0;
+      while (out.length < count && guard++ < 500){
+        const v = ri(lo, hi);
+        if (out.indexOf(v) === -1 && (!taken || taken.indexOf(v) === -1)) out.push(v);
+      }
+      return out;
+    }
+    const nA = distinctFrom(2, 8, 15, []);
+    const nB = distinctFrom(2, 8, 15, nA);
+    const a1 = nA[0], a2 = nA[1], b1 = nB[0], b2 = nB[1];
+    const m1 = C(b1, 2), m2 = C(b2, 2);
+    const sol = [
+      T('Use the binomial coefficient definitions $\\binom{n}{1} = n$ and $\\binom{n}{2} = \\frac{n(n-1)}{2}$.'),
+      T('(a)(i) $\\binom{n}{1} = n$, so $n = ' + a1 + '$.'),
+      T('(a)(ii) Again $\\binom{n}{1} = n$, so $n = ' + a2 + '$.'),
+      T('(b)(i) Set $\\frac{n(n-1)}{2} = ' + m1 + '$.'),
+      T('Multiply both sides by 2: $n(n-1) = ' + (2*m1) + '$.'),
+      T('These are two consecutive positive integers multiplying to $' + (2*m1) + '$. Since $' + b1 + ' \\times ' + (b1-1) + ' = ' + (2*m1) + '$, we have $n = ' + b1 + '$.'),
+      T('The quadratic form is $n^2 - n - ' + (2*m1) + ' = 0$, which factorises as $(n - ' + b1 + ')(n + ' + (b1-1) + ') = 0$. The negative root is rejected, leaving $n = ' + b1 + '$.'),
+      T('(b)(ii) Set $\\frac{n(n-1)}{2} = ' + m2 + '$, so $n(n-1) = ' + (2*m2) + '$.'),
+      T('Since $' + b2 + ' \\times ' + (b2-1) + ' = ' + (2*m2) + '$, the positive solution is $n = ' + b2 + '$.'),
+      T('Equivalently $n^2 - n - ' + (2*m2) + ' = 0$ factorises as $(n - ' + b2 + ')(n + ' + (b2-1) + ') = 0$, giving $n = ' + b2 + '$.')
+    ];
+    return Q('bfnc|' + a1 + '|' + a2 + '|' + b1 + '|' + b2,
+      [ T('Find the value of $n$ in each equation.'),
+        T('a  (i)  $\\binom{n}{1} = ' + a1 + '$        (ii)  $\\binom{n}{1} = ' + a2 + '$'),
+        T('b  (i)  $\\binom{n}{2} = ' + m1 + '$        (ii)  $\\binom{n}{2} = ' + m2 + '$') ],
+      [ { text:'(a) (i) $n = ' + a1 + '$  (ii) $n = ' + a2 + '$' },
+        { text:'(b) (i) $n = ' + b1 + '$  (ii) $n = ' + b2 + '$' } ],
+      sol);
+  }
+};
+
 /* ============================================================
    GREEN TOPICS — quick practice (green badges, difficulty 2)
    These follow the black warm-ups. They mirror the classic
@@ -2726,6 +2766,171 @@ const tBlueQuotientBinomial = {
       [ T('(a) Find the expansion of $' + baseA + '$, in ascending powers of $x$. [3]'),
         T('(b) Hence, by replacing $x$ with $\\frac{1}{x}$, expand $' + baseB + '$. [2]') ],
       [ { text:'(a) ' + expandAnswerTex(posTerms) }, { text:'(b) ' + expandAnswerTex(negTerms) } ],
+      sol);
+  }
+};
+
+/* B6. Image-style: first terms given, recover n then the coefficient a (and x^3). */
+const BLUE_FIRST_TERMS = [
+  { mode:'constant', p:2, n:4 },
+  { mode:'constant', p:2, n:5 },
+  { mode:'constant', p:2, n:6 },
+  { mode:'constant', p:3, n:3 },
+  { mode:'constant', p:3, n:4 },
+  { mode:'linear', q:2, n:6 },
+  { mode:'linear', q:2, n:8 },
+  { mode:'linear', q:2, n:10 },
+  { mode:'linear', q:3, n:5 },
+  { mode:'linear', q:3, n:7 }
+];
+
+const tBlueFirstTermsRecover = {
+  id:'blue-first-terms-recover', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_FIRST_TERMS);
+    if (v.mode === 'constant'){
+      const p = v.p, n = v.n;
+      const pPow = Math.pow(p, n);
+      const aCoef = n * Math.pow(p, n-1);
+      const c3 = C(n,3) * Math.pow(p, n-3);
+      const powers = [];
+      for (let k = 2; k <= n; k++) powers.push('$' + p + '^{' + k + '} = ' + Math.pow(p,k) + '$');
+      const sol = [
+        T('(a) Put $x = 0$. Every term containing $x$ vanishes, so only the constant term remains.'),
+        T('The constant term of $(' + p + ' + x)^n$ is $' + p + '^n$. Comparing with the given constant term: $' + p + '^n = ' + pPow + '$.'),
+        T('Working through the powers: ' + powers.join(', ') + '. So $n = ' + n + '$.'),
+        T('(b) The general term is $\\binom{n}{r}' + p + '^{n-r}x^r$.'),
+        T('The $x$ term uses $r = 1$: coefficient $= \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '} = ' + n + ' \\times ' + Math.pow(p,n-1) + ' = ' + aCoef + '$.'),
+        T('So $a = ' + aCoef + '$.'),
+        T('(c) The $x^3$ term uses $r = 3$: coefficient $= \\binom{' + n + '}{3}' + p + '^{' + (n-3) + '} = ' + C(n,3) + ' \\times ' + Math.pow(p,n-3) + ' = ' + c3 + '$.')
+      ];
+      return Q('bftr|constant|' + p + '|' + n,
+        [ T('It is given that $(' + p + ' + x)^n = ' + pPow + ' + ax + \\ldots$'),
+          T('a  Find the value of $n$. [1]'),
+          T('b  Find the value of $a$. [2]'),
+          T('c  Hence find the coefficient of $x^3$ in the expansion. [2]') ],
+        [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $a = ' + aCoef + '$' }, { text:'(c) $' + c3 + '$' } ],
+        sol);
+    }
+    const q = v.q, n = v.n;
+    const bCoef = n * q;
+    const aCoef = C(n,2) * q * q;
+    const c3 = C(n,3) * q * q * q;
+    const sol = [
+      T('The general term is $\\binom{n}{r}(1)^{n-r}(' + q + 'x)^r = \\binom{n}{r}' + q + '^r x^r$.'),
+      T('(a) The $x$ term uses $r = 1$: coefficient $= \\binom{n}{1}' + q + ' = ' + q + 'n$.'),
+      T('Comparing with the given $x$ coefficient: $' + q + 'n = ' + bCoef + '$, so $n = ' + n + '$.'),
+      T('(b) The $x^2$ term uses $r = 2$: coefficient $= \\binom{' + n + '}{2}' + q + '^2 = ' + C(n,2) + ' \\times ' + (q*q) + ' = ' + aCoef + '$.'),
+      T('So $a = ' + aCoef + '$.'),
+      T('(c) The $x^3$ term uses $r = 3$: coefficient $= \\binom{' + n + '}{3}' + q + '^3 = ' + C(n,3) + ' \\times ' + (q*q*q) + ' = ' + c3 + '$.')
+    ];
+    return Q('bftr|linear|' + q + '|' + n,
+      [ T('It is given that $(1 + ' + q + 'x)^n = 1 + ' + bCoef + 'x + ax^2 + \\ldots$'),
+        T('a  Find the value of $n$. [2]'),
+        T('b  Find the value of $a$. [2]'),
+        T('c  Hence find the coefficient of $x^3$. [2]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $a = ' + aCoef + '$' }, { text:'(c) $' + c3 + '$' } ],
+      sol);
+  }
+};
+
+/* B7. Rich variant: recover n from a named x^2 term of (x + a)^n. */
+const BLUE_SPECIFIC_TERM = [
+  { a:2, n:4 }, { a:2, n:5 }, { a:2, n:6 }, { a:2, n:7 },
+  { a:3, n:4 }, { a:3, n:5 }, { a:3, n:6 }
+];
+
+const tBlueSpecificTermRecoverN = {
+  id:'blue-specific-term-recover-n', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_SPECIFIC_TERM);
+    const a = v.a, n = v.n;
+    const K = C(n,2) * Math.pow(a, n-2);
+    const trials = [];
+    for (let k = 2; k <= n; k++)
+      trials.push('$n = ' + k + '$: $\\binom{' + k + '}{2}' + a + '^{' + (k-2) + '} = ' + (C(k,2)*Math.pow(a,k-2)) + '$');
+    const sol = [
+      T('The general term of $(x + ' + a + ')^n$ is $\\binom{n}{r}x^{n-r}' + a + '^r$.'),
+      T('The term in $x^2$ has $n - r = 2$, so $r = n - 2$.'),
+      T('Its coefficient is $\\binom{n}{n-2}' + a + '^{n-2} = \\binom{n}{2}' + a + '^{n-2}$.'),
+      T('We need $\\binom{n}{2}' + a + '^{n-2} = ' + K + '$. Testing positive integers $n \\ge 2$:'),
+      T(trials.join(';  ') + '.'),
+      T('The first value that gives $' + K + '$ is $n = ' + n + '$. For this fixed value of $' + a + '$, the coefficients increase as $n$ increases, so this is the only solution.')
+    ];
+    return Q('bsn|' + a + '|' + n,
+      [ T('In the expansion of $(x + ' + a + ')^n$, where $n$ is a positive integer, the term in $x^2$ is $' + K + 'x^2$.'),
+        T('Find the value of $n$. [3]') ],
+      [ { text:'$n = ' + n + '$' } ], sol);
+  }
+};
+
+/* B8. Creative context: recover n and k from the first three terms of (1 + kx)^n. */
+const BLUE_SMALL_X = [
+  { n:5, k:2 }, { n:6, k:2 }, { n:7, k:2 }, { n:8, k:2 },
+  { n:5, k:3 }, { n:7, k:3 }, { n:9, k:3 }
+];
+
+const tBlueTwoCoefficientModel = {
+  id:'blue-two-coefficient-model', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_SMALL_X);
+    const n = v.n, k = v.k;
+    const P = n * k;
+    const Qv = C(n,2) * k * k;
+    const ratio = Qv / P;
+    const R = 2 * ratio;
+    const sol = [
+      T('The general term is $\\binom{n}{r}(kx)^r$.'),
+      T('The coefficient of $x$ is $\\binom{n}{1}k = nk$, so $nk = ' + P + '$.'),
+      T('The coefficient of $x^2$ is $\\binom{n}{2}k^2 = \\frac{n(n-1)}{2}k^2$, so $\\frac{n(n-1)}{2}k^2 = ' + Qv + '$.'),
+      T('Divide the second equation by the first:'),
+      T('$\\frac{' + Qv + '}{' + P + '} = \\frac{\\frac{n(n-1)}{2}k^2}{nk} = \\frac{(n-1)k}{2}$.'),
+      T('So $\\frac{(n-1)k}{2} = ' + ratio + '$, giving $(n-1)k = ' + R + '$.'),
+      T('We also have $nk = ' + P + '$. Subtracting the first equation from the second gives:'),
+      T('$nk - (n-1)k = ' + P + ' - ' + R + '$, so $k = ' + k + '$.'),
+      T('Then $n = \\frac{' + P + '}{' + k + '} = ' + n + '$.'),
+      T('Check the $x^2$ coefficient: $\\binom{' + n + '}{2}' + k + '^2 = ' + C(n,2) + ' \\times ' + (k*k) + ' = ' + Qv + '$.')
+    ];
+    return Q('btcm|' + n + '|' + k,
+      [ T('A scientist uses the first three terms of the model $(1 + kx)^n$, where $n$ is a positive integer and $k$ is a positive constant, and obtains'),
+        T('$1 + ' + P + 'x + ' + Qv + 'x^2$.'),
+        T('a  Find the value of $k$. [3]'),
+        T('b  Find the value of $n$. [1]') ],
+      [ { text:'(a) $k = ' + k + '$' }, { text:'(b) $n = ' + n + '$' } ],
+      sol);
+  }
+};
+
+/* B9. Rich variant: recover n and a from the constant and x^2 terms, then find the x term. */
+const BLUE_CONST_X2 = [
+  { p:2, n:5, a:3 }, { p:3, n:4, a:2 }, { p:2, n:6, a:2 },
+  { p:3, n:5, a:2 }, { p:2, n:4, a:3 }
+];
+
+const tBlueConstantAndX2 = {
+  id:'blue-constant-and-x2-recover', strand:'S9', difficulty:3, badge:'blue',
+  gen(){
+    const v = pick(BLUE_CONST_X2);
+    const p = v.p, n = v.n, a = v.a;
+    const Cval = Math.pow(p, n);
+    const denom = C(n,2) * Math.pow(p, n-2);
+    const D = denom * a * a;
+    const xCoef = n * Math.pow(p, n-1) * a;
+    const sol = [
+      T('(a) The constant term is obtained by taking $' + p + '$ from every bracket: $' + p + '^n = ' + Cval + '$.'),
+      T('Since $' + p + '^{' + n + '} = ' + Cval + '$, we have $n = ' + n + '$.'),
+      T('(b) The general term is $\\binom{n}{r}' + p + '^{n-r}(ax)^r$. For the $x^2$ term, $r = 2$:'),
+      T('coefficient $= \\binom{' + n + '}{2}' + p + '^{' + (n-2) + '}a^2 = ' + C(n,2) + ' \\times ' + Math.pow(p,n-2) + 'a^2 = ' + denom + 'a^2$.'),
+      T('So $' + denom + 'a^2 = ' + D + '$, giving $a^2 = ' + (a*a) + '$.'),
+      T('Since $a$ is positive, $a = ' + a + '$.'),
+      T('(c) The $x$ term uses $r = 1$: coefficient $= \\binom{' + n + '}{1}' + p + '^{' + (n-1) + '}a = ' + n + ' \\times ' + Math.pow(p,n-1) + ' \\times ' + a + ' = ' + xCoef + '$.')
+    ];
+    return Q('bcx2|' + p + '|' + n + '|' + a,
+      [ T('The expansion of $(' + p + ' + ax)^n$, where $n$ is a positive integer and $a$ is a positive constant, has first term $' + Cval + '$ and the coefficient of $x^2$ is $' + D + '$.'),
+        T('a  Find the value of $n$. [1]'),
+        T('b  Find the value of $a$. [2]'),
+        T('c  Hence find the coefficient of $x$. [2]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $a = ' + a + '$' }, { text:'(c) $' + xCoef + '$' } ],
       sol);
   }
 };
@@ -3320,6 +3525,7 @@ const TOPICS = [
   tTermInY,
   tCoefficientFraction,
   tExpandCombinedPowers,
+  tBlackFindNFromCoefficients,
   tGreenExpandBinomial,
   tGreenWhichTermCoefficient,
   tGreenFindCoefficient,
@@ -3331,6 +3537,10 @@ const TOPICS = [
   tBlueFirstFourTwoVariable,
   tBlueRecoverNA,
   tBlueQuotientBinomial,
+  tBlueFirstTermsRecover,
+  tBlueSpecificTermRecoverN,
+  tBlueTwoCoefficientModel,
+  tBlueConstantAndX2,
   tRedConstantTerm,
   tRedTermInX,
   tRedTwoVariableComplete,
