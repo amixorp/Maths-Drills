@@ -134,7 +134,9 @@
   (complete-the-expansion, coefficient, first-four-terms, term-recovery and recovering
   <i>n</i> or a coefficient from given terms);
   red-numbered questions are challenge questions on constant terms, named terms,
-  two-variable expansions, parameter recovery and greatest coefficients.
+  two-variable expansions, parameter recovery, greatest coefficients, recovering
+  <i>n</i> and a coefficient from the first terms, binomial-coefficient symmetry
+  and coefficient patterns.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and, where available, exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -3513,6 +3515,220 @@ const tRedSmallestNConstant = {
 };
 
 /* ============================================================
+   RED TOPICS — image-style coefficient recovery and symmetry
+   Image Q5 (recover n and a from the first three terms) and
+   image Q6 (equal binomial coefficients), with rich variants
+   and original-angle coefficient-pattern questions.
+   ============================================================ */
+
+/* R11. Image Q5 style: recover n from the x^2 coefficient, then a from the x coefficient. */
+const RED_FIRST_THREE_NA = [
+  { m:2, n:12 }, { m:2, n:10 }, { m:2, n:6 },
+  { m:3, n:12 }, { m:4, n:10 }, { m:4, n:12 }, { m:5, n:10 }
+];
+
+const tRedFirstThreeRecover = {
+  id:'red-first-three-recover', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_FIRST_THREE_NA);
+    const m = v.m, n = v.n;
+    const N = n * (n - 1);
+    const cDen = 2 * m * m;
+    const cg = gcd(N, cDen) || 1;
+    const coefNum = N / cg, coefDen = cDen / cg;
+    const ag = gcd(n, m) || 1;
+    const aP = n / ag, aQ = m / ag;
+    const aTex = aQ === 1 ? String(aP) : '\\frac{' + aP + '}{' + aQ + '}';
+    const x2CoefTex = coefDen === 1 ? String(coefNum) : '\\frac{' + coefNum + '}{' + coefDen + '}';
+    const qBase = '\\left(1 + \\frac{x}{' + m + '}\\right)^{n}';
+    const sol = [
+      T('The general term of $' + qBase + '$ is $\\binom{n}{r}\\left(\\frac{x}{' + m + '}\\right)^r = \\binom{n}{r}\\frac{x^r}{' + m + '^r}$.'),
+      T('The coefficient of $x^2$ uses $r = 2$: $\\binom{n}{2}\\frac{1}{' + m + '^2} = \\frac{n(n-1)}{2 \\times ' + m + '^2} = \\frac{n(n-1)}{' + cDen + '}$.'),
+      T('Comparing with the given coefficient $' + x2CoefTex + '$:'),
+      T('$\\frac{n(n-1)}{' + cDen + '} = ' + x2CoefTex + '$, so $n(n-1) = ' + N + '$.'),
+      T('That is $n^2 - n - ' + N + ' = 0$, which factorises as $(n - ' + n + ')(n + ' + (n - 1) + ') = 0$.'),
+      T('(a) Since $n$ is a positive integer, $n = ' + n + '$.'),
+      T('The coefficient of $x$ uses $r = 1$: $\\binom{n}{1}\\frac{1}{' + m + '} = \\frac{n}{' + m + '}$. In the given expansion this coefficient is $a$.'),
+      T('(b) Hence $a = \\frac{' + n + '}{' + m + '} = ' + aTex + '$.'),
+      T('Check: $\\binom{' + n + '}{2}\\frac{1}{' + m + '^2} = ' + C(n, 2) + ' \\times \\frac{1}{' + (m * m) + '} = ' + x2CoefTex + '$.')
+    ];
+    return Q('rftr|' + m + '|' + n,
+      [ T('It is given that'),
+        T('$' + qBase + ' = 1 + ax + ' + x2CoefTex + 'x^2 + \\ldots$'),
+        T('a  Find the value of $n$. [3]'),
+        T('b  Find the value of $a$. [1]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $a = ' + aTex + '$' } ],
+      sol);
+  }
+};
+
+/* R12. Image Q6 style: equal binomial coefficients, write n in terms of k. */
+const RED_EQUAL_SYM = [
+  { kind:1 }, { kind:2 }, { kind:3 }, { kind:4 }
+];
+
+const tRedEqualBinomialSymbolic = {
+  id:'red-equal-binomial-symbolic', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const kind = pick(RED_EQUAL_SYM).kind;
+    let ql, qr, ans, sol;
+    if (kind === 1){
+      ql = '\\binom{n}{k}'; qr = '\\binom{n}{k+1}'; ans = '2k + 1';
+      sol = [
+        T('Write the two binomial coefficients using factorials:'),
+        T('$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$ and $\\binom{n}{k+1} = \\frac{n!}{(k+1)!(n-k-1)!}$.'),
+        T('Set them equal and cancel the common factor $n!$:'),
+        T('$\\frac{1}{k!(n-k)!} = \\frac{1}{(k+1)!(n-k-1)!}$.'),
+        T('Cross-multiplying gives $(k+1)!(n-k-1)! = k!(n-k)!$.'),
+        T('Now $(k+1)! = (k+1)k!$ and $(n-k)! = (n-k)(n-k-1)!$, so'),
+        T('$(k+1)k!(n-k-1)! = k!(n-k)(n-k-1)!$.'),
+        T('Cancel the positive factor $k!(n-k-1)!$:'),
+        T('$k+1 = n-k$.'),
+        T('Hence $n = 2k+1$.')
+      ];
+    } else if (kind === 2){
+      ql = '\\binom{n}{k}'; qr = '\\binom{n}{k+2}'; ans = '2k + 2';
+      sol = [
+        T('Write both coefficients using factorials:'),
+        T('$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$ and $\\binom{n}{k+2} = \\frac{n!}{(k+2)!(n-k-2)!}$.'),
+        T('Set them equal and cancel $n!$:'),
+        T('$(k+2)!(n-k-2)! = k!(n-k)!$.'),
+        T('Use $(k+2)! = (k+2)(k+1)k!$ and $(n-k)! = (n-k)(n-k-1)(n-k-2)!$:'),
+        T('$(k+2)(k+1)k!(n-k-2)! = k!(n-k)(n-k-1)(n-k-2)!$.'),
+        T('Cancel $k!(n-k-2)!$:'),
+        T('$(k+2)(k+1) = (n-k)(n-k-1)$.'),
+        T('Let $u = n-k$. Then $u(u-1) = (k+2)(k+1)$. Since $u>0$, the matching consecutive pair is $u = k+2$ (the other solution $u = -(k+1)$ is negative).'),
+        T('So $n-k = k+2$, giving $n = 2k+2$.')
+      ];
+    } else if (kind === 3){
+      ql = '\\binom{n}{k-1}'; qr = '\\binom{n}{k+1}'; ans = '2k';
+      sol = [
+        T('Write both coefficients using factorials:'),
+        T('$\\binom{n}{k-1} = \\frac{n!}{(k-1)!(n-k+1)!}$ and $\\binom{n}{k+1} = \\frac{n!}{(k+1)!(n-k-1)!}$.'),
+        T('Set them equal and cancel $n!$:'),
+        T('$(k+1)!(n-k-1)! = (k-1)!(n-k+1)!$.'),
+        T('Use $(k+1)! = (k+1)k(k-1)!$ and $(n-k+1)! = (n-k+1)(n-k)(n-k-1)!$:'),
+        T('$(k+1)k(k-1)!(n-k-1)! = (k-1)!(n-k+1)(n-k)(n-k-1)!$.'),
+        T('Cancel $(k-1)!(n-k-1)!$:'),
+        T('$(k+1)k = (n-k+1)(n-k)$.'),
+        T('Let $u = n-k$. Then $u(u+1) = k(k+1)$. Since $u>0$, $u = k$ (the other solution $u = -(k+1)$ is negative).'),
+        T('So $n-k = k$, giving $n = 2k$.')
+      ];
+    } else {
+      ql = '\\binom{n}{k-1}'; qr = '\\binom{n}{k}'; ans = '2k - 1';
+      sol = [
+        T('Write both coefficients using factorials:'),
+        T('$\\binom{n}{k-1} = \\frac{n!}{(k-1)!(n-k+1)!}$ and $\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$.'),
+        T('Set them equal and cancel $n!$:'),
+        T('$k!(n-k)! = (k-1)!(n-k+1)!$.'),
+        T('Use $k! = k(k-1)!$ and $(n-k+1)! = (n-k+1)(n-k)!$:'),
+        T('$k(k-1)!(n-k)! = (k-1)!(n-k+1)(n-k)!$.'),
+        T('Cancel $(k-1)!(n-k)!$:'),
+        T('$k = n-k+1$.'),
+        T('Hence $n = 2k-1$.')
+      ];
+    }
+    return Q('resym|' + kind,
+      [ T('Given that $' + ql + ' = ' + qr + '$, write $n$ in terms of $k$. [3]') ],
+      [ { text:'$n = ' + ans + '$' } ], sol);
+  }
+};
+
+/* R13. Numeric variant: solve n from two equal binomial coefficients, then evaluate one. */
+const RED_EQUAL_NUM = [
+  { a:2, b:5 }, { a:3, b:7 }, { a:2, b:6 }, { a:4, b:9 },
+  { a:1, b:6 }, { a:3, b:9 }, { a:5, b:8 }, { a:2, b:7 },
+  { a:4, b:6 }, { a:1, b:8 }
+];
+
+const tRedEqualBinomialNumeric = {
+  id:'red-equal-binomial-numeric', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_EQUAL_NUM);
+    const a = v.a, b = v.b;
+    const n = a + b;
+    const val = C(n, a);
+    const numTerms = [], denTerms = [];
+    for (let i = 0; i < a; i++) numTerms.push(n - i);
+    for (let i = 1; i <= a; i++) denTerms.push(i);
+    const sol = [
+      T('The binomial coefficients are symmetric: $\\binom{n}{r} = \\binom{n}{n-r}$.'),
+      T('For $0 \\le a < b \\le n$, the coefficients increase up to the middle and then decrease symmetrically, so $\\binom{n}{a} = \\binom{n}{b}$ with $a \\ne b$ forces $b = n-a$.'),
+      T('Here $\\binom{n}{' + a + '} = \\binom{n}{' + b + '}$ with $' + a + ' \\ne ' + b + '$, so $' + b + ' = n - ' + a + '$.'),
+      T('(a) Therefore $n = ' + a + ' + ' + b + ' = ' + n + '$.'),
+      T('(b) Using $n = ' + n + '$:'),
+      T('$\\binom{' + n + '}{' + a + '} = \\frac{' + numTerms.join(' \\times ') + '}{' + denTerms.join(' \\times ') + '} = ' + val + '$.'),
+      T('As a check, $\\binom{' + n + '}{' + b + '} = ' + val + '$, so the two given coefficients really are equal.')
+    ];
+    return Q('renum|' + a + '|' + b,
+      [ T('Given that $\\binom{n}{' + a + '} = \\binom{n}{' + b + '}$, where $n$ is a positive integer,'),
+        T('a  find the value of $n$. [2]'),
+        T('b  hence find the value of $\\binom{n}{' + a + '}$. [2]') ],
+      [ { text:'(a) $n = ' + n + '$' }, { text:'(b) $' + val + '$' } ], sol);
+  }
+};
+
+/* R14. Original angle: three consecutive binomial coefficients in arithmetic progression. */
+const tRedCoeffsInAP = {
+  id:'red-coeffs-in-ap', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const sol = [
+      T('The coefficients of $x$, $x^2$ and $x^3$ in $(1+x)^n$ are $\\binom{n}{1}$, $\\binom{n}{2}$ and $\\binom{n}{3}$.'),
+      T('$\\binom{n}{1} = n$, $\\binom{n}{2} = \\frac{n(n-1)}{2}$ and $\\binom{n}{3} = \\frac{n(n-1)(n-2)}{6}$.'),
+      T('Three numbers $A$, $B$, $C$ are consecutive terms of an arithmetic progression exactly when $2B = A + C$. Here'),
+      T('$2\\binom{n}{2} = \\binom{n}{1} + \\binom{n}{3}$.'),
+      T('Substituting the expressions:'),
+      T('$n(n-1) = n + \\frac{n(n-1)(n-2)}{6}$.'),
+      T('Since $n \\ge 3$, divide both sides by $n$:'),
+      T('$n-1 = 1 + \\frac{(n-1)(n-2)}{6}$.'),
+      T('Multiply by $6$: $6n - 6 = 6 + (n-1)(n-2)$.'),
+      T('Expand the right-hand side: $6n - 6 = 6 + n^2 - 3n + 2 = n^2 - 3n + 8$.'),
+      T('So $n^2 - 9n + 14 = 0$, which factorises as $(n-7)(n-2) = 0$.'),
+      T('The condition $n \\ge 3$ rules out $n = 2$, so $n = 7$.'),
+      T('Check: the coefficients are $\\binom{7}{1} = 7$, $\\binom{7}{2} = 21$ and $\\binom{7}{3} = 35$, and $7, 21, 35$ is an arithmetic progression with common difference $14$.')
+    ];
+    return Q('rap|7',
+      [ T('In the expansion of $(1+x)^n$, where $n \\ge 3$, the coefficients of $x$, $x^2$ and $x^3$ are consecutive terms of an arithmetic progression.'),
+        T('Find the value of $n$. [5]') ],
+      [ { text:'$n = 7$' } ], sol);
+  }
+};
+
+/* R15. Original angle: equal consecutive coefficients give n in terms of k, then integer pairs. */
+const tRedEqualConsecutiveCoeffs = {
+  id:'red-equal-consecutive-coeffs', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const sol = [
+      T('The coefficient of $x^2$ in $(1+kx)^n$ is $\\binom{n}{2}k^2$.'),
+      T('The coefficient of $x^3$ is $\\binom{n}{3}k^3$.'),
+      T('These are equal, so'),
+      T('$\\binom{n}{2}k^2 = \\binom{n}{3}k^3$.'),
+      T('Since $k>0$, divide both sides by $k^2$:'),
+      T('$\\binom{n}{2} = \\binom{n}{3}k$.'),
+      T('Now $\\binom{n}{2} = \\frac{n(n-1)}{2}$ and $\\binom{n}{3} = \\frac{n(n-1)(n-2)}{6}$, so'),
+      T('$\\frac{n(n-1)}{2} = \\frac{n(n-1)(n-2)}{6}k$.'),
+      T('Since $n \\ge 3$, $n(n-1) \\ne 0$, so divide by $n(n-1)$:'),
+      T('$\\frac{1}{2} = \\frac{(n-2)k}{6}$.'),
+      T('Multiplying by $6$: $3 = (n-2)k$.'),
+      T('(a) Hence $n - 2 = \\frac{3}{k}$, so $n = 2 + \\frac{3}{k}$.'),
+      T('(b) Since $n$ and $k$ are positive integers, $\\frac{3}{k} = n - 2$ is a positive integer, so $k$ divides $3$.'),
+      T('The positive divisors of $3$ are $k = 1$ and $k = 3$.'),
+      T('If $k = 1$, then $n = 2 + 3 = 5$. If $k = 3$, then $n = 2 + 1 = 3$.'),
+      T('Check $(n,k) = (5,1)$: coefficients are $\\binom{5}{2} = 10$ and $\\binom{5}{3} = 10$.'),
+      T('Check $(n,k) = (3,3)$: coefficients are $\\binom{3}{2}3^2 = 27$ and $\\binom{3}{3}3^3 = 27$.'),
+      T('Both pairs work, so the possible pairs are $(n,k) = (5,1)$ and $(3,3)$.')
+    ];
+    return Q('recc|',
+      [ T('In the expansion of $(1+kx)^n$, where $n \\ge 3$ and $k>0$, the coefficients of $x^2$ and $x^3$ are equal.'),
+        T('a  Show that $n = 2 + \\frac{3}{k}$. [3]'),
+        T('b  Given that $n$ and $k$ are both positive integers, find all possible pairs of values of $n$ and $k$. [2]') ],
+      [ { text:'(a) $n = 2 + \\frac{3}{k}$' },
+        { text:'(b) $(n,k) = (5,1)$ or $(3,3)$' } ],
+      sol);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3551,6 +3767,11 @@ const TOPICS = [
   tRedTermParameter,
   tRedGreatestCoefficient,
   tRedSmallestNConstant,
+  tRedFirstThreeRecover,
+  tRedEqualBinomialSymbolic,
+  tRedEqualBinomialNumeric,
+  tRedCoeffsInAP,
+  tRedEqualConsecutiveCoeffs,
   tSolveNFromCoefficient,
   tExpandConditionCubic,
   tCoefficientSpecific,
