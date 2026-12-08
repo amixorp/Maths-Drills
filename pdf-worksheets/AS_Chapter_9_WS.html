@@ -4279,14 +4279,27 @@ function strandOrder(topics){
   return order;
 }
 
+/* Every question must carry a coloured badge. Topics that do not
+   declare one fall back to the colour for their difficulty, and a
+   CHALLENGING question (difficulty >= 5) is always red. */
+function topicBadge(topic){
+  const diff = topic.difficulty || 1;
+  if (diff >= 5) return 'red';
+  if (topic.badge) return topic.badge;
+  if (diff >= 4) return 'red';
+  if (diff === 3) return 'blue';
+  if (diff === 2) return 'green';
+  return 'black';
+}
+
 function generateSheet(){
   const usedKeys = new Set();
   const usedTopics = new Set();
   const out = [];
   const active = activeTopics();
-  const warm = active.filter(function(t){ return t.badge === 'black'; });
-  const green = active.filter(function(t){ return t.badge === 'green'; });
-  const rest = active.filter(function(t){ return t.badge !== 'black' && t.badge !== 'green'; });
+  const warm = active.filter(function(t){ return topicBadge(t) === 'black'; });
+  const green = active.filter(function(t){ return topicBadge(t) === 'green'; });
+  const rest = active.filter(function(t){ const b = topicBadge(t); return b !== 'black' && b !== 'green'; });
   const order = warm.concat(green).concat(strandOrder(rest));
   for (const topic of order){
     if (usedTopics.has(topic.id)) continue;
@@ -4306,7 +4319,7 @@ function generateSheet(){
 
     cand.difficulty = topic.difficulty || 1;
     cand.topicId   = topic.id;
-    if (topic.badge) cand.badge = topic.badge;
+    cand.badge     = topicBadge(topic);
 
     const trial = out.concat([cand]);
     const testPages = layoutSheet({ title:'Test', questions: trial, revealState: false });
@@ -4332,7 +4345,7 @@ function generateSheet(){
 
   if (out.length === 0){
     out.push(Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
-      [{ text: 'N/A' }], null));
+      [{ text: 'N/A' }], null, { badge:'black', difficulty:1 }));
   }
 
   return out;
