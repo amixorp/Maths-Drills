@@ -135,8 +135,10 @@
   <i>n</i> or a coefficient from given terms);
   red-numbered questions are challenge questions on constant terms, named terms,
   two-variable expansions, parameter recovery, greatest coefficients, recovering
-  <i>n</i> and a coefficient from the first terms, binomial-coefficient symmetry
-  and coefficient patterns.
+  <i>n</i> and a coefficient from the first terms, binomial-coefficient symmetry,
+  coefficient patterns, equating coefficients, fractional and negative indices with
+  validity ranges, and coefficients in products of expansions. The hardest
+  product-of-expansions question is also marked <b>CHALLENGING</b>.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full worked solutions and, where available, exam-style mark schemes.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -3729,6 +3731,435 @@ const tRedEqualConsecutiveCoeffs = {
 };
 
 /* ============================================================
+   RED TOPICS — image-style equating coefficients, recovering
+   constants, fractional/negative indices and products of
+   expansions. Rich variants with full worked solutions.
+   ============================================================ */
+
+/* Generalized binomial coefficient that also works for negative n. */
+function Cg(n, r){
+  if (r < 0) return 0;
+  let v = 1;
+  for (let i = 0; i < r; i++) v = v * (n - i) / (i + 1);
+  return Math.round(v);
+}
+
+/* Exact-fraction helpers for fractional and negative indices. */
+function rat(n, d){
+  if (d === undefined) d = 1;
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+  return { n: n / g, d: d / g };
+}
+function ratMul(a, b){ return rat(a.n * b.n, a.d * b.d); }
+function ratSub(a, b){ return rat(a.n * b.d - b.n * a.d, a.d * b.d); }
+function ratTex(f){
+  if (f.d === 1) return nStr(f.n);
+  return (f.n < 0 ? MINUS : '') + '\\frac{' + Math.abs(f.n) + '}{' + f.d + '}';
+}
+function ratAbsTex(f){
+  if (f.d === 1) return String(Math.abs(f.n));
+  return '\\frac{' + Math.abs(f.n) + '}{' + f.d + '}';
+}
+function ratTermTex(f, power, first){
+  if (f.n === 0) return '';
+  const abs = Math.abs(f.n);
+  const coefText = (f.d === 1) ? (abs === 1 && power > 0 ? '' : String(abs))
+                               : '\\frac{' + abs + '}{' + f.d + '}';
+  const body = power === 0 ? '' : (power === 1 ? 'x' : 'x^{' + power + '}');
+  const sign = first ? (f.n < 0 ? MINUS : '') : (f.n < 0 ? ' ' + MINUS + ' ' : ' + ');
+  return sign + coefText + body;
+}
+/* Signed numeric term used to build hand-made expansion strings. */
+function signedNumTerm(c, body, first){
+  if (c === 0) return '';
+  const abs = Math.abs(c);
+  const coef = (abs === 1 && body) ? '' : String(abs);
+  const sign = first ? (c < 0 ? MINUS : '') : (c < 0 ? ' ' + MINUS + ' ' : ' + ');
+  return sign + coef + body;
+}
+function numCoefTex(c, body){
+  if (c === 0) return '';
+  const abs = Math.abs(c);
+  const coef = (abs === 1 && body) ? '' : String(abs);
+  return (c < 0 ? MINUS : '') + coef + body;
+}
+/* (1 + kx)^pow, where pow may be a number or a string such as 'n'. */
+function linBinomTex(k, pow){
+  const sign = k < 0 ? ' ' + MINUS + ' ' : ' + ';
+  const abs = Math.abs(k);
+  const body = (abs === 1 ? 'x' : abs + 'x');
+  return '\\left(1' + sign + body + '\\right)^{' + pow + '}';
+}
+/* Polynomial in n, coefficients given from the highest power down. */
+function polyNTex(coeffs){
+  const deg = coeffs.length - 1;
+  let out = '', first = true;
+  for (let i = 0; i <= deg; i++){
+    const c = coeffs[i];
+    if (c === 0) continue;
+    const p = deg - i;
+    const abs = Math.abs(c);
+    const coefText = (abs === 1 && p > 0) ? '' : String(abs);
+    const body = p === 0 ? '' : (p === 1 ? 'n' : 'n^{' + p + '}');
+    const sign = first ? (c < 0 ? MINUS : '') : (c < 0 ? ' ' + MINUS + ' ' : ' + ');
+    out += sign + coefText + body;
+    first = false;
+  }
+  return out || '0';
+}
+function binomUpTo3(k, n){
+  return [1, n * k, Cg(n, 2) * k * k, Cg(n, 3) * k * k * k];
+}
+function productCoef3(m, p, n, q){
+  const A = binomUpTo3(p, m), B = binomUpTo3(q, n);
+  return A[3]*B[0] + A[2]*B[1] + A[1]*B[2] + A[0]*B[3];
+}
+function reducePoly(coeffs){
+  let g = 0;
+  for (const c of coeffs) g = gcd(g, Math.abs(c));
+  g = g || 1;
+  let out = coeffs.map(function(c){ return c / g; });
+  const lead = out.find(function(c){ return c !== 0; });
+  if (lead < 0) out = out.map(function(c){ return -c; });
+  return out;
+}
+function syntheticQuotient(coeffs, root){
+  const q = [];
+  let acc = 0;
+  for (let i = 0; i < coeffs.length - 1; i++){
+    acc = coeffs[i] + acc * root;
+    q.push(acc);
+  }
+  return q;
+}
+
+/* R16. Image Q1 style: the coefficient of x^2 is k times the coefficient of x. */
+const RED_EQUATE_X2_X = [
+  { a:3, n:37 }, { a:2, n:5 }, { a:2, n:9 }, { a:3, n:7 },
+  { a:4, n:6 }, { a:5, n:7 }, { a:2, n:13 }, { a:4, n:10 }
+];
+
+const tRedEquateX2X = {
+  id:'red-equate-coeffs-x2-times-x', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_EQUATE_X2_X);
+    const a = v.a, n = v.n;
+    const k = a * (n - 1) / 2;
+    const base = '\\left(1 + ' + a + 'x\\right)^{n}';
+    const sol = [
+      T('The general term of $(1 + ' + a + 'x)^n$ is $\\binom{n}{r}(' + a + 'x)^r$.'),
+      T('The coefficient of $x$ uses $r = 1$: $\\binom{n}{1}(' + a + ') = ' + a + 'n$.'),
+      T('The coefficient of $x^2$ uses $r = 2$: $\\binom{n}{2}(' + a + ')^2 = \\frac{n(n-1)}{2} \\times ' + (a*a) + ' = \\frac{' + (a*a) + 'n(n-1)}{2}$.'),
+      T('We are told the $x^2$ coefficient is exactly $' + k + '$ times the $x$ coefficient:'),
+      T('$\\frac{' + (a*a) + 'n(n-1)}{2} = ' + k + ' \\times ' + a + 'n$.'),
+      T('Since $n$ is positive, divide both sides by $' + a + 'n$:'),
+      T('$\\frac{' + a + '(n-1)}{2} = ' + k + '$.'),
+      T('So $' + a + '(n-1) = ' + (2 * k) + '$, giving $n - 1 = ' + (2 * k / a) + '$.'),
+      T('Hence $n = ' + n + '$.')
+    ];
+    return Q('rex2x|' + a + '|' + n,
+      [ T('In the binomial expansion of $' + base + '$, the coefficient of $x^2$ is exactly $' + k + '$ times the coefficient of $x$.'),
+        T('Given that $n$ is a positive integer, find the value of $n$. [4]') ],
+      [ { text:'$n = ' + n + '$' } ], sol);
+  }
+};
+
+/* R17. Original twist: the coefficient of x^3 is k times the coefficient of x^2. */
+const RED_EQUATE_X3_X2 = [
+  { a:3, n:5 }, { a:2, n:8 }, { a:3, n:8 }, { a:6, n:6 },
+  { a:2, n:5 }, { a:4, n:5 }, { a:3, n:11 }
+];
+
+const tRedEquateX3X2 = {
+  id:'red-equate-coeffs-x3-times-x2', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_EQUATE_X3_X2);
+    const a = v.a, n = v.n;
+    const k = a * (n - 2) / 3;
+    const base = '\\left(1 + ' + a + 'x\\right)^{n}';
+    const sol = [
+      T('The general term of $(1 + ' + a + 'x)^n$ is $\\binom{n}{r}(' + a + 'x)^r$.'),
+      T('The coefficient of $x^2$ uses $r = 2$: $\\binom{n}{2}(' + a + ')^2 = \\frac{' + (a*a) + 'n(n-1)}{2}$.'),
+      T('The coefficient of $x^3$ uses $r = 3$: $\\binom{n}{3}(' + a + ')^3 = \\frac{' + (a*a*a) + 'n(n-1)(n-2)}{6}$.'),
+      T('We are told the $x^3$ coefficient is exactly $' + k + '$ times the $x^2$ coefficient:'),
+      T('$\\frac{' + (a*a*a) + 'n(n-1)(n-2)}{6} = ' + k + ' \\times \\frac{' + (a*a) + 'n(n-1)}{2}$.'),
+      T('Divide the $x^3$ coefficient by the $x^2$ coefficient:'),
+      T('$\\frac{(n-2) \\times ' + a + '}{3} = ' + k + '$.'),
+      T('So $(n-2) \\times ' + a + ' = ' + (3 * k) + '$, giving $n - 2 = ' + (3 * k / a) + '$.'),
+      T('Hence $n = ' + n + '$.')
+    ];
+    return Q('rex3x2|' + a + '|' + n,
+      [ T('In the binomial expansion of $' + base + '$, the coefficient of $x^3$ is exactly $' + k + '$ times the coefficient of $x^2$.'),
+        T('Given that $n$ is a positive integer, find the value of $n$. [4]') ],
+      [ { text:'$n = ' + n + '$' } ], sol);
+  }
+};
+
+/* R18. Original angle: equating coefficients in (b + ax)^n. */
+const RED_EQUAL_SHIFTED = [
+  { a:1, b:2, n:5 }, { a:2, b:3, n:4 }, { a:1, b:3, n:7 },
+  { a:4, b:2, n:4 }, { a:1, b:2, n:9 }, { a:4, b:3, n:4 },
+  { a:2, b:5, n:6 }
+];
+
+const tRedEqualShifted = {
+  id:'red-equal-coeffs-shifted-base', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_EQUAL_SHIFTED);
+    const a = v.a, b = v.b, n = v.n;
+    const k = a * (n - 1) / (2 * b);
+    const aTex = (a === 1 ? '' : a) + 'x';
+    const base = '\\left(' + b + ' + ' + aTex + '\\right)^{n}';
+    const xCoefTex = (a === 1 ? '' : a) + 'n \\times ' + b + '^{n-1}';
+    const x2CoefTex = '\\frac{n(n-1)}{2} \\times ' + (a*a) + ' \\times ' + b + '^{n-2}';
+    const sol = [
+      T('The general term of $(' + b + ' + ' + aTex + ')^n$ is $\\binom{n}{r}' + b + '^{n-r}(' + aTex + ')^r$.'),
+      T('The coefficient of $x$ is $\\binom{n}{1}' + b + '^{n-1}(' + a + ') = ' + xCoefTex + '$.'),
+      T('The coefficient of $x^2$ is $\\binom{n}{2}' + b + '^{n-2}(' + a + ')^2 = ' + x2CoefTex + '$.'),
+      (k === 1
+        ? T('These two coefficients are equal:')
+        : T('The $x^2$ coefficient is exactly $' + k + '$ times the $x$ coefficient:')),
+      (k === 1
+        ? T('$' + xCoefTex + ' = ' + x2CoefTex + '$.')
+        : T('$' + x2CoefTex + ' = ' + k + ' \\times ' + xCoefTex + '$.')),
+      T('Divide the $x^2$ coefficient by the $x$ coefficient:'),
+      T('$\\frac{(n-1) \\times ' + a + '}{' + (2 * b) + '} = ' + k + '$.'),
+      T('So $(n-1) \\times ' + a + ' = ' + (2 * b * k) + '$, giving $n - 1 = ' + (2 * b * k / a) + '$.'),
+      T('Hence $n = ' + n + '$.')
+    ];
+    return Q('resh|' + a + '|' + b + '|' + n,
+      [ T('In the binomial expansion of $' + base + '$, the coefficient of $x^2$ is ' +
+          (k === 1 ? 'equal to the coefficient of $x$' : 'exactly $' + k + '$ times the coefficient of $x$') + '.'),
+        T('Given that $n$ is a positive integer, find the value of $n$. [4]') ],
+      [ { text:'$n = ' + n + '$' } ], sol);
+  }
+};
+
+/* R19. Image Q2 style: recover a and n from the first three terms. */
+const RED_RECOVER_AN = [
+  { n:5, a:2 }, { n:4, a:3 }, { n:6, a:2 }, { n:5, a:-2 },
+  { n:3, a:4 }, { n:4, a:-3 }, { n:6, a:-2 }
+];
+
+const tRedRecoverAN = {
+  id:'red-recover-a-n-first-three', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_RECOVER_AN);
+    const n = v.n, a = v.a;
+    const B = n * a;
+    const Cc = Cg(n, 2) * a * a;
+    const series = '1' + signedNumTerm(B, 'x', false) + signedNumTerm(Cc, 'x^2', false) + ' + \\cdots';
+    const sol = [
+      T('The general term of $(1 + ax)^n$ is $\\binom{n}{r}(ax)^r$.'),
+      T('The coefficient of $x$ is $na$, so $na = ' + nStr(B) + '$.  (1)'),
+      T('The coefficient of $x^2$ is $\\binom{n}{2}a^2 = \\frac{n(n-1)}{2}a^2$, so $\\frac{n(n-1)}{2}a^2 = ' + Cc + '$.  (2)'),
+      T('From (1), $a = \\frac{' + nStr(B) + '}{n}$. Substituting into (2):'),
+      T('$\\frac{n(n-1)}{2} \\times \\frac{' + (B*B) + '}{n^2} = ' + Cc + '$'),
+      T('which simplifies to $\\frac{' + (B*B) + '(n-1)}{2n} = ' + Cc + '$.'),
+      T('Multiply by $2n$: $' + (B*B) + '(n-1) = ' + (2*Cc) + 'n$.'),
+      T('So $' + (B*B) + 'n - ' + (B*B) + ' = ' + (2*Cc) + 'n$, giving $' + nStr(B*B - 2*Cc) + 'n = ' + (B*B) + '$.'),
+      T('Hence $n = \\frac{' + (B*B) + '}{' + nStr(B*B - 2*Cc) + '} = ' + n + '$.'),
+      T('Then $a = \\frac{' + nStr(B) + '}{' + n + '} = ' + nStr(a) + '$.'),
+      T('Check: $\\binom{' + n + '}{2}a^2 = ' + Cg(n,2) + ' \\times ' + (a*a) + ' = ' + Cc + '$.')
+    ];
+    return Q('rran|' + n + '|' + a,
+      [ T('The first three terms of the binomial expansion of $(1 + ax)^n$, where $n$ is a positive integer, are given as'),
+        T('$' + series + '$.'),
+        T('Find the values of the constants $a$ and $n$. [4]') ],
+      [ { text:'$a = ' + nStr(a) + ',\\ n = ' + n + '$' } ], sol);
+  }
+};
+
+/* R20. Image Q3 style: fractional/negative index, first three terms and validity. */
+const RED_FRACTIONAL = [
+  { p:rat(-2), b:rat(-1,2) },
+  { p:rat(-1), b:rat(-1,2) },
+  { p:rat(-2), b:rat(1,3) },
+  { p:rat(1,2), b:rat(2) },
+  { p:rat(-1,2), b:rat(-2) },
+  { p:rat(3,2), b:rat(2) },
+  { p:rat(-2), b:rat(1,2) }
+];
+
+const tRedFractionalIndex = {
+  id:'red-fractional-index-validity', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_FRACTIONAL);
+    const p = v.p, b = v.b;
+    const pTex = ratTex(p), bTex = ratTex(b);
+    const bAbsTex = ratAbsTex(b);
+    const bSign = b.n < 0 ? ' ' + MINUS + ' ' : ' + ';
+    const bBody = (Math.abs(b.n) === 1 && b.d === 1) ? 'x' : bAbsTex + 'x';
+    const base = '\\left(1' + bSign + bBody + '\\right)^{' + pTex + '}';
+    const uTex = (b.n < 0 ? MINUS : '') + bBody;
+    const pMinus1 = ratSub(p, rat(1));
+    const halfP = ratMul(ratMul(p, pMinus1), rat(1,2));
+    const bSq = ratMul(b, b);
+    const c1 = ratMul(p, b);
+    const c2 = ratMul(halfP, bSq);
+    const threshold = rat(b.d, Math.abs(b.n));
+    const thresholdTex = ratTex(threshold);
+    const loTex = ratTex(rat(-threshold.n, threshold.d));
+    const series = '1' + ratTermTex(c1, 1, false) + ratTermTex(c2, 2, false) + ' + \\cdots';
+    const sol = [
+      T('Use the binomial series $(1+u)^p = 1 + pu + \\frac{p(p-1)}{2!}u^2 + \\cdots$, which is valid for $|u| < 1$.'),
+      T('Here $p = ' + pTex + '$ and $u = ' + uTex + '$.'),
+      T('The $x$ coefficient is $p \\times \\left(' + bTex + '\\right) = ' + ratTex(c1) + '$.'),
+      T('For the $x^2$ term: $\\frac{p(p-1)}{2} = \\frac{(' + pTex + ')\\left(' + ratTex(pMinus1) + '\\right)}{2} = ' + ratTex(halfP) + '$, and $\\left(' + bTex + '\\right)^2 = ' + ratTex(bSq) + '$.'),
+      T('So the $x^2$ coefficient is $' + ratTex(halfP) + ' \\times ' + ratTex(bSq) + ' = ' + ratTex(c2) + '$.'),
+      T('Therefore the first three terms are'),
+      T('$' + base + ' = ' + series + '$.'),
+      T('The expansion is valid when $|u| < 1$, i.e. $\\left|' + uTex + '\\right| < 1$.'),
+      T('This gives $|x| < ' + thresholdTex + '$, or equivalently $' + loTex + ' < x < ' + thresholdTex + '$.')
+    ];
+    return Q('rfrac|' + ratTex(p) + '|' + ratTex(b),
+      [ T('Find the first three terms, in ascending powers of $x$, of the binomial expansion of'),
+        T('$' + base + '$, giving each term in its simplest form. [3]'),
+        T('State the set of values of $x$ for which this expansion is valid. [2]') ],
+      [ { text:'$' + series + '$' },
+        { text:'valid for $|x| < ' + thresholdTex + '$' } ], sol);
+  }
+};
+
+/* R21. Image Q4 style: coefficient of x^2 in a product of two expansions. */
+const RED_PRODUCT_X2 = [
+  { m:6, p:2, n:4, q:-1 },
+  { m:5, p:3, n:4, q:-2 },
+  { m:4, p:2, n:5, q:-1 },
+  { m:3, p:2, n:6, q:1 },
+  { m:5, p:2, n:3, q:-3 },
+  { m:4, p:1, n:6, q:2 }
+];
+
+const tRedProductCoefficientX2 = {
+  id:'red-product-expansion-coefficient-x2', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_PRODUCT_X2);
+    const m = v.m, p = v.p, n = v.n, q = v.q;
+    const A = binomUpTo3(p, m), B = binomUpTo3(q, n);
+    const c2 = A[2] + A[1] * B[1] + B[2];
+    const f1 = linBinomTex(p, String(m));
+    const f2 = linBinomTex(q, String(n));
+    const sol = [
+      T('Expand each bracket as far as the $x^2$ term:'),
+      T('$' + f1 + ' = 1' + signedNumTerm(A[1], 'x', false) + signedNumTerm(A[2], 'x^2', false) + ' + \\cdots$.'),
+      T('$' + f2 + ' = 1' + signedNumTerm(B[1], 'x', false) + signedNumTerm(B[2], 'x^2', false) + ' + \\cdots$.'),
+      T('When these are multiplied, the $x^2$ term is made from three products:'),
+      T('$1 \\times ' + nStr(B[2]) + 'x^2$,  $(' + nStr(A[1]) + 'x) \\times (' + nStr(B[1]) + 'x)$  and  $(' + nStr(A[2]) + 'x^2) \\times 1$.'),
+      T('So the coefficient of $x^2$ is'),
+      T('$' + nStr(B[2]) + ' + (' + nStr(A[1]) + ')(' + nStr(B[1]) + ') + ' + nStr(A[2]) + ' = ' + nStr(c2) + '$.')
+    ];
+    return Q('rpx2|' + m + '|' + p + '|' + n + '|' + q,
+      [ T('Find the coefficient of $x^2$ in the expansion of'),
+        T('$' + f1 + f2 + '$, giving your answer as an integer. [3]') ],
+      [ { text:'$' + nStr(c2) + '$' } ], sol);
+  }
+};
+
+/* R22. Image Q6 style: recover a and n, then extend to x^3. */
+const RED_FIND_EXTEND = [
+  { n:5, a:2 }, { n:4, a:3 }, { n:6, a:2 }, { n:5, a:-2 },
+  { n:-3, a:2 }, { n:-2, a:3 }, { n:-4, a:2 }
+];
+
+const tRedFindAndExtend = {
+  id:'red-find-and-extend-cubic', strand:'S9', difficulty:4, badge:'red',
+  gen(){
+    const v = pick(RED_FIND_EXTEND);
+    const n = v.n, a = v.a;
+    const B = n * a;
+    const Cc = Cg(n, 2) * a * a;
+    const c3 = Cg(n, 3) * a * a * a;
+    const series = '1' + signedNumTerm(B, 'x', false) + signedNumTerm(Cc, 'x^2', false) + ' + \\cdots';
+    const sol = [
+      T('The general term of $(1 + ax)^n$ is $\\binom{n}{r}(ax)^r$.'),
+      T('The coefficient of $x$ is $na$, so $na = ' + nStr(B) + '$.  (1)'),
+      T('The coefficient of $x^2$ is $\\binom{n}{2}a^2 = \\frac{n(n-1)}{2}a^2$, so $\\frac{n(n-1)}{2}a^2 = ' + Cc + '$.  (2)'),
+      T('From (1), $a = \\frac{' + nStr(B) + '}{n}$. Substituting into (2):'),
+      T('$\\frac{n(n-1)}{2} \\times \\frac{' + (B*B) + '}{n^2} = ' + Cc + '$'),
+      T('which simplifies to $\\frac{' + (B*B) + '(n-1)}{2n} = ' + Cc + '$.'),
+      T('Multiply by $2n$: $' + (B*B) + '(n-1) = ' + (2*Cc) + 'n$.'),
+      T('So $' + (B*B) + 'n - ' + (B*B) + ' = ' + (2*Cc) + 'n$, giving $' + nStr(B*B - 2*Cc) + 'n = ' + (B*B) + '$.'),
+      T('Hence $n = \\frac{' + (B*B) + '}{' + nStr(B*B - 2*Cc) + '} = ' + nStr(n) + '$.'),
+      T('Then $a = \\frac{' + nStr(B) + '}{' + nStr(n) + '} = ' + nStr(a) + '$.'),
+      T('Now use $r = 3$ in the general term to find the coefficient of $x^3$:'),
+      T('$\\binom{n}{3}a^3 = \\frac{n(n-1)(n-2)}{6} \\times ' + nStr(a*a*a) + '$.'),
+      T('Substituting $n = ' + nStr(n) + '$ and $a = ' + nStr(a) + '$:'),
+      T('$\\binom{' + nStr(n) + '}{3}\\left(' + nStr(a) + '\\right)^3 = ' + nStr(Cg(n,3)) + ' \\times ' + nStr(a*a*a) + ' = ' + nStr(c3) + '$.')
+    ];
+    if (n < 0){
+      sol.push(T('Here $n = ' + nStr(n) + '$ is negative, so the expansion is an infinite binomial series; the same formula for $\\binom{n}{3}$ still applies.'));
+    }
+    sol.push(T('So the coefficient of $x^3$ is $' + nStr(c3) + '$.'));
+    return Q('rfe|' + n + '|' + a,
+      [ T('The first three terms of the binomial expansion of $(1 + ax)^n$ are given as'),
+        T('$' + series + '$.'),
+        T('By first finding the values of $a$ and $n$, determine the exact coefficient of $x^3$ in this expansion. [5]') ],
+      [ { text:'$a = ' + nStr(a) + ',\\ n = ' + nStr(n) + '$, coefficient of $x^3 = ' + nStr(c3) + '$' } ], sol);
+  }
+};
+
+/* R23. Image Q7 style: harder product of expansions, recover n from x^3. */
+const RED_PRODUCT_FIND_N = [
+  { m:5, p:2, q:-3, n:4 },
+  { m:3, p:2, q:-3, n:3 },
+  { m:5, p:2, q:-2, n:6 },
+  { m:5, p:1, q:-2, n:3 },
+  { m:6, p:1, q:-2, n:4 },
+  { m:4, p:2, q:-3, n:3 },
+  { m:3, p:1, q:-1, n:4 }
+];
+
+const tRedProductFindN = {
+  id:'red-product-expansions-find-n', strand:'S9', difficulty:5, badge:'red',
+  gen(){
+    const v = pick(RED_PRODUCT_FIND_N);
+    const m = v.m, p = v.p, q = v.q, n = v.n;
+    const target = productCoef3(m, p, n, q);
+    const A = binomUpTo3(p, m);
+    const q3 = q * q * q, mp = m * p;
+
+    let co = [
+      q3,
+      -3*q3 + 3*mp*q*q,
+      2*q3 - 3*mp*q*q + 6*Cg(m,2)*p*p*q,
+      6*Cg(m,3)*p*p*p - 6*target
+    ];
+    const reduced = reducePoly(co);
+    const quotient = syntheticQuotient(reduced, n);
+
+    const f1 = linBinomTex(p, String(m));
+    const f2 = linBinomTex(q, 'n');
+    const coefParts = [
+      String(A[3]),
+      signedNumTerm(A[1] * q * q, '\\binom{n}{2}', false),
+      signedNumTerm(A[2] * q, 'n', false),
+      signedNumTerm(q3, '\\binom{n}{3}', false)
+    ];
+    const sol = [
+      T('Expand the first bracket up to $x^3$:'),
+      T('$' + f1 + ' = 1' + signedNumTerm(A[1], 'x', false) + signedNumTerm(A[2], 'x^2', false) + signedNumTerm(A[3], 'x^3', false) + ' + \\cdots$.'),
+      T('For the second bracket, use the general term $\\binom{n}{r}(' + numCoefTex(q, 'x') + ')^r$:'),
+      T('$' + f2 + ' = 1' + signedNumTerm(q, 'nx', false) + signedNumTerm(q*q, '\\binom{n}{2}x^2', false) + signedNumTerm(q3, '\\binom{n}{3}x^3', false) + ' + \\cdots$.'),
+      T('The $x^3$ coefficient in the product is formed by four products:'),
+      T('$' + numCoefTex(A[3], 'x^3') + ' \\times 1$,  $(' + numCoefTex(A[1], 'x') + ') \\times ' + numCoefTex(q*q, '\\binom{n}{2}x^2') + '$,  $(' + numCoefTex(A[2], 'x^2') + ') \\times (' + numCoefTex(q, 'nx') + ')$  and  $1 \\times \\left(' + numCoefTex(q3, '\\binom{n}{3}x^3') + '\\right)$.'),
+      T('So the coefficient of $x^3$ is'),
+      T('$' + coefParts.join('') + '$.'),
+      T('We are told this equals $' + target + '$. Using $\\binom{n}{2} = \\frac{n(n-1)}{2}$ and $\\binom{n}{3} = \\frac{n(n-1)(n-2)}{6}$, and multiplying by $6$ to clear fractions, gives'),
+      T('$' + polyNTex(reduced) + ' = 0$.'),
+      T('This factorises as'),
+      T('$' + polyNTex(reduced) + ' = (n ' + MINUS + ' ' + n + ')\\left(' + polyNTex(quotient) + '\\right)$.'),
+      T('The quadratic factor does not give a positive integer value of $n$, so the only positive integer solution is $n = ' + n + '$.')
+    ];
+    return Q('rpn|' + m + '|' + p + '|' + q + '|' + n,
+      [ T('Consider the expansion of $' + f1 + f2 + '$ in ascending powers of $x$, where $n$ is a positive integer.'),
+        T('Given that the coefficient of $x^3$ in this expansion is exactly $' + target + '$, find the value of $n$. [6]') ],
+      [ { text:'$n = ' + n + '$' } ], sol);
+  }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3772,6 +4203,14 @@ const TOPICS = [
   tRedEqualBinomialNumeric,
   tRedCoeffsInAP,
   tRedEqualConsecutiveCoeffs,
+  tRedEquateX2X,
+  tRedEquateX3X2,
+  tRedEqualShifted,
+  tRedRecoverAN,
+  tRedFractionalIndex,
+  tRedProductCoefficientX2,
+  tRedFindAndExtend,
+  tRedProductFindN,
   tSolveNFromCoefficient,
   tExpandConditionCubic,
   tCoefficientSpecific,
