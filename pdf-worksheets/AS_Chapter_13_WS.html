@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 13 Applications of Differentiation Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text]{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 13 Applications of Differentiation</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="AS Chapter 13 — Applications of Differentiation" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>one-question</b> worksheet on applications of differentiation.
+  Each sheet shows a single open or closed box optimisation problem, chosen at random
+  from a bank of contexts and dimensions, so the question and its three-dimensional
+  diagram change every time you click <b>Generate New</b>. The viewing angle of the
+  diagram is also randomised.
+  Answers appear on the right when you click <b>Reveal answers</b>; the
+  <b>Answers PDF</b> includes full step-by-step worked solutions.
+  Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+function ms(part, code, desc, guidance){ return { part:part, code:code, desc:desc, guidance:guidance }; }
+function firstThreeMarkScheme(p,q,n,A,B,C2){
+  return [
+    ms('(i)','M1',
+      'Attempt at least the first two terms — products of a binomial coefficient with the correct powers of $' + p + '$ and $' + q + 'x$',
+      'The binomial coefficient must be $' + n + '$, so $\\binom{' + n + '}{1}$ alone is not enough. Allow the expansion written as $k(1 + ' + (q===p ? 'x' : '\\frac{' + q + '}{' + p + '}x') + ')^' + n + '$ for any $k$.'),
+    ms('(i)','A1',
+      'Obtain $' + A + ' + ' + B + 'x$',
+      'Allow $' + p + '^{' + n + '}$ written as a power; allow the terms given as a list rather than joined by $+$.'),
+    ms('(i)','M1',
+      'Attempt the third term — product of the binomial coefficient with the correct powers of $' + p + '$ and $' + q + 'x$',
+      'The binomial coefficient must be $' + C(n,2) + '$, so $\\binom{' + n + '}{2}$ alone is not enough. Allow $(' + q + 'x)^2$ written as $' + (q*q) + 'x^2$. A correct third-term coefficient implies M1 unless an error is seen.'),
+    ms('(i)','A1',
+      'Obtain $' + C2 + 'x^2$',
+      'A0 if an otherwise correct expansion is subsequently spoiled by an incorrect simplification.')
+  ];
+}
+function C(n,r){
+  if (r < 0 || r > n) return 0;
+  let v = 1;
+  for (let i = 0; i < r; i++) v = v * (n - i) / (i + 1);
+  return Math.round(v);
+}
+function binomTex(n,r){ return '\\binom{' + n + '}{' + r + '}'; }
+function fmtNum(v){ return String(parseFloat(v.toFixed(10))); }
+function fmtSigned(v){ return (v >= 0 ? ' + ' : ' ' + MINUS + ' ') + fmtNum(Math.abs(v)); }
+
+/* ============================================================
+   Binomial formatting helpers
+   ============================================================ */
+function linearTex(a,b){
+  const abs = Math.abs(b);
+  const body = abs === 1 ? 'x' : abs + 'x';
+  if (b > 0) return a + ' + ' + body;
+  if (b < 0) return a + ' ' + MINUS + ' ' + body;
+  return String(a);
+}
+function expansionCoeffs(a,b,n){
+  const out = [];
+  for (let p = 0; p <= n; p++)
+    out.push(C(n,p) * Math.pow(a, n-p) * Math.pow(b, p));
+  return out;
+}
+function termTex(c,p,first){
+  const abs = Math.abs(c);
+  const body = p === 0 ? '' : (p === 1 ? 'x' : 'x^' + p);
+  const coef = (abs === 1 && p > 0) ? '' : String(abs);
+  if (first) return (c < 0 ? MINUS : '') + coef + body;
+  return (c < 0 ? ' ' + MINUS + ' ' : ' + ') + coef + body;
+}
+function expansionTex(coeffs){
+  let s = '', first = true;
+  for (let p = 0; p < coeffs.length; p++){
+    const c = coeffs[p];
+    if (c === 0) continue;
+    s += termTex(c,p,first);
+    first = false;
+  }
+  return s || '0';
+}
+function coeffTermTex(a,b,n,r){
+  return binomTex(n,r) + '(' + a + ')^{' + (n-r) + '}(' + nStr(b) + 'x)^{' + r + '}';
+}
+function fracTex(num, den){
+  if (den < 0){ num = -num; den = -den; }
+  const g = gcd(num, den) || 1;
+  num /= g; den /= g;
+  if (den === 1) return String(num);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
+
+/* ============================================================
+   Helpers for the quadratic-substitution family
+   ============================================================ */
+function polyVarTex(u, v, vname){
+  const linPart = (Math.abs(u) === 1 ? '' : Math.abs(u)) + vname;
+  const sqPart  = (Math.abs(v) === 1 ? '' : Math.abs(v)) + vname + '^2';
+  return (u < 0 ? MINUS : '') + linPart + (v < 0 ? ' ' + MINUS + ' ' : ' + ') + sqPart;
+}
+function yPolyTex(u, v){ return polyVarTex(u, v, 'y'); }
+function linYTex(r, s){
+  const body = (Math.abs(s) === 1 ? '' : Math.abs(s)) + 'y';
+  if (s > 0) return r + ' + ' + body;
+  if (s < 0) return r + ' ' + MINUS + ' ' + body;
+  return String(r);
+}
+function parenNum(x){ return x < 0 ? '(' + nStr(x) + ')' : String(x); }
+
+/* ---------- Warm-up (black badge) formatting helpers ---------- */
+function powTex(v, p){
+  if (p === 0) return '';
+  if (p === 1) return v;
+  return v + '^{' + p + '}';
+}
+function monoTermTex(c, factors, first){
+  if (c === 0) return '';
+  factors = factors || [];
+  const abs = Math.abs(c);
+  const hasVar = factors.some(function(f){ return f.p !== 0; });
+  const coef = (abs === 1 && hasVar) ? '' : String(abs);
+  let body = '';
+  for (const f of factors) body += powTex(f.v, f.p);
+  const sign = first ? (c < 0 ? MINUS : '') : (c < 0 ? ' ' + MINUS + ' ' : ' + ');
+  return sign + coef + body;
+}
+function termsTex(terms){
+  let s = '', first = true;
+  for (const t of terms){
+    if (!t.c) continue;
+    s += monoTermTex(t.c, t.factors, first);
+    first = false;
+  }
+  return s || '0';
+}
+function xTermBody(q){
+  return q === 1 ? 'x' : (q === -1 ? MINUS + 'x' : nStr(q) + 'x');
+}
+function signedCoefTerm(c, v){
+  const coef = Math.abs(c) === 1 ? '' : Math.abs(c);
+  return (c < 0 ? MINUS : '') + coef + v;
+}
+function linComb2Tex(c1, v1, c2, v2){
+  const first = signedCoefTerm(c1, v1);
+  const second = (c2 < 0 ? ' ' + MINUS + ' ' : ' + ') +
+                 (Math.abs(c2) === 1 ? '' : Math.abs(c2)) + v2;
+  return first + second;
+}
+function twoVarFactorTex(a, b, order){
+  if (order === 1) return '(' + linComb2Tex(b, 'y', a, 'x') + ')';
+  return '(' + linComb2Tex(a, 'x', b, 'y') + ')';
+}
+function binomialFactorTex(p, q, order){
+  if (order === 1){
+    const qPart = xTermBody(q);
+    const sign = p < 0 ? ' ' + MINUS + ' ' : ' + ';
+    return '(' + qPart + sign + Math.abs(p) + ')';
+  }
+  const body = Math.abs(q) === 1 ? 'x' : Math.abs(q) + 'x';
+  const sign = q < 0 ? ' ' + MINUS + ' ' : ' + ';
+  return '(' + p + sign + body + ')';
+}
+function binomRawTex(p, q, n, order){
+  const out = [];
+  for (let r = 0; r <= n; r++){
+    let s = '\\binom{' + n + '}{' + r + '}';
+    if (order === 0){
+      const aPow = n - r, bPow = r;
+      if (aPow > 0){
+        const pb = parenNum(p);
+        s += aPow === 1 ? pb : pb + '^{' + aPow + '}';
+      }
+      if (bPow > 0){
+        const qb = xTermBody(q);
+        s += bPow === 1 ? '(' + qb + ')' : '(' + qb + ')^{' + bPow + '}';
+      }
+    } else {
+      const qPow = n - r, pPow = r;
+      if (qPow > 0){
+        const qb = xTermBody(q);
+        s += qPow === 1 ? '(' + qb + ')' : '(' + qb + ')^{' + qPow + '}';
+      }
+      if (pPow > 0){
+        const pb = parenNum(p);
+        s += pPow === 1 ? pb : pb + '^{' + pPow + '}';
+      }
+    }
+    out.push(s);
+  }
+  return out.join(' + ');
+}
+function binomExpansionTerms(p, q, n, order){
+  const rs = [];
+  for (let r = 0; r <= n; r++) rs.push(r);
+  if (order === 1) rs.reverse();
+  return rs.map(function(r){
+    return { c: C(n, r) * Math.pow(p, n - r) * Math.pow(q, r),
+             factors: [{ v: 'x', p: r }] };
+  });
+}
+function binomExpansionTex(p, q, n, order){
+  return termsTex(binomExpansionTerms(p, q, n, order));
+}
+function binomFullSolution(p, q, n, order){
+  const factor = binomialFactorTex(p, q, order);
+  const pBase = parenNum(p);
+  const qBase = '(' + xTermBody(q) + ')';
+  const general = order === 0
+    ? '\\binom{' + n + '}{r}' + pBase + '^{' + n + '-r}' + qBase + '^r'
+    : '\\binom{' + n + '}{r}' + qBase + '^{' + n + '-r}' + pBase + '^r';
+  return [
+    T('Use the binomial theorem. The general term of $' + factor + '^{' + n + '}$ is $' + general + '$.'),
+    T('Substitute $r = 0, 1, 2, \\ldots, ' + n + '$.'),
+    T('$' + factor + '^{' + n + '} = ' + binomRawTex(p, q, n, order) + '$'),
+    T('Evaluating the binomial coefficients and powers gives'),
+    T('$= ' + binomExpansionTex(p, q, n, order) + '$.')
+  ];
+}
+function bFactorCoeffTex(c){
+  if (c === 0.5) return '\\frac{1}{2}';
+  if (c === -0.5) return MINUS + '\\frac{1}{2}';
+  return nStr(c);
+}
+function bFactorTex(a, c){
+  const sign = c < 0 ? ' ' + MINUS + ' ' : ' + ';
+  const abs = Math.abs(c);
+  let body;
+  if (abs === 1) body = 'b';
+  else if (abs === 0.5) body = '\\frac{1}{2}b';
+  else body = abs + 'b';
+  return '(' + a + sign + body + ')';
+}
+function addTerm(c, body){
+  if (c === 0) return '';
+  const coef = Math.abs(c) === 1 ? '' : Math.abs(c);
+  return (c > 0 ? ' + ' : ' ' + MINUS + ' ') + coef + body;
+}
+function plusTerm(c, body){
+  if (c === 0) return '';
+  return ' + ' + (Math.abs(c) === 1 ? '' : Math.abs(c)) + body;
+}
+function binomialProductTex(a, n){
+  const terms = [];
+  for (let p = 0; p <= n; p++){
+    if (p === 0){ terms.push(String(Math.pow(a, n))); continue; }
+    if (p === n){ terms.push('x^{' + n + '}'); continue; }
+    const ap = n - p;
+    const aPart = ap === 1 ? String(a) : a + '^{' + ap + '}';
+    const xPart = p === 1 ? 'x' : 'x^{' + p + '}';
+    terms.push(C(n, p) + ' \\times ' + aPart + xPart);
+  }
+  return terms.join(' + ');
+}
+function fullExpansionSolution(a, n){
+  const coeffs = expansionCoeffs(a, 1, n);
+  return [
+    T('Using the binomial theorem with $n = ' + n + '$:'),
+    T('$(' + a + ' + x)^{' + n + '} = ' + binomialProductTex(a, n) + '$ [M1 M1]'),
+    T('$= ' + expansionTex(coeffs) + '$ [A1 A1]')
+  ];
+}
+function fullExpansionMarkScheme(a, n){
+  const bc = [];
+  for (let p = 0; p <= n; p++) bc.push(C(n, p));
+  const need = n - 1;
+  return [
+    ms('(i)', 'M1',
+      'Attempt expansion resulting in at least $' + n + '$ terms \u2014 products of powers of $' + a + '$ and $x$',
+      'Each term must be an attempt at a product, including a binomial coefficient if used. Powers of $' + a + '$ and $x$ must be intended to sum to $' + n + '$ within each term.'),
+    ms('(i)', 'M1d*',
+      'Attempt to use the correct numerical binomial coefficients',
+      'At least $' + n + '$ correct from ' + bc.join(', ') + '. The coefficient must be used in an attempt at the relevant term; $\\binom{' + n + '}{1}$ alone is not enough.'),
+    ms('(i)', 'A1',
+      'Obtain at least $' + need + '$ correct simplified terms',
+      'Terms may be linked by $+$ or given as a list.'),
+    ms('(i)', 'A1',
+      'Obtain a fully correct expansion',
+      'Terms must be linked by $+$, not commas. A0 if an otherwise correct expansion is subsequently spoiled by an incorrect simplification.')
+  ];
+}
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold);
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      rx += approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+const BADGE_COLORS = { black:[0,0,0], green:[47,158,68], blue:[37,99,235], red:[185,28,28] };
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.6) - 10; }
+
+function diagramBox(block, maxW){
+  const w = Math.min(maxW, 250);
+  const h = w * block.vbH / block.vbW;
+  return { w:w, h:h };
+}
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  const lineH = fs*1.42;
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++)
+        emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
+      cursor += lines.length * lineH;
+    } else if (block.type === 'diagram'){
+      const box = diagramBox(block, maxW);
+      const dx = x + (maxW - box.w)/2;
+      items.push({t:'diagram', x:dx, y:cursor, w:box.w, h:box.h, block:block});
+      cursor += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function measureQuestion(q, fs){
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  let h = 0;
+  if (q.difficulty >= 5) h += fs * 1.1 + 8;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    } else if (b.type === 'diagram'){
+      const box = diagramBox(b, maxW);
+      h += box.h + fs*0.25;
+    }
+    first = false;
+  }
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.6;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.difficulty >= 5) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText});
+
+    contentY += fs * 1.1 + 4;
+  }
+
+  const badgeColor = q.badge ? BADGE_COLORS[q.badge] : null;
+  if (badgeColor){
+    const radius = fs * 0.72;
+    const cx = MG + numColW / 2;
+    const cy = contentY - fs * 0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius, color:badgeColor,
+                 text:String(index+1), size:fs*0.9 });
+  } else {
+    items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  }
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  /* WS marker — small red marker for questions with a worked solution */
+  items.push({
+    t: 'text',
+    x: MG,
+    y: q.badge ? qTop + qH + 2 : qTop + qH - 3,
+    size: 5,
+    bold: true,
+    s: 'WS',
+    color: [200, 30, 30]
+  });
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const rightW = PW - MG - rightX - 4;
+      const ansStr = q.answers.map(a => a.text).join('   ');
+      const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+      for (let j=0; j<lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, contentY + j*lineH, fs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+    } while (s !== prev);
+    do {
+      prev = s;
+      s = s.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'badge'){
+      const col = it.color || [0, 0, 0];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' +
+               (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    } else if (it.t === 'diagram'){
+      const blk = it.block;
+      const sc = it.w / blk.vbW;
+      for (const p of blk.items){
+        if (p.kind === 'line'){
+          const x1 = it.x + p.x1*sc, y1 = it.y + p.y1*sc;
+          const x2 = it.x + p.x2*sc, y2 = it.y + p.y2*sc;
+          ops.push(p.dash ? '[3 2] 0 d' : '[] 0 d');
+          ops.push(pdfStrokeColourOp({}) + ' ' + ((p.w||1)*sc).toFixed(2) + ' w ' +
+            x1.toFixed(2) + ' ' + (PH-y1).toFixed(2) + ' m ' +
+            x2.toFixed(2) + ' ' + (PH-y2).toFixed(2) + ' l S');
+        } else if (p.kind === 'text'){
+          let font = 'F1';
+          if (p.bold && p.italic) font='F4';
+          else if (p.bold) font='F2';
+          else if (p.italic) font='F3';
+          ops.push('0 g');
+          ops.push('BT /' + font + ' ' + (p.size*sc).toFixed(2) + ' Tf ' +
+            (it.x + p.x*sc).toFixed(2) + ' ' + (PH-(it.y + p.y*sc)).toFixed(2) +
+            ' Td (' + pdfEsc(p.text) + ') Tj ET');
+        } else if (p.kind === 'dot'){
+          const cx = it.x + p.x*sc, cyy = PH - (it.y + p.y*sc);
+          const r = (p.r || 1.5)*sc, k = 0.5522847498*r;
+          ops.push('0 g');
+          ops.push((cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' m');
+          ops.push((cx-r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx-k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' c');
+          ops.push((cx+k).toFixed(2) + ' ' + (cyy+r).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + (cyy+k).toFixed(2) + ' ' +
+                   (cx+r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push((cx+r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx+k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   cx.toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' c');
+          ops.push((cx-k).toFixed(2) + ' ' + (cyy-r).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + (cyy-k).toFixed(2) + ' ' +
+                   (cx-r).toFixed(2) + ' ' + cyy.toFixed(2) + ' c');
+          ops.push('f');
+        }
+      }
+      ops.push('[] 0 d');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   APPLICATIONS OF DIFFERENTIATION
+   Open/closed box optimisation, with a randomly-angled 3-D diagram.
+   ============================================================ */
+
+/* ---------- 3-D cuboid diagram builder ----------
+   Draws a wireframe cuboid in a simple oblique projection. The viewing
+   angle (phi), the depth foreshortening (f) and a left/right mirror are
+   chosen by the caller, so the same box can be shown from different
+   viewpoints and with different aspect ratios. Coordinates are in a
+   viewBox whose width is 250; the page renderer scales the block. */
+function makeBoxDiagram(opts){
+  const a = opts.a, b = opts.b, c = opts.c;
+  const phi = opts.phi * Math.PI / 180;
+  const f = opts.f;
+  const closed = !!opts.closed;
+  const flip = !!opts.flip;
+
+  /* Screen-space basis. y increases downwards. */
+  const dx = (flip ? -1 : 1) * b * f * Math.cos(phi);
+  const dy = -b * f * Math.sin(phi);
+
+  /* The eight vertices of the cuboid. */
+  const A  = { x: 0,      y: 0 };
+  const B  = { x: a,      y: 0 };
+  const C  = { x: dx,     y: dy };
+  const D  = { x: a + dx, y: dy };
+  const A2 = { x: 0,      y: -c };
+  const B2 = { x: a,      y: -c };
+  const C2 = { x: dx,     y: dy - c };
+  const D2 = { x: a + dx, y: dy - c };
+
+  const pts = [A, B, C, D, A2, B2, C2, D2];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of pts){
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const bbW = Math.max(1e-6, maxX - minX);
+  const bbH = Math.max(1e-6, maxY - minY);
+  const margin = 26, vbW = 250;
+  const sc = (vbW - 2*margin) / bbW;
+  const vbH = bbH * sc + 2*margin;
+
+  function S(p){ return { x: margin + (p.x - minX)*sc, y: margin + (p.y - minY)*sc }; }
+  const As = S(A), Bs = S(B), Cs = S(C), Ds = S(D);
+  const A2s = S(A2), B2s = S(B2), C2s = S(C2), D2s = S(D2);
+  const cen = {
+    x: (As.x + Bs.x + Cs.x + Ds.x + A2s.x + B2s.x + C2s.x + D2s.x) / 8,
+    y: (As.y + Bs.y + Cs.y + Ds.y + A2s.y + B2s.y + C2s.y + D2s.y) / 8
+  };
+
+  const items = [];
+  function seg(p, q, w, dash){
+    items.push({ kind:'line', x1:p.x, y1:p.y, x2:q.x, y2:q.y,
+                 w:(w === undefined ? 1.0 : w), dash:!!dash });
+  }
+  function txt(str, px, py, size){
+    const w = textWidth(str, size || 10, false);
+    items.push({ kind:'text', x:px - w/2, y:py, size:(size || 10),
+                 text:str, italic:true });
+  }
+
+  const rightVisible = dx > 0;
+
+  /* Top rim: a lid for a closed box, an open rim for an open box. */
+  seg(A2s, B2s); seg(B2s, D2s); seg(D2s, C2s); seg(C2s, A2s);
+
+  /* Base: front edge, the visible receding edge and the hidden edges. */
+  seg(As, Bs);
+  if (rightVisible) seg(Bs, Ds); else seg(As, Cs);
+  if (rightVisible) seg(As, Cs, 1.0, true); else seg(Bs, Ds, 1.0, true);
+  seg(Cs, Ds, 1.0, true);
+
+  /* Verticals. A and B are the front verticals. */
+  seg(As, A2s); seg(Bs, B2s);
+  if (closed){
+    if (rightVisible){ seg(Cs, C2s, 1.0, true); seg(Ds, D2s); }
+    else { seg(Cs, C2s); seg(Ds, D2s, 1.0, true); }
+  } else {
+    seg(Cs, C2s); seg(Ds, D2s);
+  }
+
+  /* Label the horizontal front-base edge. */
+  txt(opts.aLabel, (As.x + Bs.x)/2, (As.y + Bs.y)/2 + 15);
+
+  /* Label the visible receding base edge, on its outside. */
+  const e1 = rightVisible ? Bs : As;
+  const e2 = rightVisible ? Ds : Cs;
+  const mx = (e1.x + e2.x)/2, my = (e1.y + e2.y)/2;
+  let nx = e2.y - e1.y, ny = -(e2.x - e1.x);
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  if ((mx - cen.x)*nx + (my - cen.y)*ny < 0){ nx = -nx; ny = -ny; }
+  txt(opts.bLabel, mx + nx*17, my + ny*17 + 3.5);
+
+  /* Label the height on the outer left vertical. */
+  const leftV = (As.x <= Cs.x) ? { p:As, q:A2s } : { p:Cs, q:C2s };
+  const cmy = (leftV.p.y + leftV.q.y)/2;
+  txt(opts.cLabel, leftV.p.x - 13, cmy + 3.5);
+
+  return { type:'diagram', vbW:vbW, vbH:vbH, items:items };
+}
+
+/* ---------- Variants ----------
+   Each entry gives an integer optimum x0, an integer volume V and a
+   base of x by m*x. Every quantity in the worked solution is an integer. */
+const BOX_VARIANTS = [
+  { open:true,  m:1, V:4000, x0:20, context:'planter box',   material:'thin sheet metal' },
+  { open:true,  m:2, V:4500, x0:15, context:'baking tin',    material:'thin sheet metal' },
+  { open:true,  m:2, V:288,  x0:6,  context:'display tray',  material:'thin plastic sheet' },
+  { open:true,  m:2, V:2304, x0:12, context:'storage crate', material:'thin sheet metal' },
+  { open:true,  m:3, V:1152, x0:8,  context:'seed tray',     material:'thin plastic sheet' },
+  { open:true,  m:3, V:3888, x0:12, context:'water trough',  material:'thin sheet metal' },
+  { open:true,  m:1, V:500,  x0:10, context:'storage bin',   material:'thin sheet metal' },
+  { open:false, m:1, V:1000, x0:10, context:'packaging box', material:'cardboard' },
+  { open:false, m:2, V:576,  x0:6,  context:'shipping carton', material:'cardboard' },
+  { open:false, m:2, V:4608, x0:12, context:'storage box',   material:'thin plywood' },
+  { open:false, m:3, V:288,  x0:4,  context:'gift box',      material:'cardboard' },
+  { open:false, m:3, V:2304, x0:8,  context:'tool crate',    material:'thin plywood' }
+];
+
+function buildBoxOptimisationQuestion(){
+  const v = pick(BOX_VARIANTS);
+  const open = v.open, m = v.m, V = v.V, x0 = v.x0;
+  const k = V / m;                 /* h = k / x^2 */
+  const h0 = k / (x0*x0);
+  const coeff = open ? m : 2*m;    /* coefficient of x^2 in A */
+  const C = 2*(m+1)*k;             /* constant numerator over x */
+  const A0 = coeff*x0*x0 + C/x0;
+  const x0cubed = x0*x0*x0;
+  const A2 = 2*coeff + 2*C/x0cubed;/* second derivative at the optimum */
+
+  const baseTex = (m === 1 ? 'x^2' : m + 'x^2');
+  const mxTex = (m === 1 ? 'x' : m + 'x');
+  const longLabel = (m === 1 ? 'x' : m + 'x');
+  const ATex = (coeff === 1 ? 'x^2' : coeff + 'x^2') + ' + \\frac{' + C + '}{x}';
+  const openWord = open ? 'open-topped' : 'closed';
+  const article = open ? 'an' : 'a';
+  const basePhrase = (m === 1
+    ? 'has a square base of side $x$ cm'
+    : 'measures $x$ cm by $' + m + 'x$ cm');
+
+  /* Random viewing angle and orientation. */
+  const phi = pick([24, 28, 32, 36, 40, 44]);
+  const f = pick([0.42, 0.5, 0.58, 0.66]);
+  const flip = pick([false, true]);
+  const orient = pick([0, 1]);     /* which base edge is drawn horizontal */
+  let aNum, bNum, aLabel, bLabel;
+  if (orient === 0){
+    aNum = (m === 1 ? x0 : m*x0); aLabel = longLabel;
+    bNum = x0;                     bLabel = 'x';
+  } else {
+    aNum = x0;                     aLabel = 'x';
+    bNum = (m === 1 ? x0 : m*x0);  bLabel = longLabel;
+  }
+  const diagram = makeBoxDiagram({
+    a:aNum, b:bNum, c:h0,
+    aLabel:aLabel, bLabel:bLabel, cLabel:'h',
+    phi:phi, f:f, flip:flip, closed:!open
+  });
+
+  const blocks = [
+    diagram,
+    T('The diagram shows a ' + v.context + ' in the shape of ' + article + ' ' + openWord +
+      ' cuboid made from ' + v.material + '. The base ' + basePhrase +
+      ', the height is $h$ cm and the volume is $' + V + '$ cm$^3$.'),
+    T('(a) Find an expression for $h$ in terms of $x$. [2]'),
+    T('(b) Show that the total area of material used to make the box, $A$ cm$^2$, is given by [3]'),
+    T('$A = ' + ATex + '$.'),
+    T('(c) Use differentiation to find the value of $x$ for which $A$ is a minimum. [3]'),
+    T('(d) Find the minimum value of $A$. [2]'),
+    T('(e) Show that your value of $A$ is a minimum. [2]')
+  ];
+
+  const answers = [
+    { text:'(a) $h = \\frac{' + k + '}{x^2}$' },
+    { text:'(b) $A = ' + ATex + '$' },
+    { text:'(c) $x = ' + x0 + '$' },
+    { text:'(d) $A = ' + A0 + '$ cm$^2$' },
+    { text:'(e) $\\frac{d^2A}{dx^2} = ' + A2 + ' > 0$, so minimum' }
+  ];
+
+  const sol = [
+    T('(a) The volume of a cuboid is length $\\times$ width $\\times$ height. Here the base is $x$ cm by $' + mxTex + '$ cm, so'),
+    T('$' + V + ' = (x)(' + mxTex + ')h = ' + m + 'x^2h$.'),
+    T('Dividing both sides by $' + m + 'x^2$ gives'),
+    T('$h = \\frac{' + V + '}{' + m + 'x^2} = \\frac{' + k + '}{x^2}$. [2]'),
+
+    T('(b) The base has area $' + baseTex + '$.' + (open
+      ? ' The box is open-topped, so it has four side faces but no lid.'
+      : ' The box has a lid, so there is a top and a bottom, each of area $' + baseTex + '$.')),
+    T('The four side faces have total area $2(xh) + 2(' + mxTex + 'h) = ' + (2*(m+1)) + 'xh$.'),
+    T((open
+      ? 'So the total area of material is $A = ' + baseTex + ' + ' + (2*(m+1)) + 'xh$.'
+      : 'So the total area of material is $A = 2 \\times ' + baseTex + ' + ' + (2*(m+1)) + 'xh = ' + (2*m) + 'x^2 + ' + (2*(m+1)) + 'xh$.')),
+    T('Substituting $h = \\frac{' + k + '}{x^2}$ from part (a):'),
+    T('$A = ' + (coeff === 1 ? 'x^2' : coeff + 'x^2') + ' + ' + (2*(m+1)) + 'x \\cdot \\frac{' + k + '}{x^2} = ' + (coeff === 1 ? 'x^2' : coeff + 'x^2') + ' + \\frac{' + C + '}{x}$. [3]'),
+
+    T('(c) Write $A = ' + (coeff === 1 ? 'x^2' : coeff + 'x^2') + ' + ' + C + 'x^{-1}$. Differentiate term by term:'),
+    T('$\\frac{dA}{dx} = ' + (2*coeff) + 'x ' + MINUS + ' \\frac{' + C + '}{x^2}$.'),
+    T('At a minimum the gradient is zero, so set $\\frac{dA}{dx} = 0$:'),
+    T('$' + (2*coeff) + 'x = \\frac{' + C + '}{x^2}$.'),
+    T('Multiply both sides by $x^2$: $' + (2*coeff) + 'x^3 = ' + C + '$.'),
+    T('$x^3 = \\frac{' + C + '}{' + (2*coeff) + '} = ' + x0cubed + '$.'),
+    T('Taking cube roots and using $x > 0$: $x = ' + x0 + '$. [3]'),
+
+    T('(d) Substitute $x = ' + x0 + '$ into the expression for $A$:'),
+    T('$A = ' + (coeff === 1 ? '' : coeff) + '(' + x0 + ')^2 + \\frac{' + C + '}{' + x0 + '}$'),
+    T('$= ' + (coeff*x0*x0) + ' + ' + (C/x0) + ' = ' + A0 + '$.'),
+    T('So the minimum area is $' + A0 + '$ cm$^2$. [2]'),
+
+    T('(e) Differentiate $\\frac{dA}{dx} = ' + (2*coeff) + 'x ' + MINUS + ' ' + C + 'x^{-2}$ again:'),
+    T('$\\frac{d^2A}{dx^2} = ' + (2*coeff) + ' + \\frac{' + (2*C) + '}{x^3}$.'),
+    T('At $x = ' + x0 + '$, this is'),
+    T('$\\frac{d^2A}{dx^2} = ' + (2*coeff) + ' + \\frac{' + (2*C) + '}{' + x0cubed + '} = ' + (2*coeff) + ' + ' + (2*C/x0cubed) + ' = ' + A2 + '$.'),
+    T('Since $\\frac{d^2A}{dx^2} = ' + A2 + ' > 0$, the stationary point is a minimum. Also $A \\to \\infty$ as $x \\to 0^+$ and as $x \\to \\infty$, so this is the overall minimum. [2]')
+  ];
+
+  const key = 'box|' + (open ? 1 : 0) + '|' + m + '|' + V + '|' + phi + '|' + f + '|' + (flip ? 1 : 0) + '|' + orient;
+  return Q(key, blocks, answers, sol);
+}
+
+const tOpenTopBoxOptimisation = {
+  id:'box-optimisation', strand:'S13', difficulty:4, badge:'blue',
+  gen(){ return buildBoxOptimisationQuestion(); }
+};
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const TOPICS = [
+  tOpenTopBoxOptimisation
+];
+
+const STRAND_LABEL = {
+  S13: 'Applications of Differentiation'
+};
+
+/* ============================================================
+   Composition — fill 2 pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-13-applications-differentiation-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function activeTopics(){
+  const off = loadDisabled();
+  return TOPICS.filter(t => !off.has(t.id));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+/* Every question must carry a coloured badge. Topics that do not
+   declare one fall back to the colour for their difficulty, and a
+   CHALLENGING question (difficulty >= 5) is always red. */
+function topicBadge(topic){
+  const diff = topic.difficulty || 1;
+  if (diff >= 5) return 'red';
+  if (topic.badge) return topic.badge;
+  if (diff >= 4) return 'red';
+  if (diff === 3) return 'blue';
+  if (diff === 2) return 'green';
+  return 'black';
+}
+
+function generateSheet(){
+  const active = activeTopics();
+  if (!active.length){
+    return [Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null, { badge:'black', difficulty:1 })];
+  }
+  const topic = pick(active);
+  let cand = null;
+  for (let t = 0; t < 20; t++){
+    let c;
+    try { c = topic.gen(); }
+    catch (err) { console.error('Generator failed: ' + topic.id, err); break; }
+    if (c && c.blocks && c.blocks.length > 0){ cand = c; break; }
+  }
+  if (!cand){
+    return [Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
+      [{ text: 'N/A' }], null, { badge:'black', difficulty:1 })];
+  }
+  cand.difficulty = topic.difficulty || 1;
+  cand.topicId = topic.id;
+  cand.badge = topicBadge(topic);
+  return [cand];
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function diagramSVG(block, style){
+  let s = '<svg viewBox="0 0 ' + block.vbW + ' ' + block.vbH + '" ' +
+    'preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" ' +
+    'style="' + style + '">';
+  for (const p of block.items){
+    if (p.kind === 'line'){
+      s += '<line x1="' + p.x1.toFixed(2) + '" y1="' + p.y1.toFixed(2) +
+        '" x2="' + p.x2.toFixed(2) + '" y2="' + p.y2.toFixed(2) +
+        '" stroke="#111" stroke-width="' + (p.w||1).toFixed(2) +
+        '"' + (p.dash ? ' stroke-dasharray="4 3"' : '') +
+        ' stroke-linecap="round"/>';
+    } else if (p.kind === 'text'){
+      s += '<text x="' + p.x.toFixed(2) + '" y="' + p.y.toFixed(2) +
+        '" font-family="Helvetica,Arial,sans-serif" font-size="' + p.size.toFixed(2) + '"' +
+        (p.italic ? ' font-style="italic"' : '') +
+        (p.bold ? ' font-weight="700"' : '') + '>' + esc(p.text) + '</text>';
+    } else if (p.kind === 'dot'){
+      s += '<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) +
+        '" r="' + (p.r || 1.5).toFixed(2) + '" fill="#111"/>';
+    }
+  }
+  return s + '</svg>';
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge') {
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      } else if (it.t === 'diagram') {
+        parts.push('<div style="position:absolute;left:' + it.x.toFixed(2) +
+          'pt;top:' + it.y.toFixed(2) + 'pt;width:' + it.w.toFixed(2) +
+          'pt;height:' + it.h.toFixed(2) + 'pt;">' +
+          diagramSVG(it.block, 'width:100%;height:100%;display:block;') + '</div>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 13 — Applications of Differentiation'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
+  downloadPDF(pages, 'as-chapter-13-applications-differentiation-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byStrand = {};
+  for (const t of TOPICS) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  Object.keys(byStrand).sort().forEach(s => {
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (STRAND_LABEL[s]||s) + ' ('+byStrand[s].length+')';
+    body.appendChild(head);
+    byStrand[s].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name); body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+    const diagramBlock = (q.blocks || []).find(b => b.type === 'diagram');
+    if (diagramBlock){
+      entry += '<div class="qa-diagram">' +
+        diagramSVG(diagramBlock, 'width:100%;max-width:240pt;height:auto;display:block;') +
+        '</div>';
+    }
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-diagram { margin: 2pt 0 5pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
