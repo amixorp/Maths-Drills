@@ -130,11 +130,13 @@
 <p class="hint no-print">
   Generates a worksheet on applications of differentiation from the topic bank.
   Each regeneration draws one question per enabled topic and keeps the sheet to at
-  most two pages. Topics include open and closed box optimisation, finding the
-  tangent and normal at a point, tangents with a given gradient, where tangents
-  and normals meet the coordinate axes, and blue/red challenge questions on
-  parallel normals, recovering coefficients, repeated intersections and constant
-  areas.
+  most two pages. Topics include finding and classifying stationary points of
+  polynomial, rational and surd curves, recovering a cubic from its maximum and
+  minimum, counting stationary points with the discriminant, open and closed box
+  optimisation, finding the tangent and normal at a point, tangents with a given
+  gradient, where tangents and normals meet the coordinate axes, and blue/red
+  challenge questions on parallel normals, recovering coefficients, repeated
+  intersections and constant areas.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full step-by-step worked solutions.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -2440,9 +2442,428 @@ const tTangentMeetsAgain = {
 };
 
 /* ============================================================
+   STATIONARY POINTS AND THEIR CLASSIFICATION (blue badge)
+   ------------------------------------------------------------------
+   The core exercise asks for the stationary points of cubic,
+   quartic, rational and surd curves and their nature. Every
+   answer is exact, and every worked solution differentiates,
+   solves dy/dx = 0, substitutes back and uses the second
+   derivative test. The creative variants reverse the process
+   (recovering a cubic from its maximum and minimum) and use
+   the discriminant to count stationary points.
+   ============================================================ */
+
+/* ---------- shared formatting helpers ---------- */
+function sumIntsTex(vals){
+  let s = '', first = true;
+  for (const v of vals){
+    if (v === 0) continue;
+    const a = Math.abs(v);
+    if (first){ s += (v < 0 ? MINUS : '') + a; first = false; }
+    else { s += (v < 0 ? ' ' + MINUS + ' ' : ' + ') + a; }
+  }
+  return s || '0';
+}
+function stationaryLinFactor(r){
+  if (r === 0) return 'x';
+  return '(x' + shiftIntTex(r) + ')';
+}
+function signedProductTex(coef, body){
+  if (coef === 0) return '';
+  return (coef > 0 ? ' + ' : ' ' + MINUS + ' ') + (Math.abs(coef) === 1 ? '' : Math.abs(coef)) + body;
+}
+function signedNumberTex(v){
+  if (v === 0) return '';
+  return (v > 0 ? ' + ' : ' ' + MINUS + ' ') + Math.abs(v);
+}
+function stationaryCubicFactor(p, q){
+  if (p === 0) return '3x' + stationaryLinFactor(q);
+  if (q === 0) return '3x' + stationaryLinFactor(p);
+  return '3' + stationaryLinFactor(p) + stationaryLinFactor(q);
+}
+function pow4(n){ return n*n*n*n; }
+
+/* ---------- cubic: two stationary points, one of each type ---------- */
+function makeStationaryCubicPart(){
+  const pairs = [[-3,-1],[-2,0],[-1,1],[0,2],[1,3],[-1,3],[-2,2]];
+  const pair = pick(pairs), p = pair[0], q = pair[1];
+  const b = -3*(p + q)/2;
+  const c = 3*p*q;
+  const d = pick([-4,-3,-2,-1,0,1,2,3,4]);
+  const yp = p*p*p + b*p*p + c*p + d;
+  const yq = q*q*q + b*q*q + c*q + d;
+  const d2p = 6*p + 2*b, d2q = 6*q + 2*b;
+  const curveTex = cubicCurveTex(1, b, c, d);
+  const derivTex = polyTex([{c:3,p:2},{c:2*b,p:1},{c:c,p:0}]);
+  const d2Tex = polyTex([{c:6,p:1},{c:2*b,p:0}]);
+  const factorTex = stationaryCubicFactor(p, q);
+  const yExprP = sumIntsTex([p*p*p, b*p*p, c*p, d]);
+  const yExprQ = sumIntsTex([q*q*q, b*q*q, c*q, d]);
+
+  const sol = [
+    'Differentiate the curve:',
+    '$\\frac{dy}{dx} = ' + derivTex + '$.',
+    'At a stationary point $\\frac{dy}{dx} = 0$. Factorising the quadratic:',
+    '$' + factorTex + ' = 0$,',
+    'so the stationary values are $x = ' + nStr(p) + '$ and $x = ' + nStr(q) + '$.',
+    'Find the corresponding $y$-coordinates by substituting into $y = ' + curveTex + '$:',
+    'When $x = ' + nStr(p) + '$, $y = ' + yExprP + ' = ' + nStr(yp) + '$.',
+    'When $x = ' + nStr(q) + '$, $y = ' + yExprQ + ' = ' + nStr(yq) + '$.',
+    'Differentiate again to classify the points:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + d2Tex + '$.',
+    'At $x = ' + nStr(p) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(d2p) + ' < 0$, so $(' + nStr(p) + ', ' + nStr(yp) + ')$ is a maximum.',
+    'At $x = ' + nStr(q) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(d2q) + ' > 0$, so $(' + nStr(q) + ', ' + nStr(yq) + ')$ is a minimum.'
+  ];
+  return {
+    id:'sc|' + [p,q,b,c,d].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + nStr(p) + ', ' + nStr(yp) + ')$ maximum; $(' + nStr(q) + ', ' + nStr(yq) + ')$ minimum',
+    sol:sol
+  };
+}
+
+/* ---------- quartic opening upwards: two minima and a maximum ---------- */
+function makeStationaryQuarticUpPart(){
+  const s = pick([1,2,3]);
+  const b = -2*s*s;
+  const c = pick([-4,-3,-2,-1,0,1,2,3,4]);
+  const ySide = -pow4(s) + c;
+  const curveTex = polyTex([{c:1,p:4},{c:b,p:2},{c:c,p:0}]);
+  const derivTex = polyTex([{c:4,p:3},{c:2*b,p:1}]);
+  const d2Tex = polyTex([{c:12,p:2},{c:2*b,p:0}]);
+  const yExpr = sumIntsTex([pow4(s), b*s*s, c]);
+
+  const sol = [
+    'Differentiate the curve:',
+    '$\\frac{dy}{dx} = ' + derivTex + ' = 4x(x^{2} ' + MINUS + ' ' + (s*s) + ') = 4x' +
+      stationaryLinFactor(s) + stationaryLinFactor(-s) + '$.',
+    'At a stationary point $\\frac{dy}{dx} = 0$, so',
+    '$4x' + stationaryLinFactor(s) + stationaryLinFactor(-s) + ' = 0$.',
+    'Hence the stationary values are $x = ' + nStr(-s) + '$, $x = 0$ and $x = ' + nStr(s) + '$.',
+    'Find the corresponding $y$-coordinates from $y = ' + curveTex + '$:',
+    'When $x = ' + nStr(-s) + '$ or $x = ' + nStr(s) + '$, $y = ' + yExpr + ' = ' + nStr(ySide) + '$.',
+    'When $x = 0$, $y = ' + nStr(c) + '$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + d2Tex + '$.',
+    'At $x = ' + nStr(-s) + '$ and $x = ' + nStr(s) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(12*s*s + 2*b) + ' > 0$, so these are minima.',
+    'At $x = 0$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(2*b) + ' < 0$, so $(0, ' + nStr(c) + ')$ is a maximum.'
+  ];
+  return {
+    id:'squ|' + [s,b,c].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + nStr(-s) + ', ' + nStr(ySide) + ')$ minimum; $(0, ' + nStr(c) + ')$ maximum; $(' + nStr(s) + ', ' + nStr(ySide) + ')$ minimum',
+    sol:sol
+  };
+}
+
+/* ---------- quartic opening downwards: two maxima and a minimum ---------- */
+function makeStationaryQuarticDownPart(){
+  const s = pick([1,2,3]);
+  const b = 2*s*s;
+  const c = pick([-4,-3,-2,-1,0,1,2,3,4]);
+  const ySide = pow4(s) + c;
+  const curveTex = polyTex([{c:-1,p:4},{c:b,p:2},{c:c,p:0}]);
+  const derivTex = polyTex([{c:-4,p:3},{c:2*b,p:1}]);
+  const d2Tex = polyTex([{c:-12,p:2},{c:2*b,p:0}]);
+  const yExpr = sumIntsTex([-pow4(s), b*s*s, c]);
+
+  const sol = [
+    'Differentiate the curve:',
+    '$\\frac{dy}{dx} = ' + derivTex + ' = ' + MINUS + '4x(x^{2} ' + MINUS + ' ' + (s*s) + ') = ' +
+      MINUS + '4x' + stationaryLinFactor(s) + stationaryLinFactor(-s) + '$.',
+    'At a stationary point $\\frac{dy}{dx} = 0$, so',
+    '$' + MINUS + '4x' + stationaryLinFactor(s) + stationaryLinFactor(-s) + ' = 0$.',
+    'Hence the stationary values are $x = ' + nStr(-s) + '$, $x = 0$ and $x = ' + nStr(s) + '$.',
+    'Find the corresponding $y$-coordinates from $y = ' + curveTex + '$:',
+    'When $x = ' + nStr(-s) + '$ or $x = ' + nStr(s) + '$, $y = ' + yExpr + ' = ' + nStr(ySide) + '$.',
+    'When $x = 0$, $y = ' + nStr(c) + '$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + d2Tex + '$.',
+    'At $x = ' + nStr(-s) + '$ and $x = ' + nStr(s) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(-12*s*s + 2*b) + ' < 0$, so these are maxima.',
+    'At $x = 0$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(2*b) + ' > 0$, so $(0, ' + nStr(c) + ')$ is a minimum.'
+  ];
+  return {
+    id:'sqd|' + [s,b,c].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + nStr(-s) + ', ' + nStr(ySide) + ')$ maximum; $(0, ' + nStr(c) + ')$ minimum; $(' + nStr(s) + ', ' + nStr(ySide) + ')$ maximum',
+    sol:sol
+  };
+}
+
+/* ---------- rational curve with a maximum and a minimum ---------- */
+function makeStationaryRationalLinearPart(){
+  const opts = [[1,1],[1,2],[1,3],[2,1],[2,2],[3,1]];
+  const o = pick(opts), m = o[0], s = o[1];
+  const b = m*s*s;
+  const yPos = 2*m*s, yNeg = -2*m*s;
+  const linTex = (m === 1 ? 'x' : m + 'x');
+  const curveTex = linTex + ' + \\frac{' + b + '}{x}';
+  const derivTex = (m === 1 ? '1' : String(m)) + ' ' + MINUS + ' \\frac{' + b + '}{x^{2}}';
+  const d2Tex = '\\frac{' + (2*b) + '}{x^{3}}';
+
+  const sol = [
+    'Differentiate the curve:',
+    '$\\frac{dy}{dx} = ' + derivTex + '$.',
+    'At a stationary point $\\frac{dy}{dx} = 0$:',
+    '$' + (m === 1 ? '1' : String(m)) + ' = \\frac{' + b + '}{x^{2}}$.',
+    'Multiply by $x^{2}$ (the curve has $x \\ne 0$):',
+    '$' + (m === 1 ? 'x^{2}' : m + 'x^{2}') + ' = ' + b + '$, so $x^{2} = ' + (s*s) + '$.',
+    'Hence $x = ' + nStr(-s) + '$ or $x = ' + nStr(s) + '$.',
+    'Find the corresponding $y$-coordinates from $y = ' + curveTex + '$:',
+    'When $x = ' + nStr(s) + '$, $y = ' + m + '(' + nStr(s) + ') + \\frac{' + b + '}{' + nStr(s) + '} = ' + nStr(m*s) + ' + ' + nStr(m*s) + ' = ' + nStr(yPos) + '$.',
+    'When $x = ' + nStr(-s) + '$, $y = ' + m + '(' + nStr(-s) + ') ' + MINUS + ' \\frac{' + b + '}{' + nStr(s) + '} = ' + nStr(-m*s) + ' ' + MINUS + ' ' + nStr(m*s) + ' = ' + nStr(yNeg) + '$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + d2Tex + '$.',
+    'At $x = ' + nStr(s) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(2*m/s) + ' > 0$, so $(' + nStr(s) + ', ' + nStr(yPos) + ')$ is a minimum.',
+    'At $x = ' + nStr(-s) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(-2*m/s) + ' < 0$, so $(' + nStr(-s) + ', ' + nStr(yNeg) + ')$ is a maximum.'
+  ];
+  return {
+    id:'srl|' + [m,s].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + nStr(-s) + ', ' + nStr(yNeg) + ')$ maximum; $(' + nStr(s) + ', ' + nStr(yPos) + ')$ minimum',
+    sol:sol
+  };
+}
+
+/* ---------- rational curve with no stationary points ---------- */
+function makeStationaryRationalNonePart(){
+  const opts = [[2,1],[3,1],[2,3],[1,1],[3,2]];
+  const o = pick(opts), m = o[0], b = o[1];
+  const linTex = (m === 1 ? 'x' : m + 'x');
+  const curveTex = linTex + ' ' + MINUS + ' \\frac{' + b + '}{x}';
+  const derivTex = (m === 1 ? '1' : String(m)) + ' + \\frac{' + b + '}{x^{2}}';
+
+  const sol = [
+    'Differentiate the curve. The curve is defined for $x \\ne 0$:',
+    '$\\frac{dy}{dx} = ' + derivTex + '$.',
+    'For every $x \\ne 0$, the square $x^{2}$ is positive, so',
+    '$\\frac{' + b + '}{x^{2}} > 0$.',
+    'Therefore',
+    '$\\frac{dy}{dx} = ' + (m === 1 ? '1' : String(m)) + ' + \\frac{' + b + '}{x^{2}} > 0$',
+    'for every value of $x$ in the domain.',
+    'The gradient is never zero, so the curve has no stationary points.'
+  ];
+  return {
+    id:'srn|' + [m,b].join('|'),
+    equationTex:curveTex,
+    answer:'no stationary points',
+    sol:sol
+  };
+}
+
+/* ---------- rational curve with one minimum ---------- */
+function makeStationaryRationalQuadraticPart(){
+  const opts = [[1,1],[1,2],[2,1],[3,1]];
+  const o = pick(opts), a = o[0], x0 = o[1];
+  const b = 2*a*x0*x0*x0;
+  const y0 = 3*a*x0*x0;
+  const curveTex = (a === 1 ? 'x^{2}' : a + 'x^{2}') + ' + \\frac{' + b + '}{x}';
+  const derivTex = (2*a === 2 ? '2x' : (2*a) + 'x') + ' ' + MINUS + ' \\frac{' + b + '}{x^{2}}';
+  const d2Tex = (2*a) + ' + \\frac{' + (2*b) + '}{x^{3}}';
+
+  const sol = [
+    'Differentiate the curve. The curve is defined for $x \\ne 0$:',
+    '$\\frac{dy}{dx} = ' + derivTex + '$.',
+    'Set the derivative equal to zero:',
+    '$' + (2*a === 2 ? '2x' : (2*a) + 'x') + ' = \\frac{' + b + '}{x^{2}}$.',
+    'Multiply by $x^{2}$: $' + (2*a) + 'x^{3} = ' + b + '$, so',
+    '$x^{3} = ' + (x0*x0*x0) + '$.',
+    'There is only one real cube root, so $x = ' + nStr(x0) + '$.',
+    'Find the $y$-coordinate from $y = ' + curveTex + '$:',
+    'When $x = ' + nStr(x0) + '$, $y = ' + a + '(' + nStr(x0) + ')^{2} + \\frac{' + b + '}{' + nStr(x0) + '} = ' + nStr(a*x0*x0) + ' + ' + nStr(2*a*x0*x0) + ' = ' + nStr(y0) + '$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + d2Tex + '$.',
+    'At $x = ' + nStr(x0) + '$, $\\frac{d^{2}y}{dx^{2}} = ' + nStr(2*a) + ' + ' + nStr(2*b/(x0*x0*x0)) + ' = ' + nStr(6*a) + ' > 0$, so $(' + nStr(x0) + ', ' + nStr(y0) + ')$ is a minimum.'
+  ];
+  return {
+    id:'srq|' + [a,x0].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + nStr(x0) + ', ' + nStr(y0) + ')$ minimum',
+    sol:sol
+  };
+}
+
+/* ---------- surd curve with one maximum ---------- */
+function makeStationarySurdPart(){
+  const opts = [[1,1],[2,1],[3,1],[1,2]];
+  const o = pick(opts), t = o[0], c = o[1];
+  const a = 2*c*t;
+  const x0 = t*t;
+  const y0 = c*t*t;
+  const d2 = rat(-a, 4*t*t*t);
+  const curveTex = a + '\\sqrt{x} ' + MINUS + ' ' + (c === 1 ? 'x' : c + 'x');
+  const derivTex = '\\frac{' + a + '}{2\\sqrt{x}} ' + MINUS + ' ' + (c === 1 ? '1' : String(c));
+
+  const sol = [
+    'Differentiate the curve. The curve is defined for $x \\ge 0$, and at a stationary point $x > 0$:',
+    '$\\frac{dy}{dx} = ' + derivTex + '$.',
+    'Set the derivative equal to zero:',
+    '$\\frac{' + a + '}{2\\sqrt{x}} = ' + (c === 1 ? '1' : String(c)) + '$,',
+    'so $' + (2*c) + '\\sqrt{x} = ' + a + '$. Dividing by $' + (2*c) + '$:',
+    '$\\sqrt{x} = ' + t + '$.',
+    'Squaring both sides gives $x = ' + x0 + '$, which lies in the domain.',
+    'Find the $y$-coordinate from $y = ' + curveTex + '$:',
+    'When $x = ' + x0 + '$, $y = ' + a + '\\sqrt{' + x0 + '} ' + MINUS + ' ' + c + '(' + x0 + ') = ' + nStr(a*t) + ' ' + MINUS + ' ' + nStr(c*x0) + ' = ' + nStr(y0) + '$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = ' + MINUS + '\\frac{' + a + '}{4x^{3/2}}$.',
+    'At $x = ' + x0 + '$, $\\frac{d^{2}y}{dx^{2}} = ' + ratTex(d2) + ' < 0$, so $(' + x0 + ', ' + nStr(y0) + ')$ is a maximum.'
+  ];
+  return {
+    id:'ssu|' + [t,c].join('|'),
+    equationTex:curveTex,
+    answer:'$(' + x0 + ', ' + nStr(y0) + ')$ maximum',
+    sol:sol
+  };
+}
+
+const STATIONARY_FAMILIES = [
+  makeStationaryCubicPart, makeStationaryQuarticUpPart, makeStationaryQuarticDownPart,
+  makeStationaryRationalLinearPart, makeStationaryRationalNonePart,
+  makeStationaryRationalQuadraticPart, makeStationarySurdPart
+];
+
+function buildStationaryPointsQuestion(){
+  const fams = shuffle(STATIONARY_FAMILIES.slice()).slice(0,3);
+  const parts = fams.map(function(f){ return f(); });
+  const labels = ['(a)','(b)','(c)'];
+  const blocks = [T('Find and classify the stationary points of each curve. Give the coordinates of each stationary point and state whether it is a maximum or a minimum.')];
+  parts.forEach(function(p,i){
+    blocks.push(T(labels[i] + '  $y = ' + p.equationTex + '$'));
+  });
+  const answers = parts.map(function(p,i){ return { text: labels[i] + ' ' + p.answer }; });
+  const solution = [];
+  parts.forEach(function(p,i){
+    p.sol.forEach(function(line,j){ solution.push(T((j === 0 ? labels[i] + ' ' : '') + line)); });
+  });
+  return Q('sp|' + parts.map(function(p){ return p.id; }).join('~'), blocks, answers, solution);
+}
+const tStationaryPoints = {
+  id:'stationary-points', strand:'S13', difficulty:2, badge:'blue',
+  gen(){ return buildStationaryPointsQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — recover a cubic from its maximum and minimum
+   ============================================================ */
+function buildRecoverCubicQuestion(){
+  const pairs = [[-3,-1],[-2,0],[-1,1],[0,2],[1,3],[-1,3]];
+  const cands = [];
+  for (const pair of pairs){
+    const p = pair[0], q = pair[1];
+    const a = -3*(p + q)/2;
+    const b = 3*p*q;
+    for (let c = -5; c <= 5; c++){
+      const yp = p*p*p + a*p*p + b*p + c;
+      const yq = q*q*q + a*q*q + b*q + c;
+      if (yp <= yq) continue;
+      if (Math.abs(yp) > 15 || Math.abs(yq) > 15) continue;
+      cands.push({ p:p, q:q, a:a, b:b, c:c, yp:yp, yq:yq });
+    }
+  }
+  if (!cands.length) cands.push({ p:1, q:3, a:-6, b:9, c:2, yp:6, yq:2 });
+
+  const g = pick(cands);
+  const p = g.p, q = g.q, a = g.a, b = g.b, c = g.c, yp = g.yp, yq = g.yq;
+  const curveTex = cubicCurveTex(1, a, b, c);
+  const generalDerivTex = '3x^{2} + 2ax + b';
+  const expandedTex = polyTex([{c:3,p:2},{c:-3*(p+q),p:1},{c:3*p*q,p:0}]);
+  const factorTex = stationaryCubicFactor(p, q);
+  const yAtP = sumIntsTex([p*p*p, a*p*p, b*p]);
+  const yAtQ = sumIntsTex([q*q*q, a*q*q, b*q, c]);
+  const d2p = 6*p + 2*a, d2q = 6*q + 2*a;
+
+  const blocks = [
+    T('The curve $y = x^{3} + ax^{2} + bx + c$ has a maximum at $(' + nStr(p) + ', ' + nStr(yp) + ')$ and a minimum at $(' + nStr(q) + ', ' + nStr(yq) + ')$.'),
+    T('Find the values of $a$, $b$ and $c$, and hence write down the equation of the curve.')
+  ];
+  const answers = [
+    { text:'$a = ' + nStr(a) + '$, $b = ' + nStr(b) + '$, $c = ' + nStr(c) + '$;  $y = ' + curveTex + '$' }
+  ];
+  const sol = [
+    'Differentiate the curve. Since $a$, $b$ and $c$ are constants:',
+    '$\\frac{dy}{dx} = ' + generalDerivTex + '$.',
+    'The curve has stationary points at $x = ' + nStr(p) + '$ and $x = ' + nStr(q) + '$, so these are the roots of the quadratic derivative. Therefore',
+    '$' + generalDerivTex + ' = ' + factorTex + ' = ' + expandedTex + '$.',
+    'Compare the coefficients of $x$ and the constant term:',
+    '$2a = ' + nStr(-3*(p+q)) + '$, so $a = ' + nStr(a) + '$, and $b = ' + nStr(3*p*q) + '$.',
+    'Now use the maximum point $(' + nStr(p) + ', ' + nStr(yp) + ')$ to find $c$. Substitute into the curve:',
+    '$' + nStr(yp) + ' = (' + nStr(p) + ')^{3}' +
+      signedProductTex(a, '(' + nStr(p) + ')^{2}') +
+      signedProductTex(b, '(' + nStr(p) + ')') + ' + c$.',
+    'The constant part is $' + yAtP + '$, so',
+    '$c = ' + nStr(yp) + ' ' + MINUS + ' (' + yAtP + ') = ' + nStr(c) + '$.',
+    'Check with the minimum point $(' + nStr(q) + ', ' + nStr(yq) + ')$:',
+    '$(' + nStr(q) + ')^{3}' +
+      signedProductTex(a, '(' + nStr(q) + ')^{2}') +
+      signedProductTex(b, '(' + nStr(q) + ')') +
+      signedNumberTex(c) + ' = ' + yAtQ + ' = ' + nStr(yq) + '$.',
+    'The second derivative is $6x + 2a$. At $x = ' + nStr(p) + '$ it equals $' + nStr(d2p) + ' < 0$ (a maximum), and at $x = ' + nStr(q) + '$ it equals $' + nStr(d2q) + ' > 0$ (a minimum), confirming the given natures.',
+    'Therefore the curve is $y = ' + curveTex + '$.'
+  ];
+  return Q('src|' + [p,q,a,b,c].join('|'), blocks, answers,
+    sol.map(function(line){ return T(line); }));
+}
+const tRecoverCubic = {
+  id:'stationary-recover-cubic', strand:'S13', difficulty:3, badge:'blue',
+  gen(){ return buildRecoverCubicQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — use the discriminant to count stationary points
+   ============================================================ */
+function buildStationaryParameterQuestion(){
+  const blocks = [
+    T('The curve $y = x^{3} + kx^{2} + 3x$ has a constant $k$.'),
+    T('(a) Show that the curve has no stationary points when $' + MINUS + '3 < k < 3$.'),
+    T('(b) Find the values of $k$ for which the curve has two distinct stationary points.'),
+    T('(c) For $k = 4$, find the $x$-coordinates of the stationary points and determine their nature.')
+  ];
+  const answers = [
+    { text:'(a) shown' },
+    { text:'(b) $k < ' + MINUS + '3$ or $k > 3$' },
+    { text:'(c) $x = \\frac{' + MINUS + '4 \\pm \\sqrt{7}}{3}$; maximum at $x = \\frac{' + MINUS + '4 ' + MINUS + ' \\sqrt{7}}{3}$, minimum at $x = \\frac{' + MINUS + '4 + \\sqrt{7}}{3}$' }
+  ];
+  const sol = [
+    'Differentiate the curve:',
+    '$\\frac{dy}{dx} = 3x^{2} + 2kx + 3$.',
+    'A stationary point occurs when $\\frac{dy}{dx} = 0$, so we need the real roots of',
+    '$3x^{2} + 2kx + 3 = 0$.',
+    'This is a quadratic in $x$ with $a = 3$, $b = 2k$ and $c = 3$. Its discriminant is',
+    '$\\Delta = (2k)^{2} ' + MINUS + ' 4(3)(3) = 4k^{2} ' + MINUS + ' 36 = 4(k^{2} ' + MINUS + ' 9)$.',
+    '(a) There are no stationary points exactly when the quadratic has no real roots, that is $\\Delta < 0$:',
+    '$4(k^{2} ' + MINUS + ' 9) < 0 \\Rightarrow k^{2} < 9 \\Rightarrow ' + MINUS + '3 < k < 3$.',
+    'For these values the derivative is always positive, so the curve is always increasing.',
+    '(b) Two distinct stationary points occur exactly when the quadratic has two distinct real roots, that is $\\Delta > 0$:',
+    '$4(k^{2} ' + MINUS + ' 9) > 0 \\Rightarrow k^{2} > 9 \\Rightarrow k < ' + MINUS + '3$ or $k > 3$.',
+    '(c) Put $k = 4$. The derivative is zero when',
+    '$3x^{2} + 8x + 3 = 0$.',
+    'Use the quadratic formula:',
+    '$x = \\frac{' + MINUS + '8 \\pm \\sqrt{8^{2} ' + MINUS + ' 4(3)(3)}}{2(3)} = \\frac{' + MINUS + '8 \\pm \\sqrt{64 ' + MINUS + ' 36}}{6} = \\frac{' + MINUS + '8 \\pm \\sqrt{28}}{6}$.',
+    'Since $\\sqrt{28} = 2\\sqrt{7}$,',
+    '$x = \\frac{' + MINUS + '8 \\pm 2\\sqrt{7}}{6} = \\frac{' + MINUS + '4 \\pm \\sqrt{7}}{3}$.',
+    'Differentiate again:',
+    '$\\frac{d^{2}y}{dx^{2}} = 6x + 2k = 6x + 8$.',
+    'At $x = \\frac{' + MINUS + '4 + \\sqrt{7}}{3}$:',
+    '$\\frac{d^{2}y}{dx^{2}} = 6\\left(\\frac{' + MINUS + '4 + \\sqrt{7}}{3}\\right) + 8 = 2(' + MINUS + '4 + \\sqrt{7}) + 8 = 2\\sqrt{7} > 0$, so this point is a minimum.',
+    'At $x = \\frac{' + MINUS + '4 ' + MINUS + ' \\sqrt{7}}{3}$:',
+    '$\\frac{d^{2}y}{dx^{2}} = 2(' + MINUS + '4 ' + MINUS + ' \\sqrt{7}) + 8 = ' + MINUS + '2\\sqrt{7} < 0$, so this point is a maximum.',
+    'Therefore, for $k = 4$, the curve has a maximum at $x = \\frac{' + MINUS + '4 ' + MINUS + ' \\sqrt{7}}{3}$ and a minimum at $x = \\frac{' + MINUS + '4 + \\sqrt{7}}{3}$.'
+  ];
+  return Q('spp|' + rng().toString(36).slice(2,8), blocks, answers,
+    sol.map(function(line){ return T(line); }));
+}
+const tStationaryParameter = {
+  id:'stationary-parameter', strand:'S13', difficulty:3, badge:'blue',
+  gen(){ return buildStationaryParameterQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
+  tStationaryPoints,
+  tRecoverCubic,
+  tStationaryParameter,
   tTangentNormal,
   tTangentConditions,
   tTangentGeometry,
