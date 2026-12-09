@@ -131,8 +131,10 @@
   Generates a worksheet on applications of differentiation from the topic bank.
   Each regeneration draws one question per enabled topic and keeps the sheet to at
   most two pages. Topics include open and closed box optimisation, finding the
-  tangent and normal at a point, tangents with a given gradient, and where tangents
-  and normals meet the coordinate axes.
+  tangent and normal at a point, tangents with a given gradient, where tangents
+  and normals meet the coordinate axes, and blue/red challenge questions on
+  parallel normals, recovering coefficients, repeated intersections and constant
+  areas.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full step-by-step worked solutions.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -1753,12 +1755,706 @@ const tTangentGeometry = {
 };
 
 /* ============================================================
+   CHALLENGE QUESTIONS — tangents, normals and coefficient recovery
+   ------------------------------------------------------------------
+   Blue-badge questions revisit the classic exam patterns:
+     * a tangent parallel to the normal at a given point;
+     * a normal parallel to a given line, recovering the coefficients;
+     * a tangent to p√x + qx parallel to a given line;
+     * where a tangent meets its cubic again;
+     * a normal that passes through a fixed point;
+     * a normal with an unknown constant term.
+   Red-badge questions push the same ideas further:
+     * a tangent and a normal drawn at different points;
+     * the constant-area triangle cut off by a tangent;
+     * a general proof that a tangent meets a cubic again at −2a.
+   Every answer below is derived with exact arithmetic and is shown
+   as a fully worked, step-by-step solution.
+   ============================================================ */
+
+/* ---------- polynomial / surd formatting ---------- */
+function polyVarPowerTex(terms, v){
+  let s = '', first = true;
+  for (const t of terms){
+    if (t.c === 0) continue;
+    const abs = Math.abs(t.c);
+    let body;
+    if (t.p === 0) body = String(abs);
+    else {
+      const vp = (t.p === 1) ? v : v + '^{' + t.p + '}';
+      body = (abs === 1 ? '' : String(abs)) + vp;
+    }
+    if (first){ s += (t.c < 0 ? MINUS : '') + body; first = false; }
+    else { s += (t.c < 0 ? ' ' + MINUS + ' ' : ' + ') + body; }
+  }
+  return s || '0';
+}
+function polyInATex(c3, c1, c0){
+  const terms = [];
+  if (c3) terms.push({ c:c3, p:3 });
+  if (c1) terms.push({ c:c1, p:1 });
+  if (c0) terms.push({ c:c0, p:0 });
+  return polyVarPowerTex(terms.length ? terms : [{ c:0, p:0 }], 'a');
+}
+function cubicCurveTex(a, b, c, d){
+  const terms = [];
+  if (a) terms.push({ c:a, p:3 });
+  if (b) terms.push({ c:b, p:2 });
+  if (c) terms.push({ c:c, p:1 });
+  if (d) terms.push({ c:d, p:0 });
+  return polyTex(terms.length ? terms : [{ c:0, p:0 }]);
+}
+function quadCurveTex(a, b, c){
+  const terms = [];
+  if (a) terms.push({ c:a, p:2 });
+  if (b) terms.push({ c:b, p:1 });
+  if (c) terms.push({ c:c, p:0 });
+  return polyTex(terms.length ? terms : [{ c:0, p:0 }]);
+}
+function cubicDerivTex(a, b, c){ return quadCurveTex(3*a, 2*b, c); }
+function integerSqrt(n){
+  if (n < 0) return null;
+  const r = Math.round(Math.sqrt(n));
+  return (r*r === n) ? r : null;
+}
+function sqrtFactor(n){
+  let k = 1, m = n;
+  for (let f = 2; f*f <= m; f++){
+    while (m % (f*f) === 0){ m /= (f*f); k *= f; }
+  }
+  return { k:k, m:m };
+}
+function sqrtTexOf(n){
+  if (n === 0) return '0';
+  const s = sqrtFactor(n);
+  if (s.m === 1) return String(s.k);
+  if (s.k === 1) return '\\sqrt{' + s.m + '}';
+  return s.k + '\\sqrt{' + s.m + '}';
+}
+function sqrtLinearCurveTex(p, q){
+  const parts = [];
+  if (p.n !== 0){
+    const a = ratAbs(p);
+    const coef = (a.n === 1 && a.d === 1) ? '' : ratTex(a);
+    parts.push((p.n < 0 ? MINUS : '') + coef + '\\sqrt{x}');
+  }
+  if (q.n !== 0){
+    const a = ratAbs(q);
+    const coef = (a.n === 1 && a.d === 1) ? '' : ratTex(a);
+    const body = coef + 'x';
+    if (!parts.length) parts.push((q.n < 0 ? MINUS : '') + body);
+    else parts.push((q.n < 0 ? ' ' + MINUS + ' ' : ' + ') + body);
+  }
+  return parts.length ? parts.join('') : '0';
+}
+function lineSlopeInterceptTex(m, b){
+  let s;
+  const am = ratAbs(m);
+  if (m.n === 0) s = '0';
+  else s = (m.n < 0 ? MINUS : '') + (am.n === 1 && am.d === 1 ? '' : ratTex(am)) + 'x';
+  if (b.n !== 0) s += (b.n < 0 ? ' ' + MINUS + ' ' : ' + ') + ratTex(ratAbs(b));
+  return s;
+}
+function slopeXCoeffTex(m){
+  const a = ratAbs(m);
+  return (m.n < 0 ? MINUS : '') + (a.n === 1 && a.d === 1 ? '' : ratTex(a)) + 'x';
+}
+function intCoefLetter(coef, letter){
+  if (coef === 0) return '0';
+  return (coef < 0 ? MINUS : '') + (Math.abs(coef) === 1 ? '' : Math.abs(coef)) + letter;
+}
+function coefBracketTex(m, bracket){
+  if (m === 1) return bracket;
+  if (m === -1) return MINUS + bracket;
+  return nStr(m) + bracket;
+}
+function cTimesNeg2aTex(c){
+  if (c === 0) return '';
+  const sign = c < 0 ? ' ' + MINUS + ' ' : ' + ';
+  const coef = Math.abs(c) === 1 ? '' : Math.abs(c);
+  return sign + coef + '(' + MINUS + '2a)';
+}
+function constTermTex(d){
+  if (d === 0) return '';
+  return (d < 0 ? ' ' + MINUS + ' ' : ' + ') + Math.abs(d);
+}
+function intersectPointGradient(x1, y1, m1, x2, y2, m2){
+  const b1 = ratSub(y1, ratMul(m1, x1));
+  const b2 = ratSub(y2, ratMul(m2, x2));
+  const dm = ratSub(m1, m2);
+  if (dm.n === 0) return null;
+  const x = ratDiv(ratSub(b2, b1), dm);
+  const y = ratAdd(ratMul(m1, x), b1);
+  return { x:x, y:y, b1:b1, b2:b2 };
+}
+
+/* ============================================================
+   Blue badge — a tangent parallel to the normal at a given point
+   ============================================================ */
+function buildParallelNormalQuestion(){
+  const AS = [1,2];
+  const BS = [-4,-3,-2,2,3,4];
+  const CS = [-4,-3,-2,-1,1,2,3,4];
+  const PS = [-3,-2,-1,1,2,3];
+  const good = [];
+  for (const a of AS) for (const b of BS) for (const c of CS) for (const p of PS){
+    const Dp = 3*a*p*p + 2*b*p + c;
+    if (Dp === 0) continue;
+    let A = 3*a*Dp, B = 2*b*Dp, C = c*Dp + 1;
+    if (A < 0){ A = -A; B = -B; C = -C; }
+    const D = B*B - 4*A*C;
+    if (D <= 0) continue;
+    const r = integerSqrt(D);
+    if (r === null) continue;
+    const x1 = rat(-B + r, 2*A), x2 = rat(-B - r, 2*A);
+    if (x1.n === x2.n && x1.d === x2.d) continue;
+    good.push({ a:a, b:b, c:c, p:p, Dp:Dp });
+  }
+  if (!good.length) good.push({ a:1, b:-4, c:1, p:3, Dp:4 });
+
+  const g = pick(good);
+  const yp = g.a*g.p*g.p*g.p + g.b*g.p*g.p + g.c*g.p;
+  const curveTex = cubicCurveTex(g.a, g.b, g.c, 0);
+  const derivTex = cubicDerivTex(g.a, g.b, g.c);
+  const nSlope = rat(-1, g.Dp);
+  const pointTex = '(' + nStr(g.p) + ', ' + nStr(yp) + ')';
+
+  let A = 3*g.a*g.Dp, B = 2*g.b*g.Dp, C = g.c*g.Dp + 1;
+  if (A < 0){ A = -A; B = -B; C = -C; }
+  const gg = gcd(gcd(Math.abs(A), Math.abs(B)), Math.abs(C)) || 1;
+  const qA = A/gg, qB = B/gg, qC = C/gg;
+  const Dq = qB*qB - 4*qA*qC;
+  const rq = integerSqrt(Dq);
+  const xr1 = rat(-qB + rq, 2*qA), xr2 = rat(-qB - rq, 2*qA);
+
+  const blocks = [
+    T('The tangent to the curve $y = ' + curveTex + '$ at a point $Q$ is parallel to the normal to the curve at $P' + pointTex + '$.'),
+    T('Find the $x$-coordinates of the possible points $Q$.')
+  ];
+  const answers = [
+    { text:'$x = ' + ratTex(xr1) + '$ or $x = ' + ratTex(xr2) + '$' }
+  ];
+  const sol = [
+    T('Differentiate the curve:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('At $P$ the $x$-coordinate is $' + nStr(g.p) + '$, so the tangent gradient there is'),
+    T('$\\frac{dy}{dx} = ' + g.Dp + '$.'),
+    T('The normal is perpendicular to the tangent, so its gradient is the negative reciprocal of $' + g.Dp + '$, that is'),
+    T('$m = ' + ratTex(nSlope) + '$.'),
+    T('A tangent at $Q$ is parallel to this normal when the tangent gradient at $Q$ also equals $m$:'),
+    T('$' + derivTex + ' = ' + ratTex(nSlope) + '$.'),
+    T('Collect all terms on one side and simplify:'),
+    T('$' + quadCurveTex(qA, qB, qC) + ' = 0$.'),
+    T('Now solve this quadratic with the formula $x = \\frac{' + MINUS + 'b \\pm \\sqrt{b^{2} ' + MINUS + ' 4ac}}{2a}$:'),
+    T('$x = \\frac{' + nStr(-qB) + ' \\pm \\sqrt{(' + qB + ')^{2} ' + MINUS + ' 4(' + qA + ')(' + qC + ')}}{2(' + qA + ')}$'),
+    T('$= \\frac{' + nStr(-qB) + ' \\pm \\sqrt{' + Dq + '}}{' + (2*qA) + '}$'),
+    T('$= \\frac{' + nStr(-qB) + ' \\pm ' + rq + '}{' + (2*qA) + '}$.'),
+    T('So the required $x$-coordinates are $x = ' + ratTex(xr1) + '$ and $x = ' + ratTex(xr2) + '$.')
+  ];
+  return Q('tbn|' + [g.a, g.b, g.c, g.p].join('|'), blocks, answers, sol);
+}
+const tParallelNormal = {
+  id:'tangent-parallel-normal', strand:'S13', difficulty:3,
+  gen(){ return buildParallelNormalQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — a normal parallel to a line; recover a and b
+   ============================================================ */
+function buildNormalRecoverCoeffsQuestion(){
+  const slopes = [[1,1],[-1,1],[1,2],[-1,2],[1,3],[-1,3],[1,4],[-1,4]];
+  const good = [];
+  for (const x0 of [1,2]){
+    for (let y0 = -6; y0 <= 6; y0++){
+      if (y0 === 0) continue;
+      for (const sm of slopes){
+        const mL = rat(sm[0], sm[1]);
+        const t = ratDiv(rat(-1,1), mL);
+        const a = ratDiv(ratSub(ratMul(rat(x0,1), t), rat(2*y0,1)), rat(x0*x0*x0,1));
+        const b = ratDiv(ratSub(rat(3*y0,1), ratMul(rat(x0,1), t)), rat(x0*x0,1));
+        if (a.d !== 1 || b.d !== 1) continue;
+        if (a.n === 0) continue;
+        if (Math.abs(a.n) > 9 || Math.abs(b.n) > 9) continue;
+        const D = 3*a.n*x0*x0 + 2*b.n*x0;
+        if (D !== t.n || t.d !== 1) continue;
+        good.push({ x0:x0, y0:y0, mL:mL, t:t.n, a:a.n, b:b.n });
+      }
+    }
+  }
+  if (!good.length) good.push({ x0:1, y0:2, mL:rat(1,2), t:-2, a:-6, b:8 });
+
+  const g = pick(good);
+  const e = pick([-10,-8,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,8,10]);
+  const lineN = normLine(rat(g.mL.n,1), rat(-g.mL.d,1), rat(g.mL.d*e,1));
+  const lineT = lineTex(lineN);
+
+  const c3 = g.x0*g.x0*g.x0, c2 = g.x0*g.x0;
+  const eq1 = intCoefLetter(c3,'a') + ' + ' + intCoefLetter(c2,'b') + ' = ' + nStr(g.y0);
+  const eq2 = intCoefLetter(3*c2,'a') + ' + ' + intCoefLetter(2*g.x0,'b') + ' = ' + nStr(g.t);
+
+  const blocks = [
+    T('The normal to the curve $y = ax^{3} + bx^{2}$ at the point $(' + g.x0 + ', ' + nStr(g.y0) + ')$ is parallel to the line $' + lineT + '$.'),
+    T('Find the constants $a$ and $b$.')
+  ];
+  const answers = [
+    { text:'$a = ' + nStr(g.a) + ', \\; b = ' + nStr(g.b) + '$' }
+  ];
+  const sol = [
+    T('(i) The point $(' + g.x0 + ', ' + nStr(g.y0) + ')$ lies on the curve, so substitute it into $y = ax^{3} + bx^{2}$:'),
+    T('$' + eq1 + '$.  (1)'),
+    T('(ii) Differentiate the curve:'),
+    T('$\\frac{dy}{dx} = 3ax^{2} + 2bx$.'),
+    T('At $x = ' + g.x0 + '$ the tangent gradient is $' + intCoefLetter(3*c2,'a') + ' + ' + intCoefLetter(2*g.x0,'b') + '$.'),
+    T('The normal has gradient $' + ratTex(g.mL) + '$, so the tangent gradient is the negative reciprocal, $' + nStr(g.t) + '$.'),
+    T('Therefore'),
+    T('$' + eq2 + '$.  (2)')
+  ];
+
+  if (g.x0 === 1){
+    sol.push(T('(iii) Solve (1) and (2) together. Multiply (1) by $2$:'));
+    sol.push(T('$2a + 2b = ' + nStr(2*g.y0) + '$.'));
+    sol.push(T('Subtracting this from (2): $a = ' + nStr(g.t) + ' ' + MINUS + ' 2(' + nStr(g.y0) + ') = ' + nStr(g.a) + '$.'));
+    sol.push(T('Then from (1): $b = ' + nStr(g.y0) + ' ' + MINUS + ' (' + nStr(g.a) + ') = ' + nStr(g.b) + '$.'));
+  } else {
+    sol.push(T('(iii) Solve (1) and (2) together. Subtract (1) from (2):'));
+    sol.push(T('$4a = ' + nStr(g.t) + ' ' + MINUS + ' (' + nStr(g.y0) + ') = ' + nStr(g.t - g.y0) + '$, so $a = ' + nStr(g.a) + '$.'));
+    sol.push(T('Substitute into (1): $8(' + nStr(g.a) + ') + 4b = ' + nStr(g.y0) + '$, so $4b = ' + nStr(g.y0 - 8*g.a) + '$.'));
+    sol.push(T('Hence $b = ' + nStr(g.b) + '$.'));
+  }
+  sol.push(T('So $a = ' + nStr(g.a) + '$ and $b = ' + nStr(g.b) + '$.'));
+  return Q('tnr|' + [g.x0, g.y0, g.a, g.b].join('|'), blocks, answers, sol);
+}
+const tNormalRecover = {
+  id:'normal-recover-coeffs', strand:'S13', difficulty:3,
+  gen(){ return buildNormalRecoverCoeffsQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — tangent to p√x + qx parallel to a line
+   ============================================================ */
+function buildTangentSqrtRecoverQuestion(){
+  const good = [];
+  const seen = new Set();
+  for (const s of [1,2]){
+    for (let p0 = -6; p0 <= 6; p0++){
+      if (p0 === 0) continue;
+      for (let q0 = -6; q0 <= 6; q0++){
+        const m = ratAdd(rat(p0, 2*s), rat(q0, 1));
+        if (m.n === 0) continue;
+        if (m.d > 6) continue;
+        const y0 = p0*s + q0*s*s;
+        if (y0 === 0) continue;
+        if (Math.abs(y0) > 20) continue;
+        const key = 's' + s + 'p' + p0 + 'q' + q0;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        good.push({ s:s, p0:p0, q0:q0, m:m, y0:y0 });
+      }
+    }
+  }
+  if (!good.length) good.push({ s:1, p0:2, q0:1, m:rat(2,1), y0:3 });
+
+  const g = pick(good);
+  const x0 = g.s*g.s;
+  const derivTex = '\\frac{p}{2\\sqrt{x}} + q';
+  const P1 = 2*g.s*g.m.n / g.m.d;      /* integer: 2s·m */
+  const P2 = g.y0 / g.s;               /* integer: y0/s */
+  const P1i = Math.round(P1), P2i = Math.round(P2);
+  const divLine = g.s === 1
+    ? 'The point equation from (i) is'
+    : 'Divide the point equation from (i) by $' + g.s + '$:';
+  const qLeft = intCoefLetter(g.s, 'q');
+  const solveQLine = g.s === 1
+    ? '$' + qLeft + ' = ' + nStr(P1i) + ' ' + MINUS + ' (' + nStr(P2i) + ') = ' + nStr(P1i - P2i) + '$.'
+    : '$' + qLeft + ' = ' + nStr(P1i) + ' ' + MINUS + ' (' + nStr(P2i) + ') = ' + nStr(P1i - P2i) + '$, so $q = ' + nStr(g.q0) + '$.';
+  const solvePLine = g.s === 1
+    ? '$p = ' + nStr(P2i) + ' ' + MINUS + ' (' + nStr(g.q0) + ') = ' + nStr(g.p0) + '$.'
+    : '$p = ' + nStr(P2i) + ' ' + MINUS + ' ' + g.s + '(' + nStr(g.q0) + ') = ' + nStr(g.p0) + '$.';
+  const e = pick([-8,-6,-5,-4,-3,-2,-1,2,3,4,5,6,8]);
+  const lineN = normLine(rat(P1i,1), rat(-2*g.s,1), rat(2*g.s*e,1));
+  const lineT = lineTex(lineN);
+
+  const blocks = [
+    T('The tangent to the curve $y = p\\sqrt{x} + qx$ at the point $(' + x0 + ', ' + nStr(g.y0) + ')$ is parallel to the line $' + lineT + '$.'),
+    T('Find the constants $p$ and $q$.')
+  ];
+  const answers = [
+    { text:'$p = ' + nStr(g.p0) + ', \\; q = ' + nStr(g.q0) + '$' }
+  ];
+  const sol = [
+    T('(i) The point $(' + x0 + ', ' + nStr(g.y0) + ')$ lies on the curve, so'),
+    T('$p\\sqrt{' + x0 + '} + q(' + x0 + ') = ' + nStr(g.y0) + '$, i.e. $' + intCoefLetter(g.s,'p') + ' + ' + intCoefLetter(g.s*g.s,'q') + ' = ' + nStr(g.y0) + '$.'),
+    T('(ii) Differentiate the curve:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('At $x = ' + x0 + '$, $\\sqrt{x} = ' + g.s + '$, so the tangent gradient is'),
+    T('$\\frac{p}{' + (2*g.s) + '} + q$.'),
+    T('This must equal the gradient of the line, $' + ratTex(g.m) + '$, because the tangent is parallel to the line:'),
+    T('$\\frac{p}{' + (2*g.s) + '} + q = ' + ratTex(g.m) + '$.  (2)'),
+    T('(iii) Multiply (2) by $' + (2*g.s) + '$ to clear the fraction:'),
+    T('$p + ' + intCoefLetter(2*g.s,'q') + ' = ' + nStr(P1i) + '$.'),
+    T(divLine),
+    T('$p + ' + intCoefLetter(g.s,'q') + ' = ' + nStr(P2i) + '$.'),
+    T('Subtract the second equation from the first:'),
+    T(solveQLine),
+    T('Then ' + solvePLine),
+    T('So $p = ' + nStr(g.p0) + '$ and $q = ' + nStr(g.q0) + '$.')
+  ];
+  return Q('tsr|' + x0 + '|' + g.p0 + '|' + g.q0, blocks, answers, sol);
+}
+const tTangentSqrtRecover = {
+  id:'tangent-sqrt-recover', strand:'S13', difficulty:3,
+  gen(){ return buildTangentSqrtRecoverQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — where a tangent meets its cubic again
+   ============================================================ */
+function buildTangentMeetsCurveQuestion(){
+  const good = [];
+  for (const a of [-2,-1,1,2,3]){
+    for (const b of [-3,-2,-1,0,1,2,3]){
+      for (const c of [-4,-3,-2,-1,1,2,3,4]){
+        for (const d of [-4,-3,-2,-1,1,2,3,4]){
+          const r = -b - 2*a;
+          if (r === a) continue;
+          if (Math.abs(r) > 9) continue;
+          const ya = a*a*a + b*a*a + c*a + d;
+          const yr = r*r*r + b*r*r + c*r + d;
+          if (Math.abs(ya) > 30 || Math.abs(yr) > 40) continue;
+          good.push({ a:a, b:b, c:c, d:d, r:r, ya:ya, yr:yr });
+        }
+      }
+    }
+  }
+  if (!good.length) good.push({ a:2, b:-3, c:0, d:0, r:-1, ya:-4, yr:-4 });
+
+  const g = pick(good);
+  const curveTex = cubicCurveTex(1, g.b, g.c, g.d);
+  const derivTex = cubicDerivTex(1, g.b, g.c);
+  const m = 3*g.a*g.a + 2*g.b*g.a + g.c;
+  const bracket = '(x' + shiftIntTex(g.a) + ')';
+  const tangentRhs = nStr(g.ya) + (m === 0 ? '' :
+      ' ' + (m < 0 ? MINUS : '+') + ' ' + coefBracketTex(Math.abs(m), bracket));
+  const tangentLhs = m === 0 ? 'y = ' + nStr(g.ya) : 'y = ' + tangentRhs;
+
+  const blocks = [
+    T('The tangent to the curve $y = ' + curveTex + '$ at the point where $x = ' + nStr(g.a) + '$ meets the curve again at $Q$.'),
+    T('Find the coordinates of $Q$.')
+  ];
+  const answers = [
+    { text:'$Q(' + nStr(g.r) + ', ' + nStr(g.yr) + ')$' }
+  ];
+  const sol = [
+    T('At $x = ' + nStr(g.a) + '$, $y = ' + nStr(g.ya) + '$.'),
+    T('Differentiate:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('At $x = ' + nStr(g.a) + '$ the gradient is'),
+    T('$m = ' + nStr(m) + '$.'),
+    T('So the tangent is'),
+    T('$' + tangentLhs + '$.'),
+    T('At a point where the tangent meets the curve, the curve and the tangent have the same $y$-value:'),
+    T('$' + curveTex + ' = ' + tangentRhs + '$.'),
+    T('Because the tangent touches at $x = ' + nStr(g.a) + '$, the difference between the two sides has a double factor $(x' + shiftIntTex(g.a) + ')^{2}$. Write the third factor as $(x ' + MINUS + ' r)$:'),
+    T('$(x' + shiftIntTex(g.a) + ')^{2}(x ' + MINUS + ' r) = 0$.'),
+    T('Expanding the left side, the coefficient of $x^{2}$ is $' + MINUS + '(2(' + nStr(g.a) + ') + r)$. Comparing with the coefficient of $x^{2}$ in the difference, which is $' + nStr(g.b) + '$, gives'),
+    T('$' + MINUS + '(2(' + nStr(g.a) + ') + r) = ' + nStr(g.b) + '$, so $r = ' + nStr(g.r) + '$.'),
+    T('The double root $x = ' + nStr(g.a) + '$ is the tangency point; the other intersection has $x = ' + nStr(g.r) + '$.'),
+    T('At $x = ' + nStr(g.r) + '$, $y = ' + nStr(g.yr) + '$.'),
+    T('So $Q$ is $(' + nStr(g.r) + ', ' + nStr(g.yr) + ')$.'),
+    T('Check: substituting $x = ' + nStr(g.r) + '$ into the curve gives $y = ' + nStr(g.yr) + '$, as required.')
+  ];
+  return Q('tmc|' + [g.a, g.b, g.c, g.d].join('|'), blocks, answers, sol);
+}
+const tTangentMeetsCurve = {
+  id:'tangent-meets-curve', strand:'S13', difficulty:3,
+  gen(){ return buildTangentMeetsCurveQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — a normal that passes through a fixed point
+   ============================================================ */
+function buildNormalThroughPointQuestion(){
+  const c = pick([0,1,2,3]);
+  const t0 = pick([-3,-2,-1,1,2,3]);
+  const X = 2*t0*t0*t0 + (2*c + 1)*t0;
+  const yP = t0*t0 + c;
+  const curveTex = quadCurveTex(1, 0, c);
+  const cTerm = c === 0 ? '' : ' + ' + c;
+
+  const blocks = [
+    T('The normal to the curve $y = ' + curveTex + '$ at a point $P$ passes through the point $A(' + nStr(X) + ', 0)$.'),
+    T('Find the coordinates of $P$.')
+  ];
+  const answers = [
+    { text:'$P(' + nStr(t0) + ', ' + nStr(yP) + ')$' }
+  ];
+  const sol = [
+    T('Let the $x$-coordinate of $P$ be $t$, so $P$ is $\\left(t, t^{2}' + cTerm + '\\right)$.'),
+    T('Differentiate $y = ' + curveTex + '$:'),
+    T('$\\frac{dy}{dx} = 2x$.'),
+    T('So the tangent gradient at $P$ is $2t$, and the normal gradient is $' + MINUS + '\\frac{1}{2t}$.'),
+    T('The gradient of the line joining $P$ to $A(' + nStr(X) + ', 0)$ is'),
+    T('$\\frac{0 ' + MINUS + ' (t^{2}' + cTerm + ')}{' + nStr(X) + ' ' + MINUS + ' t} = ' + MINUS + '\\frac{t^{2}' + cTerm + '}{' + nStr(X) + ' ' + MINUS + ' t}$.'),
+    T('This line is the normal, so set the two gradients equal:'),
+    T('$' + MINUS + '\\frac{t^{2}' + cTerm + '}{' + nStr(X) + ' ' + MINUS + ' t} = ' + MINUS + '\\frac{1}{2t}$.'),
+    T('The minus signs cancel. Cross-multiplying gives'),
+    T('$2t\\,(t^{2}' + cTerm + ') = ' + nStr(X) + ' ' + MINUS + ' t$.'),
+    T('Expanding and collecting:'),
+    T('$2t^{3} + ' + intCoefLetter(2*c + 1,'t') + ' = ' + nStr(X) + '$.'),
+    T('The value $t = ' + nStr(t0) + '$ satisfies this equation, because'),
+    T('$2(' + nStr(t0) + ')^{3} + ' + intCoefLetter(2*c + 1,'t').replace('t','(' + nStr(t0) + ')') + ' = ' + nStr(X) + '$.'),
+    T('Also $\\frac{d}{dt}\\left(2t^{3} + ' + intCoefLetter(2*c + 1,'t') + '\\right) = 6t^{2} + ' + (2*c + 1) + ' > 0$ for every $t$, so the cubic is strictly increasing and has exactly one real root.'),
+    T('Hence $t = ' + nStr(t0) + '$ is the only possibility.'),
+    T('So $P$ is $(' + nStr(t0) + ', ' + nStr(yP) + ')$.'),
+    T('Check: the normal at $P$ has gradient $' + MINUS + '\\frac{1}{2(' + nStr(t0) + ')} = ' + ratTex(rat(-1, 2*t0)) + '$, which is the gradient of the line from $P$ to $A$.')
+  ];
+  return Q('ntp|' + c + '|' + t0, blocks, answers, sol);
+}
+const tNormalThroughPoint = {
+  id:'normal-through-point', strand:'S13', difficulty:3,
+  gen(){ return buildNormalThroughPointQuestion(); }
+};
+
+/* ============================================================
+   Blue badge — a normal with an unknown constant
+   ============================================================ */
+function buildNormalFindConstantQuestion(){
+  const good = [];
+  for (const q of [1,2,3,4]){
+    for (const sign of [1,-1]){
+      for (const k of [-2,-1,1,2]){
+        const t = q*k;
+        const m = rat(sign, q);
+        const b = -sign*q - 2*t;
+        const tg = ratDiv(rat(-1,1), m);      /* tangent gradient = −1/m */
+        if (tg.d !== 1) continue;
+        if (2*t + b !== tg.n) continue;
+        for (const d of [-4,-3,-2,-1,1,2,3,4]){
+          const f_t = t*t + b*t + d;
+          const cRat = ratSub(rat(f_t,1), ratMul(m, rat(t,1)));
+          if (cRat.d !== 1) continue;
+          if (Math.abs(cRat.n) > 15) continue;
+          good.push({ q:q, sign:sign, k:k, t:t, m:m, b:b, d:d, c:cRat.n });
+        }
+      }
+    }
+  }
+  if (!good.length) good.push({ q:2, sign:-1, k:1, t:2, m:rat(-1,2), b:-2, d:3, c:4 });
+
+  const g = pick(good);
+  const curveTex = quadCurveTex(1, g.b, g.d);
+  const m = g.m;
+  const tanGrad = ratDiv(rat(-1,1), m).n;
+  const f_t = g.t*g.t + g.b*g.t + g.d;
+  const bShow = g.b === 0 ? '' : (g.b < 0 ? ' ' + MINUS + ' ' + Math.abs(g.b) : ' + ' + g.b);
+  const mt = ratMul(m, rat(g.t,1));
+  const cLine = nStr(f_t) + (mt.n < 0 ? ' + ' : ' ' + MINUS + ' ') + ratTex(ratAbs(mt));
+  let fEval = '(' + nStr(g.t) + ')^{2}';
+  if (g.b !== 0) fEval += (g.b < 0 ? ' ' + MINUS + ' ' : ' + ') + (Math.abs(g.b) === 1 ? '' : Math.abs(g.b)) + '(' + nStr(g.t) + ')';
+  if (g.d !== 0) fEval += (g.d < 0 ? ' ' + MINUS + ' ' : ' + ') + Math.abs(g.d);
+
+  const blocks = [
+    T('The line $y = ' + slopeXCoeffTex(m) + ' + c$ is a normal to the curve $y = ' + curveTex + '$.'),
+    T('Find the value of the constant $c$.')
+  ];
+  const answers = [
+    { text:'$c = ' + nStr(g.c) + '$' }
+  ];
+  const sol = [
+    T('Differentiate the curve:'),
+    T('$\\frac{dy}{dx} = 2x' + bShow + '$.'),
+    T('At the point of contact, the normal has gradient $' + ratTex(m) + '$, so the tangent gradient is the negative reciprocal, $' + nStr(tanGrad) + '$.'),
+    T('Let the point of contact have $x$-coordinate $t$. Then'),
+    T('$2t' + bShow + ' = ' + nStr(tanGrad) + '$.'),
+    T('Solving: $2t = ' + nStr(tanGrad - g.b) + '$, so $t = ' + nStr(g.t) + '$.'),
+    T('At this point, $y = ' + fEval + ' = ' + nStr(f_t) + '$.'),
+    T('This point lies on the line $y = ' + slopeXCoeffTex(m) + ' + c$, so'),
+    T('$' + nStr(f_t) + ' = ' + ratTex(m) + '(' + nStr(g.t) + ') + c$.'),
+    T('Therefore $c = ' + cLine + ' = ' + nStr(g.c) + '$.'),
+    T('So $c = ' + nStr(g.c) + '$.'),
+    T('Check: at $x = ' + nStr(g.t) + '$, the tangent gradient is $' + nStr(tanGrad) + '$, so the normal gradient is $' + ratTex(m) + '$, and the point $(' + nStr(g.t) + ', ' + nStr(f_t) + ')$ does lie on $y = ' + lineSlopeInterceptTex(m, rat(g.c,1)) + '$.')
+  ];
+  return Q('nfc|' + [g.q, g.sign, g.k, g.d].join('|'), blocks, answers, sol);
+}
+const tNormalFindConstant = {
+  id:'normal-find-constant', strand:'S13', difficulty:3,
+  gen(){ return buildNormalFindConstantQuestion(); }
+};
+
+/* ============================================================
+   Red badge — tangent and normal drawn at different points
+   ============================================================ */
+function buildTangentNormalIntersectQuestion(){
+  const good = [];
+  for (const k of [2,3,4,6,8]){
+    for (const p of [1,2,3]){
+      for (const q of [-1,-2,-3]){
+        const yP = rat(k, p), yQ = rat(k, q);
+        const mT = rat(-k, p*p);
+        const mN = rat(q*q, k);
+        const hit = intersectPointGradient(rat(p,1), yP, mT, rat(q,1), yQ, mN);
+        if (!hit) continue;
+        if (Math.abs(hit.x.n) > 40 || Math.abs(hit.y.n) > 60) continue;
+        if (hit.x.d > 6 || hit.y.d > 6) continue;
+        good.push({ k:k, p:p, q:q, yP:yP, yQ:yQ, mT:mT, mN:mN, hit:hit });
+      }
+    }
+  }
+  if (!good.length) good.push({
+    k:2, p:1, q:-2, yP:rat(2,1), yQ:rat(-1,1), mT:rat(-2,1), mN:rat(2,1),
+    hit:{ x:rat(1,4), y:rat(7,2), b1:rat(4,1), b2:rat(3,1) }
+  });
+
+  const g = pick(good);
+  const curveTex = (g.k < 0 ? MINUS + '\\frac{' + Math.abs(g.k) + '}{x}' : '\\frac{' + g.k + '}{x}');
+  const derivTex = (g.k < 0 ? '\\frac{' + Math.abs(g.k) + '}{x^{2}}' : MINUS + '\\frac{' + g.k + '}{x^{2}}');
+  const tT = lineSlopeInterceptTex(g.mT, g.hit.b1);
+  const nT = lineSlopeInterceptTex(g.mN, g.hit.b2);
+
+  const blocks = [
+    T('The tangent to the curve $y = ' + curveTex + '$ at the point where $x = ' + nStr(g.p) + '$ intersects the normal to the curve at the point where $x = ' + nStr(g.q) + '$.'),
+    T('Find the coordinates of the point of intersection.')
+  ];
+  const answers = [
+    { text:'$\\left(' + ratTex(g.hit.x) + ', ' + ratTex(g.hit.y) + '\\right)$' }
+  ];
+  const sol = [
+    T('(i) Differentiate $y = ' + curveTex + '$:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('(ii) Tangent at $x = ' + nStr(g.p) + '$.'),
+    T('The point is $(' + nStr(g.p) + ', ' + ratTex(g.yP) + ')$. The tangent gradient is $' + ratTex(g.mT) + '$, so'),
+    T('$y = ' + tT + '$.  (1)'),
+    T('(iii) Normal at $x = ' + nStr(g.q) + '$.'),
+    T('The point is $(' + nStr(g.q) + ', ' + ratTex(g.yQ) + ')$. The tangent gradient there is $' + ratTex(rat(-g.k, g.q*g.q)) + '$, so the normal gradient is its negative reciprocal, $' + ratTex(g.mN) + '$. Hence'),
+    T('$y = ' + nT + '$.  (2)'),
+    T('(iv) At the intersection the two $y$-values are equal, so'),
+    T('$' + nT + ' = ' + tT + '$.'),
+    T('Collecting the $x$-terms and the constants: $' + ratTex(ratSub(g.mN, g.mT)) + 'x = ' + ratTex(ratSub(g.hit.b1, g.hit.b2)) + '$, so $x = ' + ratTex(g.hit.x) + '$.'),
+    T('Substitute back into (1):'),
+    T('$y = ' + ratTex(g.mT) + '\\left(' + ratTex(g.hit.x) + '\\right) + ' + ratTex(g.hit.b1) + ' = ' + ratTex(g.hit.y) + '$.'),
+    T('So the point of intersection is $\\left(' + ratTex(g.hit.x) + ', ' + ratTex(g.hit.y) + '\\right)$.')
+  ];
+  return Q('tni|' + g.k + '|' + g.p + '|' + g.q, blocks, answers, sol);
+}
+const tTangentNormalIntersect = {
+  id:'tangent-normal-intersect', strand:'S13', difficulty:4,
+  gen(){ return buildTangentNormalIntersectQuestion(); }
+};
+
+/* ============================================================
+   Red badge — the constant area cut off by a tangent
+   ============================================================ */
+function buildTangentAreaQuestion(){
+  const k = pick([2,3,4,6,8,12]);
+  const a = pick([1,2,3,4]);
+  const mT = rat(-k, a*a);
+  const bt = rat(2*k, a);
+  const area = 2*k;
+  const curveTex = '\\frac{' + k + '}{x}';
+  const derivTex = MINUS + '\\frac{' + k + '}{x^{2}}';
+
+  const blocks = [
+    T('The tangent to the curve $y = ' + curveTex + '$ at the point where $x = ' + a + '$ meets the $y$-axis at $P$ and the $x$-axis at $Q$.'),
+    T('The origin is $O$.'),
+    T('(a) Find the equation of the tangent.'),
+    T('(b) Find the coordinates of $P$ and $Q$.'),
+    T('(c) Show that the area of triangle $OPQ$ is independent of $a$, and state this area.')
+  ];
+  const answers = [
+    { text:'(a) $y = ' + lineSlopeInterceptTex(mT, bt) + '$' },
+    { text:'(b) $P(0, ' + ratTex(bt) + ')$, $Q(' + (2*a) + ', 0)$' },
+    { text:'(c) area $= ' + area + '$ square units, independent of $a$' }
+  ];
+  const sol = [
+    T('(a) Differentiate $y = ' + curveTex + '$:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('At $x = ' + a + '$, $y = \\frac{' + k + '}{' + a + '} = ' + ratTex(rat(k, a)) + '$ and the tangent gradient is $' + ratTex(mT) + '$.'),
+    T('Using $y ' + MINUS + ' y_1 = m(x ' + MINUS + ' x_1)$ with the point $\\left(' + a + ', ' + ratTex(rat(k, a)) + '\\right)$:'),
+    T('$y ' + MINUS + ' ' + ratTex(rat(k, a)) + ' = ' + ratTex(mT) + '\\left(x ' + MINUS + ' ' + a + '\\right)$.'),
+    T('Expand and simplify:'),
+    T('$y = ' + lineSlopeInterceptTex(mT, bt) + '$.'),
+    T('(b) On the $y$-axis, $x = 0$, so $y = ' + ratTex(bt) + '$. Hence $P\\left(0, ' + ratTex(bt) + '\\right)$.'),
+    T('On the $x$-axis, $y = 0$, so $' + ratTex(mT) + 'x + ' + ratTex(bt) + ' = 0$, giving $x = ' + (2*a) + '$. Hence $Q(' + (2*a) + ', 0)$.'),
+    T('(c) Triangle $OPQ$ has a right angle at $O$. Its two legs have lengths'),
+    T('$OP = ' + ratTex(bt) + '$ and $OQ = ' + (2*a) + '$.'),
+    T('So the area is'),
+    T('$\\frac{1}{2} \\times OP \\times OQ = \\frac{1}{2} \\times ' + ratTex(bt) + ' \\times ' + (2*a) + '$.'),
+    T('$= \\frac{1}{2} \\times ' + ratTex(rat(2*k, a)) + ' \\times ' + (2*a) + ' = ' + area + '$.'),
+    T('The factor $a$ cancels completely, so the area is always $' + area + '$ square units, whatever the value of $a$.')
+  ];
+  return Q('tar|' + k + '|' + a, blocks, answers, sol);
+}
+const tTangentArea = {
+  id:'tangent-constant-area', strand:'S13', difficulty:5,
+  gen(){ return buildTangentAreaQuestion(); }
+};
+
+/* ============================================================
+   Red badge — proof that a tangent meets the cubic again at −2a
+   ============================================================ */
+function buildTangentMeetsAgainProofQuestion(){
+  const c = pick([-3,-2,-1,1,2,3]);
+  const d = pick([-4,-3,-2,-1,1,2,3,4]);
+  const curveTex = cubicCurveTex(1, 0, c, d);
+  const derivTex = cubicDerivTex(1, 0, c);
+  const gradientTex = polyVarPowerTex([{ c:3, p:2 }, { c:c, p:0 }], 'a');
+  const yAtATex = polyInATex(1, c, d);
+  const yAtQTex = polyInATex(-8, -2*c, d);
+
+  const blocks = [
+    T('The tangent to the curve $y = ' + curveTex + '$ at the point where $x = a$ meets the curve again at $Q$.'),
+    T('(a) Show that the $x$-coordinate of $Q$ is $' + MINUS + '2a$.'),
+    T('(b) Find the $y$-coordinate of $Q$ in terms of $a$.')
+  ];
+  const answers = [
+    { text:'(a) $x_Q = ' + MINUS + '2a$ (shown)' },
+    { text:'(b) $y_Q = ' + yAtQTex + '$' }
+  ];
+  const sol = [
+    T('(a) At $x = a$, the $y$-coordinate is'),
+    T('$y = ' + yAtATex + '$.'),
+    T('Differentiate $y = ' + curveTex + '$:'),
+    T('$\\frac{dy}{dx} = ' + derivTex + '$.'),
+    T('At $x = a$ the tangent gradient is'),
+    T('$m = ' + gradientTex + '$.'),
+    T('So the tangent is'),
+    T('$y = \\left(' + yAtATex + '\\right) + \\left(' + gradientTex + '\\right)(x ' + MINUS + ' a)$.'),
+    T('Where the tangent meets the curve, the two $y$-values are equal:'),
+    T('$' + curveTex + ' = \\left(' + yAtATex + '\\right) + \\left(' + gradientTex + '\\right)(x ' + MINUS + ' a)$.'),
+    T('Subtract the right-hand side from the left. The constant terms cancel, and because the tangent touches at $x = a$, the result has a double factor $(x ' + MINUS + ' a)^{2}$. Write the remaining factor as $(x ' + MINUS + ' r)$:'),
+    T('$(x ' + MINUS + ' a)^{2}(x ' + MINUS + ' r) = 0$.'),
+    T('Expand the left-hand side. The coefficient of $x^{2}$ is $' + MINUS + '(2a + r)$. But from the difference, the coefficient of $x^{2}$ is the coefficient in $y = ' + curveTex + '$, namely $0$. Hence'),
+    T('$' + MINUS + '(2a + r) = 0$, so $r = ' + MINUS + '2a$.'),
+    T('The double root $x = a$ is the tangency point, so the other intersection $Q$ has'),
+    T('$x = ' + MINUS + '2a$.'),
+    T('(b) Substitute $x = ' + MINUS + '2a$ into the curve:'),
+    T('$y = (' + MINUS + '2a)^{3}' + cTimesNeg2aTex(c) + constTermTex(d) + '$.'),
+    T('$= ' + yAtQTex + '$.'),
+    T('So $Q$ is the point with $x = ' + MINUS + '2a$ and $y = ' + yAtQTex + '$.')
+  ];
+  return Q('tma|' + c + '|' + d, blocks, answers, sol);
+}
+const tTangentMeetsAgain = {
+  id:'tangent-meets-again-proof', strand:'S13', difficulty:5,
+  gen(){ return buildTangentMeetsAgainProofQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
   tTangentNormal,
   tTangentConditions,
   tTangentGeometry,
+  tParallelNormal,
+  tNormalRecover,
+  tTangentSqrtRecover,
+  tTangentMeetsCurve,
+  tNormalThroughPoint,
+  tNormalFindConstant,
+  tTangentNormalIntersect,
+  tTangentArea,
+  tTangentMeetsAgain,
   tOpenTopBoxOptimisation
 ];
 
