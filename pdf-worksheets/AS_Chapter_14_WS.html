@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AS Chapter 13 Applications of Differentiation Worksheet Generator</title>
+<title>AS Chapter 14 Applications of Differentiation Worksheet Generator</title>
 <!-- KaTeX (local copy, sibling folder) -->
 <link rel="stylesheet" href="../katex/katex.min.css">
 <script defer src="../katex/katex.min.js"></script>
@@ -91,9 +91,9 @@
 <body>
 
 <div class="toolbar no-print">
-  <span class="tb-title">AS Chapter 13 Applications of Differentiation</span>
+  <span class="tb-title">AS Chapter 14 Applications of Differentiation</span>
   <label>Sheet title
-    <input id="titleInput" type="text" value="AS Chapter 13 — Applications of Differentiation" spellcheck="false">
+    <input id="titleInput" type="text" value="AS Chapter 14 — Applications of Differentiation" spellcheck="false">
   </label>
   <label>Seed
     <input id="seedInput" type="number" min="0" step="1" value="">
@@ -1290,7 +1290,7 @@ const STRAND_LABEL = {
 /* ============================================================
    Composition — fill 2 pages
    ============================================================ */
-const DISABLED_KEY = 'as-chapter-13-applications-differentiation-disabled-v1';
+const DISABLED_KEY = 'as-chapter-14-applications-differentiation-disabled-v1';
 const DEFAULT_DISABLED = [];
 
 function loadDisabled(){
@@ -1524,7 +1524,7 @@ let currentQuestions = [];
 let lastSheetPages = [];
 let revealState = false;
 
-function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 13 — Applications of Differentiation'; }
+function sheetTitle(){ return titleInput.value.trim() || 'AS Chapter 14 — Applications of Differentiation'; }
 
 function renderSheet(){
   const sx = window.scrollX, sy = window.scrollY;
@@ -1583,7 +1583,7 @@ document.getElementById('regenBtn').addEventListener('click', () => {
 document.getElementById('dlBtn').addEventListener('click', () => {
   if (!currentQuestions.length) return;
   const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
-  downloadPDF(pages, 'as-chapter-13-applications-differentiation-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+  downloadPDF(pages, 'as-chapter-14-applications-differentiation-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
 });
 document.getElementById('dlAnsBtn').addEventListener('click', () => {
   printAnswersHTML();
