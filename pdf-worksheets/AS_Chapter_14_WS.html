@@ -128,11 +128,11 @@
 </div>
 
 <p class="hint no-print">
-  Generates a <b>one-question</b> worksheet on applications of differentiation.
-  Each sheet shows a single open or closed box optimisation problem, chosen at random
-  from a bank of contexts and dimensions, so the question and its three-dimensional
-  diagram change every time you click <b>Generate New</b>. The viewing angle of the
-  diagram is also randomised.
+  Generates a worksheet on applications of differentiation from the topic bank.
+  Each regeneration draws one question per enabled topic and keeps the sheet to at
+  most two pages. Topics include open and closed box optimisation, finding the
+  tangent and normal at a point, tangents with a given gradient, and where tangents
+  and normals meet the coordinate axes.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full step-by-step worked solutions.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -541,10 +541,8 @@ function textToTokens(text){
 }
 
 function approxMathWidth(inner, size, bold){
-  let s = inner
+  let s = replaceLatexSqrts(replaceLatexFracs(inner))
     .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
-    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
-    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
     .replace(/\\left|\\right/g, '')
     .replace(/\\[a-zA-Z]+/g, 'x')
     .replace(/[\{\}]/g, '')
@@ -712,6 +710,22 @@ function measureQuestion(q, fs){
   return h;
 }
 
+function answerStackHeight(q, fs){
+  if (!q.answers || !q.answers.length) return 0;
+  const lineH = fs*1.42;
+  const rightX = columnRuleX() + 8;
+  const rightW = PW - MG - rightX - 4;
+  const ansStr = q.answers.map(function(a){ return a.text; }).join('   ');
+  if (!ansStr) return 0;
+  const lines = wrapTokens(textToTokens(ansStr), fs, false, rightW);
+  return fs*0.78 + lines.length * lineH;
+}
+function questionHeight(q, fs, revealState){
+  const h = measureQuestion(q, fs);
+  if (revealState) return Math.max(h, answerStackHeight(q, fs));
+  return h;
+}
+
 function drawQuestion(q, index, fs, qTop, items, revealState){
   const lineH = fs*1.42;
   const numColW = fs*1.6;
@@ -750,7 +764,7 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   }
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
 
-  const qH = measureQuestion(q, fs);
+  const qH = questionHeight(q, fs, revealState);
   items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
 
   /* WS marker — small red marker for questions with a worked solution */
@@ -809,7 +823,7 @@ function layoutSheet(opts){
   let onPage = 0;
   for (let i = 0; i < questions.length; i++){
     const q = questions[i];
-    const qH = measureQuestion(q, fs);
+    const qH = questionHeight(q, fs, revealState);
     if (onPage > 0 && y + qH > PH - MG){
       pages.push(items); items = []; y = MG + CONT_HEADER_H;
       drawContinuationHeader(items, title); onPage = 0;
@@ -844,6 +858,67 @@ const WINANSI = {
   0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
   0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
 };
+function latexBraceGroup(s, open){
+  let depth = 0;
+  for (let i = open; i < s.length; i++){
+    if (s[i] === '{') depth++;
+    else if (s[i] === '}'){
+      depth--;
+      if (depth === 0) return { start: open + 1, end: i, next: i + 1 };
+    }
+  }
+  return null;
+}
+function replaceLatexFracs(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\frac', i)){
+      const o1 = s.indexOf('{', i + 5);
+      if (o1 !== -1){
+        const g1 = latexBraceGroup(s, o1);
+        if (g1){
+          const o2 = s.indexOf('{', g1.next);
+          if (o2 !== -1){
+            const g2 = latexBraceGroup(s, o2);
+            if (g2){
+              const num = replaceLatexFracs(s.slice(g1.start, g1.end));
+              const den = replaceLatexFracs(s.slice(g2.start, g2.end));
+              out += '(' + num + ')/(' + den + ')';
+              i = g2.next;
+              continue;
+            }
+          }
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function replaceLatexSqrts(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\sqrt', i)){
+      let j = i + 5;
+      let index = null;
+      if (s[j] === '['){
+        const close = s.indexOf(']', j);
+        if (close !== -1){ index = s.slice(j + 1, close); j = close + 1; }
+      }
+      if (s[j] === '{'){
+        const g = latexBraceGroup(s, j);
+        if (g){
+          const inner = replaceLatexSqrts(s.slice(g.start, g.end));
+          out += (index === null ? 'sqrt(' + inner + ')' : 'root(' + index + ', ' + inner + ')');
+          i = g.next;
+          continue;
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
 function cleanLatexForPdf(text){
   if (!text.includes('$')) return text;
   return text.replace(/\$([^$]*)\$/g, function(match, inner) {
@@ -863,14 +938,8 @@ function cleanLatexForPdf(text){
       prev = s;
       s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
     } while (s !== prev);
-    do {
-      prev = s;
-      s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
-    } while (s !== prev);
-    do {
-      prev = s;
-      s = s.replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
-    } while (s !== prev);
+    s = replaceLatexFracs(s);
+    s = replaceLatexSqrts(s);
 
     s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
     s = s.replace(/\\pm/g, '±');
@@ -1277,9 +1346,419 @@ const tOpenTopBoxOptimisation = {
 };
 
 /* ============================================================
+   TANGENT AND NORMAL LINES (black badge)
+   The core exercise asks for the tangent and normal at given
+   points and gives every answer in the form ax + by + c = 0.
+   Creative variants look for a tangent with a given gradient and
+   at how tangents and normals meet the coordinate axes.
+   All arithmetic is exact, using small rational numbers, so the
+   worked solutions finish with integer coefficients.
+   ============================================================ */
+
+/* ---------- exact fractions ---------- */
+function rat(n, d){
+  if (d === undefined) d = 1;
+  if (d === 0) d = 1;
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+  return { n:n/g, d:d/g };
+}
+function ratAdd(a,b){ return rat(a.n*b.d + b.n*a.d, a.d*b.d); }
+function ratSub(a,b){ return rat(a.n*b.d - b.n*a.d, a.d*b.d); }
+function ratMul(a,b){ return rat(a.n*b.n, a.d*b.d); }
+function ratDiv(a,b){ return rat(a.n*b.d, a.d*b.n); }
+function ratNeg(a){ return rat(-a.n, a.d); }
+function ratAbs(a){ return rat(Math.abs(a.n), a.d); }
+function ratTex(a){
+  if (a.d === 1) return nStr(a.n);
+  return (a.n < 0 ? MINUS : '') + '\\frac{' + Math.abs(a.n) + '}{' + a.d + '}';
+}
+function ratAbsTex(a){ return ratTex(rat(Math.abs(a.n), a.d)); }
+function shiftRatTex(v){
+  if (v.n === 0) return '';
+  return (v.n > 0 ? ' ' + MINUS + ' ' : ' + ') + ratAbsTex(v);
+}
+function shiftIntTex(v){
+  if (v === 0) return '';
+  return (v > 0 ? ' ' + MINUS + ' ' : ' + ') + Math.abs(v);
+}
+function mulCoeffTex(m){
+  const t = ratTex(m);
+  return (m.d > 1) ? '\\left(' + t + '\\right)' : t;
+}
+function lcmInt(a,b){ return Math.abs(a*b) / (gcd(a,b) || 1); }
+function normLine(A,B,C){
+  const L = lcmInt(A.d, lcmInt(B.d, C.d));
+  let a = A.n * (L / A.d), b = B.n * (L / B.d), c = C.n * (L / C.d);
+  const g = gcd(gcd(Math.abs(a), Math.abs(b)), Math.abs(c)) || 1;
+  a /= g; b /= g; c /= g;
+  if (a < 0 || (a === 0 && (b < 0 || (b === 0 && c < 0)))){ a = -a; b = -b; c = -c; }
+  return { a:a, b:b, c:c };
+}
+function lineFromPointGradient(px, py, m){
+  if (m.n === 0){
+    return normLine(rat(0,1), rat(-1,1), py);
+  }
+  return normLine(m, rat(-1,1), ratSub(py, ratMul(m, px)));
+}
+function lineTex(L){
+  const parts = [];
+  function push(c, v){
+    if (c === 0) return;
+    const abs = Math.abs(c);
+    const body = (v === '') ? String(abs) : ((abs === 1 ? '' : String(abs)) + v);
+    parts.push({ neg: c < 0, body: body });
+  }
+  push(L.a, 'x'); push(L.b, 'y'); push(L.c, '');
+  if (!parts.length) return '0 = 0';
+  let s = '';
+  parts.forEach(function(p, i){
+    if (i === 0) s += (p.neg ? MINUS : '') + p.body;
+    else s += (p.neg ? ' ' + MINUS + ' ' : ' + ') + p.body;
+  });
+  return s + ' = 0';
+}
+function interceptsOf(L){
+  return {
+    x: L.a !== 0 ? ratDiv(rat(-L.c,1), rat(L.a,1)) : null,
+    y: L.b !== 0 ? ratDiv(rat(-L.c,1), rat(L.b,1)) : null
+  };
+}
+function polyTex(terms){
+  let s = '', first = true;
+  for (const t of terms){
+    if (t.c === 0) continue;
+    const abs = Math.abs(t.c);
+    let body;
+    if (t.p === 0) body = String(abs);
+    else {
+      const vp = (t.p === 1) ? 'x' : 'x^{' + t.p + '}';
+      body = (abs === 1 ? '' : String(abs)) + vp;
+    }
+    if (first){ s += (t.c < 0 ? MINUS : '') + body; first = false; }
+    else { s += (t.c < 0 ? ' ' + MINUS + ' ' : ' + ') + body; }
+  }
+  return s || '0';
+}
+function recipCurveTex(k){
+  return (k < 0 ? MINUS + '\\frac{' + Math.abs(k) + '}{x}'
+                : '\\frac{' + k + '}{x}');
+}
+function recipSqCurveTex(k){
+  return (k < 0 ? MINUS + '\\frac{' + Math.abs(k) + '}{x^{2}}'
+                : '\\frac{' + k + '}{x^{2}}');
+}
+function recipDerivTex(k){
+  const num = -k;
+  return num < 0 ? (MINUS + '\\frac{' + Math.abs(num) + '}{x^{2}}')
+                 : ('\\frac{' + num + '}{x^{2}}');
+}
+
+/* ---------- build one tangent/normal part ---------- */
+function tangentNormalPart(c){
+  const tan = lineFromPointGradient(c.px, c.py, c.m);
+  let nor;
+  if (c.m.n === 0){
+    nor = normLine(rat(1,1), rat(0,1), ratNeg(c.px));
+  } else {
+    nor = lineFromPointGradient(c.px, c.py, ratDiv(rat(-1,1), c.m));
+  }
+  const tanT = lineTex(tan), norT = lineTex(nor);
+  const pointTex = '(' + ratTex(c.px) + ', ' + ratTex(c.py) + ')';
+  const sol = [];
+  sol.push('Differentiate $y = ' + c.curveTex + '$: $\\frac{dy}{dx} = ' + c.derivTex + '$.');
+  sol.push('At $x = ' + ratTex(c.px) + '$, $' + c.evalTex + '$, so the tangent gradient is $m = ' + ratTex(c.m) + '$.');
+  sol.push('Tangent: $y' + shiftRatTex(c.py) + ' = ' + mulCoeffTex(c.m) + '(x' + shiftRatTex(c.px) + ')$.');
+  sol.push('Expanding and rearranging into $ax + by + c = 0$: $' + tanT + '$.');
+  if (c.m.n === 0){
+    sol.push('The tangent is horizontal, so the normal is vertical through the point: $' + norT + '$.');
+  } else {
+    const nm = ratDiv(rat(-1,1), c.m);
+    sol.push('Normal: it is perpendicular to the tangent, so its gradient is $' + ratTex(nm) + '$.');
+    sol.push('$y' + shiftRatTex(c.py) + ' = ' + mulCoeffTex(nm) + '(x' + shiftRatTex(c.px) + ')$.');
+    sol.push('Expanding and rearranging: $' + norT + '$.');
+  }
+  return { id:c.id, curveTex:c.curveTex, pointTex:pointTex,
+           tanTex:tanT, norTex:norT, sol:sol };
+}
+
+/* ---------- curve families for the core exercise ---------- */
+function makeTangentQuadPart(){
+  const a = pick([1,2]);
+  const b = pick([-5,-4,-3,-2,2,3,4,5]);
+  const c = pick([-8,-5,-2,0,2,5,8]);
+  const x0 = pick([-3,-2,-1,1,2,3]);
+  const y0 = a*x0*x0 + b*x0 + c;
+  const m = rat(2*a*x0 + b, 1);
+  const curveTex = polyTex([{c:a,p:2},{c:b,p:1},{c:c,p:0}]);
+  const derivTex = polyTex([{c:2*a,p:1},{c:b,p:0}]);
+  const bc = (b === 0 ? '' : (b < 0 ? ' ' + MINUS + ' ' + Math.abs(b) : ' + ' + b));
+  const evalTex = '\\frac{dy}{dx} = ' + (2*a) + '(' + nStr(x0) + ')' + bc + ' = ' + nStr(m.n);
+  return { id:'tq|'+a+'|'+b+'|'+c+'|'+x0, curveTex:curveTex,
+           px:rat(x0,1), py:rat(y0,1), m:m, derivTex:derivTex, evalTex:evalTex };
+}
+function makeTangentRecipPart(){
+  const x0 = pick([-4,-3,-2,-1,1,2,3,4]);
+  const k = pick([-12,-8,-6,-4,-3,-2,2,3,4,6,8,12]);
+  const m = rat(-k, x0*x0);
+  const evalTex = '\\frac{dy}{dx} = \\frac{' + (-k) + '}{(' + nStr(x0) + ')^{2}} = ' + ratTex(m);
+  return { id:'tr|'+k+'|'+x0, curveTex:recipCurveTex(k),
+           px:rat(x0,1), py:rat(k, x0), m:m, derivTex:recipDerivTex(k), evalTex:evalTex };
+}
+function makeTangentRecipSqPart(){
+  const x0 = pick([-3,-2,2,3]);
+  const k = pick([-12,-8,-6,-4,-3,-2,2,3,4,6,8,12]);
+  const m = rat(-2*k, x0*x0*x0);
+  const num = -2*k;
+  const derivTex = (num < 0 ? MINUS + '\\frac{' + Math.abs(num) + '}{x^{3}}'
+                            : '\\frac{' + num + '}{x^{3}}');
+  const evalTex = '\\frac{dy}{dx} = \\frac{' + num + '}{(' + nStr(x0) + ')^{3}} = ' + ratTex(m);
+  return { id:'tr2|'+k+'|'+x0, curveTex:recipSqCurveTex(k),
+           px:rat(x0,1), py:rat(k, x0*x0), m:m, derivTex:derivTex, evalTex:evalTex };
+}
+function makeTangentSqrtLinearPart(){
+  const s = pick([1,2,3,4]);
+  const x0 = s*s;
+  const k = pick([-12,-8,-6,-4,2,4,6,8,12]);
+  const m = rat(2*s*s*s - k, 2*s*s*s);
+  const curveTex = 'x' + (k < 0 ? ' ' + MINUS + ' \\frac{' + Math.abs(k) + '}{\\sqrt{x}}'
+                                : ' + \\frac{' + k + '}{\\sqrt{x}}');
+  const derivTex = '1' + (k < 0 ? ' + \\frac{' + Math.abs(k) + '}{2x^{3/2}}'
+                                : ' ' + MINUS + ' \\frac{' + k + '}{2x^{3/2}}');
+  const evalTex = '\\frac{dy}{dx} = 1' + (k < 0 ? ' + \\frac{' + Math.abs(k) + '}{2(' + s + ')^{3}}'
+                                                : ' ' + MINUS + ' \\frac{' + k + '}{2(' + s + ')^{3}}') + ' = ' + ratTex(m);
+  return { id:'ts|'+k+'|'+s, curveTex:curveTex,
+           px:rat(x0,1), py:rat(s*s*s + k, s), m:m, derivTex:derivTex, evalTex:evalTex };
+}
+function makeTangentCubeRootPart(){
+  const s = pick([1,2]);
+  const x0 = s*s*s;
+  const a = pick([3,6,9]);
+  const b = pick([-4,-3,-2,2,3,4]);
+  const m = rat(a + 3*b*s*s, 3*s*s);
+  const bf = (b < 0 ? ' ' + MINUS + ' ' + Math.abs(b) + 'x' : ' + ' + b + 'x');
+  const curveTex = (a + '\\sqrt[3]{x}') + bf;
+  const bderiv = (b < 0 ? ' ' + MINUS + ' ' + Math.abs(b) : ' + ' + b);
+  const derivTex = '\\frac{' + a + '}{3x^{2/3}}' + bderiv;
+  const evalTex = '\\frac{dy}{dx} = \\frac{' + a + '}{3(' + s + ')^{2}}' + bderiv + ' = ' + ratTex(m);
+  return { id:'tc|'+a+'|'+b+'|'+s, curveTex:curveTex,
+           px:rat(x0,1), py:rat(a*s + b*x0, 1), m:m, derivTex:derivTex, evalTex:evalTex };
+}
+const TANGENT_FAMILIES = [
+  makeTangentQuadPart, makeTangentRecipPart, makeTangentRecipSqPart,
+  makeTangentSqrtLinearPart, makeTangentCubeRootPart
+];
+
+function buildTangentNormalQuestion(){
+  const fams = shuffle(TANGENT_FAMILIES.slice()).slice(0,3);
+  const parts = fams.map(function(f){ return tangentNormalPart(f()); });
+  const labels = ['(a)','(b)','(c)'];
+  const intro = 'Find the equation of the tangent and the equation of the normal to each curve at the given point. In each case, give your answer in the form $ax + by + c = 0$.';
+  const blocks = [T(intro)];
+  parts.forEach(function(p,i){
+    blocks.push(T(labels[i] + '  $y = ' + p.curveTex + '$ at $' + p.pointTex + '$'));
+  });
+  const answers = parts.map(function(p,i){
+    return { text: labels[i] + ' Tangent: $' + p.tanTex + '$;  Normal: $' + p.norTex + '$' };
+  });
+  const solution = [];
+  parts.forEach(function(p,i){
+    p.sol.forEach(function(line,j){
+      solution.push(T((j === 0 ? labels[i] + ' ' : '') + line));
+    });
+  });
+  return Q('tn|' + parts.map(function(p){ return p.id; }).join('~'), blocks, answers, solution);
+}
+const tTangentNormal = {
+  id:'tangent-normal', strand:'S13', difficulty:1, badge:'black',
+  gen(){ return buildTangentNormalQuestion(); }
+};
+
+/* ============================================================
+   Creative variant 1: tangents with a given gradient
+   ============================================================ */
+function makeParallelQuadPart(){
+  const a = pick([1,2]);
+  const b = pick([-5,-4,-3,-2,2,3,4,5]);
+  const c = pick([-8,-5,-2,0,2,5,8]);
+  const x0 = pick([-3,-2,-1,1,2,3]);
+  const G = 2*a*x0 + b;
+  const d = pick([-6,-4,-2,1,3,5]);
+  const y0 = a*x0*x0 + b*x0 + c;
+  const curveTex = polyTex([{c:a,p:2},{c:b,p:1},{c:c,p:0}]);
+  const derivTex = polyTex([{c:2*a,p:1},{c:b,p:0}]);
+  const lineExpr = polyTex([{c:G,p:1},{c:d,p:0}]);
+  const tan = lineFromPointGradient(rat(x0,1), rat(y0,1), rat(G,1));
+  return {
+    id:'pquad|'+a+'|'+b+'|'+c+'|'+x0,
+    text:'The tangent to $y = ' + curveTex + '$ at a point $P$ is parallel to the line $y = ' + lineExpr + '$. Find the coordinates of $P$ and the equation of the tangent.',
+    ans:'$P(' + nStr(x0) + ', ' + nStr(y0) + ')$, tangent $' + lineTex(tan) + '$',
+    sol:[
+      'Differentiate: $\\frac{dy}{dx} = ' + derivTex + '$.',
+      'Parallel lines have equal gradients, so the tangent has gradient $' + nStr(G) + '$.',
+      'Set $' + derivTex + ' = ' + nStr(G) + '$: this gives $x = ' + nStr(x0) + '$.',
+      'Then $y = ' + nStr(y0) + '$, so $P$ is $(' + nStr(x0) + ', ' + nStr(y0) + ')$.',
+      'Using $y - y_1 = m(x - x_1)$ and rearranging: $' + lineTex(tan) + '$.'
+    ]
+  };
+}
+function makeParallelCubicPart(){
+  const b = pick([-4,-3,-2,-1,1,2,3,4]);
+  const x0 = pick([1,2,3]);
+  const G = 3*x0*x0 + b;
+  const d = pick([-5,-3,-1,2,4]);
+  const yA = x0*x0*x0 + b*x0;
+  const yB = -yA;
+  const curveTex = polyTex([{c:1,p:3},{c:b,p:1}]);
+  const derivTex = polyTex([{c:3,p:2},{c:b,p:0}]);
+  const lineExpr = polyTex([{c:G,p:1},{c:d,p:0}]);
+  const tanA = lineFromPointGradient(rat(x0,1), rat(yA,1), rat(G,1));
+  const tanB = lineFromPointGradient(rat(-x0,1), rat(yB,1), rat(G,1));
+  return {
+    id:'pcub|'+b+'|'+x0,
+    text:'The tangents to $y = ' + curveTex + '$ at two points are parallel to the line $y = ' + lineExpr + '$. Find the coordinates of the two points and the equations of these tangents.',
+    ans:'$P_1(' + nStr(x0) + ', ' + nStr(yA) + ')$: $' + lineTex(tanA) + '$; $P_2(' + nStr(-x0) + ', ' + nStr(yB) + ')$: $' + lineTex(tanB) + '$',
+    sol:[
+      'Differentiate: $\\frac{dy}{dx} = ' + derivTex + '$.',
+      'Each tangent is parallel to $y = ' + lineExpr + '$, so its gradient is $' + nStr(G) + '$.',
+      'Set $' + derivTex + ' = ' + nStr(G) + '$: $3x^{2} = ' + nStr(G - b) + '$, so $x^{2} = ' + (x0*x0) + '$ and $x = \\pm ' + x0 + '$.',
+      'For $x = ' + nStr(x0) + '$, $y = ' + nStr(yA) + '$. For $x = ' + nStr(-x0) + '$, $y = ' + nStr(yB) + '$.',
+      'Tangent at $(' + nStr(x0) + ', ' + nStr(yA) + ')$: $' + lineTex(tanA) + '$.',
+      'Tangent at $(' + nStr(-x0) + ', ' + nStr(yB) + ')$: $' + lineTex(tanB) + '$.'
+    ]
+  };
+}
+function makeParallelRecipPart(){
+  const x0 = pick([1,2,3]);
+  const t = pick([1,2,3,4]);
+  const k = t*x0*x0;
+  const G = -t;
+  const d = pick([-6,-4,-2,1,3,5]);
+  const yA = t*x0;
+  const yB = -yA;
+  const curveTex = recipCurveTex(k);
+  const derivTex = recipDerivTex(k);
+  const lineExpr = polyTex([{c:G,p:1},{c:d,p:0}]);
+  const tanA = lineFromPointGradient(rat(x0,1), rat(yA,1), rat(G,1));
+  const tanB = lineFromPointGradient(rat(-x0,1), rat(yB,1), rat(G,1));
+  return {
+    id:'prec|'+k+'|'+x0,
+    text:'The tangents to $y = ' + curveTex + '$ at two points are parallel to the line $y = ' + lineExpr + '$. Find the coordinates of the two points and the equations of these tangents.',
+    ans:'$P_1(' + x0 + ', ' + yA + ')$: $' + lineTex(tanA) + '$; $P_2(' + (-x0) + ', ' + yB + ')$: $' + lineTex(tanB) + '$',
+    sol:[
+      'Differentiate: $\\frac{dy}{dx} = ' + derivTex + '$.',
+      'Each tangent is parallel to $y = ' + lineExpr + '$, so its gradient is $' + MINUS + t + '$.',
+      'Set $' + derivTex + ' = ' + MINUS + t + '$: $\\frac{' + k + '}{x^{2}} = ' + t + '$, so $x^{2} = ' + (x0*x0) + '$ and $x = \\pm ' + x0 + '$.',
+      'For $x = ' + x0 + '$, $y = ' + yA + '$. For $x = ' + (-x0) + '$, $y = ' + yB + '$.',
+      'Tangent at $(' + x0 + ', ' + yA + ')$: $' + lineTex(tanA) + '$.',
+      'Tangent at $(' + (-x0) + ', ' + yB + ')$: $' + lineTex(tanB) + '$.'
+    ]
+  };
+}
+function buildTangentConditionsQuestion(){
+  const parts = [makeParallelQuadPart(), makeParallelCubicPart(), makeParallelRecipPart()];
+  const labels = ['(a)','(b)','(c)'];
+  const blocks = [T('Use differentiation to answer each part. Give every line in the form $ax + by + c = 0$.')];
+  parts.forEach(function(p,i){ blocks.push(T(labels[i] + ' ' + p.text)); });
+  const answers = parts.map(function(p,i){ return { text: labels[i] + ' ' + p.ans }; });
+  const solution = [];
+  parts.forEach(function(p,i){
+    p.sol.forEach(function(line,j){ solution.push(T((j === 0 ? labels[i] + ' ' : '') + line)); });
+  });
+  return Q('tcond|' + parts.map(function(p){ return p.id; }).join('~'), blocks, answers, solution);
+}
+const tTangentConditions = {
+  id:'tangent-conditions', strand:'S13', difficulty:1, badge:'black',
+  gen(){ return buildTangentConditionsQuestion(); }
+};
+
+/* ============================================================
+   Creative variant 2: where tangents and normals meet the axes
+   ============================================================ */
+function areaOfTriangle(xa, yb){ return ratMul(rat(1,2), ratAbs(ratMul(xa, yb))); }
+function makeTriangleQuadPart(){
+  const x0 = pick([2,4]);
+  const y0 = x0*x0;
+  const tan = lineFromPointGradient(rat(x0,1), rat(y0,1), rat(2*x0,1));
+  const ic = interceptsOf(tan);
+  const area = areaOfTriangle(ic.x, ic.y);
+  return {
+    id:'gquad|'+x0,
+    text:'The tangent to $y = x^{2}$ at $P(' + x0 + ', ' + y0 + ')$ meets the $x$-axis at $A$ and the $y$-axis at $B$. Find the equation of the tangent and the area of triangle $OAB$, where $O$ is the origin.',
+    ans:'Tangent $' + lineTex(tan) + '$; $A(' + ratTex(ic.x) + ', 0)$, $B(0, ' + ratTex(ic.y) + ')$, area $= ' + ratTex(area) + '$',
+    sol:[
+      'Differentiate $y = x^{2}$: $\\frac{dy}{dx} = 2x$. At $x = ' + x0 + '$, the gradient is $' + (2*x0) + '$.',
+      'Tangent: $y' + shiftIntTex(y0) + ' = ' + (2*x0) + '(x' + shiftIntTex(x0) + ')$. Expanding and rearranging: $' + lineTex(tan) + '$.',
+      'On the $x$-axis, $y = 0$: solving gives $x = ' + ratTex(ic.x) + '$, so $A(' + ratTex(ic.x) + ', 0)$.',
+      'On the $y$-axis, $x = 0$: solving gives $y = ' + ratTex(ic.y) + '$, so $B(0, ' + ratTex(ic.y) + ')$.',
+      'Triangle $OAB$ has a right angle at $O$, so its area is $\\frac{1}{2} \\times ' + ratAbsTex(ic.x) + ' \\times ' + ratAbsTex(ic.y) + ' = ' + ratTex(area) + '$.'
+    ]
+  };
+}
+function makeTriangleRecipPart(){
+  const k = pick([2,4,6,8]);
+  const x0 = pick([1,2,3]);
+  const y0 = rat(k, x0);
+  const m = rat(-k, x0*x0);
+  const tan = lineFromPointGradient(rat(x0,1), y0, m);
+  const ic = interceptsOf(tan);
+  const area = areaOfTriangle(ic.x, ic.y);
+  return {
+    id:'grec|'+k+'|'+x0,
+    text:'The tangent to $y = ' + recipCurveTex(k) + '$ at $P(' + x0 + ', ' + ratTex(y0) + ')$ meets the $x$-axis at $A$ and the $y$-axis at $B$. Find the equation of the tangent and the area of triangle $OAB$, where $O$ is the origin.',
+    ans:'Tangent $' + lineTex(tan) + '$; $A(' + ratTex(ic.x) + ', 0)$, $B(0, ' + ratTex(ic.y) + ')$, area $= ' + ratTex(area) + '$',
+    sol:[
+      'Differentiate $y = ' + recipCurveTex(k) + '$: $\\frac{dy}{dx} = ' + recipDerivTex(k) + '$. At $x = ' + x0 + '$, the gradient is $' + ratTex(m) + '$.',
+      'Tangent: $y' + shiftRatTex(y0) + ' = ' + mulCoeffTex(m) + '(x' + shiftIntTex(x0) + ')$. Expanding and rearranging: $' + lineTex(tan) + '$.',
+      'On the $x$-axis, $y = 0$: this gives $x = ' + ratTex(ic.x) + '$, so $A(' + ratTex(ic.x) + ', 0)$.',
+      'On the $y$-axis, $x = 0$: this gives $y = ' + ratTex(ic.y) + '$, so $B(0, ' + ratTex(ic.y) + ')$.',
+      'Area of triangle $OAB$ $= \\frac{1}{2} \\times ' + ratAbsTex(ic.x) + ' \\times ' + ratAbsTex(ic.y) + ' = ' + ratTex(area) + '$.'
+    ]
+  };
+}
+function makeNormalXQuadPart(){
+  const x0 = pick([1,2]);
+  const y0 = x0*x0;
+  const m = rat(2*x0,1);
+  const nm = ratDiv(rat(-1,1), m);
+  const nor = lineFromPointGradient(rat(x0,1), rat(y0,1), nm);
+  const ic = interceptsOf(nor);
+  return {
+    id:'gnx|'+x0,
+    text:'The normal to $y = x^{2}$ at $P(' + x0 + ', ' + y0 + ')$ meets the $x$-axis at $Q$. Find the equation of the normal and the coordinates of $Q$.',
+    ans:'Normal $' + lineTex(nor) + '$; $Q(' + ratTex(ic.x) + ', 0)$',
+    sol:[
+      'Differentiate $y = x^{2}$: $\\frac{dy}{dx} = 2x$, so the tangent gradient at $P$ is $' + (2*x0) + '$.',
+      'The normal gradient is $-\\frac{1}{' + (2*x0) + '} = ' + ratTex(nm) + '$.',
+      'Normal: $y' + shiftIntTex(y0) + ' = ' + mulCoeffTex(nm) + '(x' + shiftIntTex(x0) + ')$. Expanding and rearranging: $' + lineTex(nor) + '$.',
+      'On the $x$-axis, $y = 0$: solving gives $x = ' + ratTex(ic.x) + '$, so $Q(' + ratTex(ic.x) + ', 0)$.'
+    ]
+  };
+}
+function buildTangentGeometryQuestion(){
+  const parts = [makeTriangleQuadPart(), makeTriangleRecipPart(), makeNormalXQuadPart()];
+  const labels = ['(a)','(b)','(c)'];
+  const blocks = [T('Work through each part, giving exact answers.')];
+  parts.forEach(function(p,i){ blocks.push(T(labels[i] + ' ' + p.text)); });
+  const answers = parts.map(function(p,i){ return { text: labels[i] + ' ' + p.ans }; });
+  const solution = [];
+  parts.forEach(function(p,i){
+    p.sol.forEach(function(line,j){ solution.push(T((j === 0 ? labels[i] + ' ' : '') + line)); });
+  });
+  return Q('tgeom|' + parts.map(function(p){ return p.id; }).join('~'), blocks, answers, solution);
+}
+const tTangentGeometry = {
+  id:'tangent-geometry', strand:'S13', difficulty:1, badge:'black',
+  gen(){ return buildTangentGeometryQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
+  tTangentNormal,
+  tTangentConditions,
+  tTangentGeometry,
   tOpenTopBoxOptimisation
 ];
 
@@ -1338,26 +1817,43 @@ function topicBadge(topic){
 
 function generateSheet(){
   const active = activeTopics();
-  if (!active.length){
+  function fallback(){
     return [Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
       [{ text: 'N/A' }], null, { badge:'black', difficulty:1 })];
   }
-  const topic = pick(active);
-  let cand = null;
-  for (let t = 0; t < 20; t++){
-    let c;
-    try { c = topic.gen(); }
-    catch (err) { console.error('Generator failed: ' + topic.id, err); break; }
-    if (c && c.blocks && c.blocks.length > 0){ cand = c; break; }
+  if (!active.length) return fallback();
+
+  const pool = [];
+  const used = new Set();
+  for (const topic of shuffle(active.slice())){
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try { c = topic.gen(); }
+      catch (err) { console.error('Generator failed: ' + topic.id, err); break; }
+      if (c && c.blocks && c.blocks.length > 0 && !used.has(c.key)){ cand = c; break; }
+    }
+    if (!cand) continue;
+    cand.difficulty = topic.difficulty || 1;
+    cand.topicId = topic.id;
+    cand.badge = topicBadge(topic);
+    pool.push(cand);
+    used.add(cand.key);
   }
-  if (!cand){
-    return [Q('fallback', [T('No questions could be generated. Try clicking "Generate New" or check the Topics panel.')],
-      [{ text: 'N/A' }], null, { badge:'black', difficulty:1 })];
+  if (!pool.length) return fallback();
+
+  pool.sort(function(a, b){ return (a.difficulty || 1) - (b.difficulty || 1); });
+
+  /* Greedily keep questions that still fit the two-page worksheet. */
+  let selected = [];
+  for (const q of pool){
+    const trial = selected.concat([q]);
+    if (layoutSheet({ title:sheetTitle(), questions:trial, revealState:false }).length <= 2){
+      selected = trial;
+    }
   }
-  cand.difficulty = topic.difficulty || 1;
-  cand.topicId = topic.id;
-  cand.badge = topicBadge(topic);
-  return [cand];
+  if (!selected.length) selected = [pool[0]];
+  return selected;
 }
 
 /* ============================================================
