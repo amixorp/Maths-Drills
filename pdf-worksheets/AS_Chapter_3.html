@@ -2886,6 +2886,325 @@ const tSolveSurdMixed = {
   }
 };
 
+/* ============================================================
+   Q4 (green) — richer inequality families
+   Each family keeps the original textbook question as one of its
+   variants and adds fresh, original-flavoured versions.
+   ============================================================ */
+
+/* -------- Quadratic compared with a linear expression (Q3 style) -------- */
+const tIneqQuadVsLinear = {
+  id:'ineq-quad-vs-linear', strand:'Q4', difficulty: 2,
+  gen(){
+    let p1, q1, p2, q2;
+    const canonical = rng() < 0.25;
+    if (canonical){
+      p1 = 1; q1 = 2; p2 = 2; q2 = -3;          /* 2x^2 > 6 - x */
+    } else {
+      let ok = false;
+      for (let attempt = 0; attempt < 600 && !ok; attempt++){
+        p1 = pick([1,1,2,3,4]);
+        p2 = pick([1,1,2,3,4]);
+        q1 = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+        q2 = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+        if (gcd(p1, Math.abs(q1)) !== 1 || gcd(p2, Math.abs(q2)) !== 1) continue;
+        const At = p1*p2, Bt = p1*q2 + q1*p2, Ct = q1*q2;
+        if (At < 2 || Bt === 0 || Ct === 0) continue;
+        if (Math.abs(Bt) > 14 || Math.abs(Ct) > 20) continue;
+        if (q1*p2 === q2*p1) continue;
+        ok = true;
+      }
+      if (!ok){ p1 = 1; q1 = 2; p2 = 2; q2 = -3; }
+    }
+    const A = p1*p2, B = p1*q2 + q1*p2, C = q1*q2;
+    const opInfo = canonical
+      ? { sym:'>', tex:'>', inside:false, include:false }
+      : pick([
+          { sym:'<',  tex:'<',    inside:true,  include:false },
+          { sym:'\u2264', tex:'\\le', inside:true,  include:true  },
+          { sym:'>',  tex:'>',    inside:false, include:false },
+          { sym:'\u2265', tex:'\\ge', inside:false, include:true  }
+        ]);
+
+    /* Split the standard quadratic so that a linear expression sits on the right. */
+    let K = canonical ? 0 : pick([0,0,0,1,-1,2,-2,3,-3,4,-4]);
+    if (K === B) K = 0;
+    let d = canonical ? 0 : pick([0,0,0,1,-1,2,-2]);
+    if (d === C) d = 0;
+
+    const lhs = fmtQuad(A, K, d);
+    const rhs = linFactorClean(K - B, d - C);
+    const std = fmtQuad(A, B, C);
+    const fac = '(' + linFactorClean(p1, q1) + ')(' + linFactorClean(p2, q2) + ')';
+    const r1 = -q1/p1, r2 = -q2/p2;
+    const root1 = fracT(-q1, p1), root2 = fracT(-q2, p2);
+    const loTex = (r1 < r2) ? root1 : root2;
+    const hiTex = (r1 < r2) ? root2 : root1;
+    const ans = rootRangeAnswer(loTex, hiTex, opInfo.inside, opInfo.include);
+    const interval = intervalAnswer(loTex, hiTex, opInfo.inside, opInfo.include);
+    const signWord = opInfo.inside
+      ? (opInfo.include ? 'zero or negative' : 'strictly negative')
+      : (opInfo.include ? 'zero or positive' : 'strictly positive');
+    const region = opInfo.inside ? 'between' : 'outside';
+
+    return Q('iql|' + p1 + '|' + q1 + '|' + p2 + '|' + q2 + '|' + K + '|' + d + '|' + opInfo.sym,
+      [ T('Solve the inequality  $' + lhs + ' ' + opInfo.tex + ' ' + rhs + '$.') ],
+      [{ text: ans }],
+      [ T('Collect every term on the left-hand side.'),
+        T('Subtract $(' + rhs + ')$ from both sides:  $' + lhs + ' ' + MINUS + ' (' + rhs + ') ' + opInfo.tex + ' 0$.'),
+        T('Simplify:  $' + std + ' ' + opInfo.tex + ' 0$.'),
+        T('Factorise the quadratic:  $' + fac + ' ' + opInfo.tex + ' 0$.'),
+        T('The factors are zero when $x = ' + loTex + '$ and $x = ' + hiTex + '$.'),
+        T('Since the coefficient of $x^2$ is $' + A + ' > 0$, the parabola opens upwards: it is negative between the roots and positive outside them.'),
+        T('We need the expression to be ' + signWord + ', so we take the region ' + region + ' the two roots.'),
+        T('Therefore  ' + ans + '.'),
+        T('In interval notation the solution is  ' + interval + '.') ]);
+  }
+};
+
+/* -------- Quadratic compared with another quadratic (Q4 style) -------- */
+const tIneqQuadVsQuad = {
+  id:'ineq-quad-vs-quad', strand:'Q4', difficulty: 2,
+  gen(){
+    let p1, q1, p2, q2, aL, aR, bL, cL;
+    const canonical = rng() < 0.28;
+    if (canonical){
+      p1 = 3; q1 = 5; p2 = 1; q2 = -2;           /* 3x^2 - x - 10 */
+      aL = 2; aR = -1; bL = 3; cL = 1;           /* 2x^2 + 3x + 1 <= 11 + 4x - x^2 */
+    } else {
+      let ok = false;
+      for (let attempt = 0; attempt < 800 && !ok; attempt++){
+        p1 = pick([1,1,2,3]); p2 = pick([1,1,2,3]);
+        q1 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        q2 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        if (gcd(p1, Math.abs(q1)) !== 1 || gcd(p2, Math.abs(q2)) !== 1) continue;
+        const At = p1*p2, Bt = p1*q2 + q1*p2, Ct = q1*q2;
+        if (At < 2 || Bt === 0 || Ct === 0) continue;
+        if (Math.abs(Bt) > 12 || Math.abs(Ct) > 16) continue;
+        if (q1*p2 === q2*p1) continue;
+        const kR = ri(1, Math.min(At - 1, 3));
+        const aL2 = At - kR, aR2 = -kR;          /* aL2 - aR2 = At */
+        if (aL2 === 0) continue;
+        const bL2 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        const bR2 = bL2 - Bt;
+        if (bR2 === 0 || Math.abs(bR2) > 16) continue;
+        const cL2 = pick([-4,-3,-2,-1,0,1,2,3,4,5]);
+        const cR2 = cL2 - Ct;
+        if (cR2 === 0 || Math.abs(cR2) > 20) continue;
+        aL = aL2; aR = aR2; bL = bL2; cL = cL2; ok = true;
+      }
+      if (!ok){ p1 = 3; q1 = 5; p2 = 1; q2 = -2; aL = 2; aR = -1; bL = 3; cL = 1; }
+    }
+    const A = p1*p2, B = p1*q2 + q1*p2, C = q1*q2;
+    const bR = bL - B, cR = cL - C;
+    const opInfo = canonical
+      ? { sym:'\u2264', tex:'\\le', inside:true, include:true }
+      : pick([
+          { sym:'<',  tex:'<',    inside:true,  include:false },
+          { sym:'\u2264', tex:'\\le', inside:true,  include:true  },
+          { sym:'>',  tex:'>',    inside:false, include:false },
+          { sym:'\u2265', tex:'\\ge', inside:false, include:true  }
+        ]);
+
+    const lhs = fmtQuad(aL, bL, cL);
+    const rhs = fmtQuad(aR, bR, cR);
+    const std = fmtQuad(A, B, C);
+    const fac = '(' + linFactorClean(p1, q1) + ')(' + linFactorClean(p2, q2) + ')';
+    const r1 = -q1/p1, r2 = -q2/p2;
+    const root1 = fracT(-q1, p1), root2 = fracT(-q2, p2);
+    const loTex = (r1 < r2) ? root1 : root2;
+    const hiTex = (r1 < r2) ? root2 : root1;
+    const ans = rootRangeAnswer(loTex, hiTex, opInfo.inside, opInfo.include);
+    const interval = intervalAnswer(loTex, hiTex, opInfo.inside, opInfo.include);
+    const signWord = opInfo.inside
+      ? (opInfo.include ? 'zero or negative' : 'strictly negative')
+      : (opInfo.include ? 'zero or positive' : 'strictly positive');
+    const region = opInfo.inside ? 'between' : 'outside';
+
+    return Q('iqq|' + p1 + '|' + q1 + '|' + p2 + '|' + q2 + '|' + aL + '|' + bL + '|' + cL + '|' + opInfo.sym,
+      [ T('Find the set of values of $x$ for which  $' + lhs + ' ' + opInfo.tex + ' ' + rhs + '$.') ],
+      [{ text: ans }],
+      [ T('We compare the two quadratics by collecting every term on the left-hand side.'),
+        T('Subtract $(' + rhs + ')$ from both sides:  $' + lhs + ' ' + MINUS + ' (' + rhs + ') ' + opInfo.tex + ' 0$.'),
+        T('Simplify:  $' + std + ' ' + opInfo.tex + ' 0$.'),
+        T('Factorise the quadratic:  $' + fac + ' ' + opInfo.tex + ' 0$.'),
+        T('The factors are zero when $x = ' + loTex + '$ and $x = ' + hiTex + '$.'),
+        T('Since the coefficient of $x^2$ is $' + A + ' > 0$, the parabola opens upwards: it is negative between the roots and positive outside them.'),
+        T('We need the expression to be ' + signWord + ', so we take the region ' + region + ' the two roots.'),
+        T('Therefore  ' + ans + '.'),
+        T('In interval notation the solution is  ' + interval + '.') ]);
+  }
+};
+
+/* -------- Projectile height: time spent above a given height (Q5 style) -------- */
+const tIneqProjectile = {
+  id:'ineq-projectile', strand:'Q4', difficulty: 2,
+  gen(){
+    const canonical = rng() < 0.3;
+    if (canonical){
+      const rootLo = '\\frac{5 ' + MINUS + ' \\sqrt{10}}{7}';
+      const rootHi = '\\frac{5 + \\sqrt{10}}{7}';
+      return Q('iprj|7|1.5',
+        [ T('A ball is thrown upwards. Its height $h$ metres after $t$ seconds is given by  $h = 7t ' + MINUS + ' 4.9t^2$.'),
+          T('How long does the ball spend more than $1.5$ metres above the ground?') ],
+        [{ text: '$\\frac{2\\sqrt{10}}{7}$ seconds (about $0.90$ s)' }],
+        [ T('We need the height to be more than $1.5$ m:  $7t ' + MINUS + ' 4.9t^2 > 1.5$.'),
+          T('Move every term to the left-hand side:  $7t ' + MINUS + ' 4.9t^2 ' + MINUS + ' 1.5 > 0$.'),
+          T('Multiply by $-1$, remembering to reverse the inequality:  $4.9t^2 ' + MINUS + ' 7t + 1.5 < 0$.'),
+          T('Clear the decimals by multiplying by $10$:  $49t^2 ' + MINUS + ' 70t + 15 < 0$.'),
+          T('Solve $49t^2 ' + MINUS + ' 70t + 15 = 0$ with the quadratic formula, where $a = 49$, $b = ' + MINUS + '70$ and $c = 15$:'),
+          T('$t = \\frac{70 \\pm \\sqrt{(-70)^2 ' + MINUS + ' 4(49)(15)}}{2(49)} = \\frac{70 \\pm \\sqrt{4900 ' + MINUS + ' 2940}}{98} = \\frac{70 \\pm \\sqrt{1960}}{98}$.'),
+          T('Since $1960 = 196 \\times 10$, we have $\\sqrt{1960} = 14\\sqrt{10}$.'),
+          T('So  $t = \\frac{70 \\pm 14\\sqrt{10}}{98} = \\frac{10 \\pm 2\\sqrt{10}}{14} = \\frac{5 \\pm \\sqrt{10}}{7}$.'),
+          T('The parabola $y = 49t^2 ' + MINUS + ' 70t + 15$ opens upwards, so it is negative between its roots:  $' + rootLo + ' < t < ' + rootHi + '$.'),
+          T('The time spent above $1.5$ m is the difference of the two roots:  $' + rootHi + ' ' + MINUS + ' ' + rootLo + ' = \\frac{2\\sqrt{10}}{7}$.'),
+          T('Therefore the ball is more than $1.5$ m above the ground for $\\frac{2\\sqrt{10}}{7}$ seconds, which is about $0.90$ s.') ]);
+    }
+    const t1 = ri(1, 4);
+    const t2 = t1 + ri(1, 5);
+    const u = 5 * (t1 + t2);
+    const H = 5 * t1 * t2;
+    const objs = pick([
+      { subject:'A ball', from:'thrown upwards', pron:'the ball' },
+      { subject:'A stone', from:'thrown upwards', pron:'the stone' },
+      { subject:'A firework', from:'launched upwards', pron:'the firework' },
+      { subject:'An arrow', from:'fired upwards', pron:'the arrow' },
+      { subject:'A toy rocket', from:'launched upwards', pron:'the rocket' }
+    ]);
+    const dur = t2 - t1;
+    return Q('iprj2|' + t1 + '|' + t2,
+      [ T(objs.subject + ' is ' + objs.from + '. Its height $h$ metres after $t$ seconds is given by  $h = ' + u + 't ' + MINUS + ' 5t^2$.'),
+        T('For how long is ' + objs.pron + ' more than $' + H + '$ metres above the ground?') ],
+      [{ text: '$' + dur + '$ seconds' }],
+      [ T('We need the height to be more than $' + H + '$ m:  $' + u + 't ' + MINUS + ' 5t^2 > ' + H + '$.'),
+        T('Move every term to the left-hand side:  $' + u + 't ' + MINUS + ' 5t^2 ' + MINUS + ' ' + H + ' > 0$.'),
+        T('Multiply by $-1$, remembering to reverse the inequality:  $5t^2 ' + MINUS + ' ' + u + 't + ' + H + ' < 0$.'),
+        T('Divide every term by $5$:  $t^2 ' + MINUS + ' ' + (t1 + t2) + 't + ' + (t1 * t2) + ' < 0$.'),
+        T('Factorise:  $(t ' + MINUS + ' ' + t1 + ')(t ' + MINUS + ' ' + t2 + ') < 0$.'),
+        T('The roots are $t = ' + t1 + '$ and $t = ' + t2 + '$. The parabola opens upwards, so it is negative between the roots:  $' + t1 + ' < t < ' + t2 + '$.'),
+        T('The time spent above $' + H + '$ m is  $' + t2 + ' ' + MINUS + ' ' + t1 + ' = ' + dur + '$ seconds.'),
+        T('Therefore ' + objs.pron + ' is more than $' + H + '$ m above the ground for $' + dur + '$ seconds.') ]);
+  }
+};
+
+/* -------- Linear inequality together with a quadratic inequality (Q6 style) -------- */
+const tIneqLinearAndQuadratic = {
+  id:'ineq-linear-and-quadratic', strand:'Q4', difficulty: 2,
+  gen(){
+    let p1, q1, p2, q2, pL, qL, rL, sL, K, linInfo, qInfo;
+    const canonical = rng() < 0.25;
+    if (canonical){
+      p1 = 2; q1 = -1; p2 = 1; q2 = -5;          /* 2x^2 - 11x + 5, roots 1/2 and 5 */
+      pL = 7; qL = -5; rL = 3; sL = 5;           /* 7x - 5 < 3x + 5  ->  x < 5/2 */
+      K = -7;                                     /* 2x^2 - 7x < 4x - 5 */
+      linInfo = { sym:'<', tex:'<', dir:'lt', include:false };
+      qInfo   = { sym:'<', tex:'<', include:false };
+    } else {
+      let ok = false;
+      for (let attempt = 0; attempt < 1000 && !ok; attempt++){
+        p1 = pick([1,1,2,3,4]); p2 = pick([1,1,2,3,4]);
+        q1 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        q2 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        if (gcd(p1, Math.abs(q1)) !== 1 || gcd(p2, Math.abs(q2)) !== 1) continue;
+        const At = p1*p2, Bt = p1*q2 + q1*p2, Ct = q1*q2;
+        if (At < 1 || Ct === 0) continue;
+        if (Math.abs(Bt) > 12 || Math.abs(Ct) > 18) continue;
+        const rx = -q1/p1, ry = -q2/p2;
+        if (rx === ry) continue;
+        const lo = Math.min(rx, ry), hi = Math.max(rx, ry);
+        const Ns = [];
+        for (let N = Math.ceil(2*lo) + 1; N <= Math.floor(2*hi) - 1; N++){
+          const beta = N/2;
+          if (beta > lo + 1e-9 && beta < hi - 1e-9) Ns.push(N);
+        }
+        if (!Ns.length) continue;
+        const N = pick(Ns);
+        const aLin = pick([2,3,4,5]);
+        if ((aLin * N) % 2 !== 0) continue;
+        const cLin = aLin * N / 2;
+        if (cLin === 0) continue;
+        const rL2 = ri(1, 4), pL2 = rL2 + aLin;
+        const qL2 = pick([-6,-5,-4,-3,-2,-1,1,2,3]);
+        const sL2 = qL2 + cLin;
+        if (Math.abs(pL2) > 12 || Math.abs(sL2) > 24) continue;
+        let K2 = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+        if (K2 === Bt) K2 = 0;
+        const mRhs = K2 - Bt;
+        if (K2 === 0 || mRhs === 0 || Math.abs(mRhs) > 16) continue;
+        pL = pL2; qL = qL2; rL = rL2; sL = sL2; K = K2;
+        linInfo = pick([
+          { sym:'<',  tex:'<',    dir:'lt', include:false },
+          { sym:'\u2264', tex:'\\le', dir:'lt', include:true  },
+          { sym:'>',  tex:'>',    dir:'gt', include:false },
+          { sym:'\u2265', tex:'\\ge', dir:'gt', include:true  }
+        ]);
+        qInfo = pick([
+          { sym:'<',  tex:'<',    include:false },
+          { sym:'\u2264', tex:'\\le', include:true  }
+        ]);
+        ok = true;
+      }
+      if (!ok){
+        p1 = 2; q1 = -1; p2 = 1; q2 = -5;
+        pL = 7; qL = -5; rL = 3; sL = 5; K = -7;
+        linInfo = { sym:'<', tex:'<', dir:'lt', include:false };
+        qInfo   = { sym:'<', tex:'<', include:false };
+      }
+    }
+    const A = p1*p2, B = p1*q2 + q1*p2, C = q1*q2;
+    const aLin = pL - rL, cLin = sL - qL;
+    const betaTex = fracT(cLin, aLin);
+    const r1 = -q1/p1, r2 = -q2/p2;
+    const uNum = (r1 < r2) ? -q1 : -q2, uDen = (r1 < r2) ? p1 : p2;
+    const vNum = (r1 < r2) ? -q2 : -q1, vDen = (r1 < r2) ? p2 : p1;
+    const uTex = fracT(uNum, uDen), vTex = fracT(vNum, vDen);
+
+    const quadLhs = fmtQuad(A, K, 0);
+    const quadRhs = linFactorClean(K - B, -C);
+    const quadStr = quadLhs + ' ' + qInfo.tex + ' ' + quadRhs;
+    const std = fmtQuad(A, B, C);
+    const fac = '(' + linFactorClean(p1, q1) + ')(' + linFactorClean(p2, q2) + ')';
+    const linStr = linFactorClean(pL, qL) + ' ' + linInfo.tex + ' ' + linFactorClean(rL, sL);
+
+    const qLe = qInfo.include ? '\\le' : '<';
+    const qIneq = '$' + uTex + ' ' + qLe + ' x ' + qLe + ' ' + vTex + '$';
+    const linSym = linInfo.include ? (linInfo.dir === 'lt' ? '\\le' : '\\ge')
+                                   : (linInfo.dir === 'lt' ? '<' : '>');
+    const linSol = '$x ' + linSym + ' ' + betaTex + '$';
+
+    let loTex, hiTex, loSym, hiSym;
+    if (linInfo.dir === 'lt'){
+      loTex = uTex; hiTex = betaTex;
+      loSym = qInfo.include ? '\\le' : '<';
+      hiSym = linInfo.include ? '\\le' : '<';
+    } else {
+      loTex = betaTex; hiTex = vTex;
+      loSym = linInfo.include ? '\\le' : '<';
+      hiSym = qInfo.include ? '\\le' : '<';
+    }
+    const combinedIneq = '$' + loTex + ' ' + loSym + ' x ' + hiSym + ' ' + hiTex + '$';
+    const ans = 'a i) ' + linSol + '   ii) ' + qIneq + '   b) ' + combinedIneq;
+
+    return Q('ilq|' + p1 + '|' + q1 + '|' + p2 + '|' + q2 + '|' + pL + '|' + qL + '|' + rL + '|' + sL + '|' + K + '|' + linInfo.sym + '|' + qInfo.sym,
+      [ T('a  Solve the following inequalities:'),
+        T('i   $' + linStr + '$'),
+        T('ii  $' + quadStr + '$'),
+        T('b  Hence find the set of values of $x$ for which both $' + linStr + '$ and $' + quadStr + '$.') ],
+      [{ text: ans }],
+      [ T('(a)(i)  $' + linStr + '$.'),
+        T('Collect the $x$ terms on the left and the numbers on the right:  $' + (aLin === 1 ? 'x' : aLin + 'x') + ' ' + linInfo.tex + ' ' + nStr(cLin) + '$.'),
+        T('Divide both sides by $' + aLin + '$. Since $' + aLin + ' > 0$, the inequality sign does not change:  ' + linSol + '.'),
+        T('(a)(ii)  $' + quadStr + '$.'),
+        T('Subtract $(' + quadRhs + ')$ from both sides:  $' + quadLhs + ' ' + MINUS + ' (' + quadRhs + ') ' + qInfo.tex + ' 0$.'),
+        T('Simplify:  $' + std + ' ' + qInfo.tex + ' 0$.'),
+        T('Factorise:  $' + fac + ' ' + qInfo.tex + ' 0$.'),
+        T('The roots are $x = ' + uTex + '$ and $x = ' + vTex + '$. The parabola opens upwards, so it is negative between the roots:  ' + qIneq + '.'),
+        T('(b)  The two conditions must hold at the same time, so we intersect the two solution sets.'),
+        T('The linear inequality gives ' + linSol + ', and the quadratic inequality gives ' + qIneq + '.'),
+        T('Since $' + uTex + ' < ' + betaTex + ' < ' + vTex + '$, the overlap is ' + combinedIneq + '.') ]);
+  }
+};
+
 const TOPICS = [
   tSolveFactorise, tSolveBracket, tSolveFraction, tSolveFormula,
   tSolveFactoriseRearrange, tSolveFormulaRearrange, tSolveOriginalRearranged,
@@ -2896,6 +3215,7 @@ const TOPICS = [
   tIneqFactorised, tIneqRearrange, tIneqSimultaneous, tIneqWordProblem,
   tIneqSquareNumber, tIneqSquareLinear, tIneqFactoredVaried,
   tIneqStandardMonic, tIneqStandardLeading, tIneqContextOriginal,
+  tIneqQuadVsLinear, tIneqQuadVsQuad, tIneqProjectile, tIneqLinearAndQuadratic,
   tDiscEvaluate, tDiscRepeated, tDiscTwoDistinct, tDiscAlwaysPositive,
   tDisguisedQuartic, tDisguisedReciprocal, tDisguisedExp, tDisguisedSqrt,
   tChallengingTangent, tChallengingRoots, tChallengingConjugate, tCtsMaximum, tChallengingDisguised,
