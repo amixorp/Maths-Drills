@@ -1899,6 +1899,178 @@ const tChallengingDisguised = {
   }
 };
 
+/* -------- Q7: Challenging — the difference between the roots -------- */
+
+/* A sign-aware term such as " + 7" or " − 7" (empty for zero). */
+function sgnTerm(v){
+  if (v === 0) return '';
+  return v > 0 ? ' + ' + v : ' ' + MINUS + ' ' + Math.abs(v);
+}
+/* (v - r) written with the correct sign, for a general variable name. */
+function varFactor(v, r){
+  if (r === 0) return v;
+  return r > 0 ? '(' + v + ' ' + MINUS + ' ' + r + ')' : '(' + v + ' + ' + (-r) + ')';
+}
+
+/* x^2 + kx + c = 0 with roots a positive distance sqrt(d) apart. */
+const tRootDifference = {
+  id:'challenging-root-difference', strand:'Q7', difficulty: 4,
+  gen(){
+    for (let attempt = 0; attempt < 300; attempt++){
+      const c = ri(1, 9);
+      const low = Math.floor(2 * Math.sqrt(c)) + 2;
+      const k = ri(low, 14);
+      const d = k*k - 4*c;
+      if (d <= 0 || Number.isInteger(Math.sqrt(d))) continue;
+      if (simplifySurd(d).k !== 1) continue;
+      const style = ri(0, 2);
+      let prompt;
+      if (style === 0){
+        prompt = 'The positive difference between the solutions of the quadratic equation $x^2 + kx + '+c+' = 0$ is $\\sqrt{'+d+'}$. Find the possible values of $k$.';
+      } else if (style === 1){
+        prompt = 'The curve $y = x^2 + kx + '+c+'$ crosses the $x$-axis at two points that are $\\sqrt{'+d+'}$ units apart. Find the possible values of $k$.';
+      } else {
+        prompt = 'The equation $x^2 + kx + '+c+' = 0$ has two real roots that differ by $\\sqrt{'+d+'}$. Find the possible values of $k$.';
+      }
+      return Q('rd|'+c+'|'+d+'|'+style,
+        [ T(prompt) ],
+        [{ text: '$k = '+k+'$ or $k = '+MINUS+k+'$' }],
+        [ T('Let the two roots be $\\alpha$ and $\\beta$. For $x^2 + kx + '+c+' = 0$:'),
+          T('sum of roots  $\\alpha + \\beta = '+MINUS+'k$,   product of roots  $\\alpha\\beta = '+c+'.$'),
+          T('Square the difference:  $(\\alpha '+MINUS+' \\beta)^2 = (\\alpha + \\beta)^2 '+MINUS+' 4\\alpha\\beta$.'),
+          T('Substitute the sum and product:  $(\\alpha '+MINUS+' \\beta)^2 = ('+MINUS+'k)^2 '+MINUS+' 4('+c+') = k^2 '+MINUS+' '+4*c+'.$'),
+          T('The positive difference is $\\sqrt{'+d+'}$, so its square is $'+d+'$:  $(\\alpha '+MINUS+' \\beta)^2 = '+d+'.$'),
+          T('Equate the two expressions for $(\\alpha '+MINUS+' \\beta)^2$:  $k^2 '+MINUS+' '+4*c+' = '+d+'.$'),
+          T('Add $'+4*c+'$ to both sides:  $k^2 = '+d+' + '+4*c+' = '+(d+4*c)+'.$'),
+          T('Since $'+(d+4*c)+' = '+k+'^2$, take square roots:  $k = '+k+'$ or $k = '+MINUS+k+'.$'),
+          T('For each of these values the discriminant is $k^2 '+MINUS+' '+4*c+' = '+d+' > 0$, so the roots are real and differ by $\\sqrt{'+d+'}$.') ]);
+    }
+    return tRootDifference.gen();
+  }
+};
+
+/* Leading coefficient not 1: ax^2 + kx + c = 0. */
+const tRootDifferenceLeading = {
+  id:'challenging-root-difference-leading', strand:'Q7', difficulty: 4,
+  gen(){
+    for (let attempt = 0; attempt < 400; attempt++){
+      const a = pick([2,2,3]);
+      const n = ri(4, 10);
+      let c;
+      if (a === 2) c = ri(1, 9);
+      else c = 3 * ri(1, 5);
+      const d = n*n - 4*c/a;
+      if (!Number.isInteger(d) || d <= 0) continue;
+      if (Number.isInteger(Math.sqrt(d))) continue;
+      if (simplifySurd(d).k !== 1) continue;
+      const k = a * n;
+      const eq = a + 'x^2 + kx + ' + c + ' = 0';
+      return Q('rdl|'+a+'|'+c+'|'+d+'|'+k,
+        [ T('The positive difference between the solutions of the quadratic equation $'+eq+'$ is $\\sqrt{'+d+'}$. Find the possible values of $k$.') ],
+        [{ text: '$k = '+k+'$ or $k = '+MINUS+k+'$' }],
+        [ T('Let the two roots be $\\alpha$ and $\\beta$. Dividing $'+eq+'$ by $'+a+'$ gives  $x^2 + \\frac{k}{'+a+'}x + '+fracT(c, a)+' = 0$.'),
+          T('So  $\\alpha + \\beta = '+MINUS+'\\frac{k}{'+a+'}$   and   $\\alpha\\beta = '+fracT(c, a)+'.$'),
+          T('$(\\alpha '+MINUS+' \\beta)^2 = (\\alpha + \\beta)^2 '+MINUS+' 4\\alpha\\beta = \\frac{k^2}{'+a*a+'} '+MINUS+' '+(4*c/a)+' = \\frac{k^2 '+MINUS+' '+4*a*c+'}{'+a*a+'}$.'),
+          T('Because $'+a+' > 0$, the positive difference of the roots is  $\\frac{\\sqrt{k^2 '+MINUS+' '+4*a*c+'}}{'+a+'}$.'),
+          T('Set this equal to $\\sqrt{'+d+'}$:  $\\frac{\\sqrt{k^2 '+MINUS+' '+4*a*c+'}}{'+a+'} = \\sqrt{'+d+'}$, so  $k^2 '+MINUS+' '+4*a*c+' = '+a*a+' \\times '+d+' = '+(a*a*d)+'.$'),
+          T('Then  $k^2 = '+(k*k)+'$, so  $k = '+k+'$ or $k = '+MINUS+k+'.$'),
+          T('For each value the discriminant is $'+a*a*d+' > 0$, so the roots are real and differ by $\\frac{\\sqrt{'+a*a*d+'}}{'+a+'} = \\sqrt{'+d+'}$.') ]);
+    }
+    return tRootDifferenceLeading.gen();
+  }
+};
+
+/* The parameter k occurs in both the x-coefficient and the constant term. */
+const tRootDifferenceParamK = {
+  id:'challenging-root-difference-param-k', strand:'Q8', difficulty: 5,
+  gen(){
+    for (let attempt = 0; attempt < 500; attempt++){
+      const k0 = ri(-5, 7);
+      if (k0 === 2) continue;
+      const c = ri(-3, 6);
+      const d = k0*k0 - 4*k0 - 4*c;
+      if (d <= 0 || Number.isInteger(Math.sqrt(d))) continue;
+      if (simplifySurd(d).k !== 1) continue;
+      const k1 = 4 - k0;
+      if (k1 === k0) continue;
+      const productExpr = c > 0 ? 'k + '+c : (c < 0 ? 'k '+MINUS+' '+Math.abs(c) : 'k');
+      const cTerm = c === 0 ? 'k' : '(' + productExpr + ')';
+      const eq = 'x^2 + kx + ' + cTerm + ' = 0';
+      const f1 = varFactor('k', k0), f2 = varFactor('k', k1);
+      return Q('rdk|'+k0+'|'+c+'|'+d,
+        [ T('The positive difference between the solutions of the quadratic equation $'+eq+'$ is $\\sqrt{'+d+'}$. Find the possible values of $k$.') ],
+        [{ text: '$k = '+nStr(k0)+'$ or $k = '+nStr(k1)+'$' }],
+        [ T('Let the two roots be $\\alpha$ and $\\beta$. For $'+eq+'$:'),
+          T('$\\alpha + \\beta = '+MINUS+'k$   and   $\\alpha\\beta = '+productExpr+'.$'),
+          T('$(\\alpha '+MINUS+' \\beta)^2 = (\\alpha + \\beta)^2 '+MINUS+' 4\\alpha\\beta = k^2 '+MINUS+' 4'+cTerm+'.$'),
+          T('This expands to  $(\\alpha '+MINUS+' \\beta)^2 = k^2 '+MINUS+' 4k'+sgnTerm(-4*c)+'.$'),
+          T('The difference is $\\sqrt{'+d+'}$, so  $k^2 '+MINUS+' 4k'+sgnTerm(-4*c)+' = '+d+'.$'),
+          T('Collect terms:  $k^2 '+MINUS+' 4k'+sgnTerm(-(4*c+d))+' = 0$.'),
+          T('Factorise this quadratic in $k$:  $'+f1+f2+' = 0$.'),
+          T('So  $k = '+nStr(k0)+'$ or $k = '+nStr(k1)+'.$'),
+          T('For either value the discriminant $k^2 '+MINUS+' 4k'+sgnTerm(-4*c)+'$ equals $'+d+'$, so both values give roots that differ by $\\sqrt{'+d+'}$.') ]);
+    }
+    return tRootDifferenceParamK.gen();
+  }
+};
+
+/* Midpoint and separation of the two x-intercepts. */
+const tRootDifferenceMidpoint = {
+  id:'challenging-root-difference-midpoint', strand:'Q8', difficulty: 4,
+  gen(){
+    const M = ri(-5, 5);
+    const e = pick([2,3,5,6,7,10,11,13,14,15]);
+    const k = -2 * M;
+    const c = M*M - e;
+    const kStr = nStr(k);
+    const cStr = nStr(c);
+    const midStr = '(' + nStr(M) + ', 0)';
+    return Q('rdm|'+M+'|'+e,
+      [ T('The curve $y = x^2 + kx + c$ crosses the $x$-axis at two points.'),
+        T('The midpoint of these two points is $'+midStr+'$ and the distance between them is $2\\sqrt{'+e+'}$. Find the values of $k$ and $c$.') ],
+      [{ text: '$k = '+kStr+',\\ c = '+cStr+'$' }],
+      [ T('Let the two $x$-intercepts be $\\alpha$ and $\\beta$. They are the roots of $x^2 + kx + c = 0$.'),
+        T('The sum of the roots is $\\alpha + \\beta = '+MINUS+'k$, so the midpoint of the intercepts is $\\frac{\\alpha + \\beta}{2} = '+MINUS+'\\frac{k}{2}$.'),
+        T('We are told the midpoint is $'+midStr+'$, so  $'+MINUS+'\\frac{k}{2} = '+nStr(M)+'$, giving  $k = '+kStr+'.$'),
+        T('The distance between the roots is $|\\alpha '+MINUS+' \\beta| = 2\\sqrt{'+e+'}$, so  $(\\alpha '+MINUS+' \\beta)^2 = 4 \\times '+e+' = '+(4*e)+'.$'),
+        T('But  $(\\alpha '+MINUS+' \\beta)^2 = (\\alpha + \\beta)^2 '+MINUS+' 4\\alpha\\beta = ('+MINUS+'k)^2 '+MINUS+' 4c = k^2 '+MINUS+' 4c$.'),
+        T('Substitute $k = '+kStr+'$:  $('+kStr+')^2 '+MINUS+' 4c = '+(4*e)+'$, so  $'+(k*k)+' '+MINUS+' 4c = '+(4*e)+'.$'),
+        T('Rearrange:  $4c = '+(k*k)+' '+MINUS+' '+(4*e)+' = '+nStr(k*k - 4*e)+'$, so  $c = '+cStr+'.$'),
+        T('Therefore  $k = '+kStr+'$ and $c = '+cStr+'.$'),
+        T('The equation is  $x^2'+(k === 0 ? '' : sgnTerm(k)+'x')+sgnTerm(c)+' = 0$, whose roots are $'+nStr(M)+' \\pm \\sqrt{'+e+'}$; these have midpoint $'+midStr+'$ and are $2\\sqrt{'+e+'}$ apart.') ]);
+  }
+};
+
+/* The sum and the difference of the roots determine b and c. */
+const tRootDifferenceSum = {
+  id:'challenging-root-difference-sum', strand:'Q8', difficulty: 5,
+  gen(){
+    for (let attempt = 0; attempt < 300; attempt++){
+      const b = ri(-10, 10);
+      if (b === 0) continue;
+      const c = ri(-6, 10);
+      const d = b*b - 4*c;
+      if (d <= 0 || Number.isInteger(Math.sqrt(d))) continue;
+      if (simplifySurd(d).k !== 1) continue;
+      const S = -b;
+      const SStr = nStr(S);
+      return Q('rds|'+b+'|'+c+'|'+d,
+        [ T('The roots $\\alpha$ and $\\beta$ of the quadratic equation $x^2 + bx + c = 0$ have sum $'+SStr+'$ and positive difference $\\sqrt{'+d+'}$.'),
+          T('Find the values of $b$ and $c$.') ],
+        [{ text: '$b = '+nStr(b)+',\\ c = '+nStr(c)+'$' }],
+        [ T('For $x^2 + bx + c = 0$, the sum of the roots is $\\alpha + \\beta = '+MINUS+'b$.'),
+          T('We are told $\\alpha + \\beta = '+SStr+'$, so  '+MINUS+'b = '+SStr+', giving  $b = '+nStr(b)+'.$'),
+          T('Now use the identity  $(\\alpha '+MINUS+' \\beta)^2 = (\\alpha + \\beta)^2 '+MINUS+' 4\\alpha\\beta$.'),
+          T('The positive difference is $\\sqrt{'+d+'}$, so  $(\\alpha '+MINUS+' \\beta)^2 = '+d+'$. Also $\\alpha\\beta = c$.'),
+          T('Substitute:  $'+d+' = ('+SStr+')^2 '+MINUS+' 4c = '+(S*S)+' '+MINUS+' 4c$.'),
+          T('Rearrange:  $4c = '+(S*S)+' '+MINUS+' '+d+' = '+nStr(S*S - d)+'$, so  $c = '+nStr(c)+'.$'),
+          T('Therefore  $b = '+nStr(b)+'$ and $c = '+nStr(c)+'.$'),
+          T('Check: the discriminant is  $b^2 '+MINUS+' 4c = '+nStr(b*b)+sgnTerm(-4*c)+' = '+d+'$, so the roots differ by $\\sqrt{'+d+'}$.') ]);
+    }
+    return tRootDifferenceSum.gen();
+  }
+};
+
 /* -------- Q8: Challenging Extra -------- */
 
 const tExtraDistinctRoots = {
@@ -2398,6 +2570,7 @@ const TOPICS = [
   tDiscEvaluate, tDiscRepeated, tDiscTwoDistinct, tDiscAlwaysPositive,
   tDisguisedQuartic, tDisguisedReciprocal, tDisguisedExp, tDisguisedSqrt,
   tChallengingTangent, tChallengingRoots, tChallengingConjugate, tCtsMaximum, tChallengingDisguised,
+  tRootDifference, tRootDifferenceLeading, tRootDifferenceParamK, tRootDifferenceMidpoint, tRootDifferenceSum,
   tExtraDistinctRoots, tExtraTwoIneq, tExtraParamIneq, tExtraSymmetric, tExtraMinimum
 ];
 
