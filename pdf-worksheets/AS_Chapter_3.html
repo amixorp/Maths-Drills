@@ -185,18 +185,18 @@ function fmtQuad(a,b,c){
   let s='';
   if (a!==0){
     if (a===1) s='x^2';
-    else if (a===-1) s='-x^2';
+    else if (a===-1) s=MINUS+'x^2';
     else s=a+'x^2';
   }
   if (b!==0){
-    const sign = b>0 ? ' + ' : ' - ';
+    const sign = b>0 ? ' + ' : ' ' + MINUS + ' ';
     const mag  = Math.abs(b);
-    s += s==='' ? (b<0?'-':'')+(mag===1?'x':mag+'x')
+    s += s==='' ? (b<0?MINUS:'')+(mag===1?'x':mag+'x')
                 : sign+(mag===1?'x':mag+'x');
   }
   if (c!==0){
-    const sign = c>0 ? ' + ' : ' - ';
-    s += (s==='' ? (c<0?'-':'')+Math.abs(c) : sign+Math.abs(c));
+    const sign = c>0 ? ' + ' : ' ' + MINUS + ' ';
+    s += (s==='' ? (c<0?MINUS:'')+Math.abs(c) : sign+Math.abs(c));
   }
   if (s==='') s='0';
   return s;
@@ -739,6 +739,9 @@ function cleanLatexForPdf(text){
     let s = inner;
     s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
     s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\infty/g, 'inf');
+    s = s.replace(/\\cup/g, ' U ');
     s = s.replace(/\\pm/g, '±');
     s = s.replace(/\\Delta/g, 'Δ');
     s = s.replace(/\\cdot/g, '·');
@@ -1599,6 +1602,330 @@ const tIneqWordProblem = {
         T('$(x + '+n+')(x - '+m+') \\ge 0$.'),
         T('The roots are $x = '+nStr(-n)+'$ and $x = '+m+'$. The parabola opens upwards, so it is $\\ge 0$ when $x \\le '+nStr(-n)+'$ or $x \\ge '+m+'$.'),
         T('But $x$ is a length, so $x > 0$. The region $x \\le '+nStr(-n)+'$ is impossible, leaving  $x \\ge '+m+'$.') ]);
+  }
+};
+
+/* -------- Q4 (extended): simple, square-root and contextual inequalities -------- */
+
+/* Clean linear factor p x + q; for p < 0 write q − |p|x. */
+function linFactorClean(p, q){
+  if (p > 0){
+    let s = (p === 1 ? 'x' : p + 'x');
+    if (q > 0) s += ' + ' + q;
+    else if (q < 0) s += ' ' + MINUS + ' ' + Math.abs(q);
+    return s;
+  }
+  return nStr(q) + ' ' + MINUS + ' ' + (Math.abs(p) === 1 ? 'x' : Math.abs(p) + 'x');
+}
+
+/* √k written in simplest form, e.g. √8 -> 2√2. */
+function surdRootTex(k){
+  const s = simplifySurd(k);
+  if (s.m === 1) return String(s.k);
+  if (s.k === 1) return '\\sqrt{' + s.m + '}';
+  return s.k + '\\sqrt{' + s.m + '}';
+}
+
+/* Answer in inequality form for two roots. */
+function rootRangeAnswer(loTex, hiTex, inside, include){
+  if (inside){
+    return include
+      ? '$' + loTex + ' \\le x \\le ' + hiTex + '$'
+      : '$' + loTex + ' < x < ' + hiTex + '$';
+  }
+  return include
+    ? '$x \\le ' + loTex + '$ or $x \\ge ' + hiTex + '$'
+    : '$x < ' + loTex + '$ or $x > ' + hiTex + '$';
+}
+
+/* Answer in interval notation for two roots. */
+function intervalAnswer(loTex, hiTex, inside, include){
+  if (inside){
+    return include
+      ? '$[' + loTex + ', ' + hiTex + ']$'
+      : '$(' + loTex + ', ' + hiTex + ')$';
+  }
+  return include
+    ? '$(-\\infty, ' + loTex + ']$ $\\cup$ $[' + hiTex + ', \\infty)$'
+    : '$(-\\infty, ' + loTex + ')$ $\\cup$ $(' + hiTex + ', \\infty)$';
+}
+
+/* x^2 compared with a positive constant. */
+const tIneqSquareNumber = {
+  id:'ineq-square-number', strand:'Q4', difficulty: 1,
+  gen(){
+    const k = pick([2,3,5,6,7,8,9,10,11,12,13,16,18,20,25]);
+    const opInfo = pick([
+      { sym:'<',  tex:'<',    inside:true,  include:false },
+      { sym:'\u2264', tex:'\\le', inside:true,  include:true  },
+      { sym:'>',  tex:'>',    inside:false, include:false },
+      { sym:'\u2265', tex:'\\ge', inside:false, include:true  }
+    ]);
+    const root = surdRootTex(k);
+    const negRoot = MINUS + root;
+    const ans = rootRangeAnswer(negRoot, root, opInfo.inside, opInfo.include);
+    const interval = intervalAnswer(negRoot, root, opInfo.inside, opInfo.include);
+    const side = opInfo.inside ? 'between' : 'outside';
+    const sideWord = opInfo.inside
+      ? (opInfo.include ? 'below or on' : 'strictly below')
+      : (opInfo.include ? 'above or on' : 'strictly above');
+    return Q('isq|' + k + '|' + opInfo.sym,
+      [ T('Solve the inequality  $x^2 ' + opInfo.tex + ' ' + k + '$.') ],
+      [{ text: ans }],
+      [ T('Start by solving the related equation  $x^2 = ' + k + '$.'),
+        T('Taking square roots gives  $x = \\pm ' + root + '$. These are the two values where the graph of $y = x^2$ meets the horizontal line $y = ' + k + '$.'),
+        T('The graph of $y = x^2$ is a U-shaped parabola. It is below the line between these two values and above the line outside them.'),
+        T('We need  $x^2 ' + opInfo.tex + ' ' + k + '$, so the curve must be ' + sideWord + ' the line. That happens ' + side + ' the two values.'),
+        T('Therefore  ' + ans + '.'),
+        T('In interval notation the solution is  ' + interval + '.') ]);
+  }
+};
+
+/* (px + q)^2 compared with a perfect square. */
+const tIneqSquareLinear = {
+  id:'ineq-square-linear', strand:'Q4', difficulty: 1,
+  gen(){
+    let p, q, m, ok = false;
+    for (let attempt = 0; attempt < 200 && !ok; attempt++){
+      p = pick([1,1,2]);
+      q = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+      m = ri(2, 6);
+      if (gcd(p, Math.abs(q)) !== 1) continue;
+      if ((m - q) % p !== 0 || (-m - q) % p !== 0) continue;
+      ok = true;
+    }
+    if (!ok) return tIneqSquareLinear.gen();
+    const opInfo = pick([
+      { sym:'<',  tex:'<',    inside:true,  include:false },
+      { sym:'\u2264', tex:'\\le', inside:true,  include:true  },
+      { sym:'>',  tex:'>',    inside:false, include:false },
+      { sym:'\u2265', tex:'\\ge', inside:false, include:true  }
+    ]);
+    const lin = linFactorClean(p, q);
+    const lo = (-m - q) / p;
+    const hi = (m - q) / p;
+    const ans = rootRangeAnswer(nStr(lo), nStr(hi), opInfo.inside, opInfo.include);
+    const interval = intervalAnswer(nStr(lo), nStr(hi), opInfo.inside, opInfo.include);
+    const le = opInfo.include ? '\\le' : '<';
+    const ge = opInfo.include ? '\\ge' : '>';
+    const middleLo = -m - q;
+    const middleHi = m - q;
+    const absWord = opInfo.include
+      ? (opInfo.inside ? 'less than or equal to' : 'greater than or equal to')
+      : (opInfo.inside ? 'less than' : 'greater than');
+    const qMoveEvery = q > 0
+      ? 'Subtract $' + q + '$ from every part'
+      : 'Add $' + (-q) + '$ to every part';
+    const qMoveBoth = q > 0
+      ? 'Subtract $' + q + '$ from both sides'
+      : 'Add $' + (-q) + '$ to both sides';
+    const sol = [
+      T('Write the right-hand side as a square:  $' + (m*m) + ' = ' + m + '^2$.'),
+      T('Taking square roots of both sides gives  $|' + lin + '| ' + opInfo.tex + ' ' + m + '$.')
+    ];
+    if (opInfo.inside){
+      sol.push(T('An absolute value ' + absWord + ' $' + m + '$ means the expression lies between $- ' + m + '$ and $' + m + '$. Including the inequality signs:'));
+      sol.push(T('$-' + m + ' ' + le + ' ' + lin + ' ' + le + ' ' + m + '$.'));
+      sol.push(T(qMoveEvery + ':  $' + nStr(middleLo) + ' ' + le + ' ' + (p === 1 ? 'x' : p + 'x') + ' ' + le + ' ' + nStr(middleHi) + '$.'));
+      if (p === 1){
+        sol.push(T('This is already solved for $x$:  $' + nStr(lo) + ' ' + le + ' x ' + le + ' ' + nStr(hi) + '$.'));
+      } else {
+        sol.push(T('Divide every part by $' + p + '$. Since $' + p + ' > 0$, the inequality signs do not change:  $' + nStr(lo) + ' ' + le + ' x ' + le + ' ' + nStr(hi) + '$.'));
+      }
+    } else {
+      sol.push(T('An absolute value ' + absWord + ' $' + m + '$ means the expression is either less than $- ' + m + '$ or greater than $' + m + '$:'));
+      sol.push(T('$' + lin + ' ' + le + ' -' + m + '$   or   $' + lin + ' ' + ge + ' ' + m + '$.'));
+      if (p === 1){
+        sol.push(T('Solving each inequality gives  $x ' + le + ' ' + nStr(lo) + '$ or $x ' + ge + ' ' + nStr(hi) + '$.'));
+      } else {
+        sol.push(T('Left inequality:  $' + lin + ' ' + le + ' -' + m + '$. ' + qMoveBoth + ' gives $' + p + 'x ' + le + ' ' + nStr(middleLo) + '$, so $x ' + le + ' ' + nStr(lo) + '$.'));
+        sol.push(T('Right inequality:  $' + lin + ' ' + ge + ' ' + m + '$. ' + qMoveBoth + ' gives $' + p + 'x ' + ge + ' ' + nStr(middleHi) + '$, so $x ' + ge + ' ' + nStr(hi) + '$.'));
+      }
+    }
+    sol.push(T('Therefore  ' + ans + '.'));
+    sol.push(T('In interval notation the solution is  ' + interval + '.'));
+    return Q('isl|' + p + '|' + q + '|' + m + '|' + opInfo.sym,
+      [ T('Solve the inequality  $(' + lin + ')^2 ' + opInfo.tex + ' ' + (m*m) + '$.') ],
+      [{ text: ans }], sol);
+  }
+};
+
+/* Factorised quadratic inequalities with non-unit or negative leading terms. */
+const tIneqFactoredVaried = {
+  id:'ineq-factored-varied', strand:'Q4', difficulty: 1,
+  gen(){
+    for (let attempt = 0; attempt < 500; attempt++){
+      const p1 = pick([1,1,2,3,-1,-1,-2]);
+      const p2 = pick([1,1,2,3,-1,-1,-2]);
+      const q1 = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+      const q2 = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+      if (gcd(Math.abs(p1), Math.abs(q1)) !== 1) continue;
+      if (gcd(Math.abs(p2), Math.abs(q2)) !== 1) continue;
+      if (q1 * p2 === q2 * p1) continue;
+      if (Math.abs(q1 * p2) > 24 || Math.abs(q2 * p1) > 24) continue;
+      const A = p1 * p2;
+      const r1 = -q1 / p1, r2 = -q2 / p2;
+      if (r1 === r2) continue;
+      const opInfo = pick([
+        { sym:'<',  tex:'<',    needNegative:true,  include:false },
+        { sym:'≤',  tex:'\\le', needNegative:true,  include:true  },
+        { sym:'>',  tex:'>',    needNegative:false, include:false },
+        { sym:'≥',  tex:'\\ge', needNegative:false, include:true  }
+      ]);
+      const f1 = linFactorClean(p1, q1);
+      const f2 = linFactorClean(p2, q2);
+      const root1 = fracT(-q1, p1);
+      const root2 = fracT(-q2, p2);
+      const loTex = (r1 < r2) ? root1 : root2;
+      const hiTex = (r1 < r2) ? root2 : root1;
+      const inside = opInfo.needNegative ? (A > 0) : (A < 0);
+      const ans = rootRangeAnswer(loTex, hiTex, inside, opInfo.include);
+      const interval = intervalAnswer(loTex, hiTex, inside, opInfo.include);
+      const sign = opInfo.needNegative ? 'negative' : 'positive';
+      const signPhrase = opInfo.include ? sign + ' or zero' : 'strictly ' + sign;
+      const p1Tex = p1 < 0 ? '(' + nStr(p1) + ')' : nStr(p1);
+      const p2Tex = p2 < 0 ? '(' + nStr(p2) + ')' : nStr(p2);
+      return Q('ifv|' + p1 + '|' + q1 + '|' + p2 + '|' + q2 + '|' + opInfo.sym,
+        [ T('Solve the inequality  $(' + f1 + ')(' + f2 + ') ' + opInfo.tex + ' 0$.') ],
+        [{ text: ans }],
+        [ T('Set each factor equal to zero to find the roots of the quadratic:'),
+          T('$' + f1 + ' = 0$ gives $x = ' + root1 + '$, and $' + f2 + ' = 0$ gives $x = ' + root2 + '$.'),
+          T('In order, the roots are  $x = ' + loTex + '$ and $x = ' + hiTex + '$.'),
+          T('The coefficient of $x^2$ is  $' + p1Tex + ' \\times ' + p2Tex + ' = ' + nStr(A) + '$. ' +
+            (A > 0
+              ? 'This is positive, so the parabola opens upwards: it is negative between the roots and positive outside them.'
+              : 'This is negative, so the parabola opens downwards: it is positive between the roots and negative outside them.')),
+          T('We need the expression to be ' + signPhrase + ', so we take the region ' + (inside ? 'between' : 'outside') + ' the roots.'),
+          T('Therefore  ' + ans + '.'),
+          T('In interval notation the solution is  ' + interval + '.') ]);
+    }
+    return tIneqFactoredVaried.gen();
+  }
+};
+
+/* Monic quadratic in standard form, answer in interval notation. */
+const tIneqStandardMonic = {
+  id:'ineq-standard-monic', strand:'Q4', difficulty: 1,
+  gen(){
+    let r1, r2;
+    do { r1 = ri(-5, 5); r2 = ri(-5, 5); }
+    while (r1 === r2 || r1 === 0 || r2 === 0);
+    const b = -(r1 + r2), c = r1 * r2;
+    const opInfo = pick([
+      { sym:'<',  tex:'<',    needNegative:true,  include:false },
+      { sym:'≤',  tex:'\\le', needNegative:true,  include:true  },
+      { sym:'>',  tex:'>',    needNegative:false, include:false },
+      { sym:'≥',  tex:'\\ge', needNegative:false, include:true  }
+    ]);
+    const eq = fmtQuad(1, b, c);
+    const f1 = xFactor(r1), f2 = xFactor(r2);
+    const lo = Math.min(r1, r2), hi = Math.max(r1, r2);
+    const loT = nStr(lo), hiT = nStr(hi);
+    const inside = opInfo.needNegative;
+    const ans = intervalAnswer(loT, hiT, inside, opInfo.include);
+    const ansIneq = rootRangeAnswer(loT, hiT, inside, opInfo.include);
+    const sign = opInfo.needNegative ? 'negative' : 'positive';
+    const signPhrase = opInfo.include ? sign + ' or zero' : 'strictly ' + sign;
+    return Q('ism|' + r1 + '|' + r2 + '|' + opInfo.sym,
+      [ T('Solve the inequality  $' + eq + ' ' + opInfo.tex + ' 0$.  Write your answer using interval notation.') ],
+      [{ text: ans }],
+      [ T('Factorise the left-hand side:  $' + eq + ' = ' + f1 + f2 + '$.'),
+        T('The roots are $x = ' + loT + '$ and $x = ' + hiT + '$.'),
+        T('The coefficient of $x^2$ is $1 > 0$, so the parabola opens upwards: it is negative between the roots and positive outside them.'),
+        T('We need the expression to be ' + signPhrase + ', so the solution is the region ' + (inside ? 'between' : 'outside') + ' the roots.'),
+        T('Therefore  ' + ans + '.'),
+        T('In inequality form this is  ' + ansIneq + '.') ]);
+  }
+};
+
+/* Non-monic quadratic in standard form, answer in interval notation. */
+const tIneqStandardLeading = {
+  id:'ineq-standard-leading', strand:'Q4', difficulty: 1,
+  gen(){
+    for (let attempt = 0; attempt < 600; attempt++){
+      const a = pick([2,2,3,4,5]);
+      const pairs = (a === 2) ? [[2,1],[1,2]]
+                  : (a === 3) ? [[3,1],[1,3]]
+                  : (a === 4) ? [[2,2],[4,1],[1,4]]
+                  : [[5,1],[1,5]];
+      const pr = pick(pairs);
+      const p = pr[0], r = pr[1];
+      const q = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+      const s = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+      if (gcd(p, Math.abs(q)) !== 1 || gcd(r, Math.abs(s)) !== 1) continue;
+      const A = p * r, B = p * s + q * r, C = q * s;
+      if (B === 0 || C === 0) continue;
+      if (Math.abs(B) > 28 || Math.abs(C) > 28) continue;
+      if (q * r === s * p) continue;
+      const r1 = -q / p, r2 = -s / r;
+      if (r1 === r2) continue;
+      const opInfo = pick([
+        { sym:'<',  tex:'<',    needNegative:true,  include:false },
+        { sym:'≤',  tex:'\\le', needNegative:true,  include:true  },
+        { sym:'>',  tex:'>',    needNegative:false, include:false },
+        { sym:'≥',  tex:'\\ge', needNegative:false, include:true  }
+      ]);
+      const eq = fmtQuad(A, B, C);
+      const fac = '(' + linFactorClean(p, q) + ')(' + linFactorClean(r, s) + ')';
+      const root1 = fracT(-q, p), root2 = fracT(-s, r);
+      const loTex = (r1 < r2) ? root1 : root2;
+      const hiTex = (r1 < r2) ? root2 : root1;
+      const inside = opInfo.needNegative;
+      const ans = intervalAnswer(loTex, hiTex, inside, opInfo.include);
+      const ansIneq = rootRangeAnswer(loTex, hiTex, inside, opInfo.include);
+      const sign = opInfo.needNegative ? 'negative' : 'positive';
+      const signPhrase = opInfo.include ? sign + ' or zero' : 'strictly ' + sign;
+      return Q('isl2|' + p + '|' + q + '|' + r + '|' + s + '|' + opInfo.sym,
+        [ T('Solve the inequality  $' + eq + ' ' + opInfo.tex + ' 0$.  Write your answer using interval notation.') ],
+        [{ text: ans }],
+        [ T('Factorise the left-hand side:  $' + eq + ' = ' + fac + '$.'),
+          T('Set each factor equal to zero:  $' + linFactorClean(p, q) + ' = 0$ gives $x = ' + root1 + '$, and $' + linFactorClean(r, s) + ' = 0$ gives $x = ' + root2 + '$.'),
+          T('In order, the roots are  $x = ' + loTex + '$ and $x = ' + hiTex + '$.'),
+          T('The coefficient of $x^2$ is $' + A + ' > 0$, so the parabola opens upwards: it is negative between the roots and positive outside them.'),
+          T('We need the expression to be ' + signPhrase + ', so the solution is the region ' + (inside ? 'between' : 'outside') + ' the roots.'),
+          T('Therefore  ' + ans + '.'),
+          T('In inequality form this is  ' + ansIneq + '.') ]);
+    }
+    return tIneqStandardLeading.gen();
+  }
+};
+
+/* Applied contexts that lead to a quadratic inequality. */
+const tIneqContextOriginal = {
+  id:'ineq-context-original', strand:'Q4', difficulty: 1,
+  gen(){
+    if (rng() < 0.5){
+      const m = pick([5,6,7,8,9,10]);
+      const n = m + pick([2,3,4,5,6]);
+      const d = n - m, A = m * n;
+      return Q('ictx-r|' + m + '|' + n,
+        [ T('A rectangular herb garden has width $x$ metres and length $(x + ' + d + ')$ metres.'),
+          T('Its area must be at most $' + A + '\\text{ m}^2$.'),
+          T('Find the possible values of $x$.') ],
+        [{ text: '$0 < x \\le ' + m + '$' }],
+        [ T('The area of a rectangle is width $\\times$ length, so the area is  $x(x + ' + d + ')$.'),
+          T('The area must be at most $' + A + '\\text{ m}^2$:  $x(x + ' + d + ') \\le ' + A + '$.'),
+          T('Expand the left-hand side:  $x^2 + ' + d + 'x \\le ' + A + '$.'),
+          T('Move every term to the left-hand side:  $' + fmtQuad(1, d, -A) + ' \\le 0$.'),
+          T('Factorise:  $(x + ' + n + ')(x ' + MINUS + ' ' + m + ') \\le 0$.'),
+          T('The roots are $x = ' + nStr(-n) + '$ and $x = ' + m + '$. The parabola opens upwards, so it is $\\le 0$ between the roots:  $' + nStr(-n) + ' \\le x \\le ' + m + '$.'),
+          T('A width must be positive, so $x > 0$. The negative part of the interval is impossible, leaving  $0 < x \\le ' + m + '$.') ]);
+    }
+    const t1 = pick([1,2]);
+    const t2 = t1 + pick([1,2,3]);
+    const u = 5 * (t1 + t2);
+    const H = 5 * t1 * t2;
+    return Q('ictx-p|' + t1 + '|' + t2,
+      [ T('A firework is launched from ground level. Its height after $t$ seconds is  $h = ' + u + 't ' + MINUS + ' 5t^2$  metres.'),
+        T('During what time interval is the firework at least $' + H + '$ metres above the ground?') ],
+      [{ text: '$' + t1 + ' \\le t \\le ' + t2 + '$ seconds' }],
+      [ T('We need the height to be at least $' + H + '$:  $' + u + 't ' + MINUS + ' 5t^2 \\ge ' + H + '$.'),
+        T('Move every term to the left-hand side:  $' + MINUS + '5t^2 + ' + u + 't ' + MINUS + ' ' + H + ' \\ge 0$.'),
+        T('Multiply by $-1$, which reverses the inequality:  $5t^2 ' + MINUS + ' ' + u + 't + ' + H + ' \\le 0$.'),
+        T('Divide every term by $5$:  $t^2 ' + MINUS + ' ' + (t1 + t2) + 't + ' + (t1 * t2) + ' \\le 0$.'),
+        T('Factorise:  $(t ' + MINUS + ' ' + t1 + ')(t ' + MINUS + ' ' + t2 + ') \\le 0$.'),
+        T('The roots are $t = ' + t1 + '$ and $t = ' + t2 + '$. The parabola opens upwards, so it is $\\le 0$ between the roots:  $' + t1 + ' \\le t \\le ' + t2 + '$.'),
+        T('Therefore the firework is at least $' + H + '$ metres above the ground for  $' + t1 + ' \\le t \\le ' + t2 + '$ seconds.') ]);
   }
 };
 
@@ -2567,6 +2894,8 @@ const TOPICS = [
   tGraphSketch, tGraphFromRoots, tGraphFromVertex,
   tCtsBasic, tCtsFractional, tCtsLeading, tCtsVertex, tCtsNoReal,
   tIneqFactorised, tIneqRearrange, tIneqSimultaneous, tIneqWordProblem,
+  tIneqSquareNumber, tIneqSquareLinear, tIneqFactoredVaried,
+  tIneqStandardMonic, tIneqStandardLeading, tIneqContextOriginal,
   tDiscEvaluate, tDiscRepeated, tDiscTwoDistinct, tDiscAlwaysPositive,
   tDisguisedQuartic, tDisguisedReciprocal, tDisguisedExp, tDisguisedSqrt,
   tChallengingTangent, tChallengingRoots, tChallengingConjugate, tCtsMaximum, tChallengingDisguised,
@@ -2642,7 +2971,14 @@ function generateSheet(){
   }
   
   out.sort((a, b) => a.difficulty - b.difficulty);
-  
+
+  /* Sorting by difficulty can change where page breaks fall, so trim from the
+     end until the reordered sheet still fits on two pages. */
+  while (out.length > 0 &&
+         layoutSheet({ title:'Test', questions: out, revealState: false }).length > 2){
+    out.pop();
+  }
+
   return out;
 }
 
