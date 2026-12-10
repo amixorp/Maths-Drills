@@ -136,6 +136,9 @@
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers &amp; Solutions</b> window contains clear, step-by-step worked
   solutions that you can print or save as a PDF.
+  Question numbers are colour-coded by difficulty: <b style="color:#000">black</b> = core,
+  <b style="color:#2f9e44">green</b> = medium, <b style="color:#1565c0">blue</b> = harder,
+  <b style="color:#c62828">red</b> = challenging.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
 
@@ -519,6 +522,8 @@ function layoutQuadGraph(x, y, block, fs, maxW){
    LAYOUT — question layout
    ============================================================ */
 const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+/* Badge colour follows difficulty: black = core, green = medium, blue = harder, red = challenging. */
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40], 5:[198,40,40]};
 const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
 const CONT_HEADER_H = 9*1.4 + 8 + 14;
 const QUESTION_GAP = 14;
@@ -629,7 +634,7 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
     const radius = fs*0.72;
     const cx = MG + numColW/2;
     const cy = contentY - fs*0.35;
-    items.push({t:'badge', cx:cx, cy:cy, r:radius, color:[0,0,0], text:String(index+1), size:fs*0.9});
+    items.push({t:'badge', cx:cx, cy:cy, r:radius, color: LEVEL_COLORS[q.difficulty] || LEVEL_COLORS[1], text:String(index+1), size:fs*0.9});
   }
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items, null);
 
@@ -2016,9 +2021,377 @@ const tExtraMinimum = {
 };
 
 
+/* -------- Q1 (extended): expanding brackets, reciprocals, parameters and surds -------- */
+
+/* Formatting helpers for the new equation types. */
+function linExpr(m, n){
+  let s;
+  if (m === 1) s = 'x';
+  else if (m === -1) s = MINUS + 'x';
+  else s = nStr(m) + 'x';
+  if (n > 0) s += ' + ' + n;
+  else if (n < 0) s += ' ' + MINUS + ' ' + Math.abs(n);
+  return s;
+}
+function kMultiple(n){
+  if (n === 1) return 'k';
+  if (n === -1) return MINUS + 'k';
+  return nStr(n) + 'k';
+}
+function xMinusK(n){
+  if (n > 0) return '(x ' + MINUS + ' ' + (n === 1 ? '' : n) + 'k)';
+  return '(x + ' + ((-n) === 1 ? '' : (-n)) + 'k)';
+}
+function surdTerm(coef, rad){
+  if (rad === 1) return nStr(coef);
+  if (coef === 1) return '\\sqrt{' + rad + '}';
+  if (coef === -1) return MINUS + '\\sqrt{' + rad + '}';
+  return nStr(coef) + '\\sqrt{' + rad + '}';
+}
+function formatSurdFraction(coef, rad, den){
+  if (rad === 1) return fracT(coef, den);
+  const g = gcd(Math.abs(coef), den) || 1;
+  const c = coef / g, d = den / g;
+  if (d === 1) return surdTerm(c, rad);
+  const num = (Math.abs(c) === 1 ? '' : Math.abs(c)) + '\\sqrt{' + rad + '}';
+  return (c < 0 ? MINUS : '') + '\\frac{' + num + '}{' + d + '}';
+}
+function formatSurdCombo(c1, r1, c2, r2, den){
+  if (r1 === r2) return formatSurdFraction(c1 + c2, r1, den);
+  const g = gcd(gcd(Math.abs(c1), Math.abs(c2)), den) || 1;
+  c1 /= g; c2 /= g; den /= g;
+  let expr = surdTerm(c1, r1);
+  expr += (c2 >= 0 ? ' + ' + surdTerm(c2, r2) : ' ' + MINUS + ' ' + surdTerm(-c2, r2));
+  if (den === 1) return expr;
+  return '\\frac{' + expr + '}{' + den + '}';
+}
+
+/* Solve a linear expression = product of two brackets (may give two roots,
+   a repeated root, or no real roots — the "8x - 9 = (3x - 1)(x + 3)" family). */
+const tSolveProductLinear = {
+  id:'solve-product-linear', strand:'Q1', difficulty: 2,
+  gen(){
+    for (let attempt = 0; attempt < 600; attempt++){
+      const p = pick([1,1,2,3]);
+      const r = pick([1,1,2,3]);
+      const q = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+      const s = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+      if (gcd(p, Math.abs(q)) !== 1 || gcd(r, Math.abs(s)) !== 1) continue;
+      const A = p*r, B = p*s + q*r, C = q*s;
+      if (Math.abs(B) > 24 || Math.abs(C) > 24) continue;
+      const product = '(' + linFactor(p,q) + ')(' + linFactor(r,s) + ')';
+      const mode = pick(['distinct','distinct','none','repeat']);
+      let m, n, stdT, factorStr, answer;
+      let u = 0, v = 0, w = 0, K = 0;
+      if (mode === 'distinct'){
+        u = pick([-4,-3,-2,-1,1,2,3,4]);
+        v = pick([-4,-3,-2,-1,1,2,3,4]);
+        if (u === v) continue;
+        const Bt = -A*(u+v), Ct = A*u*v;
+        m = B - Bt; n = C - Ct;
+        stdT = fmtQuad(A, Bt, Ct);
+        factorStr = (A === 1 ? '' : A) + xFactor(u) + xFactor(v);
+        answer = '$x = ' + nStr(u) + '$ or $x = ' + nStr(v) + '$';
+      } else if (mode === 'repeat'){
+        w = pick([-3,-2,-1,1,2,3]);
+        const Bt = -2*A*w, Ct = A*w*w;
+        m = B - Bt; n = C - Ct;
+        stdT = fmtQuad(A, Bt, Ct);
+        factorStr = (A === 1 ? '' : A) + xFactor(w) + '^2';
+        answer = '$x = ' + nStr(w) + '$ (repeated)';
+      } else {
+        if (B === 0) continue;
+        K = pick([2,3,4,5,6,8,9,10,12,15]);
+        m = B; n = C - K;
+        stdT = fmtQuad(A, 0, K);
+        factorStr = null;
+        answer = 'No real solutions';
+      }
+      if (m === 0) continue;
+      if (Math.abs(m) > 28 || Math.abs(n) > 28) continue;
+      const lx = linExpr(m, n);
+      const sol = [
+        T('Expand the right-hand side:  $' + product + ' = ' + fmtQuad(A, B, C) + '$.'),
+        T('So the equation is  $' + lx + ' = ' + fmtQuad(A, B, C) + '$.'),
+        T('Subtract $' + lx + '$ from both sides:  $' + fmtQuad(A, B, C) + ' ' + MINUS + ' \\left(' + lx + '\\right) = 0$.'),
+        T('Simplify:  $' + stdT + ' = 0$.')
+      ];
+      if (mode === 'none'){
+        sol.push(T('For every real value of $x$, $x^2 \\ge 0$, so $' + stdT + '$ is always positive.'));
+        sol.push(T('It can never equal $0$, so there is no real value of $x$ that works.'));
+        sol.push(T('Therefore the equation has no real solutions.'));
+      } else if (mode === 'repeat'){
+        sol.push(T('Factorise:  $' + factorStr + ' = 0$.'));
+        sol.push(T('So $' + xFactor(w) + ' = 0$, giving the repeated root $x = ' + nStr(w) + '$.'));
+        sol.push(T('Therefore  $x = ' + nStr(w) + '$ (a repeated root).'));
+      } else {
+        sol.push(T('Factorise:  $' + factorStr + ' = 0$.'));
+        sol.push(T('So $' + xFactor(u) + ' = 0$ gives $x = ' + nStr(u) + '$, and $' + xFactor(v) + ' = 0$ gives $x = ' + nStr(v) + '$.'));
+        sol.push(T('Therefore  $x = ' + nStr(u) + '$ or $x = ' + nStr(v) + '$.'));
+      }
+      return Q('spl|' + p + '|' + q + '|' + r + '|' + s + '|' + mode + '|' + m + '|' + n,
+        [ T('Solve the equation  $' + lx + ' = ' + product + '$.') ],
+        [{ text: answer }], sol);
+    }
+    return Q('spl-fallback',
+      [ T('Solve the equation  $4x + 8 = (x + 2)(x + 3)$.') ],
+      [{ text: '$x = 1$ or $x = ' + MINUS + '2$' }],
+      [ T('Expand the right-hand side:  $(x + 2)(x + 3) = ' + fmtQuad(1,5,6) + '$.'),
+        T('So  $4x + 8 = ' + fmtQuad(1,5,6) + '$.'),
+        T('Subtract $4x + 8$ from both sides:  $' + fmtQuad(1,5,6) + ' ' + MINUS + ' (4x + 8) = 0$.'),
+        T('Simplify:  $' + fmtQuad(1,1,-2) + ' = 0$.'),
+        T('Factorise:  $' + xFactor(1) + xFactor(-2) + ' = 0$.'),
+        T('Therefore  $x = 1$ or $x = ' + MINUS + '2$.') ]);
+  }
+};
+
+/* Reciprocal equation with a non-unit leading coefficient: ax = b + c/x. */
+const tSolveReciprocalLeading = {
+  id:'solve-reciprocal-leading', strand:'Q1', difficulty: 2,
+  gen(){
+    for (let attempt = 0; attempt < 500; attempt++){
+      const p = pick([2,2,3,3,4]);
+      const r = pick([2,2,3,4]);
+      const q = pick([-4,-3,-2,-1,1,2,3,4]);
+      const s = pick([-4,-3,-2,-1,1,2,3,4]);
+      if (gcd(p, Math.abs(q)) !== 1 || gcd(r, Math.abs(s)) !== 1) continue;
+      const a = p*r;
+      const b = -(p*s + q*r);
+      const c = -q*s;
+      if (b === 0 || c === 0) continue;
+      if (Math.abs(b) > 20 || Math.abs(c) > 20) continue;
+      const root1 = fracT(-q, p);
+      const root2 = fracT(-s, r);
+      if (root1 === root2) continue;
+      const bStr = (b > 0 ? String(b) : MINUS + ' ' + Math.abs(b));
+      const cStr = (c > 0 ? ' + ' : ' ' + MINUS + ' ') + (Math.abs(c) === 1 ? '' : Math.abs(c)) + 'x^{-1}';
+      const rhs = bStr + cStr;
+      const factorStr = '(' + linFactor(p,q) + ')(' + linFactor(r,s) + ')';
+      return Q('srl|' + p + '|' + q + '|' + r + '|' + s,
+        [ T('Solve the equation  $' + a + 'x = ' + rhs + '$.') ],
+        [{ text: '$x = ' + root1 + '$ or $x = ' + root2 + '$' }],
+        [ T('Note that $x \\neq 0$ (we cannot divide by zero). Multiply every term by $x$ to clear the fraction:'),
+          T('$' + a + 'x^2 = ' + fmtQuad(0, b, c) + '$.'),
+          T('Move every term to the left-hand side:  $' + fmtQuad(a, -b, -c) + ' = 0$.'),
+          T('Factorise the left-hand side:  $' + factorStr + ' = 0$.'),
+          T('So $' + linFactor(p,q) + ' = 0$ gives $x = ' + root1 + '$, and $' + linFactor(r,s) + ' = 0$ gives $x = ' + root2 + '$.'),
+          T('Therefore  $x = ' + root1 + '$ or $x = ' + root2 + '$.') ]);
+    }
+    return Q('srl-fallback',
+      [ T('Solve the equation  $6x = 5 + 4x^{-1}$.') ],
+      [{ text: '$x = \\frac{4}{3}$ or $x = ' + MINUS + '\\frac{1}{2}$' }],
+      [ T('Multiply every term by $x$ (with $x \\neq 0$):  $6x^2 = 5x + 4$.'),
+        T('Rearrange:  $' + fmtQuad(6,-5,-4) + ' = 0$.'),
+        T('Factorise:  $(3x ' + MINUS + ' 4)(2x + 1) = 0$.'),
+        T('So $x = \\frac{4}{3}$ or $x = ' + MINUS + '\\frac{1}{2}$.') ]);
+  }
+};
+
+/* Exact reciprocal equation x + k/x = c, giving surd answers. */
+const tSolveReciprocalExact = {
+  id:'solve-reciprocal-exact', strand:'Q1', difficulty: 2,
+  gen(){
+    const cands = [];
+    for (let k = 1; k <= 6; k++){
+      for (let c = 2; c <= 10; c++){
+        const D = c*c - 4*k;
+        if (D <= 0) continue;
+        if (Number.isInteger(Math.sqrt(D))) continue;
+        const ex = exactFormula(1, -c, k);
+        if (Math.abs(ex.a) > 12 || ex.b > 6 || ex.den > 4) continue;
+        cands.push({k:k, c:c, D:D, ex:ex});
+      }
+    }
+    const ch = pick(cands);
+    const k = ch.k, c = ch.c, ex = ch.ex, D = ch.D;
+    const lhs = (k === 1 ? 'x + \\frac{1}{x}' : 'x + \\frac{' + k + '}{x}');
+    const applied = (k === 1) && rng() < 0.5;
+    const prompt = applied
+      ? [ T('The sum of a positive number $x$ and its reciprocal is $' + c + '$.'),
+          T('Form an equation and solve it to find the exact possible values of $x$.') ]
+      : [ T('Find the exact solutions to the equation  $' + lhs + ' = ' + c + '$.') ];
+    const firstStep = applied
+      ? T('Let the number be $x$. Then $x + \\frac{1}{x} = ' + c + '$. Note $x \\neq 0$, and multiply every term by $x$:')
+      : T('Note that $x \\neq 0$, since it appears in a denominator. Multiply every term by $x$:');
+    return Q('sre|' + k + '|' + c + (applied ? '|a' : ''),
+      prompt,
+      [{ text: '$x = ' + ex.tex + '$' }],
+      [ firstStep,
+        T('$x^2 + ' + k + ' = ' + c + 'x$.'),
+        T('Rearrange into the form $ax^2 + bx + c = 0$:  $' + fmtQuad(1, -c, k) + ' = 0$.'),
+        T('Here $a = 1$, $b = ' + (-c) + '$ and $c = ' + k + '$.'),
+        T('Find the discriminant:  $b^2 - 4ac = (' + (-c) + ')^2 - 4(1)(' + k + ') = ' + (c*c) + ' ' + MINUS + ' ' + (4*k) + ' = ' + D + '$.'),
+        (ex.k === 1
+          ? T('The discriminant $' + D + '$ is square-free, so $\\sqrt{' + D + '}$ cannot be simplified further.')
+          : T('Since $' + D + ' = ' + ex.k + '^2 \\times ' + ex.m + '$, we have $\\sqrt{' + D + '} = ' + ex.k + '\\sqrt{' + ex.m + '}$.')),
+        T('Substitute into $x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$:  $x = \\dfrac{' + c + ' \\pm ' + (ex.k === 1 ? '' : ex.k) + '\\sqrt{' + ex.m + '}}{2}$.'),
+        T('Therefore  $x = ' + ex.tex + '$.') ]);
+  }
+};
+
+/* Quadratic in x with a parameter k: x^2 + pk^2 = qkx. */
+const tSolveParametricK = {
+  id:'solve-parametric-k', strand:'Q1', difficulty: 3,
+  gen(){
+    let a, b;
+    do {
+      a = pick([-4,-3,-2,-1,1,2,3,4]);
+      b = pick([-4,-3,-2,-1,1,2,3,4]);
+    } while (a === b || a + b === 0);
+    const sum = a + b, prod = a*b;
+    const xCoef = -sum;
+    const xTerm = (xCoef > 0
+      ? ' + ' + (xCoef === 1 ? '' : xCoef) + 'kx'
+      : ' ' + MINUS + ' ' + (xCoef === -1 ? '' : Math.abs(xCoef)) + 'kx');
+    const constTerm = (prod > 0
+      ? ' + ' + prod + 'k^2'
+      : ' ' + MINUS + ' ' + Math.abs(prod) + 'k^2');
+    const std = 'x^2' + xTerm + constTerm;
+    const pTermLhs = (prod > 0 ? ' + ' + prod + 'k^2' : ' ' + MINUS + ' ' + Math.abs(prod) + 'k^2');
+    const lhs = 'x^2' + pTermLhs;
+    const qTermRhs = (sum > 0
+      ? (sum === 1 ? '' : sum) + 'k'
+      : MINUS + ' ' + (sum === -1 ? '' : Math.abs(sum)) + 'k') + 'x';
+    const kVal = ri(1, 5);
+    return Q('spk|' + a + '|' + b + '|' + kVal,
+      [ T('Solve the equation  $' + lhs + ' = ' + qTermRhs + '$, giving your answer in terms of $k$.'),
+        T('Hence find the values of $x$ when $k = ' + kVal + '$.') ],
+      [{ text: '(a) $x = ' + kMultiple(a) + '$ or $x = ' + kMultiple(b) + '$   (b) $x = ' + nStr(a*kVal) + '$ or $x = ' + nStr(b*kVal) + '$' }],
+      [ T('Move every term to the left-hand side:  $' + std + ' = 0$.'),
+        T('Factorise. The two terms that multiply to give $' + prod + 'k^2$ and add to give $' + sum + 'k$ are $' + kMultiple(a) + '$ and $' + kMultiple(b) + '$.'),
+        T('$' + xMinusK(a) + xMinusK(b) + ' = 0$.'),
+        T('So $' + xMinusK(a) + ' = 0$ gives $x = ' + kMultiple(a) + '$, and $' + xMinusK(b) + ' = 0$ gives $x = ' + kMultiple(b) + '$.'),
+        T('Therefore  $x = ' + kMultiple(a) + '$ or $x = ' + kMultiple(b) + '$.'),
+        T('When $k = ' + kVal + '$:  $x = ' + nStr(a*kVal) + '$ or $x = ' + nStr(b*kVal) + '$.') ]);
+  }
+};
+
+/* Quadratic with the same surd in the x^2 and constant terms. */
+const tSolveSurdSame = {
+  id:'solve-surd-same', strand:'Q1', difficulty: 3,
+  gen(){
+    const cands = [];
+    for (const m of [2,3,5,6,7]){
+      for (let A = 1; A <= 3; A++){
+        for (let C = -4; C <= 4; C++){
+          if (C === 0) continue;
+          for (let B = -8; B <= 8; B++){
+            if (B === 0) continue;
+            const D = B*B - 4*A*C*m;
+            if (D <= 0) continue;
+            const r = Math.sqrt(D);
+            if (!Number.isInteger(r)) continue;
+            const den = 2*A*m;
+            const c1 = -B + r, c2 = -B - r;
+            if (c1 === 0 || c2 === 0) continue;
+            if (Math.abs(c1) > 40 || Math.abs(c2) > 40 || den > 120) continue;
+            cands.push({m:m, A:A, B:B, C:C, D:D, r:r, c1:c1, c2:c2, den:den});
+          }
+        }
+      }
+    }
+    const ch = pick(cands);
+    const m = ch.m, A = ch.A, B = ch.B, C = ch.C, D = ch.D, r = ch.r;
+    const c1 = ch.c1, c2 = ch.c2, den = ch.den;
+    const aCoef = (A === 1 ? '' : A) + '\\sqrt{' + m + '}';
+    const cSign = (C > 0 ? ' + ' : ' ' + MINUS + ' ') + (Math.abs(C) === 1 ? '' : Math.abs(C)) + '\\sqrt{' + m + '}';
+    const bMagX = (Math.abs(B) === 1 ? '' : Math.abs(B)) + 'x';
+    const bSign = (B > 0 ? ' + ' + bMagX : ' ' + MINUS + ' ' + bMagX);
+    const eq = aCoef + 'x^2' + bSign + cSign + ' = 0';
+    const cValStr = (C < 0 ? MINUS + ' ' : '') + (Math.abs(C) === 1 ? '' : Math.abs(C)) + '\\sqrt{' + m + '}';
+    const prod = 4*A*C*m;
+    const discLine = (prod >= 0
+      ? '$b^2 - 4ac = ' + B*B + ' ' + MINUS + ' ' + prod + ' = ' + D + '$.'
+      : '$b^2 - 4ac = ' + B*B + ' + ' + (-prod) + ' = ' + D + '$.');
+    return Q('sss|' + m + '|' + A + '|' + B + '|' + C,
+      [ T('Solve the equation  $' + eq + '$, giving your answers in simplified surd form.') ],
+      [{ text: '$x = ' + formatSurdFraction(c1, m, den) + '$ or $x = ' + formatSurdFraction(c2, m, den) + '$' }],
+      [ T('Compare with $ax^2 + bx + c = 0$:  $a = ' + aCoef + '$, $b = ' + B + '$ and $c = ' + cValStr + '$.'),
+        T('Find the discriminant. Since $(\\sqrt{' + m + '})^2 = ' + m + '$, the term $4ac = 4(' + aCoef + ')(' + cValStr + ')$ is an integer.'),
+        T(discLine),
+        T('This is a perfect square: $' + D + ' = ' + r + '^2$, so $\\sqrt{' + D + '} = ' + r + '$.'),
+        T('Substitute into the quadratic formula:  $x = \\dfrac{' + (-B) + ' \\pm ' + r + '}{' + (2*A) + '\\sqrt{' + m + '}}$.'),
+        T('To simplify, multiply the numerator and denominator by $\\sqrt{' + m + '}$:'),
+        T('$x = \\dfrac{(' + (-B) + ' \\pm ' + r + ')\\sqrt{' + m + '}}{' + (2*A) + ' \\times ' + m + '} = \\dfrac{(' + (-B) + ' \\pm ' + r + ')\\sqrt{' + m + '}}{' + den + '}$.'),
+        T('So  $x = ' + formatSurdFraction(c1, m, den) + '$ or $x = ' + formatSurdFraction(c2, m, den) + '$.') ]);
+  }
+};
+
+/* Quadratic with different surds in the x-term and the other coefficients. */
+const tSolveSurdMixed = {
+  id:'solve-surd-mixed', strand:'Q1', difficulty: 3,
+  gen(){
+    const cands = [];
+    for (const m of [2,3,5]){
+      for (const n of [2,3,5,6,7]){
+        if (n === m) continue;
+        for (let A = 1; A <= 2; A++){
+          for (let C = -3; C <= 3; C++){
+            if (C === 0) continue;
+            for (let B = -4; B <= 4; B++){
+              if (B === 0) continue;
+              const D = B*B*n - 4*A*C*m;
+              if (D <= 0) continue;
+              const s1 = simplifySurd(n*m);
+              const s2 = simplifySurd(D*m);
+              if (s1.m === 1 && s2.m === 1) continue;
+              const den = 2*A*m;
+              const c1 = -B*s1.k, r1 = s1.m;
+              const c2 = s2.k, r2 = s2.m;
+              if (Math.abs(c1) > 40 || Math.abs(c2) > 40 || den > 100) continue;
+              cands.push({m:m, n:n, A:A, B:B, C:C, D:D, s1:s1, s2:s2, den:den, c1:c1, r1:r1, c2:c2, r2:r2});
+            }
+          }
+        }
+      }
+    }
+    const ch = pick(cands);
+    const m = ch.m, n = ch.n, A = ch.A, B = ch.B, C = ch.C, D = ch.D;
+    const c1 = ch.c1, r1 = ch.r1, c2 = ch.c2, r2 = ch.r2, den = ch.den;
+    const s1 = ch.s1, s2 = ch.s2;
+    const aCoef = (A === 1 ? '' : A) + '\\sqrt{' + m + '}';
+    const bMag = (Math.abs(B) === 1 ? '' : Math.abs(B)) + '\\sqrt{' + n + '}';
+    const bSign = (B > 0 ? ' + ' + bMag + 'x' : ' ' + MINUS + ' ' + bMag + 'x');
+    const cSign = (C > 0 ? ' + ' : ' ' + MINUS + ' ') + (Math.abs(C) === 1 ? '' : Math.abs(C)) + '\\sqrt{' + m + '}';
+    const eq = aCoef + 'x^2' + bSign + cSign + ' = 0';
+    const bValStr = (B < 0 ? MINUS + ' ' : '') + (Math.abs(B) === 1 ? '' : Math.abs(B)) + '\\sqrt{' + n + '}';
+    const cValStr = (C < 0 ? MINUS + ' ' : '') + (Math.abs(C) === 1 ? '' : Math.abs(C)) + '\\sqrt{' + m + '}';
+    const bNeg = surdTerm(-B, n);
+    const bNegM = surdTerm(-B*s1.k, s1.m);
+    const sqrtDM = surdTerm(s2.k, s2.m);
+    const prod = 4*A*C*m;
+    const discLine = (prod >= 0
+      ? '$b^2 - 4ac = ' + (B*B*n) + ' ' + MINUS + ' ' + prod + ' = ' + D + '$.'
+      : '$b^2 - 4ac = ' + (B*B*n) + ' + ' + (-prod) + ' = ' + D + '$.');
+    const rootPlus = formatSurdCombo(c1, r1, c2, r2, den);
+    const rootMinus = formatSurdCombo(c1, r1, -c2, r2, den);
+    const nm = n*m, dm = D*m;
+    const simpBits = [];
+    if (!(s1.k === 1 && s1.m === nm)) simpBits.push('$\\sqrt{' + nm + '} = ' + surdTerm(s1.k, s1.m) + '$');
+    if (!(s2.k === 1 && s2.m === dm)) simpBits.push('$\\sqrt{' + dm + '} = ' + sqrtDM + '$');
+    const sol = [
+      T('Compare with $ax^2 + bx + c = 0$:  $a = ' + aCoef + '$, $b = ' + bValStr + '$ and $c = ' + cValStr + '$.'),
+      T('Find the discriminant. Since $(\\sqrt{' + m + '})^2 = ' + m + '$, we have $b^2 = (' + bValStr + ')^2 = ' + (B*B*n) + '$ and $4ac = 4(' + aCoef + ')(' + cValStr + ')$ is an integer.'),
+      T(discLine),
+      T('Substitute into the quadratic formula:  $x = \\dfrac{' + bNeg + ' \\pm \\sqrt{' + D + '}}{' + (2*A) + '\\sqrt{' + m + '}}$.'),
+      T('Multiply the numerator and denominator by $\\sqrt{' + m + '}$ to remove the surd from the denominator:'),
+      T('$x = \\dfrac{(' + bNeg + ' \\pm \\sqrt{' + D + '})\\sqrt{' + m + '}}{' + den + '} = \\dfrac{(' + bNeg + ')\\sqrt{' + m + '} \\pm \\sqrt{' + dm + '}}{' + den + '}$.'),
+      T('$x = \\dfrac{' + bNegM + ' \\pm ' + sqrtDM + '}{' + den + '}$.'),
+      T('Therefore  $x = ' + rootPlus + '$ or $x = ' + rootMinus + '$.')
+    ];
+    if (simpBits.length) sol.splice(6, 0, T('Simplify the surds:  ' + simpBits.join(' and ') + '.'));
+    return Q('ssm|' + m + '|' + n + '|' + A + '|' + B + '|' + C,
+      [ T('Find the exact solutions of the equation  $' + eq + '$.') ],
+      [{ text: '$x = ' + rootPlus + '$ or $x = ' + rootMinus + '$' }],
+      sol);
+  }
+};
+
 const TOPICS = [
   tSolveFactorise, tSolveBracket, tSolveFraction, tSolveFormula,
   tSolveFactoriseRearrange, tSolveFormulaRearrange, tSolveOriginalRearranged,
+  tSolveProductLinear, tSolveReciprocalLeading, tSolveReciprocalExact,
+  tSolveParametricK, tSolveSurdSame, tSolveSurdMixed,
   tGraphSketch, tGraphFromRoots, tGraphFromVertex,
   tCtsBasic, tCtsFractional, tCtsLeading, tCtsVertex, tCtsNoReal,
   tIneqFactorised, tIneqRearrange, tIneqSimultaneous, tIneqWordProblem,
