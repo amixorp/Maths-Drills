@@ -42,6 +42,9 @@
     background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
     transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
   .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
   .page .ans{visibility:hidden; color:#2563eb;}
   .pages.revealed .ans{visibility:visible;}
   .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
@@ -591,7 +594,7 @@ function drawContinuationHeader(items, title){
 
 function drawQuestion(q, index, fs, qTop, items, revealState){
   const lineH = fs*1.42;
-  const numColW = fs*1.6;
+  const numColW = fs*1.8;
   const textX = MG + numColW;
   const ruleX = columnRuleX();
   const maxW = ruleX - textX - 10; 
@@ -622,7 +625,12 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
 // ... rest of the function
   // ------------------------------
 
-  items.push({t:'text', x:MG, y:contentY, size:fs, bold:true, s:(index+1)+'.'});
+  {
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({t:'badge', cx:cx, cy:cy, r:radius, color:[0,0,0], text:String(index+1), size:fs*0.9});
+  }
   drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items, null);
 
   const qH = measureQuestion(q, fs);
@@ -775,6 +783,23 @@ function contentStream(items){
       ops.push('0 g');
       ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
         it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'badge'){
+      const col = it.color || [0,0,0];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
     } else if (it.t === 'line'){
       ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
         it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
@@ -955,6 +980,266 @@ const tSolveFormula = {
         T('Since $'+discVal+' = 4 \\times '+k+'$, we have $\\sqrt{'+discVal+'} = 2\\sqrt{'+k+'}$.'),
         T('So  $x = \\frac{'+(-b)+' \\pm 2\\sqrt{'+k+'}}{'+2*a+'} = '+nStr(p)+' \\pm \\sqrt{'+k+'}$.'),
         T('Therefore  '+ans+'.') ]);
+  }
+};
+
+/* -------- Q1 (extended): rearranging into standard form -------- */
+
+/* Simplify sqrt(n) = k*sqrt(m) with m square-free. */
+function simplifySurd(n){
+  let k = 1, m = n;
+  for (let i = 2; i*i <= m; i++){
+    while (m % (i*i) === 0){ k *= i; m /= (i*i); }
+  }
+  return { k: k, m: m };
+}
+
+/* Format a linear factor p x + q. */
+function linFactor(p, q){
+  let s = (p === 1 ? 'x' : (p === -1 ? MINUS + 'x' : p + 'x'));
+  if (q > 0) s += ' + ' + q;
+  else if (q < 0) s += ' ' + MINUS + ' ' + Math.abs(q);
+  return s;
+}
+
+/* Exact, simplified answer for A x^2 + B x + C = 0 (A > 0, D > 0). */
+function exactFormula(A, B, C){
+  const D = B*B - 4*A*C;
+  const s = simplifySurd(D);
+  const den0 = 2*A;
+  const num0 = -B;
+  const g = gcd(gcd(Math.abs(num0), s.k), den0) || 1;
+  const a = num0/g, b = s.k/g, den = den0/g;
+  const bPart = (b === 1 ? '' : b) + '\\sqrt{' + s.m + '}';
+  const core = (a === 0 ? '\\pm ' + bPart : nStr(a) + ' \\pm ' + bPart);
+  const tex = (den === 1 ? core : '\\frac{' + core + '}{' + den + '}');
+  return { D: D, k: s.k, m: s.m, a: a, b: b, den: den, tex: tex, num0: num0, den0: den0 };
+}
+
+/* Solve two equations: one with x^2 on both sides and one perfect square. */
+const tSolveFactoriseRearrange = {
+  id:'solve-factorise-rearrange', strand:'Q1', difficulty: 2,
+  gen(){
+    /* ---- part (i): x^2 terms on both sides ---- */
+    const factorPairs = [[2,1],[1,2],[3,1],[1,3],[2,2],[4,1],[1,4]];
+    const pr = pick(factorPairs);
+    const p0 = pr[0], r0 = pr[1];
+    let q0, s0;
+    do { q0 = ri(-5,5) || 2; s0 = ri(-5,5) || -3; }
+    while (q0 === 0 || s0 === 0 || q0*r0 === s0*p0 ||
+           gcd(p0, Math.abs(q0)) !== 1 || gcd(r0, Math.abs(s0)) !== 1);
+    const A = p0*r0, B = p0*s0 + q0*r0, C = q0*s0;
+    const a2 = pick([1,-1]);
+    const a1 = A + a2;
+    const b2 = pick([-4,-3,-2,-1,1,2,3,4]);
+    const c2 = pick([-8,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,8]);
+    const b1 = B + b2, c1 = C + c2;
+    const lhs = fmtQuad(a1, b1, c1);
+    const rhs = fmtQuad(a2, b2, c2);
+    const std = fmtQuad(A, B, C);
+    const fac1 = linFactor(p0, q0), fac2 = linFactor(r0, s0);
+    const facProd = '(' + fac1 + ')(' + fac2 + ')';
+    const root1 = fracT(-q0, p0), root2 = fracT(-s0, r0);
+
+    /* ---- part (ii): a perfect square ---- */
+    const m0 = pick([2,3]);
+    const n0 = ri(1,5);
+    const sqStd = fmtQuad(m0*m0, -2*m0*n0, n0*n0);
+    const sqFac = linFactor(m0, -n0);
+    const repRoot = fracT(n0, m0);
+
+    return Q('frr|'+a1+'|'+b1+'|'+c1+'|'+a2+'|'+b2+'|'+c2+'|'+m0+'|'+n0,
+      [ T('Solve the following equations by factorising.'),
+        T('(i)  $'+lhs+' = '+rhs+'$'),
+        T('(ii)  $'+(m0*m0)+'x^2 = '+(2*m0*n0)+'x '+MINUS+' '+(n0*n0)+'$') ],
+      [{ text: '(i) $x = '+root1+'$ or $x = '+root2+'$   (ii) $x = '+repRoot+'$ (repeated)' }],
+      [ T('(i) Move every term to the left-hand side so the equation is in the form $ax^2 + bx + c = 0$:'),
+        T('$'+lhs+' = '+rhs+'$   becomes   $'+lhs+' - \\left('+rhs+'\\right) = 0$.'),
+        T('Collect like terms: the $x^2$ terms give $'+A+'x^2$, and simplifying the $x$ terms and constants leaves'),
+        T('$'+std+' = 0$.'),
+        T('Factorise the quadratic:  $'+facProd+' = 0$.'),
+        T('So $'+fac1+' = 0$ gives $x = '+root1+'$, and $'+fac2+' = 0$ gives $x = '+root2+'$.'),
+        T('(ii) Move every term to the left-hand side:'),
+        T('$'+(m0*m0)+'x^2 - '+(2*m0*n0)+'x + '+(n0*n0)+' = 0$.'),
+        T('This is a perfect square:  $'+sqStd+' = \\left('+sqFac+'\\right)^2$.'),
+        T('So $'+sqFac+' = 0$, giving the repeated root $x = '+repRoot+'$.') ]);
+  }
+};
+
+/* Use the quadratic formula after rearranging; parts (i) and (ii). */
+const tSolveFormulaRearrange = {
+  id:'solve-formula-rearrange', strand:'Q1', difficulty: 3,
+  gen(){
+    /* ---- part (i): x^2 on both sides, irrational roots ---- */
+    const cases = [
+      {A:1,B:-1,C:-1}, {A:1,B:-6,C:2}, {A:2,B:-1,C:-2}, {A:1,B:-4,C:-1},
+      {A:2,B:3,C:-1}, {A:3,B:-4,C:-1}, {A:1,B:-2,C:-2}, {A:1,B:-8,C:3}
+    ];
+    const cs = pick(cases);
+    const A = cs.A, B = cs.B, C = cs.C;
+    const ex = exactFormula(A, B, C);
+    const a2 = (A === 1) ? 1 : pick([1,-1]);
+    const a1 = A + a2;
+    const b2 = pick([-4,-3,-2,-1,1,2,3,4]);
+    const c2 = pick([-8,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,8]);
+    const b1 = B + b2, c1 = C + c2;
+    const lhs = fmtQuad(a1, b1, c1);
+    const rhs = fmtQuad(a2, b2, c2);
+    const std = fmtQuad(A, B, C);
+
+    /* ---- part (ii): product of brackets equal to a constant ---- */
+    let p0, r0, q0, s0, k0, A2, B2, C2, ex2, tries = 0;
+    do {
+      const pair = pick([[1,1],[2,1],[1,2]]);
+      p0 = pair[0]; r0 = pair[1];
+      q0 = pick([-4,-3,-2,-1,1,2,3,4]);
+      s0 = pick([-4,-3,-2,-1,1,2,3,4]);
+      k0 = pick([-10,-8,-6,-5,-4,-3,-2,2,3,4,5,6,8,10]);
+      A2 = p0*r0;
+      B2 = p0*s0 + q0*r0;
+      C2 = q0*s0 - k0;
+      const D2 = B2*B2 - 4*A2*C2;
+      ex2 = null;
+      if (C2 !== 0 && gcd(p0, Math.abs(q0)) === 1 && gcd(r0, Math.abs(s0)) === 1 &&
+          D2 > 0 && !Number.isInteger(Math.sqrt(D2))) ex2 = exactFormula(A2, B2, C2);
+      tries++;
+    } while (!ex2 && tries < 300);
+    if (!ex2) return tSolveFormulaRearrange.gen();
+    const br = '(' + linFactor(p0, q0) + ')(' + linFactor(r0, s0) + ')';
+    const brStd = fmtQuad(A2, B2, q0*s0);
+    const std2 = fmtQuad(A2, B2, C2);
+
+    return Q('frfm|'+a1+'|'+b1+'|'+c1+'|'+a2+'|'+b2+'|'+c2+'|'+p0+'|'+q0+'|'+r0+'|'+s0+'|'+k0,
+      [ T('Use the quadratic formula to find the exact solutions of the following equations.'),
+        T('(i)  $'+lhs+' = '+rhs+'$'),
+        T('(ii)  $'+br+' = '+nStr(k0)+'$') ],
+      [{ text: '(i) $x = '+ex.tex+'$   (ii) $x = '+ex2.tex+'$' }],
+      [ T('(i) Rearrange into the form $ax^2 + bx + c = 0$ by subtracting the right-hand side:'),
+        T('$'+lhs+' - \\left('+rhs+'\\right) = 0$, so $'+std+' = 0$.'),
+        T('Here $a = '+A+'$, $b = '+B+'$, $c = '+C+'$.'),
+        T('Compute the discriminant:  $b^2 - 4ac = ('+B+')^2 - 4('+A+')('+C+') = '+ex.D+'$.'),
+        (ex.k === 1
+          ? T('The discriminant $'+ex.D+'$ is square-free, so $\\sqrt{'+ex.D+'}$ cannot be simplified further.')
+          : T('Since $'+ex.D+' = '+ex.k+'^2 \\times '+ex.m+'$, we have $\\sqrt{'+ex.D+'} = '+ex.k+'\\sqrt{'+ex.m+'}$.')),
+        T('Substitute into $x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$:  $x = \\dfrac{'+(-B)+' \\pm '+(ex.k===1?'':ex.k)+'\\sqrt{'+ex.m+'}}{'+(2*A)+'}$.'),
+        T('Simplifying the fraction gives  $x = '+ex.tex+'$.'),
+        T('(ii) Expand the product of the brackets:  $'+br+' = '+brStd+'$.'),
+        T('So the equation is  $'+brStd+' = '+nStr(k0)+'$.'),
+        T('Move every term to the left-hand side:  $'+std2+' = 0$.'),
+        T('Here $a = '+A2+'$, $b = '+B2+'$, $c = '+C2+'$.'),
+        T('Compute the discriminant:  $b^2 - 4ac = ('+B2+')^2 - 4('+A2+')('+C2+') = '+ex2.D+'$.'),
+        (ex2.k === 1
+          ? T('The discriminant $'+ex2.D+'$ is square-free, so $\\sqrt{'+ex2.D+'}$ cannot be simplified further.')
+          : T('Since $'+ex2.D+' = '+ex2.k+'^2 \\times '+ex2.m+'$, we have $\\sqrt{'+ex2.D+'} = '+ex2.k+'\\sqrt{'+ex2.m+'}$.')),
+        T('Substitute into the formula:  $x = \\dfrac{'+(-B2)+' \\pm '+(ex2.k===1?'':ex2.k)+'\\sqrt{'+ex2.m+'}}{'+(2*A2)+'}$.'),
+        T('Simplifying gives  $x = '+ex2.tex+'$.') ]);
+  }
+};
+
+/* -------- Q1 (extended): original contexts that form a quadratic -------- */
+
+function scenarioRectangle(){
+  const w = ri(3,9);
+  const d = ri(2,6);
+  const L = w + d;
+  const area = w*L;
+  const std = fmtQuad(1, d, -area);
+  const fac = xFactor(w) + xFactor(-L);
+  return {
+    prompt: 'A rectangle has width $x$ cm and length $'+d+'$ cm more than its width. Its area is $'+area+'\\text{ cm}^2$. Form an equation in $x$ and solve it to find the dimensions of the rectangle.',
+    answer: 'Width $'+w+'$ cm, length $'+L+'$ cm.',
+    solution: [
+      'Let the width be $x$ cm. Then the length is $(x + '+d+')$ cm.',
+      'Area $=$ width $\\times$ length, so  $x(x + '+d+') = '+area+'$.',
+      'Expand the left-hand side:  $x^2 + '+d+'x = '+area+'$.',
+      'Rearrange into the form $ax^2 + bx + c = 0$:  $'+std+' = 0$.',
+      'Factorise:  $'+fac+' = 0$.',
+      'So $x = '+w+'$ or $x = '+nStr(-L)+'$. A width cannot be negative, so $x = '+w+'$.',
+      'The width is $'+w+'$ cm and the length is $'+w+' + '+d+' = '+L+'$ cm.'
+    ]
+  };
+}
+
+function scenarioOddIntegers(){
+  const n = pick([3,5,7,9]);
+  const N = n*(n+2);
+  const std = fmtQuad(1, 2, -N);
+  const fac = xFactor(n) + xFactor(-(n+2));
+  return {
+    prompt: 'The product of two consecutive positive odd integers is $'+N+'$. Form an equation in $x$ and solve it to find the two integers.',
+    answer: 'The integers are $'+n+'$ and $'+(n+2)+'$.',
+    solution: [
+      'Let the smaller odd integer be $x$. The next odd integer is $x + 2$.',
+      'Their product is $'+N+'$, so  $x(x + 2) = '+N+'$.',
+      'Expand:  $x^2 + 2x = '+N+'$.',
+      'Rearrange:  $'+std+' = 0$.',
+      'Factorise:  $'+fac+' = 0$.',
+      'So $x = '+n+'$ or $x = '+nStr(-(n+2))+'$. Since the integers are positive, $x = '+n+'$.',
+      'The integers are $'+n+'$ and $'+(n+2)+'$.'
+    ]
+  };
+}
+
+function scenarioReciprocal(){
+  let a = pick([1,2,3,4,5]);
+  let b;
+  do { b = pick([1,2,3,4,5]); } while (b === a);
+  const P = a*b, S = a + b;
+  const std = fmtQuad(1, -S, P);
+  const fac = xFactor(a) + xFactor(b);
+  return {
+    prompt: 'A positive number $x$ satisfies  $x + \\dfrac{'+P+'}{x} = '+S+'$. Find the possible values of $x$.',
+    answer: '$x = '+Math.min(a,b)+'$ or $x = '+Math.max(a,b)+'$.',
+    solution: [
+      'Since $x$ appears in a denominator, $x \\neq 0$.',
+      'Multiply every term by $x$ to clear the fraction:  $x^2 + '+P+' = '+S+'x$.',
+      'Rearrange into the form $ax^2 + bx + c = 0$:  $'+std+' = 0$.',
+      'Factorise:  $'+fac+' = 0$.',
+      'So $x = '+a+'$ or $x = '+b+'$. Both values are positive and non-zero, so both are valid.'
+    ]
+  };
+}
+
+function scenarioRightTriangle(){
+  const triples = [[5,12,13],[8,15,17],[7,24,25],[9,40,41]];
+  const t = pick(triples);
+  const r = t[0], d = t[1]-t[0], h = t[2];
+  const std = fmtQuad(1, d, -r*(r+d));
+  const fac = xFactor(r) + xFactor(-(r+d));
+  return {
+    prompt: 'A right-angled triangle has legs of length $x$ cm and $(x + '+d+')$ cm, and hypotenuse $'+h+'$ cm. Find $x$.',
+    answer: '$x = '+r+'$ (legs $'+r+'$ cm and $'+(r+d)+'$ cm).',
+    solution: [
+      'By Pythagoras\u2019 theorem:  $x^2 + (x + '+d+')^2 = '+h+'^2$.',
+      'Expand the bracket:  $x^2 + x^2 + '+(2*d)+'x + '+(d*d)+' = '+(h*h)+'$.',
+      'Collect terms:  $'+fmtQuad(2, 2*d, d*d - h*h)+' = 0$.',
+      'Divide every term by 2:  $'+std+' = 0$.',
+      'Factorise:  $'+fac+' = 0$.',
+      'So $x = '+r+'$ or $x = '+nStr(-(r+d))+'$. A length cannot be negative, so $x = '+r+'$.',
+      'The legs are $'+r+'$ cm and $'+(r+d)+'$ cm.'
+    ]
+  };
+}
+
+const ORIGINAL_SCENARIOS = [scenarioRectangle, scenarioOddIntegers, scenarioReciprocal, scenarioRightTriangle];
+
+const tSolveOriginalRearranged = {
+  id:'solve-original-rearrange', strand:'Q1', difficulty: 2,
+  gen(){
+    const order = shuffle([0,1,2,3]).slice(0,2);
+    const A = ORIGINAL_SCENARIOS[order[0]]();
+    const B = ORIGINAL_SCENARIOS[order[1]]();
+    const sol = [];
+    sol.push(T('(a) ' + A.solution[0]));
+    for (let i = 1; i < A.solution.length; i++) sol.push(T(A.solution[i]));
+    sol.push(T('(b) ' + B.solution[0]));
+    for (let i = 1; i < B.solution.length; i++) sol.push(T(B.solution[i]));
+    return Q('orig|' + order.join('|') + '|' + A.prompt,
+      [ T('Form a quadratic equation and solve each problem.'),
+        T('(a) ' + A.prompt),
+        T('(b) ' + B.prompt) ],
+      [{ text: '(a) ' + A.answer + '   (b) ' + B.answer }],
+      sol);
   }
 };
 
@@ -1733,6 +2018,7 @@ const tExtraMinimum = {
 
 const TOPICS = [
   tSolveFactorise, tSolveBracket, tSolveFraction, tSolveFormula,
+  tSolveFactoriseRearrange, tSolveFormulaRearrange, tSolveOriginalRearranged,
   tGraphSketch, tGraphFromRoots, tGraphFromVertex,
   tCtsBasic, tCtsFractional, tCtsLeading, tCtsVertex, tCtsNoReal,
   tIneqFactorised, tIneqRearrange, tIneqSimultaneous, tIneqWordProblem,
@@ -1880,6 +2166,15 @@ function drawHTML(pagesItems){
           'pt;top:'+top.toFixed(2)+'pt;font-size:'+it.size.toFixed(2)+'pt;' +
           (it.bold ? 'font-weight:700;' : '') +
           (it.italic ? 'font-style:italic;' : '') + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge'){
+        const color = 'rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ')';
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
       } else if (it.t === 'line' || it.t === 'answer-line'){
         let color = it.grey ? '#94a3b8' : '#000';
         if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
