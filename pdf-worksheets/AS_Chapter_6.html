@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AS Coordinate Geometry Worksheet Generator</title>
-<link rel="stylesheet" href="katex/katex.min.css">
-<script defer src="katex/katex.min.js"></script>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
 
 <style>
   :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
@@ -1104,8 +1105,8 @@ const tLineMultiPartParam = {
     const yB = ri(-5, 5);
     if (A*xB + B*yB === 0) return tLineMultiPartParam.gen();
     
-    const C = -(A * xB + B * yB);
-    const F = -(D * xB + E * yB);
+    let C = -(A * xB + B * yB);
+    let F = -(D * xB + E * yB);
     
     if (pick([true, false])) { A = -A; B = -B; C = -C; }
     if (A < 0) { A = -A; B = -B; C = -C; }
@@ -1134,7 +1135,7 @@ const tLineMultiPartParam = {
     }
     const xExpr = formatLinear(p, q, 'k');
     const yExpr = formatLinear(r, s, 'k');
-    const ptStr = '(' + xExpr + ', ' + yExpr + ')';
+    const ptExpr = '(' + xExpr + ', ' + yExpr + ')';
 
     // Numerical coefficient of $k$ and constant term when substituting the
     // parametric point into the line equation — used in the worked solution.
@@ -1147,15 +1148,20 @@ const tLineMultiPartParam = {
         T('Find the value of $m$.'),
         T('(b) The line $AB$ intersects the line with equation $' + eq2 + '$ at the point $B$.'),
         T('Find the coordinates of $B$.'),
-        T('(c) The point with coordinates $' + ptStr + '$ lies on the line $AB$.'),
+        T('(c) The point with coordinates $' + ptExpr + '$ lies on the line $AB$.'),
         T('Find the value of $k$.') ],
       [{ text: '(a) $m = ' + ansA + '$  (b) $' + ptStr(xB, yB) + '$  (c) $k = ' + kval + '$' }],
       [ T('(a) Parallel lines have the same gradient. Rearranging $' + eq1 + '$ into the form $y = mx + c$ gives:'),
         T('$' + lineEqStr(gradient1, -C / B) + '$.'),
         T('Comparing with $y = mx + c$, we read off $m = ' + ansA + '$.'),
-        T('(b) The line $AB$ and the second line intersect where they are simultaneously satisfied, so we solve:'),
-        T('$' + eq1 + '$ and $' + eq2 + '$.'),
-        T('Eliminating one variable and back-substituting gives the point of intersection $B' + ptStr(xB, yB) + '$.'),
+        T('(b) Step 1 — The point $B$ lies on both lines, so its coordinates satisfy both equations at once:'),
+        T('$' + eq1 + '$   and   $' + eq2 + '$.'),
+        T('Step 2 — Eliminate $x$: multiply the first equation by $' + D + '$ and the second by $' + A + '$, then subtract:'),
+        T('$\\left(' + (B * D - A * E) + '\\right)y + \\left(' + (C * D - A * F) + '\\right) = 0$.'),
+        T('So $y = ' + nStr(yB) + '$.'),
+        T('Step 3 — Substitute $y = ' + nStr(yB) + '$ into the first equation:'),
+        T('$' + A + 'x + ' + B + '\\left(' + nStr(yB) + '\\right) + ' + C + ' = 0$, so $x = ' + nStr(xB) + '$.'),
+        T('Therefore $B = ' + ptStr(xB, yB) + '$.'),
         T('(c) Substitute $x = ' + xExpr + '$ and $y = ' + yExpr + '$ into $' + eq1 + '$:'),
         T('$' + A + '(' + xExpr + ') + ' + B + '(' + yExpr + ') + ' + C + ' = 0$.'),
         T('Expanding and collecting the terms in $k$:'),
@@ -1183,8 +1189,8 @@ const tLineMultiPartPerpParam = {
     const yB = ri(-5, 5);
     if (A*xB + B*yB === 0) return tLineMultiPartPerpParam.gen();
     
-    const C = -(A * xB + B * yB);
-    const F = -(D * xB + E * yB);
+    let C = -(A * xB + B * yB);
+    let F = -(D * xB + E * yB);
     
     if (pick([true, false])) { A = -A; B = -B; C = -C; }
     if (A < 0) { A = -A; B = -B; C = -C; }
@@ -1213,7 +1219,7 @@ const tLineMultiPartPerpParam = {
     }
     const xExpr = formatLinear(p, q, 'k');
     const yExpr = formatLinear(r, s, 'k');
-    const ptStr = '(' + xExpr + ', ' + yExpr + ')';
+    const ptExpr = '(' + xExpr + ', ' + yExpr + ')';
 
     // Numerical coefficient of $k$ and constant term when substituting the
     // parametric point into the line equation — used in the worked solution.
@@ -1226,7 +1232,7 @@ const tLineMultiPartPerpParam = {
         T('Find the value of $m$.'),
         T('(b) The line $AB$ intersects the line with equation $' + eq2 + '$ at the point $B$.'),
         T('Find the coordinates of $B$.'),
-        T('(c) The point with coordinates $' + ptStr + '$ lies on the line $AB$.'),
+        T('(c) The point with coordinates $' + ptExpr + '$ lies on the line $AB$.'),
         T('Find the value of $k$.') ],
       [{ text: '(a) $m = ' + ansA + '$  (b) $' + ptStr(xB, yB) + '$  (c) $k = ' + kval + '$' }],
       [ T('(a) Step 1 — Rearrange $' + eq1 + '$ into the form $y = mx + c$ to read off its gradient:'),
@@ -1234,7 +1240,11 @@ const tLineMultiPartPerpParam = {
         T('Step 2 — Two lines are perpendicular when the product of their gradients is $-1$. Since the required line has gradient $m$, we have $m \\cdot m_{AB} = -1$, so $m = -\\dfrac{1}{' + gradientStr(gradient1) + '} = ' + ansA + '$.'),
         T('(b) Step 1 — The point $B$ lies on both lines, so its coordinates satisfy both equations simultaneously:'),
         T('$' + eq1 + '$   and   $' + eq2 + '$.'),
-        T('Step 2 — Solve this pair of simultaneous equations. Eliminating one variable gives $x = ' + nStr(xB) + '$; back-substituting into either equation gives $y = ' + nStr(yB) + '$.'),
+        T('Step 2 — Eliminate $x$: multiply the first equation by $' + D + '$ and the second by $' + A + '$, then subtract:'),
+        T('$\\left(' + (B * D - A * E) + '\\right)y + \\left(' + (C * D - A * F) + '\\right) = 0$.'),
+        T('So $y = ' + nStr(yB) + '$.'),
+        T('Step 3 — Substitute $y = ' + nStr(yB) + '$ into the first equation:'),
+        T('$' + A + 'x + ' + B + '\\left(' + nStr(yB) + '\\right) + ' + C + ' = 0$, so $x = ' + nStr(xB) + '$.'),
         T('Therefore $B = ' + ptStr(xB, yB) + '$.'),
         T('(c) Step 1 — Substitute $x = ' + xExpr + '$ and $y = ' + yExpr + '$ into the equation of $AB$:'),
         T('$' + A + '\\left(' + xExpr + '\\right) + ' + B + '\\left(' + yExpr + '\\right) + ' + C + ' = 0$.'),
@@ -1289,13 +1299,19 @@ const tLineGradientPerpIntersection = {
         T('(b) Find an equation of the line that is perpendicular to the line $AB$ and which passes through the point $' + ptStr(x0, y0) + '$. Express your answer in the form $px + qy + r = 0$, where $p$, $q$ and $r$ are integers.'),
         T('(c) The line $AC$ has equation $' + eq2 + '$. Find the coordinates of $A$.') ],
       [{ text: '(a) $m = ' + mABStr + '$  (b) $' + perpEq + '$  (c) $A' + ptStr(xA, yA) + '$' }],
-      [ T('(a) Rearrange $' + eq1 + '$ into the form $y = mx + c$ to find the gradient. So $m = ' + mABStr + '$.'),
-        T('(b) The perpendicular gradient is $' + gradientStr(b1 / a1) + '$.'),
-        T('Using $y - y_1 = m(x - x_1)$ with $' + ptStr(x0, y0) + '$:'),
-        T('$y - (' + y0 + ') = ' + gradientStr(b1 / a1) + '(x - (' + x0 + '))$.'),
-        T('Rearranging gives $' + perpEq + '$.'),
-        T('(c) Solve $' + eq1 + '$ and $' + eq2 + '$ simultaneously:'),
-        T('The point of intersection is $A' + ptStr(xA, yA) + '$.') ]);
+      [ T('(a) Make $y$ the subject of $' + eq1 + '$:'),
+        T('$' + lineEqStr(mAB, -c1 / b1) + '$, so the gradient of $AB$ is $' + mABStr + '$.'),
+        T('(b) Step 1 — The required line is perpendicular to $AB$, so its gradient $m$ satisfies $m_{AB} \\cdot m = -1$, giving $m = ' + gradientStr(b1 / a1) + '$.'),
+        T('Step 2 — Use $y - y_1 = m(x - x_1)$ with $' + ptStr(x0, y0) + '$:'),
+        T('$y - (' + nStr(y0) + ') = ' + gradientStr(b1 / a1) + '\\left(x - (' + nStr(x0) + ')\\right)$.'),
+        T('Step 3 — Expand and rearrange into the integer form $px + qy + r = 0$:'),
+        T('$' + perpEq + '$.'),
+        T('(c) Step 1 — $A$ lies on both $' + eq1 + '$ and $' + eq2 + '$, so solve them simultaneously.'),
+        T('Step 2 — Multiply the first equation by $' + a2 + '$ and the second by $' + a1 + '$, then subtract to eliminate $x$:'),
+        T('$\\left(' + (a2 * b1 - a1 * b2) + '\\right)y = ' + (a1 * c2 - a2 * c1) + '$, so $y = ' + nStr(yA) + '$.'),
+        T('Step 3 — Substitute $y = ' + nStr(yA) + '$ into the first equation:'),
+        T('$' + a1 + 'x + ' + b1 + '\\left(' + nStr(yA) + '\\right) = ' + nStr(-c1) + '$, so $x = ' + nStr(xA) + '$.'),
+        T('Therefore $A = ' + ptStr(xA, yA) + '$.') ]);
   }
 };
 
@@ -1356,12 +1372,15 @@ const tPerpBisectorIntersection = {
         T('The line $L$ has equation $' + eq2 + '$.'),
         T('Find the coordinates of the point of intersection of the perpendicular bisector and $L$.') ],
       [{ text: '$' + ptFracStr(xi, yi) + '$' }],
-      [ T('The midpoint of $AB$ is $' + ptFracStr(mx, my) + '$, and the gradient of $AB$ is $' + gradientFracStr(num, den) + '$.'),
-        T('The perpendicular bisector therefore has gradient $' + gradientStr(mPerp) + '$ and passes through $' + ptFracStr(mx, my) + '$, giving:'),
+      [ T('Step 1 — Find the midpoint and gradient of $AB$.'),
+        T('Midpoint $M = ' + ptFracStr(mx, my) + '$, and $m_{AB} = ' + gradientFracStr(num, den) + '$.'),
+        T('Step 2 — The perpendicular bisector has gradient $' + gradientStr(mPerp) + '$ and passes through $M$, so its equation is:'),
         T('$' + eqBis + '$.'),
-        T('Solve this simultaneously with $' + eq2 + '$.'),
-        T('Substituting the expression for $y$ from the perpendicular bisector into $L$ gives a linear equation in $x$, whose solution is $x = ' + fracOrIntStr(xi) + '$.'),
-        T('Substituting $x = ' + fracOrIntStr(xi) + '$ back into either equation gives $y = ' + fracOrIntStr(yi) + '$.'),
+        T('Step 3 — Find the intersection with $' + eq2 + '$ by equating the two expressions for $y$:'),
+        T('$' + gradientStr(mPerp) + 'x ' + (c > 0 ? '+ ' + fracOrIntStr(c) : (c < 0 ? MINUS + ' ' + fracOrIntStr(Math.abs(c)) : '')) + ' = ' + gradientStr(m2) + 'x ' + (c2 > 0 ? '+ ' + fracOrIntStr(c2) : (c2 < 0 ? MINUS + ' ' + fracOrIntStr(Math.abs(c2)) : '')) + '$'),
+        T('Collect the $x$-terms: $\\left(' + gradientStr(mPerp) + ' - \\left(' + gradientStr(m2) + '\\right)\\right)x = ' + fracOrIntStr(c2) + ' - \\left(' + fracOrIntStr(c) + '\\right)$, so $x = ' + fracOrIntStr(xi) + '$.'),
+        T('Step 4 — Substitute $x = ' + fracOrIntStr(xi) + '$ back into the perpendicular bisector:'),
+        T('$y = ' + gradientStr(mPerp) + '\\left(' + fracOrIntStr(xi) + '\\right) ' + (c > 0 ? '+ ' + fracOrIntStr(c) : (c < 0 ? MINUS + ' ' + fracOrIntStr(Math.abs(c)) : '')) + ' = ' + fracOrIntStr(yi) + '$.'),
         T('So the point of intersection is $' + ptFracStr(xi, yi) + '$.') ]);
   }
 };
@@ -1513,8 +1532,10 @@ const tCircleDiameterReverse = {
         T('(i) Find the centre and radius of the circle.'),
         T('(ii) The point $A' + ptStr(xA, yA) + '$ lies on the circumference of $C$. Given that $AB$ is a diameter of the circle, find the coordinates of $B$.') ],
       [{ text: '(i) Centre $' + ptStr(a, b) + '$, radius $' + r + '$. (ii) $B' + ptStr(xB, yB) + '$' }],
-      [ T('(i) Complete the square: $(x ' + (a >= 0 ? '- ' + a : '+ ' + Math.abs(a)) + ')^2 + (y ' + (b >= 0 ? '- ' + b : '+ ' + Math.abs(b)) + ')^2 = ' + r*r + '$.'),
-        T('Centre $' + ptStr(a, b) + '$, radius $' + r + '$.'),
+      [ T('(i) Complete the square for $x$: $x^2 ' + (cX !== 0 ? (cX > 0 ? '+ ' + cX : MINUS + ' ' + Math.abs(cX)) + 'x = (x ' + (a > 0 ? '- ' + a : '+ ' + Math.abs(a)) + ')^2 - ' + (a*a) : '= x^2') + '$.'),
+        T('Complete the square for $y$: $y^2 ' + (cY !== 0 ? (cY > 0 ? '+ ' + cY : MINUS + ' ' + Math.abs(cY)) + 'y = (y ' + (b > 0 ? '- ' + b : '+ ' + Math.abs(b)) + ')^2 - ' + (b*b) : '= y^2') + '$.'),
+        T('Substituting these back gives $\\left(x ' + (a >= 0 ? '- ' + a : '+ ' + Math.abs(a)) + '\\right)^2 + \\left(y ' + (b >= 0 ? '- ' + b : '+ ' + Math.abs(b)) + '\\right)^2 = ' + r*r + '$.'),
+        T('So the centre is $' + ptStr(a, b) + '$ and the radius is $' + r + '$.'),
         T('(ii) The centre $' + ptStr(a, b) + '$ is the midpoint of the diameter $AB$.'),
         T('Let $B = (x, y)$. Then $\\frac{' + xA + ' + x}{2} = ' + a + ' \\Rightarrow x = ' + xB + '$.'),
         T('And $\\frac{' + yA + ' + y}{2} = ' + b + ' \\Rightarrow y = ' + yB + '$.'),
@@ -1616,7 +1637,10 @@ const tCircleMultiPartChord = {
         T('(c) The point $P$ with coordinates $' + ptStr(p, 'k') + '$ lies on the circle. Find the possible values of $k$.'),
         T('(d) The points $Q$ and $R$ also lie on the circle, and the length of the chord $QR$ is $' + L + '$. Calculate the shortest distance from $C$ to the chord $QR$.') ],
       [{ text: '(a) $' + completedEq + '$  (b)(i) $C' + ptStr(a, b) + '$  (b)(ii) $' + radiusStr + '$  (c) $k = ' + k2 + '$ or $k = ' + k1 + '$  (d) $' + d + '$' }],
-      [ T('(a) Complete the square for $x$ and $y$: $' + completedEq + '$.'),
+      [ T('(a) Start with the given equation $' + eq + '$.'),
+        T('Complete the square for $x$: $x^2 ' + (xCoef !== 0 ? (xCoef > 0 ? '+ ' + xCoef : MINUS + ' ' + Math.abs(xCoef)) + 'x = (x ' + (a > 0 ? '- ' + a : '+ ' + Math.abs(a)) + ')^2 - ' + (a*a) : '= x^2') + '$.'),
+        T('Complete the square for $y$: $y^2 ' + (yCoef !== 0 ? (yCoef > 0 ? '+ ' + yCoef : MINUS + ' ' + Math.abs(yCoef)) + 'y = (y ' + (b > 0 ? '- ' + b : '+ ' + Math.abs(b)) + ')^2 - ' + (b*b) : '= y^2') + '$.'),
+        T('Substituting these back and collecting the constants on the right gives $' + completedEq + '$.'),
         T('(b) (i) The centre is $C' + ptStr(a, b) + '$.'),
         T('(ii) The radius is $\\sqrt{' + r2 + '} = ' + radiusStr + '$.'),
         T('(c) Substitute $x = ' + p + '$:  $' + pOff*pOff + ' + (y ' + (b >= 0 ? '- ' + b : '+ ' + Math.abs(b)) + ')^2 = ' + r2 + '$.'),
@@ -1687,20 +1711,20 @@ const tCircleMultiPartReflection = {
         T('(c) Show that the point $A' + ptStr(xA, yA) + '$ lies on $C$.'),
         T('(d) The point $B$ is the reflection of $A$ in ' + reflectLine + '. Show that $B$ also lies on $C$, and hence find the length of the chord $AB$.') ],
       [{ text: '(a) $' + completedEq + '$  (b) $C' + ptStr(a, b) + '$, $r = ' + radiusStr + '$  (c) See proof.  (d) $AB = ' + L + '$' }],
-      [ T('(a) Step 1 ŌĆö Group the terms so that the $x$-terms, the $y$-terms and the constant appear together:'),
+      [ T('(a) Step 1 — Group the terms so that the $x$-terms, the $y$-terms and the constant appear together:'),
         T('$' + groupedLHS + ' = 0$.'),
-        T('Step 2 ŌĆö Complete the square in each variable. Recall that $x^2 + px = \\left(x + \\tfrac{p}{2}\\right)^2 - \\tfrac{p^2}{4}$; applying this to both $x$ and $y$, and collecting the leftover constants on the right, gives:'),
+        T('Step 2 — Complete the square in each variable. Recall that $x^2 + px = \\left(x + \\tfrac{p}{2}\\right)^2 - \\tfrac{p^2}{4}$; applying this to both $x$ and $y$, and collecting the leftover constants on the right, gives:'),
         T('$' + completedEq + '$.'),
-        T('(b) Step 1 ŌĆö Comparing with the standard form $(x - h)^2 + (y - k)^2 = r^2$ allows the centre and radius to be read off directly: the centre is $C' + ptStr(a, b) + '$.'),
-        T('Step 2 ŌĆö The right-hand side gives $r^2 = ' + r2 + '$. To express $r$ in the required form $n\\sqrt{' + m + '}$, factor the largest perfect square out of $' + r2 + '$: $' + r2 + ' = ' + m + ' \\cdot ' + n + '^2$, so $r = \\sqrt{' + r2 + '} = ' + radiusStr + '$.'),
-        T('(c) Step 1 ŌĆö Substitute $x = ' + xA + '$ and $y = ' + yA + '$ into the completed-square form $' + completedEq + '$.'),
-        T('Step 2 ŌĆö Compute each squared term: $(x_A - a)^2 = (' + xA + ' - (' + a + '))^2 = ' + nStr(dxA) + '^2 = ' + dxA*dxA + '$, and $(y_A - b)^2 = (' + yA + ' - (' + b + '))^2 = (' + nStr(dyA) + ')^2 = ' + dyA*dyA + '$.'),
-        T('Step 3 ŌĆö Adding: $' + dxA*dxA + ' + ' + dyA*dyA + ' = ' + r2 + '$, which equals the right-hand side, so $A$ lies on $C$.'),
-        T('(d) Step 1 ŌĆö Recall that reflection in a horizontal line $y = c$ leaves the $x$-coordinate unchanged and replaces $y$ with $2c - y$. Here $c = ' + nStr(b) + '$ and $y_A = ' + nStr(yA) + '$, so:'),
+        T('(b) Step 1 — Comparing with the standard form $(x - h)^2 + (y - k)^2 = r^2$ allows the centre and radius to be read off directly: the centre is $C' + ptStr(a, b) + '$.'),
+        T('Step 2 — The right-hand side gives $r^2 = ' + r2 + '$. To express $r$ in the required form $n\\sqrt{' + m + '}$, factor the largest perfect square out of $' + r2 + '$: $' + r2 + ' = ' + m + ' \\cdot ' + n + '^2$, so $r = \\sqrt{' + r2 + '} = ' + radiusStr + '$.'),
+        T('(c) Step 1 — Substitute $x = ' + xA + '$ and $y = ' + yA + '$ into the completed-square form $' + completedEq + '$.'),
+        T('Step 2 — Compute each squared term: $(x_A - a)^2 = (' + xA + ' - (' + a + '))^2 = ' + nStr(dxA) + '^2 = ' + dxA*dxA + '$, and $(y_A - b)^2 = (' + yA + ' - (' + b + '))^2 = (' + nStr(dyA) + ')^2 = ' + dyA*dyA + '$.'),
+        T('Step 3 — Adding: $' + dxA*dxA + ' + ' + dyA*dyA + ' = ' + r2 + '$, which equals the right-hand side, so $A$ lies on $C$.'),
+        T('(d) Step 1 — Recall that reflection in a horizontal line $y = c$ leaves the $x$-coordinate unchanged and replaces $y$ with $2c - y$. Here $c = ' + nStr(b) + '$ and $y_A = ' + nStr(yA) + '$, so:'),
         T('$y_B = 2(' + nStr(b) + ') - (' + nStr(yA) + ') = ' + nStr(yB) + '$, giving $B' + ptStr(xB, yB) + '$.'),
-        T('Step 2 ŌĆö Substitute $B$ into the circle equation. The $x$-term gives $(x_B - a)^2 = (' + xB + ' - (' + a + '))^2 = ' + nStr(dxB) + '^2 = ' + dxB*dxB + '$, and the $y$-term gives $(y_B - b)^2 = (' + yB + ' - (' + b + '))^2 = ' + nStr(dyB) + '^2 = ' + dyB*dyB + '$.'),
-        T('Summing: $' + dxB*dxB + ' + ' + dyB*dyB + ' = ' + r2 + '$ Ō£ō, so $B$ also lies on $C$.'),
-        T('Step 3 ŌĆö $A$ and $B$ share the same $x$-coordinate, so the chord $AB$ is vertical, with length $|y_B - y_A| = |' + nStr(yB) + ' - (' + nStr(yA) + ')| = ' + L + '$.') ]);
+        T('Step 2 — Substitute $B$ into the circle equation. The $x$-term gives $(x_B - a)^2 = (' + xB + ' - (' + a + '))^2 = ' + nStr(dxB) + '^2 = ' + dxB*dxB + '$, and the $y$-term gives $(y_B - b)^2 = (' + yB + ' - (' + b + '))^2 = ' + nStr(dyB) + '^2 = ' + dyB*dyB + '$.'),
+        T('Summing: $' + dxB*dxB + ' + ' + dyB*dyB + ' = ' + r2 + '$ ✓, so $B$ also lies on $C$.'),
+        T('Step 3 — $A$ and $B$ share the same $x$-coordinate, so the chord $AB$ is vertical, with length $|y_B - y_A| = |' + nStr(yB) + ' - (' + nStr(yA) + ')| = ' + L + '$.') ]);
   }
 };
 
@@ -1989,22 +2013,22 @@ const tCircleTangentYAxis = {
         T('(iii) The circle meets the $y$-axis at $Q$ and the tangent meets the $y$-axis at $R$.'),
         T('Find the area of triangle $PQR$.') ],
       [{ text: '(i) Centre $' + ptStr(cX, cY) + '$, radius $' + r + '$.   (ii) See proof.   (iii) Area $= ' + areaStr + '$' }],
-      [ T('(i) Step 1 ŌĆö Complete the square for $x$ and $y$. Writing the terms in $x$ and $y$ alongside the constant:'),
+      [ T('(i) Step 1 — Complete the square for $x$ and $y$. Writing the terms in $x$ and $y$ alongside the constant:'),
         T('$x^2 ' + (c1 > 0 ? '+ ' + c1 : MINUS + ' ' + Math.abs(c1)) + 'x + y^2 ' + (c2 > 0 ? '+ ' + c2 : MINUS + ' ' + Math.abs(c2)) + 'y + ' + c3 + ' = 0$'),
-        T('Step 2 ŌĆö Rewrite in completed-square form:'),
+        T('Step 2 — Rewrite in completed-square form:'),
         T('$' + xSq + ' + ' + ySq + ' = ' + (r*r) + '$'),
         T('Comparing with $(x - a)^2 + (y - b)^2 = r^2$, the centre is $C' + ptStr(cX, cY) + '$ and the radius is $' + r + '$.'),
-        T('(ii) Step 1 ŌĆö The gradient of the radius $CP$:'),
+        T('(ii) Step 1 — The gradient of the radius $CP$:'),
         T('$m_{CP} = \\frac{' + Py + ' - (' + cY + ')}{' + Px + ' - (' + cX + ')} = ' + mCPStr + '$'),
-        T('Step 2 ŌĆö The tangent at $P$ is perpendicular to the radius, so its gradient is the negative reciprocal:'),
+        T('Step 2 — The tangent at $P$ is perpendicular to the radius, so its gradient is the negative reciprocal:'),
         T('$m_{\\text{tangent}} = ' + mTanStr + '$'),
-        T('Step 3 ŌĆö Use the point-slope form $y - y_1 = m(x - x_1)$ with $P' + ptStr(Px, Py) + '$:'),
+        T('Step 3 — Use the point-slope form $y - y_1 = m(x - x_1)$ with $P' + ptStr(Px, Py) + '$:'),
         T('$y - (' + Py + ') = ' + mTanStr + '\\left(x - (' + Px + ')\\right)$'),
         T('Expanding and rearranging into the form $ax + by = c$ gives $' + tanEq + '$.'),
-        T('(iii) Step 1 ŌĆö Since the centre is at $x = ' + cX + '$ and the radius is $' + r + '$, the distance from the centre to the $y$-axis equals the radius. Hence the $y$-axis is tangent to the circle at the point $Q' + ptStr(0, cY) + '$.'),
-        T('Step 2 ŌĆö Substitute $x = 0$ into the tangent equation $' + tanEq + '$:'),
+        T('(iii) Step 1 — Since the centre is at $x = ' + cX + '$ and the radius is $' + r + '$, the distance from the centre to the $y$-axis equals the radius. Hence the $y$-axis is tangent to the circle at the point $Q' + ptStr(0, cY) + '$.'),
+        T('Step 2 — Substitute $x = 0$ into the tangent equation $' + tanEq + '$:'),
         T('This gives $y = ' + rYStr + '$, so $R' + ptStr(0, rY) + '$.'),
-        T('Step 3 ŌĆö The vertical base $QR$ has length $|' + rYStr + ' - (' + cYStr + ')| = ' + fracOrIntStr(base) + '$.'),
+        T('Step 3 — The vertical base $QR$ has length $|' + rYStr + ' - (' + cYStr + ')| = ' + fracOrIntStr(base) + '$.'),
         T('The perpendicular height from $P$ to the $y$-axis is $|x_P| = ' + Math.abs(Px) + '$.'),
         T('So the area of $\\triangle PQR$ is $\\tfrac{1}{2} \\times ' + fracOrIntStr(base) + ' \\times ' + Math.abs(Px) + ' = ' + areaStr + '$.') ]);
   }
@@ -2089,22 +2113,22 @@ const tCircleTangentXAxis = {
         T('(iii) The circle meets the $x$-axis at $Q$ and the tangent meets the $x$-axis at $R$.'),
         T('Find the area of triangle $PQR$.') ],
       [{ text: '(i) Centre $' + ptStr(cX, cY) + '$, radius $' + r + '$.   (ii) See proof.   (iii) Area $= ' + areaStr + '$' }],
-      [ T('(i) Step 1 ŌĆö Complete the square for $x$ and $y$. Group the linear and constant terms:'),
+      [ T('(i) Step 1 — Complete the square for $x$ and $y$. Group the linear and constant terms:'),
         T('$' + grouped + ' = 0$'),
-        T('Step 2 ŌĆö Rewrite in completed-square form:'),
+        T('Step 2 — Rewrite in completed-square form:'),
         T('$' + xSq + ' + ' + ySq + ' = ' + (r*r) + '$'),
         T('Comparing with $(x - a)^2 + (y - b)^2 = r^2$, the centre is $C' + ptStr(cX, cY) + '$ and the radius is $' + r + '$.'),
-        T('(ii) Step 1 ŌĆö The gradient of the radius $CP$:'),
+        T('(ii) Step 1 — The gradient of the radius $CP$:'),
         T('$m_{CP} = \\frac{' + Py + ' - (' + cY + ')}{' + Px + ' - (' + cX + ')} = ' + mCPStr + '$'),
-        T('Step 2 ŌĆö The tangent at $P$ is perpendicular to the radius, so its gradient is the negative reciprocal:'),
+        T('Step 2 — The tangent at $P$ is perpendicular to the radius, so its gradient is the negative reciprocal:'),
         T('$m_{\\text{tangent}} = ' + mTanStr + '$'),
-        T('Step 3 ŌĆö Use the point-slope form $y - y_1 = m(x - x_1)$ with $P' + ptStr(Px, Py) + '$:'),
+        T('Step 3 — Use the point-slope form $y - y_1 = m(x - x_1)$ with $P' + ptStr(Px, Py) + '$:'),
         T('$y - (' + Py + ') = ' + mTanStr + '\\left(x - (' + Px + ')\\right)$'),
         T('Expanding and rearranging into the form $ax + by = c$ gives $' + tanEq + '$.'),
-        T('(iii) Step 1 ŌĆö The centre is at height $y = ' + cY + '$ and the radius is $' + r + '$, so the vertical distance from the centre to the $x$-axis equals the radius. Hence the $x$-axis is tangent to the circle at the point $Q' + ptStr(cX, 0) + '$.'),
-        T('Step 2 ŌĆö Substitute $y = 0$ into the tangent equation $' + tanEq + '$:'),
+        T('(iii) Step 1 — The centre is at height $y = ' + cY + '$ and the radius is $' + r + '$, so the vertical distance from the centre to the $x$-axis equals the radius. Hence the $x$-axis is tangent to the circle at the point $Q' + ptStr(cX, 0) + '$.'),
+        T('Step 2 — Substitute $y = 0$ into the tangent equation $' + tanEq + '$:'),
         T('This gives $x = ' + rXStr + '$, so $R' + ptStr(rX, 0) + '$.'),
-        T('Step 3 ŌĆö The horizontal base $QR$ has length $\\left|' + rXStr + ' - (' + cXStr + ')\\right| = ' + fracOrIntStr(base) + '$.'),
+        T('Step 3 — The horizontal base $QR$ has length $\\left|' + rXStr + ' - (' + cXStr + ')\\right| = ' + fracOrIntStr(base) + '$.'),
         T('The perpendicular height from $P$ to the $x$-axis is $|y_P| = ' + Math.abs(Py) + '$.'),
         T('So the area of $\\triangle PQR$ is $\\tfrac{1}{2} \\times ' + fracOrIntStr(base) + ' \\times ' + Math.abs(Py) + ' = ' + areaStr + '$.') ]);
   }
@@ -2397,10 +2421,18 @@ const tCircleInequalitiesRange = {
     if (a > 0) { mMin = 0; mMax = 2*a*r/K; }
     else { mMin = 2*a*r/K; mMax = 0; }
 
-    let m;
-    do {
-      m = pick([1/2, 1/3, 2/3, 1/4, 3/4, -1/2, -1/3, -2/3, -1/4, -3/4]);
-    } while (m <= mMin || m >= mMax);
+    const loM = Math.min(mMin, mMax), hiM = Math.max(mMin, mMax);
+    const mChoices = [];
+    for (let qq = 2; qq <= 10; qq++){
+      for (let pp = 1; pp < qq; pp++){
+        if (gcd(pp, qq) !== 1) continue;
+        const v = pp / qq;
+        if (v > loM && v < hiM) mChoices.push(v);
+        if (-v > loM && -v < hiM) mChoices.push(-v);
+      }
+    }
+    if (!mChoices.length) return tCircleInequalitiesRange.gen();
+    const m = pick(mChoices);
 
     let p = m, q = 1;
     for (let d = 2; d <= 10; d++) {
@@ -2439,8 +2471,8 @@ const tCircleInequalitiesRange = {
         T('$(x - ' + a + ')^2 + (\\frac{' + p + '}{' + q + '}x + ' + Math.abs(b) + ')^2 = ' + r*r + '$'),
         T('Multiply by $' + q*q + '$:'),
         T('$' + q*q + '(x^2 - ' + (2*a) + 'x + ' + a*a + ') + (' + p + 'x + ' + (q*Math.abs(b)) + ')^2 = ' + (q*q*r*r) + '$'),
-        T('Expand: $' + (p*p+q*q) + 'x^2 + ' + (2*(p*q*Math.abs(b) - a*q*q)) + 'x + ' + (a*a*q*q) + ' = ' + (q*q*r*r) + '$'),
-        T('$' + (p*p+q*q) + 'x^2 + ' + (2*(p*q*Math.abs(b) - a*q*q)) + 'x + ' + (a*a*q*q - q*q*r*r) + ' = 0$'),
+        T('Expand the left-hand side: $' + (p*p+q*q) + 'x^2 + ' + (2*(p*q*Math.abs(b) - a*q*q)) + 'x + ' + (a*a*q*q) + ' + ' + (q*q*r*r) + ' = ' + (q*q*r*r) + '$'),
+        T('Cancel $' + (q*q*r*r) + '$ from both sides: $' + (p*p+q*q) + 'x^2 + ' + (2*(p*q*Math.abs(b) - a*q*q)) + 'x + ' + (a*a*q*q) + ' = 0$'),
         T('The discriminant is $\\Delta = ' + (4*q*q*(p*p*(r*r - a*a) - 2*a*p*q*r)) + ' < 0$.'),
         T('Since the discriminant is negative, the line does not meet the circle.') ]);
   }
@@ -2596,10 +2628,12 @@ const tCircleAxisChord = {
 
     const x1 = a - d, x2 = a + d;
     
-    let c;
-    do {
-      c = ri(-15, 15);
-    } while (Math.abs(a - bSigned + c) <= r * Math.sqrt(2));
+    const cChoices = [];
+    for (let cc = -15; cc <= 15; cc++){
+      if (Math.abs(a - bSigned + cc) > r * Math.sqrt(2)) cChoices.push(cc);
+    }
+    if (!cChoices.length) return tCircleAxisChord.gen();
+    const c = pick(cChoices);
     
     const lineEq = 'y = x + ' + c;
     
@@ -2738,21 +2772,21 @@ const tFourLinesParallelogram = {
         T('(i) Show that the four lines form a parallelogram.'),
         T('(ii) Find the area of this parallelogram.') ],
       [{ text: '(i) See proof. (ii) Area $= ' + area + '$' }],
-      [ T('(i) Step 1 ŌĆö Compare the gradients of $L_1$ and $L_2$. Reading off the coefficient of $x$ from each equation:'),
+      [ T('(i) Step 1 — Compare the gradients of $L_1$ and $L_2$. Reading off the coefficient of $x$ from each equation:'),
         T('$L_1: ' + l1 + '$ has gradient $m_1 = ' + m1Str + '$, and'),
         T('$L_2: ' + l3 + '$ has gradient $m_1 = ' + m1Str + '$.'),
         T('Since both lines have the same gradient, $L_1 \\parallel L_2$.'),
-        T('Step 2 ŌĆö Compare the gradients of $L_3$ and $L_4$ in the same way:'),
+        T('Step 2 — Compare the gradients of $L_3$ and $L_4$ in the same way:'),
         T('$L_3: ' + l2 + '$ has gradient $m_2 = ' + m2Str + '$, and'),
         T('$L_4: ' + l4 + '$ has gradient $m_2 = ' + m2Str + '$.'),
         T('Since both lines have the same gradient, $L_3 \\parallel L_4$.'),
-        T('Step 3 ŌĆö The two gradients are different ($' + m1Str + ' \\ne ' + m2Str + '$), so the two parallel pairs are not the same lines. The four lines therefore enclose a parallelogram.'),
-        T('(ii) Step 1 ŌĆö The four intersection points of the two parallel pairs are the vertices of the parallelogram:'),
+        T('Step 3 — The two gradients are different ($' + m1Str + ' \\ne ' + m2Str + '$), so the two parallel pairs are not the same lines. The four lines therefore enclose a parallelogram.'),
+        T('(ii) Step 1 — The four intersection points of the two parallel pairs are the vertices of the parallelogram:'),
         T('$A' + ptStr(A.x, A.y) + ' = L_1 \\cap L_4$, $B' + ptStr(B.x, B.y) + ' = L_1 \\cap L_3$, $C' + ptStr(C.x, C.y) + ' = L_2 \\cap L_3$, $D' + ptStr(D.x, D.y) + ' = L_2 \\cap L_4$.'),
-        T('Step 2 ŌĆö Two adjacent edge vectors at $A$ are:'),
+        T('Step 2 — Two adjacent edge vectors at $A$ are:'),
         T('$\\vec{AB} = (' + B.x + ' - (' + A.x + '), ' + B.y + ' - (' + A.y + ')) = (' + dx1 + ', ' + dy1 + ')$, and'),
         T('$\\vec{AD} = (' + D.x + ' - (' + A.x + '), ' + D.y + ' - (' + A.y + ')) = (' + dx2 + ', ' + dy2 + ')$.'),
-        T('Step 3 ŌĆö For a parallelogram with adjacent edge vectors $(u_1, u_2)$ and $(v_1, v_2)$, the area equals the magnitude of the 2D cross product: $\\text{Area} = |u_1 v_2 - u_2 v_1|$.'),
+        T('Step 3 — For a parallelogram with adjacent edge vectors $(u_1, u_2)$ and $(v_1, v_2)$, the area equals the magnitude of the 2D cross product: $\\text{Area} = |u_1 v_2 - u_2 v_1|$.'),
         T('So $\\text{Area} = |(' + dx1 + ')(' + dy2 + ') - (' + dx2 + ')(' + dy1 + ')| = |' + nStr(p1) + ' - (' + nStr(p2) + ')| = |' + nStr(diff) + '| = ' + area + '$.') ]);
   }
 };
@@ -3131,19 +3165,19 @@ const tMidpointPerpToLineChallenge = {
         T('(i) Find the equation of $l$, giving your answer in the form $ax + by + c = 0$, where $a$, $b$ and $c$ are integers.'),
         T('(ii) Find the coordinates of the point of intersection between $l$ and the line $' + givenEq + '$.') ],
       [{ text: '(i) $' + ansEq + '$   (ii) $' + ptFracStr(xi, yi) + '$' }],
-      [ T('(i) Step 1 ŌĆö Find the midpoint $M$ of $AB$:'),
+      [ T('(i) Step 1 — Find the midpoint $M$ of $AB$:'),
         T('$M = \\left(\\frac{' + x1 + ' + (' + x2 + ')}{2}, \\frac{' + y1 + ' + (' + y2 + ')}{2}\\right) = ' + ptFracStr(mx2/2, my2/2) + '$.'),
-        T('Step 2 ŌĆö Rearrange the given line $' + givenEq + '$ into the form $y = mx + c$ to read off its gradient:'),
+        T('Step 2 — Rearrange the given line $' + givenEq + '$ into the form $y = mx + c$ to read off its gradient:'),
         T('$' + lineEqStr(-a/b, -c/b) + '$, so the gradient of the given line is $' + gradientStr(-a/b) + '$.'),
-        T('Step 3 ŌĆö The line $l$ is perpendicular to the given line, so its gradient is the negative reciprocal of $' + gradientStr(-a/b) + '$:'),
+        T('Step 3 — The line $l$ is perpendicular to the given line, so its gradient is the negative reciprocal of $' + gradientStr(-a/b) + '$:'),
         T('$m_l = ' + gradientStr(b/a) + '$.'),
-        T('Step 4 ŌĆö Use the point-slope form $y - y_1 = m(x - x_1)$ with the midpoint $M' + ptFracStr(mx2/2, my2/2) + '$ and gradient $m = ' + gradientStr(b/a) + '$:'),
+        T('Step 4 — Use the point-slope form $y - y_1 = m(x - x_1)$ with the midpoint $M' + ptFracStr(mx2/2, my2/2) + '$ and gradient $m = ' + gradientStr(b/a) + '$:'),
         T('$y - (' + fracOrIntStr(my2/2) + ') = ' + gradientStr(b/a) + '\\left(x - (' + fracOrIntStr(mx2/2) + ')\\right)$.'),
         T('Expanding and rearranging to integer coefficients gives $' + ansEq + '$.'),
-        T('(ii) Step 1 ŌĆö The point of intersection lies on both the given line and $l$, so its coordinates satisfy:'),
+        T('(ii) Step 1 — The point of intersection lies on both the given line and $l$, so its coordinates satisfy:'),
         T('$' + givenEq + '$   and   $' + ansEq + '$.'),
-        T('Step 2 ŌĆö Solve these two equations simultaneously. Eliminating one variable gives $x = ' + fracOrIntStr(xi) + '$; back-substituting gives $y = ' + fracOrIntStr(yi) + '$.'),
-        T('Step 3 ŌĆö So the point of intersection is $' + ptFracStr(xi, yi) + '$.') ]);
+        T('Step 2 — Solve these two equations simultaneously. Eliminating one variable gives $x = ' + fracOrIntStr(xi) + '$; back-substituting gives $y = ' + fracOrIntStr(yi) + '$.'),
+        T('Step 3 — So the point of intersection is $' + ptFracStr(xi, yi) + '$.') ]);
   }
 };
 
@@ -3396,25 +3430,25 @@ const tCircleMultiPartStandard = {
         T('(iii) Calculate the length $CP$ and hence determine whether $P$ lies inside or outside the circle.'),
         T('(iv) Determine algebraically whether the line with equation $y = ' + mStr + 'x$ meets the circle.') ],
       [{ text: '(i) Centre $' + ptStr(a, b) + '$, diam $= ' + (2*r) + '$  (ii) $' + lineCP + '$  (iii) $CP = ' + cpExact + '$, so $P$ is ' + pos + '  (iv) ' + intTxt }],
-      [ T('(i) Step 1 ŌĆö The equation is already in the standard form $(x - h)^2 + (y - k)^2 = r^2$.'),
+      [ T('(i) Step 1 — The equation is already in the standard form $(x - h)^2 + (y - k)^2 = r^2$.'),
         T('Comparing with the given equation, the centre is $C' + ptStr(a, b) + '$ and the radius is $' + r + '$.'),
-        T('Step 2 ŌĆö The diameter is twice the radius, so the diameter $= 2 \\times ' + r + ' = ' + (2*r) + '$.'),
-        T('(ii) Step 1 ŌĆö Find the gradient of $CP$ using $m = \\frac{y_2 - y_1}{x_2 - x_1}$:'),
+        T('Step 2 — The diameter is twice the radius, so the diameter $= 2 \\times ' + r + ' = ' + (2*r) + '$.'),
+        T('(ii) Step 1 — Find the gradient of $CP$ using $m = \\frac{y_2 - y_1}{x_2 - x_1}$:'),
         T('$m_{CP} = \\frac{' + py + ' - (' + b + ')}{' + px + ' - (' + a + ')} = ' + gradientStr(mCP) + '$.'),
-        T('Step 2 ŌĆö Use the point-slope form $y - y_1 = m(x - x_1)$ with the point $C' + ptStr(a, b) + '$:'),
+        T('Step 2 — Use the point-slope form $y - y_1 = m(x - x_1)$ with the point $C' + ptStr(a, b) + '$:'),
         T('$y - (' + b + ') = ' + gradientStr(mCP) + '(x - (' + a + '))$.'),
         T('Expanding and rearranging gives $' + lineCP + '$.'),
-        T('(iii) Step 1 ŌĆö Apply the distance formula to find $CP$:'),
+        T('(iii) Step 1 — Apply the distance formula to find $CP$:'),
         T('$CP = \\sqrt{(' + px + ' - (' + a + '))^2 + (' + py + ' - (' + b + '))^2} = \\sqrt{' + dist2 + '} = ' + cpExact + '$.'),
-        T('Step 2 ŌĆö Compare $CP$ with the radius $r = ' + r + '$.'),
+        T('Step 2 — Compare $CP$ with the radius $r = ' + r + '$.'),
         T('Since $' + cpExact + ' ' + (dist2 < r*r ? '<' : '>') + ' ' + r + '$, the point $P$ lies ' + pos + ' the circle.'),
-        T('(iv) Step 1 ŌĆö Substitute $y = ' + mStr + 'x$ into the circle equation $' + eq + '$:'),
+        T('(iv) Step 1 — Substitute $y = ' + mStr + 'x$ into the circle equation $' + eq + '$:'),
         T('$' + substEq + '$.'),
-        T('Step 2 ŌĆö Expand both squares and collect the terms in $x$. This gives the quadratic'),
+        T('Step 2 — Expand both squares and collect the terms in $x$. This gives the quadratic'),
         T('$' + A + 'x^2 ' + (B >= 0 ? '+ ' + B : MINUS + ' ' + Math.abs(B)) + 'x ' + (C >= 0 ? '+ ' + C : MINUS + ' ' + Math.abs(C)) + ' = 0$.'),
-        T('Step 3 ŌĆö Compute the discriminant $\\Delta = B^2 - 4AC$ with $A = ' + A + '$, $B = ' + B + '$, $C = ' + C + '$:'),
+        T('Step 3 — Compute the discriminant $\\Delta = B^2 - 4AC$ with $A = ' + A + '$, $B = ' + B + '$, $C = ' + C + '$:'),
         T('$\\Delta = (' + B + ')^2 - 4(' + A + ')(' + C + ') = ' + disc + '$.'),
-        T('Step 4 ŌĆö Since $\\Delta ' + discStr + '$, ' + intTxt.charAt(0).toLowerCase() + intTxt.slice(1)) ]);
+        T('Step 4 — Since $\\Delta ' + discStr + '$, ' + intTxt.charAt(0).toLowerCase() + intTxt.slice(1)) ]);
   }
 };
 
@@ -3910,19 +3944,19 @@ const tRightAngledCircumcircle = {
         T('(i) Show that this triangle is right-angled and state whether the right angle is at $A$, $B$ or $C$.'),
         T('(ii) The points $A$, $B$ and $C$ lie on the circumference of a circle. Find the equation of the circle in the form $x^2 + y^2 + ax + by + c = 0$.') ],
       [{ text: '(i) Right angle at $' + rightAngle + '$. (ii) $' + eqStr + '$' }],
-      [ T('(i) Step 1 ŌĆö Compute the three squared side lengths using $d^2 = (x_2 - x_1)^2 + (y_2 - y_1)^2$:'),
+      [ T('(i) Step 1 — Compute the three squared side lengths using $d^2 = (x_2 - x_1)^2 + (y_2 - y_1)^2$:'),
         T('$AB^2 = ' + dAB + '$, $BC^2 = ' + dBC + '$, $AC^2 = ' + dAC + '$.'),
-        T('Step 2 ŌĆö Apply the converse of Pythagoras by checking whether the sum of the two smaller squared lengths equals the largest:'),
+        T('Step 2 — Apply the converse of Pythagoras by checking whether the sum of the two smaller squared lengths equals the largest:'),
         T('$' + side1 + ' + ' + side2 + ' = ' + hyp2 + '$.'),
-        T('This confirms that the triangle is right-angled, with the right angle opposite the longest side ŌĆö at $' + rightAngle + '$.'),
-        T('(ii) Step 1 ŌĆö Recall the circle theorem that the angle in a semicircle is a right angle. Reversing this, the hypotenuse of any right-angled triangle is a diameter of its circumcircle.'),
-        T('Step 2 ŌĆö The circumcentre is therefore the midpoint of the hypotenuse. Since the right angle is at $' + rightAngle + '$, the hypotenuse joins the other two vertices, and its midpoint is:'),
+        T('This confirms that the triangle is right-angled, with the right angle opposite the longest side — at $' + rightAngle + '$.'),
+        T('(ii) Step 1 — Recall the circle theorem that the angle in a semicircle is a right angle. Reversing this, the hypotenuse of any right-angled triangle is a diameter of its circumcircle.'),
+        T('Step 2 — The circumcentre is therefore the midpoint of the hypotenuse. Since the right angle is at $' + rightAngle + '$, the hypotenuse joins the other two vertices, and its midpoint is:'),
         T('$C\\left(' + MxStr + ', ' + MyStr + '\\right)$'),
-        T('Step 3 ŌĆö Compute the radius squared as the squared distance from the centre $C$ to any one of the three vertices, for instance $' + ptStr(oppA.x, oppA.y) + '$:'),
+        T('Step 3 — Compute the radius squared as the squared distance from the centre $C$ to any one of the three vertices, for instance $' + ptStr(oppA.x, oppA.y) + '$:'),
         T('$r^2 = ' + R2Str + '$'),
-        T('Step 4 ŌĆö Substitute the centre and radius into the standard form $(x - h)^2 + (y - k)^2 = r^2$, with $(h, k) = \\left(' + MxStr + ', ' + MyStr + '\\right)$:'),
+        T('Step 4 — Substitute the centre and radius into the standard form $(x - h)^2 + (y - k)^2 = r^2$, with $(h, k) = \\left(' + MxStr + ', ' + MyStr + '\\right)$:'),
         T('$' + xSq + ' + ' + ySq + ' = ' + R2Str + '$'),
-        T('Step 5 ŌĆö Expand each squared bracket and collect the constant terms. Writing $a = -2h$, $b = -2k$, $c = h^2 + k^2 - r^2$ gives the required form $x^2 + y^2 + ax + by + c = 0$:'),
+        T('Step 5 — Expand each squared bracket and collect the constant terms. Writing $a = -2h$, $b = -2k$, $c = h^2 + k^2 - r^2$ gives the required form $x^2 + y^2 + ax + by + c = 0$:'),
         T('$' + eqStr + '$.') ]);
   }
 };
@@ -4080,12 +4114,12 @@ const tCircleAxesRightTriangle = {
         T('(ii) Show that the triangle formed by these points (and the origin) is right-angled.'),
         T('(iii) Find the area of this triangle.') ],
       [{ text: '(i) $(0,0)$, $(' + xInt + ', 0)$ and $(0, ' + yInt + ')$  (ii) See proof.  (iii) Area $= ' + areaStr + '$' }],
-      [ T('(i) Step 1 ŌĆö To find where the circle crosses the $x$-axis, set $y = 0$ in the equation of $C$:'),
+      [ T('(i) Step 1 — To find where the circle crosses the $x$-axis, set $y = 0$ in the equation of $C$:'),
         T('$x^2 ' + aSigned + 'x = 0$.'),
-        T('Step 2 ŌĆö Factorise the left-hand side by taking $x$ out as a common factor:'),
+        T('Step 2 — Factorise the left-hand side by taking $x$ out as a common factor:'),
         T('$x(x ' + aSigned + ') = 0$, so $x = 0$ or $x = ' + xInt + '$.'),
         T('This gives the two $x$-axis crossings $(0, 0)$ and $(' + xInt + ', 0)$.'),
-        T('Step 3 ŌĆö To find where the circle crosses the $y$-axis, set $x = 0$ in the equation of $C$:'),
+        T('Step 3 — To find where the circle crosses the $y$-axis, set $x = 0$ in the equation of $C$:'),
         T('$y^2 ' + bSigned + 'y = 0$.'),
         T('Factorising: $y(y ' + bSigned + ') = 0$, so $y = 0$ or $y = ' + yInt + '$.'),
         T('This gives the two $y$-axis crossings $(0, 0)$ and $(0, ' + yInt + ')$.'),
@@ -4904,7 +4938,7 @@ const tMultiPartVerifyAndIntersect = {
 const tMultiPartMidpointCondition = {
   id: 'line-midpoint-condition', strand: 'S9', difficulty: 2,
   gen(){
-    let xA, yA, xB, yB, P, Q, R, ok = false;
+    let xA, yA, xB, yB, pCoef, qCoef, rCoef, ok = false;
     for (let tries = 0; tries < 300 && !ok; tries++){
       xA = ri(-5, 5); yA = ri(-5, 5);
       xB = ri(-5, 5); yB = ri(-5, 5);
@@ -4912,12 +4946,12 @@ const tMultiPartMidpointCondition = {
       if ((xA + xB) % 2 !== 0) continue;
       if ((yA + yB) % 2 !== 0) continue;
 
-      P = pick([1, 2, 3, -1, -2, -3]);
-      Q = pick([1, 2, 3, -1, -2, -3]);
-      if (gcd(Math.abs(P), Math.abs(Q)) !== 1) continue;
+      pCoef = pick([1, 2, 3, -1, -2, -3]);
+      qCoef = pick([1, 2, 3, -1, -2, -3]);
+      if (gcd(Math.abs(pCoef), Math.abs(qCoef)) !== 1) continue;
 
       const mx = (xA + xB) / 2, my = (yA + yB) / 2;
-      R = P*mx + Q*my;
+      rCoef = pCoef*mx + qCoef*my;
       ok = true;
     }
     if (!ok) return tMultiPartMidpointCondition.gen();
@@ -4958,11 +4992,11 @@ const tMultiPartMidpointCondition = {
     if (pPerp < 0) { pPerp = -pPerp; qPerp = -qPerp; rPerp = -rPerp; }
 
     const perpEq = lineGeneralStr(pPerp, qPerp, rPerp);
-    const midpointLine = lineStandardStr(P, Q, R);
+    const midpointLine = lineStandardStr(pCoef, qCoef, rCoef);
     const lineAB = lineStandardStr(a1, b1, c1);
     const lineL2 = lineStandardStr(a2, b2, c2);
 
-    return Q('mpmc|' + P+'|'+Q+'|'+R+'|'+xA+'|'+yA+'|'+xB+'|'+yB+'|'+a2+'|'+b2+'|'+c2+'|'+xC+'|'+yC,
+    return Q('mpmc|' + pCoef+'|'+qCoef+'|'+rCoef+'|'+xA+'|'+yA+'|'+xB+'|'+yB+'|'+a2+'|'+b2+'|'+c2+'|'+xC+'|'+yC,
       [ T('The point $A$ has coordinates $' + ptStr(xA, yA) + '$ and the point $B$ has coordinates $' + ptStr(xB, 'k') + '$.'),
         T('The midpoint of $AB$ lies on the line with equation $' + midpointLine + '$.'),
         T('(a) Find the value of $k$.'),
@@ -5049,21 +5083,21 @@ const tMultiPartFromPerpendicular = {
         T('(d) Find the coordinates of the midpoint of $AB$.'),
         T('(e) The line $AB$ intersects the line $' + lineL2 + '$ at the point $C$. Find the coordinates of $C$.') ],
       [{ text: '(a) $m = ' + mABStr + '$  (b) $' + lineAB + '$  (c) $B' + ptStr(xB, yB) + '$  (d) $M' + ptFracStr(mx, my) + '$  (e) $C' + ptStr(xC, yC) + '$' }],
-      [ T('(a) Step 1 ŌĆö Rearrange the equation of $L$ into the form $y = mx + c$ to read off its gradient:'),
+      [ T('(a) Step 1 — Rearrange the equation of $L$ into the form $y = mx + c$ to read off its gradient:'),
         T('$' + perpEq + '$ rearranges to $' + lineEqStr(-pL/qL, -rL/qL) + '$, so the gradient of $L$ is $' + mLStr + '$.'),
-        T('Step 2 ŌĆö $AB$ is perpendicular to $L$, so the product of their gradients is $-1$. The gradient of $AB$ is therefore the negative reciprocal of $' + mLStr + '$:'),
+        T('Step 2 — $AB$ is perpendicular to $L$, so the product of their gradients is $-1$. The gradient of $AB$ is therefore the negative reciprocal of $' + mLStr + '$:'),
         T('$m_{AB} = ' + mABStr + '$.'),
-        T('(b) Step 1 ŌĆö Use the point-slope form $y - y_1 = m(x - x_1)$ with the point $A' + ptStr(xA, yA) + '$ and gradient $m = ' + mABStr + '$:'),
+        T('(b) Step 1 — Use the point-slope form $y - y_1 = m(x - x_1)$ with the point $A' + ptStr(xA, yA) + '$ and gradient $m = ' + mABStr + '$:'),
         T('$y - (' + nStr(yA) + ') = ' + mABStr + '\\left(x - (' + nStr(xA) + ')\\right)$.'),
-        T('Step 2 ŌĆö Expand the bracket, multiply through by the denominator of the gradient to clear any fractions, and rearrange so that the coefficients of $x$ and $y$ are integers:'),
+        T('Step 2 — Expand the bracket, multiply through by the denominator of the gradient to clear any fractions, and rearrange so that the coefficients of $x$ and $y$ are integers:'),
         T('$' + lineAB + '$.'),
         T('(c) Since $B$ lies on $AB$, its coordinates satisfy the equation of $AB$. Substituting $x = ' + xB + '$ into $' + lineAB + '$ gives a linear equation in $y$; solving it gives $y = ' + nStr(yB) + '$.'),
         T('So $B = ' + ptStr(xB, yB) + '$.'),
         T('(d) $M$ is the midpoint of $AB$, so its coordinates are the average of the coordinates of $A$ and $B$:'),
         T('$M = \\left(\\frac{' + xA + ' + (' + xB + ')}{2}, \\frac{' + yA + ' + (' + yB + ')}{2}\\right) = ' + ptFracStr(mx, my) + '$.'),
-        T('(e) Step 1 ŌĆö The point $C$ lies on both $AB$ and the second line, so its coordinates satisfy both equations simultaneously:'),
+        T('(e) Step 1 — The point $C$ lies on both $AB$ and the second line, so its coordinates satisfy both equations simultaneously:'),
         T('$' + lineAB + '$   and   $' + lineL2 + '$.'),
-        T('Step 2 ŌĆö Solve this pair of simultaneous equations (for example, by eliminating one variable). This gives $x = ' + nStr(xC) + '$; back-substituting into either equation gives $y = ' + nStr(yC) + '$.'),
+        T('Step 2 — Solve this pair of simultaneous equations (for example, by eliminating one variable). This gives $x = ' + nStr(xC) + '$; back-substituting into either equation gives $y = ' + nStr(yC) + '$.'),
         T('Therefore $C = ' + ptStr(xC, yC) + '$.') ]);
   }
 };
@@ -5262,11 +5296,7 @@ const tRadicalAxisChord = {
     const eq2 = circleEq(a2, b2, r2);
 
     // Radical axis equation in general form
-    let radEq = '';
-    if (Ax !== 0) radEq += (Ax === 1 ? 'x' : Ax === -1 ? MINUS + 'x' : nStr(Ax) + 'x');
-    if (By !== 0) radEq += (radEq ? (By > 0 ? ' + ' : ' ' + MINUS + ' ') : (By === 1 ? '' : By === -1 ? MINUS : nStr(By))) + (Math.abs(By) === 1 ? 'y' : Math.abs(By) + 'y');
-    if (Cc !== 0) radEq += (radEq ? (Cc > 0 ? ' + ' : ' ' + MINUS + ' ') : (Cc === 1 ? '' : Cc === -1 ? MINUS : nStr(Cc))) + Math.abs(Cc);
-    radEq += ' = 0';
+    const radEq = lineGeneralStr(Ax, By, Cc);
 
     const d2 = (a1-a2)**2 + (b1-b2)**2;
     const dist = Math.abs(Ax*a1 + By*b1 + Cc) / Math.sqrt(Ax*Ax + By*By);
@@ -5572,6 +5602,7 @@ function generateSheet(){
     if (!cand) continue;
 
     cand.difficulty = topic.difficulty || 1;
+    cand.level      = topic.difficulty || 1;
     cand.topicId   = topic.id;      // <— add this line
 
     const trial = out.concat([cand]);
@@ -5617,6 +5648,15 @@ function renderMath(text) {
     }
   }
   return html;
+}
+
+/* Turn mark annotations such as [M1] and [A1] into small inline chips. */
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
 }
 
 function drawHTML(pagesItems){
@@ -5828,8 +5868,8 @@ function printAnswersHTML(){
   if (!currentQuestions || currentQuestions.length === 0) return;
 
   /* Absolute URLs so KaTeX loads even when the parent page is file:// */
-  const katexCssURL = new URL('katex/katex.min.css', document.baseURI).href;
-  const katexJsURL  = new URL('katex/katex.min.js',  document.baseURI).href;
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
 
   const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -5844,15 +5884,17 @@ function printAnswersHTML(){
     const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
 
     let entry = '<div class="qa-entry">';
-    entry += '<span class="qa-num">' + (i+1) + '.</span>';
+    const qLevel = q.level || 1;
+    const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
+    entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
     entry += '<div class="qa-body">';
     if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
 
     if (showSolution){
-      entry += '<div class="qa-sol-label">Solution:</div>';
+      entry += '<div class="qa-sol-label">Worked solution</div>';
       for (const b of q.solution){
         if (b.type === 'text'){
-          entry += '<div class="qa-sol-step">' + renderMath(b.text) + '</div>';
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
         }
       }
     }
@@ -5874,10 +5916,14 @@ function printAnswersHTML(){
     '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
     '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
     '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-num.lv2 { color: #2f9e44; }\n' +
+    '  .qa-num.lv3 { color: #1565c0; }\n' +
+    '  .qa-num.lv4 { color: #c62828; }\n' +
     '  .qa-body { flex: 1; min-width: 0; }\n' +
     '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
     '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
     '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
     '  .katex { font-size: 1.03em; }\n' +
     '  @media screen {\n' +
     '    body { background: #eef2f7; }\n' +
@@ -5894,16 +5940,11 @@ function printAnswersHTML(){
     '</style>\n' +
     '</head>\n' +
     '<body>\n' +
-    '<div class="print-bar"><button onclick="window.print()">🖨️ Print / Save as PDF</button></div>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
     '<div class="qa-container">\n' +
     '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
     entriesHTML +
     '</div>\n' +
-    '<script>\n' +
-    '  window.addEventListener("load", function(){\n' +
-    '    setTimeout(function(){ try { window.print(); } catch(e) {} }, 500);\n' +
-    '  });\n' +
-    '<\/script>\n' +
     '</body>\n' +
     '</html>';
 
