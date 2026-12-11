@@ -1,0 +1,3595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2 Chapter 4 Sequences and Series Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:var(--accent); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text],.toolbar select{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar select{min-width:150px; cursor:pointer;}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .tx .katex{line-height:1; font-size:1.1em; vertical-align:baseline;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; color:#fff; background:var(--accent); border-radius:20px;
+    padding:2px 7px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">A2 Chapter 4 Sequences and Series</span>
+  <span class="tb-new">New questions</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="Sequences and Series" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <label>Level
+    <select id="levelSelect">
+      <option value="all">All levels</option>
+      <option value="1">Level 1 — black</option>
+      <option value="2">Level 2 — green</option>
+      <option value="3">Level 3 — blue</option>
+      <option value="4">Level 4 — red</option>
+    </select>
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page worksheet</b> drawn from the A2 sequences and series topic bank.
+  Use the <b>Level</b> menu to choose a difficulty; question numbers are
+  black, green, blue and red for levels 1, 2, 3 and 4. Answers appear on the right
+  when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes full
+  worked solutions. Add <kbd>?seed=12345&amp;level=2</kbd> to the URL to
+  reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+
+/* ============================================================
+   Formatting helpers
+   ============================================================ */
+function logTex(base, arg){ return '\\log_{' + base + '} ' + arg; }
+function logValTex(base, arg, rhs){ return logTex(base, arg) + ' = ' + rhs; }
+function fracTex(num, den){
+  if (den < 0){ num = -num; den = -den; }
+  const g = gcd(num, den) || 1;
+  num /= g; den /= g;
+  if (den === 1) return String(num);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\log_\{([^{}]*)\}/g, 'log_$1')
+    .replace(/\\log_([A-Za-z0-9])/g, 'log_$1')
+    .replace(/\\log/g, 'log')
+    .replace(/\\ln/g, 'ln')
+    .replace(/\^\{\\circ\}/g, 'o')
+    .replace(/\\(sin|cos|tan)/g, '$1')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return approxMathWidth(tok.inner, size, bold) * 1.12 + 2;
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && tok.space && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix + run.text });
+      rx += approxMathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix) items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
+const LEVEL_NAMES = {1:'Level 1 — Black', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.8) - 10; }
+
+/* A line holding a stacked fraction needs more vertical room than a plain line. */
+function lineHeightFor(lineTokens, fs){
+  let h = fs*1.42;
+  for (const tok of lineTokens){
+    if (tok.kind === 'math' && tok.inner){
+      if (tok.inner.indexOf('\\dfrac') !== -1) h = Math.max(h, fs*2.8);
+      else if (tok.inner.indexOf('\\frac') !== -1) h = Math.max(h, fs*2.0);
+    }
+  }
+  return h;
+}
+function drawLines(lines, x, top, fs, items, variant){
+  const lineH = fs*1.42;
+  let cy = top;
+  for (const ln of lines){
+    const h = lineHeightFor(ln, fs);
+    emitRuns(lineToRuns(ln), x, cy + (h - lineH)/2, fs, items, variant);
+    cy += h;
+  }
+  return cy;
+}
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      cursor = drawLines(lines, x, cursor, fs, items, 'normal');
+    }
+    first = false;
+  }
+  return cursor;
+}
+function sumLineHeights(lines, fs){
+  let h = 0;
+  for (const ln of lines) h += lineHeightFor(ln, fs);
+  return h;
+}
+
+function answerBlockMetrics(q, fs){
+  if (q._ansMetrics) return q._ansMetrics;
+  if (!q.answers || !q.answers.length){ q._ansMetrics = { ansFs: fs, lines: [] }; return q._ansMetrics; }
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX - 16;
+  const partWidth = function(str, size){
+    const toks = textToTokens(str);
+    let w = 0;
+    for (let k = 0; k < toks.length; k++){
+      if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
+      w += tokenWidth(toks[k], size, false);
+    }
+    return w;
+  };
+  let ansFs = fs;
+  while (ansFs > fs*0.82 &&
+         q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
+    ansFs -= 0.5;
+  }
+  let lines;
+  if (q.answers.length >= 2){
+    lines = [];
+    for (const a of q.answers){
+      lines = lines.concat(wrapTokens(textToTokens(a.text), ansFs, false, rightW));
+    }
+  } else {
+    const ansStr = q.answers.map(a => a.text).join('   ');
+    lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
+  }
+  q._ansMetrics = { ansFs: ansFs, lines: lines };
+  return q._ansMetrics;
+}
+
+function measureQuestion(q, fs){
+  if (q._measureH !== undefined) return q._measureH;
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  let h = 0;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += sumLineHeights(lines, fs);
+    }
+    first = false;
+  }
+  const ansLayout = answerBlockMetrics(q, fs);
+  if (ansLayout.lines.length){
+    const ansH = fs*0.78 + sumLineHeights(ansLayout.lines, ansLayout.ansFs);
+    if (ansH > h) h = ansH;
+  }
+  q._measureH = h;
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.8;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  const level = q.level || 1;
+  {
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius,
+      color: LEVEL_COLORS[level] || LEVEL_COLORS[2],
+      text: String(index+1), size: fs*0.9 });
+  }
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const ansLayout = answerBlockMetrics(q, fs);
+      drawLines(ansLayout.lines, rightX, contentY, ansLayout.ansFs, items, 'answer');
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function latexBraceGroup(s, open){
+  let depth = 0;
+  for (let i = open; i < s.length; i++){
+    if (s[i] === '{') depth++;
+    else if (s[i] === '}'){
+      depth--;
+      if (depth === 0) return { start: open + 1, end: i, next: i + 1 };
+    }
+  }
+  return null;
+}
+function replaceLatexFracs(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\frac', i)){
+      const o1 = s.indexOf('{', i + 5);
+      if (o1 !== -1){
+        const g1 = latexBraceGroup(s, o1);
+        if (g1){
+          const o2 = s.indexOf('{', g1.next);
+          if (o2 !== -1){
+            const g2 = latexBraceGroup(s, o2);
+            if (g2){
+              const num = replaceLatexFracs(s.slice(g1.start, g1.end));
+              const den = replaceLatexFracs(s.slice(g2.start, g2.end));
+              out += '(' + num + ')/(' + den + ')';
+              i = g2.next;
+              continue;
+            }
+          }
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function replaceLatexSqrts(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\sqrt', i)){
+      let j = i + 5;
+      let index = null;
+      if (s[j] === '['){
+        const close = s.indexOf(']', j);
+        if (close !== -1){ index = s.slice(j + 1, close); j = close + 1; }
+      }
+      if (s[j] === '{'){
+        const g = latexBraceGroup(s, j);
+        if (g){
+          const inner = replaceLatexSqrts(s.slice(g.start, g.end));
+          out += (index === null ? 'sqrt(' + inner + ')' : 'root(' + index + ', ' + inner + ')');
+          i = g.next;
+          continue;
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\dfrac/g, '\\frac');
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    s = replaceLatexFracs(s);
+    s = replaceLatexSqrts(s);
+
+    s = s.replace(/\^\{\\circ\}/g, '°').replace(/\\circ/g, '°');
+    s = s.replace(/\\(sin|cos|tan|log|ln)\b/g, '$1');
+    s = s.replace(/\\cdots/g, '...');
+    s = s.replace(/\\[,;:! ]/g, ' ');
+    /* Sub/superscripts become marker-delimited runs that contentStream
+       draws smaller and lowered/raised: \u0001..\u0002 sub, \u0003..\u0004 sup. */
+    s = s.replace(/_\{([^{}]*)\}/g, '\u0001$1\u0002');
+    s = s.replace(/_([A-Za-z0-9])/g, '\u0001$1\u0002');
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\iff/g, '<=>');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([^{}]*)\}/g, '\u0003$1\u0004');
+    s = s.replace(/\^([A-Za-z0-9])/g, '\u0003$1\u0004');
+    s = s.replace(/[{}]/g, '');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      const cleaned = cleanLatexForPdf(it.s);
+      if (/[\u0001-\u0004]/.test(cleaned)){
+        /* Segmented run: Tj advances the text position, so sub/superscripts
+           only need a smaller font and a text rise (Ts). */
+        let op = 'BT ' + it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td';
+        let mode = 0, buf = '';
+        const flush = function(){
+          if (!buf) return;
+          const sz = mode ? it.size * 0.7 : it.size;
+          const rise = mode === 1 ? -it.size * 0.2 : (mode === 2 ? it.size * 0.38 : 0);
+          op += ' /' + font + ' ' + sz.toFixed(2) + ' Tf ' + rise.toFixed(2) + ' Ts (' + pdfEsc(buf) + ') Tj';
+          buf = '';
+        };
+        for (const ch of cleaned){
+          if (ch === '\u0001' || ch === '\u0003'){ flush(); mode = ch === '\u0001' ? 1 : 2; }
+          else if (ch === '\u0002' || ch === '\u0004'){ flush(); mode = 0; }
+          else buf += ch;
+        }
+        flush();
+        ops.push(op + ' 0 Ts ET');
+      } else {
+        ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+          it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(cleaned) + ') Tj ET');
+      }
+    } else if (it.t === 'badge'){
+      const col = it.color || LEVEL_COLORS[2];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   SEQUENCES AND SERIES QUESTION BANK
+   Stage 1 — black badge (level 1): textbook exercise style,
+   with rich, creative and original-angle variants.
+   ============================================================ */
+
+/* ---------- Exact fraction arithmetic ---------- */
+function Fr(n, d){
+  if (d === undefined) d = 1;
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(n, d) || 1;
+  return { n: n / g, d: d / g };
+}
+function toFr(x){
+  if (typeof x === 'object') return x;
+  if (Number.isInteger(x)) return Fr(x, 1);
+  return Fr(Math.round(x * 10000), 10000);
+}
+function frAdd(a, b){ a = toFr(a); b = toFr(b); return Fr(a.n*b.d + b.n*a.d, a.d*b.d); }
+function frSub(a, b){ a = toFr(a); b = toFr(b); return Fr(a.n*b.d - b.n*a.d, a.d*b.d); }
+function frMul(a, b){ a = toFr(a); b = toFr(b); return Fr(a.n*b.n, a.d*b.d); }
+function frDiv(a, b){ a = toFr(a); b = toFr(b); if (b.n === 0) return null; return Fr(a.n*b.d, a.d*b.n); }
+function frNeg(a){ a = toFr(a); return Fr(-a.n, a.d); }
+function frAbs(a){ a = toFr(a); return Fr(Math.abs(a.n), a.d); }
+function frEq(a, b){ a = toFr(a); b = toFr(b); return a.n === b.n && a.d === b.d; }
+function frIsInt(a){ return toFr(a).d === 1; }
+function frVal(a){ a = toFr(a); return a.n / a.d; }
+function frPow(a, k){ let r = Fr(1); for (let i = 0; i < k; i++) r = frMul(r, a); return r; }
+function frTermDigits(a){
+  let d = a.d, k2 = 0, k5 = 0;
+  while (d % 2 === 0){ d /= 2; k2++; }
+  while (d % 5 === 0){ d /= 5; k5++; }
+  return d === 1 ? Math.max(k2, k5) : -1;
+}
+/* TeX for a number. mode 'dec' shows terminating values as decimals. */
+function fx(x, mode){
+  const a = toFr(x);
+  if (a.d === 1) return String(a.n);
+  if (mode === 'dec'){
+    const k = frTermDigits(a);
+    if (k >= 0 && k <= 6) return (a.n / a.d).toFixed(k);
+  }
+  return (a.n < 0 ? '-' : '') + '\\frac{' + Math.abs(a.n) + '}{' + a.d + '}';
+}
+/* ' + 3' / ' - 3' (empty for zero) */
+function signed(x, mode){
+  const a = toFr(x);
+  if (a.n === 0) return '';
+  return (a.n < 0 ? ' - ' : ' + ') + fx(frAbs(a), mode);
+}
+/* coefficient in front of a symbol: 1 -> 'v', -1 -> '-v' */
+function coefTex(x, v, mode){
+  const a = toFr(x);
+  if (a.d === 1 && a.n === 1) return v;
+  if (a.d === 1 && a.n === -1) return '-' + v;
+  return fx(a, mode) + v;
+}
+/* signed coefficient term for the middle of an expression */
+function signedCoef(x, v, mode){
+  const a = toFr(x);
+  if (a.n === 0) return '';
+  return (a.n < 0 ? ' - ' : ' + ') + coefTex(frAbs(a), v, mode);
+}
+function par(t){ return (t.charAt(0) === '-') ? '\\left(' + t + '\\right)' : t; }
+function parPow(t){ return (t.charAt(0) === '-' || t.indexOf('\\frac') !== -1 || t.indexOf('.') !== -1) ? '\\left(' + t + '\\right)' : t; }
+function ordinal(n){
+  const s = ['th','st','nd','rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+/* approximate decimal display (calculator answers) */
+function approxNum(v, dp){
+  dp = (dp === undefined) ? 4 : dp;
+  const r = Number(v.toFixed(dp));
+  const s = (Object.is(r, -0) ? 0 : r).toString();
+  return { tex: s, exact: Math.abs(r - v) < 1e-9 };
+}
+function eqOrApprox(v, dp){ const a = approxNum(v, dp); return (a.exact ? ' = ' : ' \\approx ') + a.tex; }
+
+function seqPart(id, text, ans, sol){ return { id: id, text: text, ans: ans, sol: sol }; }
+function pickDistinct(arr, n){ return shuffle(arr.slice()).slice(0, n); }
+function termsAns(terms, mode){ return terms.map(function(t){ return '$' + fx(t, mode) + '$'; }).join(', '); }
+function texList(list){ return list.map(function(t){ return '$' + t + '$'; }).join(', '); }
+
+const PART_LABELS = ['a', 'b', 'c', 'd'];
+function buildThreePartQuestion(intro, parts, prefix, note){
+  const labels = PART_LABELS;
+  const blocks = [ T(intro) ];
+  parts.forEach(function(p, i){
+    blocks.push(T('(' + labels[i] + ') ' + p.text));
+    if (p.text2) blocks.push(T(p.text2));
+  });
+  const answers = parts.map(function(p, i){
+    return { text:'(' + labels[i] + ') ' + p.ans };
+  });
+  const solution = [];
+  if (note) solution.push(T(note));
+  parts.forEach(function(p, i){
+    p.sol.forEach(function(s, j){
+      solution.push(T((j === 0 ? '(' + labels[i] + ') ' : '') + s));
+    });
+  });
+  return Q(prefix + '|' + parts.map(function(p){ return p.id; }).join('~'),
+    blocks, answers, solution);
+}
+/* Run makers in random order until three distinct parts exist. */
+function partsFromMakers(makers, n, first){
+  n = n || 3;
+  const parts = [], ids = new Set(), anss = new Set();
+  const tryMaker = function(m){
+    for (let t = 0; t < 6; t++){
+      const p = m();
+      if (p && !ids.has(p.id) && !anss.has(p.ans)){ ids.add(p.id); anss.add(p.ans); parts.push(p); return true; }
+    }
+    return false;
+  };
+  if (first){ tryMaker(first); }
+  for (const m of shuffle(makers.filter(function(x){ return x !== first; }))){
+    if (parts.length >= n) break;
+    tryMaker(m);
+  }
+  return parts.length >= n ? parts.slice(0, n) : null;
+}
+
+/* ============================================================
+   Term-to-term rules
+   rule.tex uses '@' for the current term (u_n);
+   rule.next(u, n) gives u_{n+1} (or null);
+   rule.sub(P, u, n, mode) gives the substituted working.
+   ============================================================ */
+function okFr(v){ return v && Math.abs(v.n) <= 200000 && v.d <= 2000; }
+function iterateRule(rule, u1, count){
+  const terms = [toFr(u1)];
+  for (let n = 1; n < count; n++){
+    const v = rule.next(terms[n-1], n);
+    if (!okFr(v)) return null;
+    terms.push(v);
+  }
+  return terms;
+}
+function rAdd(d, mode){
+  d = toFr(d);
+  return { tex:'@' + signed(d, mode),
+    next:function(u){ return frAdd(u, d); },
+    sub:function(P){ return P + signed(d, mode); } };
+}
+function rAffine(a, b, mode){
+  a = toFr(a); b = toFr(b);
+  return { tex: coefTex(a, '@', mode) + signed(b, mode),
+    next:function(u){ return frAdd(frMul(a, u), b); },
+    sub:function(P){ return fx(a, mode) + ' \\times ' + par(P) + signed(b, mode); } };
+}
+function rMul(r, mode){
+  r = toFr(r);
+  return { tex: coefTex(r, '@', mode),
+    next:function(u){ return frMul(r, u); },
+    sub:function(P){ return fx(r, mode) + ' \\times ' + par(P); } };
+}
+function rSquarePlus(c){
+  return { tex:'@^{2}' + signed(c),
+    next:function(u){ return frAdd(frMul(u, u), c); },
+    sub:function(P){ return parPow(P) + '^{2}' + signed(c); } };
+}
+function rPlusKn(k){
+  return { tex:'@ + ' + (k === 1 ? 'n' : k + 'n'), usesN:true,
+    next:function(u, n){ return frAdd(u, k*n); },
+    sub:function(P, u, n){ return P + ' + ' + (k === 1 ? n : k + ' \\times ' + n); } };
+}
+function rTimesNext(){
+  return { tex:'(n + 1)@', usesN:true,
+    next:function(u, n){ return frMul(u, n + 1); },
+    sub:function(P, u, n){ return (n + 1) + ' \\times ' + par(P); } };
+}
+function rFracPlus(k){
+  return { tex:'\\frac{@ + ' + k + '}{@}',
+    next:function(u){ return frDiv(frAdd(u, k), u); },
+    sub:function(P, u){
+      let s = '\\dfrac{' + P + ' + ' + k + '}{' + P + '}';
+      if (!frIsInt(u)) s += ' = ' + fx(frAdd(u, k)) + ' \\div ' + par(fx(u));
+      return s;
+    } };
+}
+function rNegRecip(k){
+  return { tex:'-\\frac{' + k + '}{@}',
+    next:function(u){ const r = frDiv(k, u); return r ? frNeg(r) : null; },
+    sub:function(P, u){
+      let s = '-\\dfrac{' + k + '}{' + P + '}';
+      if (!frIsInt(u)) s += ' = -' + k + ' \\div ' + par(P);
+      return s;
+    } };
+}
+function rKOverPlus1(k){
+  return { tex:'\\frac{' + k + '}{@ + 1}',
+    next:function(u){ return frDiv(k, frAdd(u, 1)); },
+    sub:function(P, u){
+      const den = frAdd(u, 1);
+      let s = '\\dfrac{' + k + '}{' + P + ' + 1}';
+      if (!frIsInt(u)) s += ' = ' + k + ' \\div ' + par(fx(den));
+      return s;
+    } };
+}
+function rOneMinusRecip(){
+  return { tex:'1 - \\frac{1}{@}',
+    next:function(u){ const r = frDiv(1, u); return r ? frSub(1, r) : null; },
+    sub:function(P, u){
+      const u0 = toFr(u);
+      return '1 - \\dfrac{1}{' + P + '}' + ((!frIsInt(u0) || u0.n < 0) ? ' = 1' + signed(frNeg(frDiv(1, u0))) : '');
+    } };
+}
+function rRecipOneMinus(){
+  return { tex:'\\frac{1}{1 - @}',
+    next:function(u){ return frDiv(1, frSub(1, u)); },
+    sub:function(P, u){
+      const den = frSub(1, u);
+      const mid = frIsInt(den) ? ((den.n < 0 || den.n === 1) ? ' = \\dfrac{1}{' + fx(den) + '}' : '') : ' = 1 \\div ' + par(fx(den));
+      return '\\dfrac{1}{1 - ' + par(P) + '}' + mid;
+    } };
+}
+function rScaledFrac(a, b){
+  return { tex:'\\frac{' + a + '@}{@ + ' + b + '}',
+    next:function(u){ return frDiv(frMul(a, u), frAdd(u, b)); },
+    sub:function(P, u){
+      const num = frMul(a, u), den = frAdd(u, b);
+      let s = '\\dfrac{' + a + ' \\times ' + par(P) + '}{' + P + ' + ' + b + '}';
+      if (frIsInt(num) && frIsInt(den)){ if (den.n === 1 || gcd(num.n, den.n) > 1) s += ' = \\dfrac{' + fx(num) + '}{' + fx(den) + '}'; }
+      else s += ' = ' + par(fx(num)) + ' \\div ' + par(fx(den));
+      return s;
+    } };
+}
+function rCMinus(c){
+  return { tex: c + ' - @',
+    next:function(u){ return frSub(c, u); },
+    sub:function(P){ return c + ' - ' + par(P); } };
+}
+
+function ruleTex(rule, v){ return rule.tex.replace(/@/g, v + '_n'); }
+function ruleStmt(rule, v, idx, val, mode){
+  return '$' + v + '_{n+1} = ' + ruleTex(rule, v) + ',\\ \\ ' + v + '_{' + idx + '} = ' + fx(val, mode) + '$';
+}
+function forwardLines(rule, terms, v, mode, fromIdx){
+  const lines = [];
+  for (let i = 1; i < terms.length; i++){
+    const n = fromIdx + i - 1;
+    const chain = rule.sub(fx(terms[i-1], mode), terms[i-1], n, mode);
+    lines.push((rule.usesN ? 'With $n = ' + n + '$: ' : '') +
+      '$' + v + '_{' + (n + 1) + '} = ' + chain + ' = ' + fx(terms[i], mode) + '$');
+  }
+  return lines;
+}
+function allSame(terms){ return terms.every(function(t){ return frEq(t, terms[0]); }); }
+function maxAbs(terms){ return Math.max.apply(null, terms.map(function(t){ return Math.abs(frVal(t)); })); }
+
+/* A "write out the first five terms" part. */
+function makeTTTPart(id, rule, u1, mode, opts){
+  opts = opts || {};
+  const v = opts.v || 'u', count = opts.count || 5;
+  const terms = iterateRule(rule, u1, count);
+  if (!terms) return null;
+  if (opts.maxAbs && maxAbs(terms) > opts.maxAbs) return null;
+  if (!opts.allowConstant && frEq(terms[0], terms[1])) return null;
+  const sol = ['Start with $' + v + '_1 = ' + fx(u1, mode) + '$. Substitute each term into $' + v + '_{n+1} = ' + ruleTex(rule, v) + '$ to get the next one.']
+    .concat(forwardLines(rule, terms, v, mode, 1));
+  if (opts.extra) opts.extra(terms).forEach(function(s){ sol.push(s); });
+  sol.push('So the first ' + ({4:'four',5:'five',6:'six'}[count] || count) + ' terms are ' + termsAns(terms, mode) + '.');
+  return seqPart(id, ruleStmt(rule, v, 1, u1, mode), termsAns(terms, mode), sol);
+}
+
+/* ---------- Topic 1: adding / subtracting a constant ---------- */
+function mkTttAddDec(){
+  let a; do { a = ri(11, 99); } while (a % 10 === 0);
+  const d = ri(2, 9);
+  return makeTTTPart('ad' + a + '_' + d, rAdd(d, 'dec'), Fr(a, 10), 'dec');
+}
+function mkTttSubDec(){
+  const u1 = ri(5, 15);
+  let b; do { b = ri(12, 49); } while (b % 10 === 0);
+  return makeTTTPart('sd' + u1 + '_' + b, rAdd(Fr(-b, 10), 'dec'), Fr(u1), 'dec');
+}
+function mkTttUpFromNeg(){
+  const u1 = -ri(12, 30), d = ri(4, 9);
+  return makeTTTPart('un' + u1 + '_' + d, rAdd(d), Fr(u1), 'dec');
+}
+function mkTttAddFrac(){
+  const u1 = Fr(1, pick([2, 3, 4]));
+  const den = pick([3, 4, 5, 6]);
+  const d = Fr(pick([1, 1, 2]), den);
+  if (frEq(d, u1)) return null;
+  return makeTTTPart('af' + u1.d + '_' + d.n + '_' + d.d, rAdd(d), u1, 'frac', {
+    extra:function(){ return ['Always give fractions in their simplest form.']; } });
+}
+function mkTttSubSmallDec(){
+  const u1 = Fr(pick([25, 35, 45, 55, 65, 75]), 100);
+  const d = Fr(-pick([15, 20, 25, 30]), 100);
+  return makeTTTPart('ss' + u1.n + '_' + d.n, rAdd(d, 'dec'), u1, 'dec');
+}
+const tTermToTermAddSub = {
+  id:'ttt-add-subtract', strand:'TTT', level:1, difficulty:1, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkTttAddDec, mkTttSubDec, mkTttUpFromNeg, mkTttAddFrac, mkTttSubSmallDec]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Write out the first five terms of each sequence, defined by a term-to-term rule.',
+      parts, 'ttas',
+      'A term-to-term rule gives the next term $u_{n+1}$ from the current term $u_n$. Start from the first term $u_1$ and apply the rule four times.');
+  }
+};
+
+/* ---------- Topic 2: linear, quadratic and n-dependent rules ---------- */
+function mkTttAffineSmall(){
+  for (let t = 0; t < 60; t++){
+    const a = pick([2, 3, 4, 5, -2, -3]), b = ri(-9, 9), u1 = ri(-3, 5);
+    if (b === 0) continue;
+    const p = makeTTTPart('as' + a + '_' + b + '_' + u1, rAffine(a, b), Fr(u1), 'dec', { maxAbs: 3000 });
+    if (p) return p;
+  }
+  return null;
+}
+function mkTttAffineBig(){
+  const a = ri(6, 10), b = -ri(5, 12), u1 = pick([0, 1, 2]);
+  return makeTTTPart('ab' + a + '_' + b + '_' + u1, rAffine(a, b), Fr(u1), 'dec', { maxAbs: 99999 });
+}
+function mkTttHalfPlus(){
+  const b = ri(1, 6);
+  let u1; do { u1 = 2 * ri(4, 15); } while (u1 === 2 * b);
+  return makeTTTPart('hp' + b + '_' + u1, rAffine(Fr(1, 2), b, 'dec'), Fr(u1), 'dec');
+}
+function mkTttSquarePlus(){
+  for (let t = 0; t < 60; t++){
+    const c = pick([-3, -2, -1, 1, 2, 3]), u1 = pick([-2, -1, 0, 1, 2, 3]);
+    const p = makeTTTPart('sq' + c + '_' + u1, rSquarePlus(c), Fr(u1), 'dec', { maxAbs: 1000 });
+    if (p) return p;
+  }
+  return null;
+}
+function mkTttPlusKn(){
+  const k = pick([1, 2, 3]), u1 = pick([-4, -1, 1, 2, 3, 5]);
+  return makeTTTPart('pk' + k + '_' + u1, rPlusKn(k), Fr(u1), 'dec', {
+    extra:function(){ return ['Notice that the amount added changes each time, because the rule depends on $n$.']; } });
+}
+function mkTttTimesNext(){
+  const u1 = pick([1, 2, 3]);
+  return makeTTTPart('tn' + u1, rTimesNext(), Fr(u1), 'dec', {
+    extra:function(){ return ['The multiplier is $n + 1$, which goes up by one each time, so the terms grow very quickly.']; } });
+}
+const tTermToTermLinear = {
+  id:'ttt-linear-quadratic', strand:'TTT', level:1, difficulty:2, isNew:true,
+  gen(){
+    const first = pick([mkTttAffineSmall, mkTttAffineBig, mkTttHalfPlus]);
+    const parts = partsFromMakers([mkTttAffineSmall, mkTttAffineBig, mkTttHalfPlus, mkTttSquarePlus, mkTttPlusKn, mkTttTimesNext], 3, first);
+    if (!parts) return null;
+    return buildThreePartQuestion('Write out the first five terms of each sequence.', parts, 'ttlq',
+      'Substitute the current term into the right-hand side to get the next term. Take care with negative numbers: use brackets when you multiply or square them.');
+  }
+};
+
+/* ---------- Topic 3: fractional rules ---------- */
+function mkTttFracPlus(){
+  const k = ri(1, 4), u1 = ri(1, 3);
+  return makeTTTPart('fp' + k + '_' + u1, rFracPlus(k), Fr(u1), 'frac');
+}
+function mkTttNegRecip(){
+  const k = ri(2, 9), u1 = pick([1, 2, 3, 4, 5, -1, -2]);
+  if (u1 * u1 === k) return null;
+  return makeTTTPart('nr' + k + '_' + u1, rNegRecip(k), Fr(u1), 'frac', {
+    extra:function(t){ return frEq(t[2], t[0]) ? ['Notice that $u_3 = u_1$, so the terms repeat in a cycle of two.'] : []; } });
+}
+function mkTttKOverPlus1(){
+  const k = ri(1, 6), u1 = ri(0, 3);
+  return makeTTTPart('ko' + k + '_' + u1, rKOverPlus1(k), Fr(u1), 'frac');
+}
+function mkTttOneMinusRecip(){
+  const u1 = ri(2, 5);
+  return makeTTTPart('om' + u1, rOneMinusRecip(), Fr(u1), 'frac', {
+    extra:function(){ return ['Notice that $u_4 = u_1$, so the terms repeat in a cycle of three.']; } });
+}
+function mkTttRecipOneMinus(){
+  const u1 = pick([2, 3, 4, 5, -1, -2]);
+  return makeTTTPart('ro' + u1, rRecipOneMinus(), Fr(u1), 'frac', {
+    extra:function(){ return ['Notice that $u_4 = u_1$, so the terms repeat in a cycle of three.']; } });
+}
+function mkTttScaledFrac(){
+  const a = pick([2, 3]), b = pick([1, 2]), u1 = pick([1, 2, 3, 4]);
+  return makeTTTPart('sf' + a + '_' + b + '_' + u1, rScaledFrac(a, b), Fr(u1), 'frac');
+}
+const tTermToTermFraction = {
+  id:'ttt-fraction-rules', strand:'TTT', level:1, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkTttFracPlus, mkTttNegRecip, mkTttKOverPlus1, mkTttOneMinusRecip, mkTttRecipOneMinus, mkTttScaledFrac]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Write out the first five terms of each sequence. Give non-integer terms as fractions in their simplest form.',
+      parts, 'ttfr',
+      'When a term is a fraction, dividing by it is the same as multiplying by its reciprocal. Simplify each term before using it to find the next one.');
+  }
+};
+
+/* ---------- Topic 4: working backwards from a later term ---------- */
+function backPart(id, rule, inv, m, u1, mode){
+  const terms = iterateRule(rule, u1, Math.max(5, m));
+  if (!terms) return null;
+  const um = terms[m - 1];
+  const lines = ['To go backwards, rearrange the rule to make $u_n$ the subject: $u_n = ' + inv.tex + '$.'];
+  for (let k = m - 1; k >= 1; k--){
+    const chk = inv.next(terms[k]);
+    if (!chk || !frEq(chk, terms[k-1])) return null;
+    lines.push('$u_{' + k + '} = ' + inv.sub(fx(terms[k], mode)) + ' = ' + fx(terms[k-1], mode) + '$');
+  }
+  if (m < 5){
+    lines.push('Now work forwards from $u_{' + m + '}$ using the original rule.');
+    forwardLines(rule, terms.slice(m - 1, 5), 'u', mode, m).forEach(function(s){ lines.push(s); });
+  }
+  const first5 = terms.slice(0, 5);
+  lines.push('So the first five terms are ' + termsAns(first5, mode) + '.');
+  return seqPart(id, ruleStmt(rule, 'u', m, um, mode), termsAns(first5, mode), lines);
+}
+function invAdd(d, mode){
+  d = toFr(d);
+  return { tex:'u_{n+1}' + signed(frNeg(d), mode),
+    next:function(v){ return frSub(v, d); },
+    sub:function(P){ return P + signed(frNeg(d), mode); } };
+}
+function invAffine(a, b){
+  return { tex:'\\frac{u_{n+1}' + signed(-b) + '}{' + a + '}',
+    next:function(v){ return frDiv(frSub(v, b), a); },
+    sub:function(P){ return '\\dfrac{' + P + signed(-b) + '}{' + a + '}'; } };
+}
+function invMul(r){
+  return { tex:'\\frac{u_{n+1}}{' + r + '}',
+    next:function(v){ return frDiv(v, r); },
+    sub:function(P){ return '\\dfrac{' + P + '}{' + r + '}'; } };
+}
+function mkBackAdd(){
+  const d = ri(2, 9), m = ri(3, 5), u1 = ri(-6, 10);
+  return backPart('ba' + d + '_' + m + '_' + u1, rAdd(d), invAdd(d), m, Fr(u1), 'dec');
+}
+function mkBackSub(){
+  const d = ri(2, 5), m = pick([5, 6]), u1 = ri(12, 30);
+  return backPart('bs' + d + '_' + m + '_' + u1, rAdd(-d), invAdd(-d), m, Fr(u1), 'dec');
+}
+function mkBackAffine(){
+  const a = pick([2, 3]), b = pick([-5, -3, -1, 1, 2, 4]), u1 = ri(1, 4), m = 3;
+  return backPart('bf' + a + '_' + b + '_' + u1, rAffine(a, b), invAffine(a, b), m, Fr(u1), 'dec');
+}
+function mkBackMul(){
+  const r = pick([2, 3]), u1 = ri(1, 5), m = 4;
+  return backPart('bm' + r + '_' + u1, rMul(r), invMul(r), m, Fr(u1), 'dec');
+}
+function mkBackDec(){
+  const d = Fr(pick([5, 15, 25, 35]), 10), m = pick([3, 4]), u1 = Fr(ri(-4, 6));
+  return backPart('bd' + d.n + '_' + m + '_' + u1.n, rAdd(d, 'dec'), invAdd(d, 'dec'), m, u1, 'dec');
+}
+const tTermToTermBackwards = {
+  id:'ttt-work-backwards', strand:'TTT', level:1, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkBackAdd, mkBackSub, mkBackAffine, mkBackMul, mkBackDec]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Each sequence is defined by a term-to-term rule and one of its later terms. Write out the first five terms.',
+      parts, 'ttbk',
+      'You are not given $u_1$, so first undo the rule to work backwards. Inverse operations are applied in reverse order.');
+  }
+};
+
+/* ============================================================
+   nth-term formulas
+   A formula object: { tex, sub(n), val(n) } — val returns TeX.
+   ============================================================ */
+function polyFormula(coefs, mode){
+  /* coefs: [[c, p], ...] meaning c n^p */
+  let tex = '';
+  coefs.forEach(function(cp, i){
+    const c = toFr(cp[0]), p = cp[1];
+    const sym = p === 0 ? '' : (p === 1 ? 'n' : 'n^{' + p + '}');
+    if (i === 0) tex += (p === 0 ? fx(c, mode) : coefTex(c, sym, mode));
+    else tex += (p === 0 ? signed(c, mode) : signedCoef(c, sym, mode));
+  });
+  const f = function(n){
+    let s = Fr(0);
+    coefs.forEach(function(cp){ s = frAdd(s, frMul(cp[0], Math.pow(n, cp[1]))); });
+    return s;
+  };
+  const sub = function(n){
+    let s = '';
+    coefs.forEach(function(cp, i){
+      const c = toFr(cp[0]), p = cp[1];
+      const nb = '(' + n + ')' + (p >= 2 ? '^{' + p + '}' : '');
+      let term;
+      if (p === 0) term = fx(frAbs(c), mode);
+      else if (frEq(frAbs(c), 1)) term = nb;
+      else term = fx(frAbs(c), mode) + nb;
+      if (i === 0) s += (c.n < 0 ? '-' : '') + term;
+      else s += (c.n < 0 ? ' - ' : ' + ') + term;
+    });
+    return s;
+  };
+  return { tex: tex, sub: sub, val: function(n){ return fx(f(n), mode); }, f: f };
+}
+function nthFourPart(id, F, intro){
+  const vals = [1, 2, 3, 4].map(function(n){ return F.val(n); });
+  const sol = [intro || ('Substitute $n = 1, 2, 3, 4$ into $u_n = ' + F.tex + '$.')];
+  [1, 2, 3, 4].forEach(function(n){
+    sol.push('$u_{' + n + '} = ' + F.sub(n) + ' = ' + vals[n-1] + '$');
+  });
+  sol.push('So the first four terms are ' + texList(vals) + '.');
+  return seqPart(id, '$u_n = ' + F.tex + '$', texList(vals), sol);
+}
+
+/* ---------- Topic 5: polynomial nth terms ---------- */
+function mkNthLinInt(){
+  const a = ri(2, 9), b = pick([-9, -7, -5, -3, -1, 1, 2, 4, 6, 8]);
+  return nthFourPart('li' + a + '_' + b, polyFormula([[a, 1], [b, 0]]));
+}
+function mkNthLinDec(){
+  const a = Fr(pick([5, 15, 25, 35]), 10), b = -ri(2, 8);
+  return nthFourPart('ld' + a.n + '_' + b, polyFormula([[a, 1], [b, 0]], 'dec'));
+}
+function mkNthLinDown(){
+  const c = ri(10, 30), a = ri(2, 7);
+  return nthFourPart('lw' + c + '_' + a, polyFormula([[c, 0], [-a, 1]]));
+}
+function mkNthQuadA(){
+  const a = ri(2, 5), c = pick([-5, -3, -1, 1, 2, 4]);
+  return nthFourPart('qa' + a + '_' + c, polyFormula([[a, 2], [c, 0]]));
+}
+function mkNthQuadB(){
+  const b = pick([-5, -3, -2, 1, 3, 4]), c = pick([0, 0, 2, -1]);
+  return nthFourPart('qb' + b + '_' + c, polyFormula([[1, 2], [b, 1], [c, 0]].filter(function(x){ return x[0] !== 0; })));
+}
+function mkNthCubic(){
+  const k = pick([-2, -1, 1, 2, 5]), a = pick([1, 1, 2]);
+  return nthFourPart('cu' + a + '_' + k, polyFormula([[a, 3], [k, 0]]));
+}
+function mkNthMonoSq(){
+  const a = ri(2, 7);
+  return nthFourPart('ms' + a, polyFormula([[a, 2]]));
+}
+function mkNthProduct(){
+  const p = pick([-1, -2, 1, 2]), q = pick([3, 4, 5, 1]);
+  if (p === q) return null;
+  const tex = '(n' + signed(p) + ')(n' + signed(q) + ')';
+  const F = { tex: tex,
+    sub:function(n){ return '(' + n + signed(p) + ')(' + n + signed(q) + ') = ' + (n + p) + ' \\times ' + par(String(n + q)); },
+    val:function(n){ return String((n + p) * (n + q)); } };
+  return nthFourPart('pr' + p + '_' + q, F);
+}
+const tNthTermPolynomial = {
+  id:'nth-term-polynomial', strand:'NTH', level:1, difficulty:1, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkNthLinInt, mkNthLinDec, mkNthLinDown, mkNthQuadA, mkNthQuadB, mkNthCubic, mkNthMonoSq, mkNthProduct]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Write out the first four terms of each sequence, defined by an $n$th term formula.',
+      parts, 'nthp',
+      'An $n$th term formula gives any term directly: replace $n$ by $1, 2, 3, 4$ in turn. Follow the order of operations, so powers come before multiplication.');
+  }
+};
+
+/* ---------- Topic 6: powers, alternating signs and trig ---------- */
+function mkNthPowInt(){
+  const a = ri(2, 5);
+  const F = { tex: a + '^{n}', sub:function(n){ return a + '^{' + n + '}'; }, val:function(n){ return String(Math.pow(a, n)); } };
+  return nthFourPart('pi' + a, F);
+}
+function mkNthGeomDec(){
+  const r = pick([Fr(1, 2), Fr(1, 5)]);
+  const c = r.d === 2 ? pick([8, 16, 32, 48, 64]) : pick([25, 50, 125, 250]);
+  const rt = fx(r, 'dec');
+  const F = { tex: c + ' \\times (' + rt + ')^{n}',
+    sub:function(n){ return c + ' \\times (' + rt + ')^{' + n + '} = ' + c + ' \\times ' + fx(frPow(r, n), 'dec'); },
+    val:function(n){ return fx(frMul(c, frPow(r, n)), 'dec'); } };
+  return nthFourPart('gd' + c + '_' + r.d, F);
+}
+function mkNthNPowN(){
+  const F = { tex:'n^{n}', sub:function(n){ return n + '^{' + n + '}'; }, val:function(n){ return String(Math.pow(n, n)); } };
+  return nthFourPart('nn', F);
+}
+const TRIG_NTH = [
+  { id:'s90', tex:'\\sin(90n^{\\circ})', f:'\\sin', step:90, vals:['1','0','-1','0'] },
+  { id:'c90', tex:'\\cos(90n^{\\circ})', f:'\\cos', step:90, vals:['0','-1','0','1'] },
+  { id:'c180', tex:'\\cos(180n^{\\circ})', f:'\\cos', step:180, vals:['-1','1','-1','1'] },
+  { id:'s30', tex:'\\sin(30n^{\\circ})', f:'\\sin', step:30, vals:['\\frac{1}{2}','\\frac{\\sqrt{3}}{2}','1','\\frac{\\sqrt{3}}{2}'] },
+  { id:'c60', tex:'\\cos(60n^{\\circ})', f:'\\cos', step:60, vals:['\\frac{1}{2}','-\\frac{1}{2}','-1','-\\frac{1}{2}'] }
+];
+function mkNthTrig(){
+  const tr = pick(TRIG_NTH);
+  const F = { tex: tr.tex,
+    sub:function(n){ return tr.f + '(' + (tr.step * n) + '^{\\circ})'; },
+    val:function(n){ return tr.vals[n - 1]; } };
+  const p = nthFourPart('tr' + tr.id, F, 'Substitute $n = 1, 2, 3, 4$ and use exact trigonometric values (make sure your calculator is in degrees).');
+  if (tr.step <= 90) p.sol.splice(p.sol.length - 1, 0, 'The values repeat every ' + (360 / tr.step) + ' terms, because the angle increases by $360^{\\circ}$ every ' + (360 / tr.step) + ' terms.');
+  return p;
+}
+function mkNthAlt(){
+  const kind = pick(['nsign', 'recip', 'neg2']);
+  let F;
+  if (kind === 'nsign') F = { tex:'(-1)^{n}n', sub:function(n){ return '(-1)^{' + n + '} \\times ' + n; }, val:function(n){ return String((n % 2 ? -1 : 1) * n); } };
+  else if (kind === 'recip') F = { tex:'\\frac{(-1)^{n+1}}{n}', sub:function(n){ return '\\dfrac{(-1)^{' + (n + 1) + '}}{' + n + '}'; }, val:function(n){ return fx(Fr(n % 2 ? 1 : -1, n)); } };
+  else F = { tex:'(-2)^{n}', sub:function(n){ return '(-2)^{' + n + '}'; }, val:function(n){ return String(Math.pow(-2, n)); } };
+  const p = nthFourPart('al' + kind, F);
+  p.sol.splice(p.sol.length - 1, 0, 'A power of $-1$ is $-1$ when the power is odd and $1$ when it is even, so the signs alternate.');
+  return p;
+}
+function mkNthPowPlusN(){
+  const a = pick([2, 3]), s = pick([1, -1]);
+  const F = { tex: a + '^{n}' + (s > 0 ? ' + n' : ' - n'),
+    sub:function(n){ return a + '^{' + n + '}' + (s > 0 ? ' + ' : ' - ') + n + ' = ' + Math.pow(a, n) + (s > 0 ? ' + ' : ' - ') + n; },
+    val:function(n){ return String(Math.pow(a, n) + s * n); } };
+  return nthFourPart('pn' + a + '_' + s, F);
+}
+function mkNthFracN(){
+  const a = pick([1, 2]), c = pick([1, 2, 3]);
+  const num = a === 1 ? 'n' : '2n';
+  const F = { tex:'\\frac{' + num + '}{n + ' + c + '}',
+    sub:function(n){ return '\\dfrac{' + (a === 1 ? n : '2 \\times ' + n) + '}{' + n + ' + ' + c + '}'; },
+    val:function(n){ return fx(Fr(a * n, n + c)); } };
+  return nthFourPart('fn' + a + '_' + c, F);
+}
+const tNthTermSpecial = {
+  id:'nth-term-powers-trig', strand:'NTH', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkNthPowInt, mkNthGeomDec, mkNthNPowN, mkNthTrig, mkNthAlt, mkNthPowPlusN, mkNthFracN]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Write out the first four terms of each sequence, each defined by an $n$th term formula.',
+      parts, 'ntsp',
+      'Replace every $n$ in the formula by the term number. Brackets matter: $(-2)^{n}$ is not the same as $-2^{n}$.');
+  }
+};
+
+/* ---------- Topic 7: suggest an nth-term formula ---------- */
+function suggestPart(id, seqTex, ansTex, sol){
+  return seqPart(id, texList(seqTex) + ', $\\ldots$', '$u_n = ' + ansTex + '$', sol);
+}
+function mkSugLinear(){
+  const a = pick([2, 3, 4, 5, 6, 7, -2, -3, -4, -5]), b = ri(-5, 12);
+  if (b === 0) return null;
+  const F = polyFormula([[a, 1], [b, 0]]);
+  const vals = [1, 2, 3, 4, 5].map(function(n){ return a * n + b; });
+  if (vals.some(function(v){ return v === 0; })) return null;
+  return suggestPart('sl' + a + '_' + b, vals.map(String), F.tex, [
+    'The differences between terms are all $' + a + '$, so the sequence is linear: $u_n = ' + a + 'n + c$ for some constant $c$.',
+    'The first term gives $' + a + '(1) + c = ' + vals[0] + '$, so $c = ' + b + '$.',
+    'So $u_n = ' + F.tex + '$. Check: $u_2 = ' + F.sub(2) + ' = ' + vals[1] + '$, which matches.'
+  ]);
+}
+function mkSugSquarePlus(){
+  const c = pick([-2, -1, 1, 2, 3, 5]);
+  const vals = [1, 2, 3, 4, 5].map(function(n){ return n * n + c; });
+  return suggestPart('sq' + c, vals.map(String), 'n^{2}' + signed(c), [
+    'The differences are $' + [3, 5, 7, 9].join(', ') + '$ and the second differences are all $2$, so the formula involves $n^{2}$.',
+    'Compare with the square numbers $1, 4, 9, 16, 25$: each term is ' + (c > 0 ? c + ' more' : Math.abs(c) + ' less') + '.',
+    'So $u_n = n^{2}' + signed(c) + '$.'
+  ]);
+}
+function mkSugShiftSquare(){
+  const c = pick([1, 2, 3]);
+  const vals = [1, 2, 3, 4, 5].map(function(n){ return (n + c) * (n + c); });
+  return suggestPart('ss' + c, vals.map(String), '(n + ' + c + ')^{2}', [
+    'These are all square numbers: $' + vals.map(function(v, i){ return (i + 1 + c) + '^{2}'; }).join(', ') + '$.',
+    'The number being squared is always $' + c + '$ more than the term number $n$.',
+    'So $u_n = (n + ' + c + ')^{2}$.'
+  ]);
+}
+function mkSugRect(){
+  const c = pick([1, 2]);
+  const vals = [1, 2, 3, 4, 5].map(function(n){ return n * (n + c); });
+  return suggestPart('rc' + c, vals.map(String), 'n(n + ' + c + ')', [
+    'Write each term as a product: $' + vals.map(function(v, i){ return (i + 1) + ' \\times ' + (i + 1 + c); }).join(', ') + '$.',
+    'The first factor is $n$ and the second is $n + ' + c + '$.',
+    'So $u_n = n(n + ' + c + ')$.'
+  ]);
+}
+function mkSugGeom(){
+  const r = pick([2, 3]), c = pick([1, 2, 3, 5]);
+  const vals = [1, 2, 3, 4, 5].map(function(n){ return c * Math.pow(r, n - 1) * (c === 1 ? r : 1); });
+  const ansTex = c === 1 ? r + '^{n}' : c + ' \\times ' + r + '^{n-1}';
+  const lines = ['Each term is $' + r + '$ times the term before, so the terms are powers of $' + r + '$.'];
+  if (c === 1) lines.push('The terms are $' + vals.map(function(v, i){ return r + '^{' + (i + 1) + '}'; }).join(', ') + '$, so $u_n = ' + r + '^{n}$.');
+  else {
+    lines.push('Start at $' + c + '$ and multiply by $' + r + '$ a total of $n - 1$ times to reach the $n$th term.');
+    lines.push('So $u_n = ' + c + ' \\times ' + r + '^{n-1}$. Check: $u_3 = ' + c + ' \\times ' + r + '^{2} = ' + vals[2] + '$.');
+  }
+  return suggestPart('gm' + r + '_' + c, vals.map(String), ansTex, lines);
+}
+function mkSugRecipPow(){
+  const r = pick([2, 3, 4]);
+  const vals = [1, 2, 3, 4].map(function(n){ return '\\frac{1}{' + Math.pow(r, n) + '}'; });
+  return suggestPart('rp' + r, vals, '\\frac{1}{' + r + '^{n}}', [
+    'Every numerator is $1$.',
+    'The denominators $' + [1, 2, 3, 4].map(function(n){ return Math.pow(r, n); }).join(', ') + '$ are $' + [1, 2, 3, 4].map(function(n){ return r + '^{' + n + '}'; }).join(', ') + '$.',
+    'So $u_n = \\dfrac{1}{' + r + '^{n}}$ (or $u_n = ' + r + '^{-n}$).'
+  ]);
+}
+function mkSugFrac(){
+  const kind = pick(['up', 'down', 'odd']);
+  const c = pick([1, 2, 3]);
+  let vals, ans, lines;
+  if (kind === 'up'){
+    vals = [1, 2, 3, 4].map(function(n){ return '\\frac{' + n + '}{' + (n + c) + '}'; });
+    ans = '\\frac{n}{n + ' + c + '}';
+    lines = ['The numerators are $1, 2, 3, 4$, which is $n$.', 'Each denominator is $' + c + '$ more than its numerator, so it is $n + ' + c + '$.'];
+  } else if (kind === 'down'){
+    vals = [1, 2, 3, 4, 5].map(function(n){ return '\\frac{' + (n + c) + '}{' + n + '}'; });
+    ans = '\\frac{n + ' + c + '}{n}';
+    lines = ['The denominators are $1, 2, 3, 4, 5$, which is $n$.', 'Each numerator is $' + c + '$ more than its denominator, so it is $n + ' + c + '$.'];
+  } else {
+    vals = [1, 2, 3, 4].map(function(n){ return '\\frac{' + (2 * n - 1) + '}{' + (2 * n + 1) + '}'; });
+    ans = '\\frac{2n - 1}{2n + 1}';
+    lines = ['The numerators $1, 3, 5, 7$ are the odd numbers, $2n - 1$.', 'The denominators $3, 5, 7, 9$ are the next odd numbers, $2n + 1$.'];
+  }
+  lines.push('So $u_n = ' + ans.replace('\\frac', '\\dfrac') + '$.');
+  return suggestPart('fr' + kind + c, vals, ans, lines);
+}
+function mkSugAlt(){
+  const kind = pick(['pm1', 'pmn', 'pm2n']);
+  let vals, ans, lines;
+  if (kind === 'pm1'){
+    vals = ['-1', '1', '-1', '1', '-1']; ans = '(-1)^{n}';
+    lines = ['The terms alternate between $-1$ and $1$, starting with $-1$.', 'Odd powers of $-1$ give $-1$ and even powers give $1$, so $u_n = (-1)^{n}$.'];
+  } else if (kind === 'pmn'){
+    vals = ['1', '-2', '3', '-4', '5']; ans = '(-1)^{n+1}n';
+    lines = ['Ignoring the signs, the terms are $1, 2, 3, 4, 5$, which is $n$.', 'The signs alternate, starting with $+$. The factor $(-1)^{n+1}$ is $+1$ when $n$ is odd and $-1$ when $n$ is even.', 'So $u_n = (-1)^{n+1}n$.'];
+  } else {
+    vals = ['-2', '4', '-6', '8', '-10']; ans = '(-1)^{n}2n';
+    lines = ['Ignoring the signs, the terms are $2, 4, 6, 8, 10$, which is $2n$.', 'The signs alternate, starting with $-$, which is given by $(-1)^{n}$.', 'So $u_n = (-1)^{n}2n$.'];
+  }
+  return suggestPart('at' + kind, vals, ans, lines);
+}
+const tSuggestFormula = {
+  id:'suggest-nth-term', strand:'NTH', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkSugLinear, mkSugSquarePlus, mkSugShiftSquare, mkSugRect, mkSugGeom, mkSugRecipPow, mkSugFrac, mkSugAlt]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Suggest a possible formula for the $n$th term of each sequence.',
+      parts, 'sugg',
+      'Look at differences, ratios, squares and patterns in numerators and denominators. Other correct formulae are possible: always check yours against the given terms.');
+  }
+};
+
+/* ============================================================
+   Behaviour of sequences (calculator)
+   ============================================================ */
+function floatTerms(a, b, x1, count){
+  const t = [x1];
+  for (let i = 1; i < count; i++) t.push(a * t[i-1] + b);
+  return t;
+}
+function affineRuleTex(a, b, v){ return coefTex(toFr(a), v + '_n', 'dec') + signed(toFr(b), 'dec'); }
+function behaviourAffinePart(kind){
+  for (let t = 0; t < 80; t++){
+    let a, L, b, x1;
+    if (kind === 'conv' || kind === 'osc'){
+      a = kind === 'conv' ? pick([0.2, 0.4, 0.5, 0.6, 0.75, 0.8]) : pick([-0.5, -0.4, -0.8, -0.6]);
+      L = ri(2, 20);
+      b = Math.round(L * (1 - a) * 100) / 100;
+      if (Math.abs(b - L * (1 - a)) > 1e-9 || b === 0) continue;
+      x1 = ri(0, 25);
+      if (Math.abs(x1 - L) < 2) continue;
+    } else {
+      a = pick([1.2, 1.5, 1.6, 2, 3]);
+      b = pick([-6, -5, -4, -3, -2, 2, 3, 4, 5]);
+      L = b / (1 - a);
+      x1 = ri(-2, 10);
+      if (Math.abs(x1 - L) < 0.5 || Math.abs(x1 - L) > 6) continue;
+    }
+    const xs = floatTerms(a, b, x1, 8);
+    if (kind === 'div' && Math.abs(xs[7]) > 1e6) continue;
+    const rt = affineRuleTex(a, b, 'x');
+    const aTex = fx(toFr(a), 'dec'), bTex = fx(toFr(b), 'dec');
+    const Lfr = frDiv(toFr(b), frSub(1, toFr(a)));
+    const Ltex = fx(Lfr, 'frac');
+    const Lapprox = frIsInt(Lfr) ? '' : ' \\approx ' + approxNum(L, 2).tex;
+    const sol = [
+      'Start with $x_1 = ' + x1 + '$ and keep applying $x_{n+1} = ' + rt + '$ (use the ANS key).',
+      '$x_2 = ' + aTex + ' \\times ' + par(String(x1)) + signed(toFr(b), 'dec') + eqOrApprox(xs[1]) + '$, then',
+      xs.slice(2).map(function(v, i){ return '$x_{' + (i + 3) + '}' + eqOrApprox(v) + '$'; }).join(', ') + '.'
+    ];
+    let ans, id = kind + '|' + a + '|' + b + '|' + x1;
+    if (kind === 'conv' || kind === 'osc'){
+      sol.push(kind === 'conv'
+        ? 'The terms ' + (x1 < L ? 'increase' : 'decrease') + ' and get closer and closer to $' + L + '$.'
+        : 'The terms go alternately above and below $' + L + '$, getting closer to it each time.');
+      sol.push('To confirm, a limit $L$ must satisfy $L = ' + aTex + 'L' + signed(toFr(b), 'dec') + '$, so $' + fx(frSub(1, toFr(a)), 'dec') + 'L = ' + bTex + '$ and $L = ' + L + '$.');
+      sol.push('So the sequence is convergent, with limit $' + L + '$' + (kind === 'osc' ? ' (it oscillates as it converges).' : '.'));
+      ans = 'Converges to $' + L + '$' + (kind === 'osc' ? ' (oscillating)' : (x1 < L ? ' (increasing)' : ' (decreasing)'));
+    } else {
+      const up = x1 > L;
+      sol.push('The terms ' + (up ? 'increase' : 'decrease') + ' faster and faster and do not settle down.');
+      sol.push('Reason: the only possible limit is $L = ' + Ltex + Lapprox + '$, from $L = ' + aTex + 'L' + signed(toFr(b), 'dec') + '$. ' +
+        'Since $x_{n+1} - L = ' + aTex + '(x_n - L)$, the distance from $L$ is multiplied by $' + aTex + '$ each time, so it grows.');
+      sol.push('So the sequence is divergent: it ' + (up ? 'increases' : 'decreases') + ' without limit.');
+      ans = 'Diverges (' + (up ? 'increases' : 'decreases') + ' without limit)';
+    }
+    return seqPart(id, '$x_{n+1} = ' + rt + ',\\ \\ x_1 = ' + x1 + '$', ans, sol);
+  }
+  return null;
+}
+function behaviourPeriodicPart(kind){
+  let rule, u1, period;
+  if (kind === 'recip'){ const k = pick([2, 3, 4, 6, 8, 10]); u1 = pick([1, 2, 3, 4, 5]); if (u1 * u1 === k) return null; rule = rNegRecip(k); period = 2; }
+  else if (kind === 'cminus'){ const c = ri(5, 15); u1 = ri(1, 12); if (2 * u1 === c) return null; rule = rCMinus(c); period = 2; }
+  else if (kind === 'p3a'){ u1 = pick([2, 3, 4, 5]); rule = rRecipOneMinus(); period = 3; }
+  else { u1 = pick([2, 3, 4, 5]); rule = rOneMinusRecip(); period = 3; }
+  const terms = iterateRule(rule, Fr(u1), period + 3);
+  if (!terms) return null;
+  const sol = ['Start with $u_1 = ' + u1 + '$ and apply $u_{n+1} = ' + ruleTex(rule, 'u') + '$.']
+    .concat(forwardLines(rule, terms.slice(0, period + 2), 'u', 'frac', 1));
+  sol.push('Since $u_{' + (period + 1) + '} = u_1$, the terms repeat: ' + termsAns(terms, 'frac') + ', $\\ldots$');
+  sol.push('So the sequence is periodic with period $' + period + '$.');
+  return seqPart('per' + kind + '|' + u1 + '|' + rule.tex, ruleStmt(rule, 'u', 1, Fr(u1), 'frac'),
+    'Periodic, period $' + period + '$', sol);
+}
+function behaviourConstantPart(){
+  const a = pick([0.5, 0.25, 0.8]), L = ri(2, 12) * 2, b = L * (1 - a);
+  if (!Number.isInteger(b * 100)) return null;
+  const rt = affineRuleTex(a, b, 'x');
+  return seqPart('const|' + a + '|' + L, '$x_{n+1} = ' + rt + ',\\ \\ x_1 = ' + L + '$', 'Constant: every term is $' + L + '$ (so it converges to $' + L + '$)', [
+    'Start with $x_1 = ' + L + '$.',
+    '$x_2 = ' + fx(toFr(a), 'dec') + ' \\times ' + L + signed(toFr(b), 'dec') + ' = ' + L + '$, which is the same as $x_1$.',
+    'Every term is therefore $' + L + '$: the sequence is constant. (The first term happens to be the limit $L$ that solves $L = ' + fx(toFr(a), 'dec') + 'L' + signed(toFr(b), 'dec') + '$.)'
+  ]);
+}
+const tBehaviour = {
+  id:'behaviour-of-sequences', strand:'BEH', level:1, difficulty:3, isNew:true,
+  gen(){
+    const retry = function(f){ for (let t = 0; t < 20; t++){ const p = f(); if (p) return p; } return null; };
+    const settle = pick(['conv', 'conv', 'conv', 'osc', 'osc', 'const']);
+    const p1 = retry(function(){ return settle === 'const' ? behaviourConstantPart() : behaviourAffinePart(settle); });
+    const p2 = retry(function(){ return behaviourAffinePart('div'); });
+    const p3 = retry(function(){ return behaviourPeriodicPart(pick(['recip', 'cminus', 'p3a', 'p3b'])); });
+    if (!p1 || !p2 || !p3) return null;
+    const parts = shuffle([p1, p2, p3]);
+    return buildThreePartQuestion('Using your calculator, determine the behaviour of each sequence (convergent, divergent or periodic).',
+      parts, 'behv',
+      'Generate plenty of terms. A convergent sequence settles towards a limit $L$ that satisfies $L = f(L)$; a divergent sequence does not settle; a periodic sequence repeats the same block of terms.');
+  }
+};
+
+/* ============================================================
+   Original-angle topics
+   ============================================================ */
+
+/* ---------- Topic 9: which term? ---------- */
+function mkWhichLinear(){
+  const a = ri(3, 9), b = ri(-12, 12), N = ri(15, 45);
+  const T = a * N + b;
+  const F = polyFormula([[a, 1], [b, 0]].filter(function(x){ return x[0] !== 0; }));
+  return seqPart('wl' + a + '_' + b + '_' + N,
+    'Which term of the sequence $u_n = ' + F.tex + '$ is equal to $' + T + '$?',
+    'the ' + ordinal(N) + ' term ($n = ' + N + '$)', [
+      'Set the formula equal to the value: $' + F.tex + ' = ' + T + '$.',
+      (b !== 0 ? 'So $' + a + 'n = ' + (T - b) + '$, ' : '') + 'giving $n = ' + N + '$.',
+      '$n$ is a positive whole number, so $' + T + '$ is the ' + ordinal(N) + ' term.'
+    ]);
+}
+function mkWhichNotTerm(){
+  for (let t = 0; t < 40; t++){
+    const a = ri(3, 9), b = ri(-10, 10), N = ri(12, 40), r = ri(1, a - 1);
+    if (b === 0) continue;
+    const T = a * N + b + r;
+    const F = polyFormula([[a, 1], [b, 0]]);
+    const nFr = Fr(T - b, a);
+    return seqPart('wn' + a + '_' + b + '_' + T,
+      'Is $' + T + '$ a term of the sequence $u_n = ' + F.tex + '$? Explain.',
+      'No: $n = ' + fx(nFr, 'frac') + '$ is not a whole number', [
+        'If $' + T + '$ were a term, then $' + F.tex + ' = ' + T + '$ for some whole number $n$.',
+        'Solve: $' + a + 'n = ' + (T - b) + '$, so $n = ' + fx(nFr, 'frac') + eqOrApprox(frVal(nFr), 2) + '$.',
+        'This is not a whole number, so $' + T + '$ is not a term. (It lies between $u_{' + N + '} = ' + (a * N + b) + '$ and $u_{' + (N + 1) + '} = ' + (a * (N + 1) + b) + '$.)'
+      ]);
+  }
+  return null;
+}
+function mkWhichQuad(){
+  const a = pick([1, 2, 3]), c = pick([-5, -3, -1, 2, 4, 7]), N = ri(8, 20);
+  const T = a * N * N + c;
+  const F = polyFormula([[a, 2], [c, 0]]);
+  return seqPart('wq' + a + '_' + c + '_' + N,
+    'Which term of the sequence $u_n = ' + F.tex + '$ is equal to $' + T + '$?',
+    'the ' + ordinal(N) + ' term ($n = ' + N + '$)', [
+      'Set the formula equal to the value: $' + F.tex + ' = ' + T + '$.',
+      'So $' + coefTex(a, 'n^{2}') + ' = ' + (T - c) + '$' + (a > 1 ? ', $n^{2} = ' + (N * N) + '$' : '') + '.',
+      'Take the positive square root (as $n$ must be a positive integer): $n = ' + N + '$. So it is the ' + ordinal(N) + ' term.'
+    ]);
+}
+function mkWhichFirstAbove(){
+  const a = ri(3, 8), b = -ri(5, 30), T = ri(10, 30) * 10;
+  const nExact = (T - b) / a;
+  let N = Math.floor(nExact) + 1;
+  const F = polyFormula([[a, 1], [b, 0]]);
+  const val = a * N + b;
+  return seqPart('wa' + a + '_' + b + '_' + T,
+    'Find the first term of the sequence $u_n = ' + F.tex + '$ that is greater than $' + T + '$.',
+    '$u_{' + N + '} = ' + val + '$', [
+      'Solve the inequality $' + F.tex + ' > ' + T + '$.',
+      'So $' + a + 'n > ' + (T - b) + '$, giving $n > ' + fx(Fr(T - b, a), 'frac') + (Number.isInteger(nExact) ? '' : ' \\approx ' + approxNum(nExact, 2).tex) + '$.',
+      'The smallest whole number satisfying this is $n = ' + N + '$, and $u_{' + N + '} = ' + F.sub(N) + ' = ' + val + '$.',
+      'Check: $u_{' + (N - 1) + '} = ' + (val - a) + '$, which is not greater than $' + T + '$.'
+    ]);
+}
+function mkWhichFirstPower(){
+  const r = pick([2, 3]);
+  const T = r === 2 ? pick([500, 1000, 2000, 5000]) : pick([500, 1000, 5000, 10000]);
+  let N = 1; while (Math.pow(r, N) <= T) N++;
+  return seqPart('wp' + r + '_' + T,
+    'Find the first term of the sequence $u_n = ' + r + '^{n}$ that exceeds $' + T + '$.',
+    '$u_{' + N + '} = ' + Math.pow(r, N) + '$', [
+      'List powers of $' + r + '$ near $' + T + '$: $' + r + '^{' + (N - 1) + '} = ' + Math.pow(r, N - 1) + '$ and $' + r + '^{' + N + '} = ' + Math.pow(r, N) + '$.',
+      '$' + Math.pow(r, N - 1) + ' \\le ' + T + '$ but $' + Math.pow(r, N) + ' > ' + T + '$.',
+      'So the first term to exceed $' + T + '$ is $u_{' + N + '} = ' + Math.pow(r, N) + '$. (Logarithms give the same result: $n > \\log_{' + r + '} ' + T + ' \\approx ' + approxNum(Math.log(T) / Math.log(r), 2).tex + '$.)'
+    ]);
+}
+function mkWhichCount(){
+  const a = ri(3, 9), first = ri(2, 15), N = ri(20, 60);
+  const last = first + (N - 1) * a;
+  return seqPart('wc' + a + '_' + first + '_' + N,
+    'How many terms are in the sequence $' + first + ', ' + (first + a) + ', ' + (first + 2 * a) + ', \\ldots, ' + last + '$?',
+    '$' + N + '$ terms', [
+      'The sequence goes up by $' + a + '$ each time, so $u_n = ' + polyFormula([[a, 1], [first - a, 0]].filter(function(x){ return x[0] !== 0; })).tex + '$.',
+      'Solve $u_n = ' + last + '$: $' + a + 'n = ' + (last - first + a) + '$, so $n = ' + N + '$.',
+      'So there are $' + N + '$ terms. (Equivalently, $\\frac{' + last + ' - ' + first + '}{' + a + '} + 1 = ' + N + '$: count the steps, then add one for the first term.)'
+    ]);
+}
+const tWhichTerm = {
+  id:'which-term', strand:'APP', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkWhichLinear, mkWhichNotTerm, mkWhichQuad, mkWhichFirstAbove, mkWhichFirstPower, mkWhichCount]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Answer each question about the position of a term in a sequence.',
+      parts, 'whic',
+      'The term number $n$ must be a positive whole number. Form an equation or inequality in $n$ from the $n$th term formula and solve it.');
+  }
+};
+
+/* ---------- Topic 10: finding unknown constants ---------- */
+function mkFindK(){
+  for (let t = 0; t < 40; t++){
+    const k = pick([2, 3, 4, 5, -2]), b = pick([-4, -3, -1, 1, 2, 3, 5]), u1 = ri(1, 6);
+    const u2 = k * u1 + b, u3 = k * u2 + b;
+    if (u2 === u1 || Math.abs(u3) > 500) continue;
+    return seqPart('fk' + k + '_' + b + '_' + u1,
+      'A sequence has $u_{n+1} = ku_n' + signed(b) + '$, $u_1 = ' + u1 + '$ and $u_2 = ' + u2 + '$. Find $k$ and $u_3$.',
+      '$k = ' + k + '$, $u_3 = ' + u3 + '$', [
+        'Substitute $n = 1$: $u_2 = ku_1' + signed(b) + '$, so $' + u2 + ' = ' + u1 + 'k' + signed(b) + '$.',
+        'Then $' + u1 + 'k = ' + (u2 - b) + '$, so $k = ' + k + '$.',
+        'Now $u_3 = ' + k + ' \\times ' + par(String(u2)) + signed(b) + ' = ' + u3 + '$.'
+      ]);
+  }
+  return null;
+}
+function mkFindC(){
+  const a = pick([2, 3]), c = pick([-3, -2, 1, 2, 4, 5]), u1 = ri(1, 5);
+  const u2 = a * u1 + c, u3 = a * u2 + c;
+  return seqPart('fc' + a + '_' + c + '_' + u1,
+    'A sequence has $u_{n+1} = ' + a + 'u_n + c$, $u_1 = ' + u1 + '$ and $u_3 = ' + u3 + '$. Find the value of $c$.',
+    '$c = ' + c + '$', [
+      'Write $u_2$ in terms of $c$: $u_2 = ' + a + ' \\times ' + u1 + ' + c = ' + (a * u1) + ' + c$.',
+      'Then $u_3 = ' + a + '(' + (a * u1) + ' + c) + c = ' + (a * a * u1) + ' + ' + (a + 1) + 'c$.',
+      'Set equal to $' + u3 + '$: $' + (a + 1) + 'c = ' + (u3 - a * a * u1) + '$, so $c = ' + c + '$.',
+      'Check: $u_2 = ' + u2 + '$ and $u_3 = ' + a + ' \\times ' + par(String(u2)) + signed(c) + ' = ' + u3 + '$.'
+    ]);
+}
+function mkFindAB(){
+  for (let t = 0; t < 40; t++){
+    const a = pick([2, 3, 4, -2]), b = pick([-3, -1, 1, 2, 3, 5]), u1 = ri(1, 4);
+    const u2 = a * u1 + b, u3 = a * u2 + b;
+    if (u2 === u1 || Math.abs(u3) > 300) continue;
+    return seqPart('fab' + a + '_' + b + '_' + u1,
+      'The first three terms of a sequence are $' + u1 + ', ' + u2 + ', ' + u3 + '$. It is defined by $u_{n+1} = au_n + b$. Find $a$ and $b$.',
+      '$a = ' + a + '$, $b = ' + b + '$', [
+        'From $u_2 = au_1 + b$: $' + u1 + 'a + b = ' + u2 + '$.',
+        'From $u_3 = au_2 + b$: $' + u2 + 'a + b = ' + u3 + '$.',
+        'Subtract the first equation from the second: $' + (u2 - u1) + 'a = ' + (u3 - u2) + '$, so $a = ' + a + '$.',
+        'Substitute back: $' + u1 + ' \\times ' + par(String(a)) + ' + b = ' + u2 + '$, so $b = ' + b + '$.'
+      ]);
+  }
+  return null;
+}
+function mkFindLinearNth(){
+  const a = pick([2, 3, 4, 5, 7, -3]), b = ri(-8, 9), p = ri(2, 5), q = p + ri(3, 7);
+  if (b === 0) return null;
+  const up = a * p + b, uq = a * q + b;
+  return seqPart('fl' + a + '_' + b + '_' + p + '_' + q,
+    'A sequence has $n$th term $u_n = an + b$. Given $u_{' + p + '} = ' + up + '$ and $u_{' + q + '} = ' + uq + '$, find $a$ and $b$.',
+    '$a = ' + a + '$, $b = ' + b + '$', [
+      'Form two equations: $' + p + 'a + b = ' + up + '$ and $' + q + 'a + b = ' + uq + '$.',
+      'Subtract: $' + (q - p) + 'a = ' + (uq - up) + '$, so $a = ' + a + '$.',
+      'Then $b = ' + up + ' - ' + p + ' \\times ' + par(String(a)) + ' = ' + b + '$.',
+      'So $u_n = ' + polyFormula([[a, 1], [b, 0]]).tex + '$.'
+    ]);
+}
+function mkFindQuadNth(){
+  const a = ri(2, 5), b = pick([-7, -4, -2, 1, 3, 6]);
+  const u1 = a + b, u3 = 9 * a + b;
+  return seqPart('fq' + a + '_' + b,
+    'A sequence has $n$th term $u_n = an^{2} + b$. Given $u_1 = ' + u1 + '$ and $u_3 = ' + u3 + '$, find $a$ and $b$, and hence $u_{10}$.',
+    '$a = ' + a + '$, $b = ' + b + '$, $u_{10} = ' + (100 * a + b) + '$', [
+      'Form two equations: $a + b = ' + u1 + '$ and $9a + b = ' + u3 + '$.',
+      'Subtract: $8a = ' + (u3 - u1) + '$, so $a = ' + a + '$, and then $b = ' + u1 + ' - ' + a + ' = ' + b + '$.',
+      'So $u_n = ' + a + 'n^{2}' + signed(b) + '$ and $u_{10} = ' + a + ' \\times 100' + signed(b) + ' = ' + (100 * a + b) + '$.'
+    ]);
+}
+function mkFindRecipK(){
+  const u1 = pick([2, 3, 4, 5, 6]), u2 = pick([2, 3, 4, 5]);
+  if (u1 === u2) return null;
+  const k = u1 * u2;
+  return seqPart('fr' + u1 + '_' + u2,
+    'A sequence has $u_{n+1} = \\frac{k}{u_n}$, $u_1 = ' + u1 + '$ and $u_2 = ' + u2 + '$. Find $k$ and $u_{20}$.',
+    '$k = ' + k + '$, $u_{20} = ' + u2 + '$', [
+      'Substitute $n = 1$: $' + u2 + ' = \\dfrac{k}{' + u1 + '}$, so $k = ' + k + '$.',
+      'Then $u_3 = \\dfrac{' + k + '}{' + u2 + '} = ' + u1 + '$, which equals $u_1$, so the sequence repeats: $' + u1 + ', ' + u2 + ', ' + u1 + ', ' + u2 + ', \\ldots$',
+      'Odd-numbered terms are $' + u1 + '$ and even-numbered terms are $' + u2 + '$. As $20$ is even, $u_{20} = ' + u2 + '$.'
+    ]);
+}
+const tFindUnknowns = {
+  id:'find-unknown-constants', strand:'APP', level:1, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkFindK, mkFindC, mkFindAB, mkFindLinearNth, mkFindQuadNth, mkFindRecipK]);
+    if (!parts) return null;
+    return buildThreePartQuestion('In each sequence, find the unknown constants.', parts, 'fdun',
+      'Substitute the known terms into the definition to form equations in the unknowns, then solve them.');
+  }
+};
+
+/* ---------- Topic 11: periodic sequences, far-out terms ---------- */
+function mkFarCMinus(){
+  const c = ri(6, 15), u1 = ri(1, c - 1), N = ri(30, 150);
+  if (2 * u1 === c) return null;
+  const u2 = c - u1, ans = N % 2 ? u1 : u2;
+  return seqPart('fm' + c + '_' + u1 + '_' + N,
+    'Given $u_{n+1} = ' + c + ' - u_n$ and $u_1 = ' + u1 + '$, find $u_{' + N + '}$.',
+    '$u_{' + N + '} = ' + ans + '$', [
+      '$u_2 = ' + c + ' - ' + u1 + ' = ' + u2 + '$ and $u_3 = ' + c + ' - ' + u2 + ' = ' + u1 + '$.',
+      'Since $u_3 = u_1$, the terms repeat with period $2$: odd terms are $' + u1 + '$ and even terms are $' + u2 + '$.',
+      '$' + N + '$ is ' + (N % 2 ? 'odd' : 'even') + ', so $u_{' + N + '} = ' + ans + '$.'
+    ]);
+}
+function mkFarNegRecip(){
+  const k = pick([2, 3, 6, 8, 10, 12]), u1 = pick([1, 2, 4, 5]), N = ri(40, 120);
+  if (u1 * u1 === k) return null;
+  const u2 = frNeg(frDiv(k, u1)), ans = N % 2 ? Fr(u1) : u2;
+  return seqPart('fn' + k + '_' + u1 + '_' + N,
+    'Given $u_{n+1} = -\\frac{' + k + '}{u_n}$ and $u_1 = ' + u1 + '$, find $u_{' + N + '}$.',
+    '$u_{' + N + '} = ' + fx(ans) + '$', [
+      '$u_2 = -\\dfrac{' + k + '}{' + u1 + '} = ' + fx(u2) + '$ and $u_3 = -' + k + ' \\div ' + par(fx(u2)) + ' = ' + u1 + '$.',
+      'Since $u_3 = u_1$, the sequence has period $2$: odd terms are $' + u1 + '$, even terms are $' + fx(u2) + '$.',
+      '$' + N + '$ is ' + (N % 2 ? 'odd' : 'even') + ', so $u_{' + N + '} = ' + fx(ans) + '$.'
+    ]);
+}
+function mkFarPeriod3(){
+  const u1 = pick([2, 3, 4, 5]), N = ri(40, 150);
+  const rule = rRecipOneMinus();
+  const t = iterateRule(rule, Fr(u1), 4);
+  const r = N % 3, ans = t[r === 0 ? 2 : r - 1];
+  return seqPart('f3' + u1 + '_' + N,
+    'Given $u_{n+1} = \\frac{1}{1 - u_n}$ and $u_1 = ' + u1 + '$, find $u_{' + N + '}$.',
+    '$u_{' + N + '} = ' + fx(ans) + '$', [
+      'Generate terms: ' + forwardLines(rule, t, 'u', 'frac', 1).join(', ') + '.',
+      'Since $u_4 = u_1$, the sequence is periodic with period $3$.',
+      '$' + N + ' = 3 \\times ' + Math.floor(N / 3) + ' + ' + r + '$, so $u_{' + N + '} = u_{' + (r === 0 ? 3 : r) + '} = ' + fx(ans) + '$.'
+    ]);
+}
+function mkFarTrig(){
+  const tr = pick([TRIG_NTH[0], TRIG_NTH[1]]);
+  const N = ri(2021, 2099);
+  const r = N % 4, idx = r === 0 ? 4 : r;
+  return seqPart('ft' + tr.id + '_' + N,
+    'Given $u_n = ' + tr.tex + '$, find $u_{' + N + '}$.',
+    '$u_{' + N + '} = ' + tr.vals[idx - 1] + '$', [
+      'The first four terms are ' + texList(tr.vals) + '.',
+      'Adding $4$ to $n$ adds $360^{\\circ}$ to the angle, so the terms repeat with period $4$.',
+      '$' + N + ' = 4 \\times ' + Math.floor(N / 4) + ' + ' + r + '$, so $u_{' + N + '} = u_{' + idx + '} = ' + tr.vals[idx - 1] + '$.'
+    ]);
+}
+function mkFarSum(){
+  const c = ri(5, 15), u1 = ri(1, c - 1), m = pick([10, 15, 20, 25, 50]);
+  if (2 * u1 === c) return null;
+  return seqPart('fs' + c + '_' + u1 + '_' + m,
+    'Given $u_{n+1} = ' + c + ' - u_n$ and $u_1 = ' + u1 + '$, find $u_1 + u_2 + \\cdots + u_{' + (2 * m) + '}$.',
+    '$' + (m * c) + '$', [
+      'The rule says $u_n + u_{n+1} = ' + c + '$ for every $n$.',
+      'Group the ' + (2 * m) + ' terms in pairs: $(u_1 + u_2) + (u_3 + u_4) + \\cdots$, which gives $' + m + '$ pairs, each summing to $' + c + '$.',
+      'So the total is $' + m + ' \\times ' + c + ' = ' + (m * c) + '$. (The value of $u_1$ does not matter!)'
+    ]);
+}
+const tPeriodicFar = {
+  id:'periodic-far-terms', strand:'BEH', level:1, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkFarCMinus, mkFarNegRecip, mkFarPeriod3, mkFarTrig, mkFarSum]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Each sequence is periodic. Use its pattern to answer each question without listing every term.',
+      parts, 'perf',
+      'Find the period $p$ first. Then $u_N = u_r$, where $r$ is the remainder when $N$ is divided by $p$ (use $r = p$ if the remainder is $0$).');
+  }
+};
+
+/* ---------- Topic 12: sequences in context ---------- */
+function money(v){ return v.toFixed(2); }
+function mkCtxSavings(){
+  const A = pick([500, 800, 1000, 1200, 2000]), r = pick([2, 3, 4, 5]), d = pick([50, 100, 150, 200]), N = pick([3, 4]);
+  const a = 1 + r / 100;
+  const s = floatTerms(a, d, A, N);
+  const lines = ['Here $S_1 = ' + A + '$ and $S_{n+1} = ' + fx(toFr(a), 'dec') + 'S_n + ' + d + '$.'];
+  for (let i = 1; i < N; i++) lines.push('$S_{' + (i + 1) + '} = ' + fx(toFr(a), 'dec') + ' \\times ' + money(s[i-1]) + ' + ' + d + ' = ' + money(s[i]) + '$');
+  lines.push('(Keep the full calculator value at each step and round to the nearest penny only at the end.)');
+  lines.push('So the balance at the start of year ' + N + ' is £' + money(s[N-1]) + '.');
+  return seqPart('cs' + A + '_' + r + '_' + d + '_' + N,
+    'A savings account earns ' + r + '% interest a year, and £' + d + ' is added at the end of each year. The balance at the start of year $n$ is £$S_n$, where $S_{n+1} = ' + fx(toFr(a), 'dec') + 'S_n + ' + d + '$ and $S_1 = ' + A + '$. Find the balance at the start of year ' + N + '.',
+    '£' + money(s[N-1]), lines);
+}
+function mkCtxFish(){
+  for (let t = 0; t < 40; t++){
+    const a = pick([0.8, 0.9, 0.75, 0.6]), L = pick([200, 300, 400, 500, 600]);
+    const b = L * (1 - a);
+    if (!Number.isInteger(b)) continue;
+    const P1 = pick([50, 100, 150, 900, 1000]);
+    if (Math.abs(P1 - L) < 80) continue;
+    const p = floatTerms(a, b, P1, 3);
+    return seqPart('cf' + a + '_' + L + '_' + P1,
+      'The number of fish in a lake at the start of year $n$ is modelled by $P_{n+1} = ' + fx(toFr(a), 'dec') + 'P_n + ' + b + '$, $P_1 = ' + P1 + '$. Find $P_3$ and the long-term number of fish.',
+      '$P_3 = ' + approxNum(p[2], 2).tex + '$; long term $' + L + '$', [
+        '$P_2 = ' + fx(toFr(a), 'dec') + ' \\times ' + P1 + ' + ' + b + ' = ' + approxNum(p[1], 2).tex + '$ and $P_3 = ' + fx(toFr(a), 'dec') + ' \\times ' + approxNum(p[1], 2).tex + ' + ' + b + ' = ' + approxNum(p[2], 2).tex + '$.',
+        'In the long term the population settles at a value $L$ with $L = ' + fx(toFr(a), 'dec') + 'L + ' + b + '$.',
+        'So $' + fx(toFr(1 - a), 'dec') + 'L = ' + b + '$, giving $L = ' + L + '$ fish. (Try more terms on your calculator to see them approach ' + L + '.)'
+      ]);
+  }
+  return null;
+}
+function mkCtxDrug(){
+  const keep = pick([0.2, 0.25, 0.4, 0.5, 0.6]), dose = pick([60, 80, 90, 120, 150]);
+  const L = dose / (1 - keep);
+  if (!Number.isInteger(L * 100)) return null;
+  const pct = Math.round(keep * 100);
+  const d = floatTerms(keep, dose, dose, 3);
+  return seqPart('cd' + keep + '_' + dose,
+    'A patient takes ' + dose + ' mg of a medicine every 6 hours, and ' + pct + '% of the amount in the body remains when the next dose is taken. So $D_{n+1} = ' + fx(toFr(keep), 'dec') + 'D_n + ' + dose + '$, $D_1 = ' + dose + '$ (mg just after dose $n$). Find $D_3$ and the long-term level.',
+    '$D_3 = ' + approxNum(d[2], 2).tex + '$ mg; long term $' + approxNum(L, 2).tex + '$ mg', [
+      '$D_2 = ' + fx(toFr(keep), 'dec') + ' \\times ' + dose + ' + ' + dose + ' = ' + approxNum(d[1], 2).tex + '$ and $D_3 = ' + fx(toFr(keep), 'dec') + ' \\times ' + approxNum(d[1], 2).tex + ' + ' + dose + ' = ' + approxNum(d[2], 2).tex + '$ mg.',
+      'In the long term the amount settles at $L$ where $L = ' + fx(toFr(keep), 'dec') + 'L + ' + dose + '$.',
+      'So $' + fx(toFr(1 - keep), 'dec') + 'L = ' + dose + '$, giving $L' + eqOrApprox(L, 2) + '$ mg.'
+    ]);
+}
+function mkCtxLoan(){
+  const B = pick([1000, 1500, 2000, 2500]), r = pick([1, 2]), pay = pick([100, 150, 200, 250]), N = 3;
+  const a = 1 + r / 100;
+  const s = floatTerms(a, -pay, B, N);
+  const lines = ['Here $B_1 = ' + B + '$ and $B_{n+1} = ' + fx(toFr(a), 'dec') + 'B_n - ' + pay + '$.'];
+  for (let i = 1; i < N; i++) lines.push('$B_{' + (i + 1) + '} = ' + fx(toFr(a), 'dec') + ' \\times ' + money(s[i-1]) + ' - ' + pay + ' = ' + money(s[i]) + '$');
+  lines.push('(Keep the full calculator value at each step and round to the nearest penny only at the end.)');
+  lines.push('So the amount owed at the start of month 3 is £' + money(s[N-1]) + '.');
+  return seqPart('cl' + B + '_' + r + '_' + pay,
+    'A loan of £' + B + ' is charged ' + r + '% interest a month, then £' + pay + ' is repaid. The amount owed at the start of month $n$ is £$B_n$, where $B_{n+1} = ' + fx(toFr(a), 'dec') + 'B_n - ' + pay + '$. Find the amount owed at the start of month 3.',
+    '£' + money(s[N-1]), lines);
+}
+function mkCtxStairs(){
+  const first = pick([12, 15, 18, 20]), step = pick([3, 4, 5]), N = ri(10, 20);
+  const val = first + (N - 1) * step;
+  return seqPart('cst' + first + '_' + step + '_' + N,
+    'Rows of seats in a theatre: the first row has ' + first + ' seats and each row has ' + step + ' more than the row in front. Write a formula for the number of seats $s_n$ in row $n$, and find $s_{' + N + '}$.',
+    '$s_n = ' + polyFormula([[step, 1], [first - step, 0]].filter(function(x){ return x[0] !== 0; })).tex + '$; $s_{' + N + '} = ' + val + '$', [
+      'The rows go up by ' + step + ' each time, so $s_n = ' + step + 'n + c$.',
+      'Row 1 has ' + first + ' seats: $' + step + ' + c = ' + first + '$, so $c = ' + (first - step) + '$.',
+      'So $s_n = ' + polyFormula([[step, 1], [first - step, 0]].filter(function(x){ return x[0] !== 0; })).tex + '$ and $s_{' + N + '} = ' + step + ' \\times ' + N + ' + ' + (first - step) + ' = ' + val + '$ seats.'
+    ]);
+}
+const tContexts = {
+  id:'sequences-in-context', strand:'APP', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkCtxSavings, mkCtxFish, mkCtxDrug, mkCtxLoan, mkCtxStairs]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Each situation is modelled by a sequence. Use your calculator where needed.',
+      parts, 'ctxt',
+      'Read the definition carefully: identify the first term and what the rule does. A long-term value $L$ of $u_{n+1} = au_n + b$ satisfies $L = aL + b$.');
+  }
+};
+
+/* ---------- Topic 13: linking the two kinds of definition ---------- */
+function mkLinkLinear(){
+  const a = pick([2, 3, 4, 5, 6, -3, -4]), b = ri(-6, 9);
+  if (b === 0) return null;
+  const F = polyFormula([[a, 1], [b, 0]]);
+  return seqPart('kl' + a + '_' + b, '$u_n = ' + F.tex + '$',
+    '$u_{n+1} = u_n' + signed(a) + '$, $u_1 = ' + (a + b) + '$', [
+      'Find the difference between consecutive terms: $u_{n+1} - u_n = [' + a + '(n + 1)' + signed(b) + '] - [' + F.tex + '] = ' + a + '$.',
+      'So each term is $' + a + '$ ' + (a > 0 ? 'more' : 'less') + ' than the one before: $u_{n+1} = u_n' + signed(a) + '$.',
+      'The first term is $u_1 = ' + F.sub(1) + ' = ' + (a + b) + '$.'
+    ]);
+}
+function mkLinkGeom(){
+  const c = pick([2, 3, 5, 7]), r = pick([2, 3, 4]);
+  return seqPart('kg' + c + '_' + r, '$u_n = ' + c + ' \\times ' + r + '^{n}$',
+    '$u_{n+1} = ' + r + 'u_n$, $u_1 = ' + (c * r) + '$', [
+      'Compare consecutive terms: $u_{n+1} = ' + c + ' \\times ' + r + '^{n+1} = ' + r + ' \\times (' + c + ' \\times ' + r + '^{n})$.',
+      'So $u_{n+1} = ' + r + 'u_n$: each term is $' + r + '$ times the one before.',
+      'The first term is $u_1 = ' + c + ' \\times ' + r + ' = ' + (c * r) + '$.'
+    ]);
+}
+function mkLinkSquare(){
+  const c = pick([0, 0, 1, 2, -1, 3]);
+  const tex = 'n^{2}' + signed(c);
+  return seqPart('ks' + c, '$u_n = ' + tex + '$',
+    '$u_{n+1} = u_n + 2n + 1$, $u_1 = ' + (1 + c) + '$', [
+      'Find the difference: $u_{n+1} - u_n = [(n + 1)^{2}' + signed(c) + '] - [n^{2}' + signed(c) + ']$.',
+      'Expand: $(n + 1)^{2} - n^{2} = n^{2} + 2n + 1 - n^{2} = 2n + 1$.',
+      'So $u_{n+1} = u_n + 2n + 1$, with $u_1 = 1' + signed(c) + ' = ' + (1 + c) + '$. (The amount added depends on $n$, because the sequence is quadratic.)'
+    ]);
+}
+function mkLinkPowMinus(){
+  const r = pick([2, 3]), s = pick([1, -1]);
+  const k = s;                     /* u_n = r^n + k */
+  const b = k * (1 - r);           /* u_{n+1} = r u_n + b */
+  const tex = r + '^{n}' + signed(k);
+  return seqPart('kp' + r + '_' + k, '$u_n = ' + tex + '$',
+    '$u_{n+1} = ' + r + 'u_n' + signed(b) + '$, $u_1 = ' + (r + k) + '$', [
+      'Write $u_{n+1}$ in terms of $' + r + '^{n}$: $u_{n+1} = ' + r + '^{n+1}' + signed(k) + ' = ' + r + ' \\times ' + r + '^{n}' + signed(k) + '$.',
+      'From the formula, $' + r + '^{n} = u_n' + signed(-k) + '$, so $u_{n+1} = ' + r + '(u_n' + signed(-k) + ')' + signed(k) + ' = ' + r + 'u_n' + signed(b) + '$.',
+      'The first term is $u_1 = ' + r + signed(k) + ' = ' + (r + k) + '$.'
+    ]);
+}
+function mkLinkRect(){
+  return seqPart('kr', '$u_n = n(n + 1)$', '$u_{n+1} = u_n + 2n + 2$, $u_1 = 2$', [
+    'Find the difference: $u_{n+1} - u_n = (n + 1)(n + 2) - n(n + 1)$.',
+    'Factor out $(n + 1)$: $(n + 1)[(n + 2) - n] = 2(n + 1) = 2n + 2$.',
+    'So $u_{n+1} = u_n + 2n + 2$, with $u_1 = 1 \\times 2 = 2$.'
+  ]);
+}
+const tLinkDefinitions = {
+  id:'nth-term-to-term-rule', strand:'NTH', level:1, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkLinkLinear, mkLinkGeom, mkLinkSquare, mkLinkPowMinus, mkLinkRect]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Each sequence is given by an $n$th term formula. Find a term-to-term rule, together with the first term, that defines the same sequence.',
+      parts, 'link',
+      'Write $u_{n+1}$ by replacing $n$ with $n + 1$, then compare it with $u_n$: either subtract to find the difference, or rewrite $u_{n+1}$ in terms of $u_n$.');
+  }
+};
+
+/* ============================================================
+   LEVELS 2 AND 3 — linked multi-part questions (green / blue)
+   One sequence is followed through parts (a), (b), (c):
+   find terms, prove or derive a result, then use it.
+   ============================================================ */
+function buildLinkedQuestion(intro, parts, key, note){
+  const blocks = [ T(intro) ];
+  parts.forEach(function(p, i){ blocks.push(T('(' + PART_LABELS[i] + ') ' + p.text)); });
+  const answers = parts.map(function(p, i){ return { text:'(' + PART_LABELS[i] + ') ' + p.ans }; });
+  const solution = [];
+  if (note) solution.push(T(note));
+  parts.forEach(function(p, i){
+    p.sol.forEach(function(s, j){
+      solution.push(T((j === 0 ? '(' + PART_LABELS[i] + ') ' : '') + s));
+    });
+  });
+  return Q(key, blocks, answers, solution);
+}
+function d3(v){ return approxNum(v, 3).tex; }
+function d4(v){ return approxNum(v, 4).tex; }
+function eq4(v){ return eqOrApprox(v, 4); }
+function listOfTerms(from, to){
+  const out = [];
+  for (let i = from; i <= to; i++) out.push('$u_{' + i + '}$');
+  return out.length > 1 ? out.slice(0, -1).join(', ') + ' and ' + out[out.length - 1] : out[0];
+}
+
+/* ---------- polynomials in one letter (coefficients low -> high) ---------- */
+function pTrim(p){ p = p.slice(); while (p.length > 1 && p[p.length - 1] === 0) p.pop(); return p; }
+function pAdd(p, q){
+  const r = [], n = Math.max(p.length, q.length);
+  for (let i = 0; i < n; i++) r.push((p[i] || 0) + (q[i] || 0));
+  return pTrim(r);
+}
+function pMul(p, q){
+  const r = new Array(p.length + q.length - 1).fill(0);
+  for (let i = 0; i < p.length; i++) for (let j = 0; j < q.length; j++) r[i + j] += p[i] * q[j];
+  return pTrim(r);
+}
+function pScale(p, k){ return pTrim(p.map(function(c){ return c * k; })); }
+function pEval(p, x){
+  let s = Fr(0);
+  for (let i = p.length - 1; i >= 0; i--) s = frAdd(frMul(s, x), p[i]);
+  return s;
+}
+function pTex(p, v){
+  v = v || 'a';
+  let out = '';
+  for (let i = p.length - 1; i >= 0; i--){
+    const c = p[i];
+    if (c === 0) continue;
+    const sym = i === 0 ? '' : (i === 1 ? v : v + '^{' + i + '}');
+    const mag = Math.abs(c);
+    const body = i === 0 ? String(mag) : (mag === 1 ? '' : String(mag)) + sym;
+    out += out === '' ? (c < 0 ? '-' : '') + body : (c < 0 ? ' - ' : ' + ') + body;
+  }
+  return out === '' ? '0' : out;
+}
+function pTerms(p){ return p.filter(function(c){ return c !== 0; }).length; }
+function pBr(p){ return pTerms(p) > 1 ? '(' + pTex(p) + ')' : pTex(p); }
+/* a polynomial used as a factor: constants in brackets only if negative */
+function pWrap(p){
+  if (p.length === 1) return p[0] < 0 ? '(' + p[0] + ')' : String(p[0]);
+  return '(' + pTex(p) + ')';
+}
+
+/* ---------- quadratic solving with a factorised form ---------- */
+function linFactor(root, v){
+  const n = root.n, d = root.d;
+  const lead = d === 1 ? v : d + v;
+  if (n === 0) return lead;
+  return '(' + lead + (n > 0 ? ' - ' + n : ' + ' + (-n)) + ')';
+}
+function solveQuad(A, B, C){
+  const D = B * B - 4 * A * C;
+  if (D <= 0) return null;
+  const s = Math.round(Math.sqrt(D));
+  if (s * s !== D) return null;
+  return [Fr(-B + s, 2 * A), Fr(-B - s, 2 * A)].sort(function(x, y){ return frVal(x) - frVal(y); });
+}
+/* returns {rearr, steps[], roots} for  A v^2 + B v + C = 0 */
+function quadSteps(A, B, C, v){
+  const g = gcd(gcd(A, B), C);
+  const sgn = A < 0 ? -1 : 1;
+  const a = sgn * A / g, b = sgn * B / g, c = sgn * C / g;
+  const roots = solveQuad(a, b, c);
+  if (!roots) return null;
+  const poly = pTex([c, b, a], v);
+  const steps = [];
+  if (g > 1 || sgn < 0) steps.push('Divide every term by $' + (sgn * g) + '$: $' + poly + ' = 0$.');
+  const f1 = linFactor(roots[0], v), f2 = linFactor(roots[1], v);
+  const prod = (f1.charAt(0) === '(' ? f1 : '(' + f1 + ')') + (f2.charAt(0) === '(' ? f2 : '(' + f2 + ')');
+  /* verify the factorisation expands to the polynomial */
+  const chk = pMul([-roots[0].n, roots[0].d], [-roots[1].n, roots[1].d]);
+  if (chk.join() !== [c, b, a].join()) return null;
+  steps.push('Factorise: $' + prod + ' = 0$.');
+  return { poly: poly, steps: steps, roots: roots };
+}
+function rootsText(roots, v){
+  return '$' + v + ' = ' + fx(roots[0]) + '$ or $' + v + ' = ' + fx(roots[1]) + '$';
+}
+
+/* ============================================================
+   LEVEL 2 (green) — topic 1: ratio of consecutive terms
+   ============================================================ */
+function ratioQuestion(){
+  const kind = pick(['nr', 'nkr', 'ninv', 'fact']);
+  let formula, u1, u2, target, aTex, parts = [], key;
+  const partA = function(l1, l2){
+    return seqPart('ra', 'Write down $u_1$ and $u_2$.', '$u_1 = ' + fx(u1) + '$, $u_2 = ' + fx(u2) + '$', [l1, l2]);
+  };
+  const tailText = 'State the value approached by $\\dfrac{u_{n+1}}{u_n}$ as $n$ becomes very large. What does this tell you about the terms of the sequence?';
+  if (kind === 'nr'){
+    const r = pick([2, 3, 4, 5]);
+    formula = 'n \\times ' + r + '^{n}'; u1 = Fr(r); u2 = Fr(2 * r * r); target = 'a + \\dfrac{a}{n}'; aTex = String(r);
+    key = 'ratio|nr|' + r;
+    parts.push(partA('Substitute $n = 1$: $u_1 = 1 \\times ' + r + '^{1} = ' + r + '$.',
+      'Substitute $n = 2$: $u_2 = 2 \\times ' + r + '^{2} = 2 \\times ' + (r * r) + ' = ' + (2 * r * r) + '$.'));
+    parts.push(seqPart('rb', 'Show that $\\dfrac{u_{n+1}}{u_n} = ' + target + '$, where $a$ is a constant.', '$a = ' + aTex + '$', [
+      'Replace $n$ by $n + 1$ in the formula: $u_{n+1} = (n + 1) \\times ' + r + '^{n+1}$.',
+      'Form the ratio: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{(n + 1) \\times ' + r + '^{n+1}}{n \\times ' + r + '^{n}}$.',
+      'Write $' + r + '^{n+1} = ' + r + ' \\times ' + r + '^{n}$ and cancel the common factor $' + r + '^{n}$: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + r + '(n + 1)}{n}$.',
+      'Split the numerator: $\\dfrac{' + r + '(n + 1)}{n} = \\dfrac{' + r + 'n}{n} + \\dfrac{' + r + '}{n} = ' + r + ' + \\dfrac{' + r + '}{n}$.',
+      'This has the form $a + \\dfrac{a}{n}$ with $a = ' + r + '$, as required.']));
+    parts.push(seqPart('rc', tailText, 'Tends to $' + r + '$; the terms keep increasing', [
+      'As $n$ becomes very large, $\\dfrac{' + r + '}{n}$ gets closer and closer to $0$, so the ratio approaches $' + r + ' + 0 = ' + r + '$.',
+      'The ratio is $' + r + ' + \\dfrac{' + r + '}{n}$, which is always bigger than $' + r + '$, and $' + r + ' > 1$.',
+      'So every term is more than ' + r + ' times the one before: the terms keep increasing, growing roughly like a geometric sequence with common ratio $' + r + '$.']));
+  } else if (kind === 'nkr'){
+    const r = pick([2, 3, 4, 5]), k = pick([1, 2, 3]);
+    formula = '(n + ' + k + ') \\times ' + r + '^{n}'; u1 = Fr((1 + k) * r); u2 = Fr((2 + k) * r * r);
+    target = 'a + \\dfrac{a}{n + ' + k + '}'; aTex = String(r);
+    key = 'ratio|nkr|' + r + '|' + k;
+    parts.push(partA('Substitute $n = 1$: $u_1 = (1 + ' + k + ') \\times ' + r + '^{1} = ' + (1 + k) + ' \\times ' + r + ' = ' + ((1 + k) * r) + '$.',
+      'Substitute $n = 2$: $u_2 = (2 + ' + k + ') \\times ' + r + '^{2} = ' + (2 + k) + ' \\times ' + (r * r) + ' = ' + ((2 + k) * r * r) + '$.'));
+    parts.push(seqPart('rb', 'Show that $\\dfrac{u_{n+1}}{u_n} = ' + target + '$, where $a$ is a constant.', '$a = ' + aTex + '$', [
+      'Replace $n$ by $n + 1$ in the formula: $u_{n+1} = (n + ' + (k + 1) + ') \\times ' + r + '^{n+1}$.',
+      'Form the ratio: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{(n + ' + (k + 1) + ') \\times ' + r + '^{n+1}}{(n + ' + k + ') \\times ' + r + '^{n}}$.',
+      'Write $' + r + '^{n+1} = ' + r + ' \\times ' + r + '^{n}$ and cancel $' + r + '^{n}$: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + r + '(n + ' + (k + 1) + ')}{n + ' + k + '}$.',
+      'Write the numerator as $(n + ' + (k + 1) + ') = (n + ' + k + ') + 1$, so the ratio is $\\dfrac{' + r + '(n + ' + k + ') + ' + r + '}{n + ' + k + '} = ' + r + ' + \\dfrac{' + r + '}{n + ' + k + '}$.',
+      'This has the form $a + \\dfrac{a}{n + ' + k + '}$ with $a = ' + r + '$, as required.']));
+    parts.push(seqPart('rc', tailText, 'Tends to $' + r + '$; the terms keep increasing', [
+      'As $n$ becomes very large, $\\dfrac{' + r + '}{n + ' + k + '}$ gets closer and closer to $0$, so the ratio approaches $' + r + '$.',
+      'The ratio is always bigger than $' + r + '$, and $' + r + ' > 1$, so each term is more than ' + r + ' times the one before.',
+      'The terms keep increasing, growing roughly like a geometric sequence with common ratio $' + r + '$.']));
+  } else if (kind === 'ninv'){
+    const r = pick([2, 3, 4]);
+    formula = '\\dfrac{n}{' + r + '^{n}}'; u1 = Fr(1, r); u2 = Fr(2, r * r);
+    target = 'a + \\dfrac{a}{n}'; aTex = '\\dfrac{1}{' + r + '}';
+    key = 'ratio|ninv|' + r;
+    const lim = r === 2 ? 1 : (r === 3 ? '\\dfrac{1}{2}' : '\\dfrac{1}{3}');
+    parts.push(partA('Substitute $n = 1$: $u_1 = \\dfrac{1}{' + r + '^{1}} = ' + fx(u1) + '$.',
+      'Substitute $n = 2$: $u_2 = \\dfrac{2}{' + r + '^{2}} = \\dfrac{2}{' + (r * r) + '} = ' + fx(u2) + '$.'));
+    parts.push(seqPart('rb', 'Show that $\\dfrac{u_{n+1}}{u_n} = ' + target + '$, where $a$ is a constant.', '$a = ' + aTex + '$', [
+      'Replace $n$ by $n + 1$ in the formula: $u_{n+1} = \\dfrac{n + 1}{' + r + '^{n+1}}$.',
+      'Dividing by $u_n$ is the same as multiplying by its reciprocal: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{n + 1}{' + r + '^{n+1}} \\times \\dfrac{' + r + '^{n}}{n}$.',
+      'Write $' + r + '^{n+1} = ' + r + ' \\times ' + r + '^{n}$ and cancel $' + r + '^{n}$: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{n + 1}{' + r + 'n}$.',
+      'Split the numerator: $\\dfrac{n + 1}{' + r + 'n} = \\dfrac{n}{' + r + 'n} + \\dfrac{1}{' + r + 'n} = \\dfrac{1}{' + r + '} + \\dfrac{1}{' + r + 'n}$.',
+      'Since $\\dfrac{1}{' + r + 'n} = \\dfrac{1/' + r + '}{n}$, this is $a + \\dfrac{a}{n}$ with $a = \\dfrac{1}{' + r + '}$, as required.']));
+    parts.push(seqPart('rc', tailText, 'Tends to $\\dfrac{1}{' + r + '}$; the terms eventually decrease', [
+      'As $n$ becomes very large, $\\dfrac{1}{' + r + 'n}$ gets closer and closer to $0$, so the ratio approaches $\\dfrac{1}{' + r + '}$.',
+      'Since $\\dfrac{1}{' + r + '} < 1$, each term is eventually only about $\\dfrac{1}{' + r + '}$ of the one before.',
+      'More precisely, the ratio is less than $1$ when $\\dfrac{1}{' + r + '}\\left(1 + \\dfrac{1}{n}\\right) < 1$, that is when $n > ' + fx(Fr(1, r - 1)) + '$. From then on the terms decrease towards $0$.']));
+  } else {
+    const r = pick([4, 5, 6, 7]);
+    formula = '\\dfrac{' + r + '^{n}}{n!}'; u1 = Fr(r); u2 = Fr(r * r, 2);
+    target = '\\dfrac{a}{n + 1}'; aTex = String(r);
+    key = 'ratio|fact|' + r;
+    let top = Fr(1);
+    for (let i = 0; i < r - 1; i++) top = frMul(top, Fr(r, i + 1));
+    parts.push(partA('Substitute $n = 1$: $u_1 = \\dfrac{' + r + '^{1}}{1!} = ' + r + '$.',
+      'Substitute $n = 2$: $u_2 = \\dfrac{' + r + '^{2}}{2!} = ' + (r % 2 === 0 ? '\\dfrac{' + (r * r) + '}{2} = ' : '') + fx(u2) + '$.'));
+    parts.push(seqPart('rb', 'Show that $\\dfrac{u_{n+1}}{u_n} = ' + target + '$, where $a$ is a constant.', '$a = ' + aTex + '$', [
+      'Replace $n$ by $n + 1$ in the formula: $u_{n+1} = \\dfrac{' + r + '^{n+1}}{(n + 1)!}$.',
+      'Dividing by $u_n$ is the same as multiplying by its reciprocal: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + r + '^{n+1}}{(n + 1)!} \\times \\dfrac{n!}{' + r + '^{n}}$.',
+      'Use $' + r + '^{n+1} = ' + r + ' \\times ' + r + '^{n}$ and $(n + 1)! = (n + 1) \\times n!$.',
+      'Cancel the common factors $' + r + '^{n}$ and $n!$: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + r + '}{n + 1}$.',
+      'This has the form $\\dfrac{a}{n + 1}$ with $a = ' + r + '$, as required.']));
+    parts.push(seqPart('rc', 'Hence find the greatest term of the sequence.',
+      '$u_{' + (r - 1) + '} = u_{' + r + '} = ' + fx(top) + '$ (the greatest terms)', [
+      'A term is bigger than the one before when the ratio $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + r + '}{n + 1}$ is greater than $1$, that is when $n + 1 < ' + r + '$, so $n < ' + (r - 1) + '$.',
+      'So the terms increase up to $u_{' + (r - 1) + '}$.',
+      'When $n = ' + (r - 1) + '$ the ratio is $\\dfrac{' + r + '}{' + r + '} = 1$, so $u_{' + r + '} = u_{' + (r - 1) + '}$.',
+      'When $n \\ge ' + r + '$ the ratio is less than $1$, so the terms decrease from $u_{' + r + '}$ onwards.',
+      'The greatest value occurs twice: $u_{' + (r - 1) + '} = u_{' + r + '} = \\dfrac{' + r + '^{' + (r - 1) + '}}{' + (r - 1) + '!} = ' + fx(top) + '$.']));
+  }
+  return buildLinkedQuestion('A sequence is defined by $u_n = ' + formula + '$.', parts, key,
+    'To compare consecutive terms, write $u_{n+1}$ by replacing $n$ with $n + 1$, then divide it by $u_n$ and cancel common factors.');
+}
+const tRatioTerms = {
+  id:'ratio-of-consecutive-terms', strand:'REC', level:2, difficulty:2, isNew:true,
+  gen(){ return ratioQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 2: fraction and root rules, long-term behaviour
+   ============================================================ */
+const LIM_K = { f1:{2:2, 6:3, 12:4, 20:5, 30:6}, f2:{2:1, 6:2, 12:3, 20:4, 30:5}, f3:{2:2, 6:3, 12:4, 20:5} };
+function limNextLine(kind, k, m, x, xNext){
+  /* the working for x_{m+1} from x_m, x exact Fr (or float for roots) */
+  const lhs = 'x_{' + (m + 1) + '} = ';
+  if (kind === 'f3'){
+    const arg = x + k;
+    return '$' + lhs + '\\sqrt{' + d4(x) + ' + ' + k + '} = \\sqrt{' + d4(arg) + '}' + eq4(xNext) + '$';
+  }
+  const X = fx(x);
+  if (kind === 'f1'){
+    const N = frAdd(x, k);
+    if (frIsInt(x)){
+      let s = '\\dfrac{' + X + ' + ' + k + '}{' + X + '} = \\dfrac{' + fx(N) + '}{' + X + '}';
+      if (gcd(N.n, x.n) > 1 || x.n === 1) s += ' = ' + fx(xNext);
+      return '$' + lhs + s + '$';
+    }
+    return '$' + lhs + '\\left(' + X + ' + ' + k + '\\right) \\div ' + X + ' = ' + fx(N) + ' \\div ' + X + ' = ' + fx(xNext) + '$';
+  }
+  const N = frAdd(x, 1);
+  if (frIsInt(x)){
+    let s = '\\dfrac{' + k + '}{' + X + ' + 1} = \\dfrac{' + k + '}{' + fx(N) + '}';
+    if (gcd(k, N.n) > 1 || N.n === 1) s += ' = ' + fx(xNext);
+    return '$' + lhs + s + '$';
+  }
+  return '$' + lhs + k + ' \\div \\left(' + X + ' + 1\\right) = ' + k + ' \\div ' + fx(N) + ' = ' + fx(xNext) + '$';
+}
+function fractionLimitQuestion(){
+  const kind = pick(['f1', 'f1', 'f2', 'f3']);
+  const ks = Object.keys(LIM_K[kind]).map(Number);
+  for (let t = 0; t < 40; t++){
+    const k = pick(ks), L = LIM_K[kind][k];
+    const x1 = kind === 'f3' ? pick([1, 2, 3, 10, 12].filter(function(v){ return v !== L; })) : pick([1, 2, 3, 4].filter(function(v){ return v !== L; }));
+    const tex = kind === 'f1' ? '\\dfrac{x_n + ' + k + '}{x_n}' : (kind === 'f2' ? '\\dfrac{' + k + '}{x_n + 1}' : '\\sqrt{x_n + ' + k + '}');
+    /* terms */
+    const terms = [], f = [];
+    let cur = kind === 'f3' ? x1 : Fr(x1);
+    let ok = true;
+    for (let i = 0; i < 8; i++){
+      terms.push(cur);
+      cur = kind === 'f1' ? frDiv(frAdd(cur, k), cur) : (kind === 'f2' ? frDiv(k, frAdd(cur, 1)) : Math.sqrt(cur + k));
+      if (kind !== 'f3' && (!cur || Math.abs(cur.n) > 4000 || cur.d > 4000)) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const num = function(v){ return kind === 'f3' ? v : frVal(v); };
+    const x5 = terms[4];
+    const lines = ['Start with $x_1 = ' + x1 + '$ and substitute each term into the rule $x_{n+1} = ' + tex + '$ to get the next one.'];
+    for (let m = 1; m <= 4; m++) lines.push(limNextLine(kind, k, m, terms[m - 1], terms[m]));
+    if (kind === 'f3') lines.push('(Keep the full calculator value at each step and round only at the end.)');
+    const ansA = kind === 'f3' ? '$x_5 \\approx ' + d4(x5) + '$' :
+      '$x_5 = ' + fx(x5) + (frIsInt(x5) ? '' : ' \\approx ' + d3(frVal(x5))) + '$';
+    lines.push(kind === 'f3' ? 'So the fifth term is $x_5 \\approx ' + d4(x5) + '$ (4 d.p.).' :
+      'So the fifth term is $x_5 = ' + fx(x5) + '$' + (frIsInt(x5) ? '.' : ', which is about $' + d3(frVal(x5)) + '$.'));
+    const pa = seqPart('la', kind === 'f3' ? 'Find the fifth term of the sequence, correct to 4 decimal places.' : 'Find the fifth term of the sequence.', ansA, lines);
+    /* part (b) */
+    const listing = terms.map(function(v, i){ return '$x_{' + (i + 1) + '}' + eqOrApprox(num(v), 3) + '$'; });
+    const sol = ['Work out more terms with a calculator: ' + listing.join(', ') + '.'];
+    const above = x1 > L;
+    if (kind === 'f3'){
+      sol.push('The terms ' + (above ? 'decrease' : 'increase') + ' steadily and appear to settle at $' + L + '$.');
+    } else {
+      sol.push('The terms go alternately above and below $' + L + '$, and get closer to it each time. The sequence looks convergent.');
+    }
+    sol.push('To find the limit exactly, suppose $x_n \\to L$. Then $x_{n+1} \\to L$ as well, so $L = ' + tex.replace(/x_n/g, 'L') + '$.');
+    let quad, fac, other;
+    if (kind === 'f1'){
+      sol.push('Multiply both sides by $L$: $L^{2} = L + ' + k + '$, so $L^{2} - L - ' + k + ' = 0$.');
+      other = 1 - L; fac = '(L - ' + L + ')(L ' + (other < 0 ? '+ ' + (-other) : '- ' + other) + ')';
+    } else if (kind === 'f2'){
+      sol.push('Multiply both sides by $(L + 1)$: $L(L + 1) = ' + k + '$, so $L^{2} + L - ' + k + ' = 0$.');
+      other = -(L + 1); fac = '(L - ' + L + ')(L + ' + (-other) + ')';
+    } else {
+      sol.push('Square both sides: $L^{2} = L + ' + k + '$, so $L^{2} - L - ' + k + ' = 0$.');
+      other = 1 - L; fac = '(L - ' + L + ')(L ' + (other < 0 ? '+ ' + (-other) : '- ' + other) + ')';
+    }
+    sol.push('Factorise: $' + fac + ' = 0$, so $L = ' + L + '$ or $L = ' + other + '$.');
+    sol.push(kind === 'f3' ? 'A square root is never negative, so $L \\ge 0$ and the limit is $L = ' + L + '$.' :
+      'Every term is positive (it is built from positive numbers using $+$ and $\\div$), so the limit cannot be $' + other + '$. Hence $L = ' + L + '$.');
+    sol.push('So the sequence converges to $' + L + '$' + (kind === 'f3' ? ', ' + (above ? 'decreasing' : 'increasing') + ' towards it.' : ', oscillating above and below it.'));
+    const ansB = kind === 'f3' ? 'Converges to $' + L + '$ (' + (above ? 'decreasing' : 'increasing') + ')' : 'Converges to $' + L + '$ (oscillating)';
+    const pb = seqPart('lb', 'Describe the long-term behaviour of the sequence.', ansB, sol);
+    return buildLinkedQuestion('A sequence is defined by $x_{n+1} = ' + tex + '$, with $x_1 = ' + x1 + '$.',
+      [pa, pb], 'flim|' + kind + '|' + k + '|' + x1,
+      'A sequence is convergent if its terms settle towards a limit $L$. If $x_n \\to L$ then $x_{n+1} \\to L$ too, which gives an equation for $L$.');
+  }
+  return null;
+}
+const tFractionLimit = {
+  id:'fraction-rule-long-term', strand:'LIM', level:2, difficulty:2, isNew:true,
+  gen(){ return fractionLimitQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 3: finding a constant from the limit
+   ============================================================ */
+function limitBase(opts){
+  opts = opts || {};
+  for (let t = 0; t < 200; t++){
+    const k = pick(opts.ks || [0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8, -0.5, -0.25, -0.4]);
+    const L = pick([10, 12, 15, 16, 20, 24, 25, 30, 40, 50, 60]);
+    const b = L * (1 - k);
+    if (Math.abs(b - Math.round(b)) > 1e-9 || b === 0) continue;
+    const u1 = ri(1, 3) * pick([-1, 1, 1]) * ri(1, 12);
+    if (Math.abs(u1 - L) < 4 || u1 === 0) continue;
+    return { k: k, L: L, b: Math.round(b), u1: u1 };
+  }
+  return null;
+}
+function fkTex(k){ return fx(toFr(k), 'dec'); }
+function gapLine(L, u1, k){
+  const g1 = Math.abs(u1 - L), g2 = g1 * Math.abs(k), g3 = g2 * Math.abs(k);
+  return 'Check: the gap from $L$ starts at $|' + u1 + ' - ' + L + '| = ' + d4(g1) + '$, then becomes $' + d4(g2) + '$, then $' + d4(g3) + '$, and keeps shrinking.';
+}
+function limitConstantQuestion(){
+  const kind = pick(['k', 'b', 'two', 'ctx']);
+  if (kind === 'k'){
+    const p = limitBase(); if (!p) return null;
+    const u2 = p.k * p.u1 + p.b, u3 = p.k * u2 + p.b;
+    const kt = fkTex(p.k);
+    const pa = seqPart('ca', 'Find the value of $k$.', '$k = ' + kt + '$', [
+      'If the sequence converges to the limit $L$, then both $u_{n+1}$ and $u_n$ approach $L$. So $L = kL + ' + p.b + '$.',
+      'Substitute $L = ' + p.L + '$: $' + p.L + ' = ' + p.L + 'k + ' + p.b + '$.',
+      'Subtract $' + p.b + '$ from both sides: $' + p.L + 'k = ' + (p.L - p.b) + '$.',
+      'Divide by $' + p.L + '$: $k = \\dfrac{' + (p.L - p.b) + '}{' + p.L + '} = ' + kt + '$.']);
+    const pb = seqPart('cb', 'Find $u_2$ and $u_3$.', '$u_2 = ' + d4(u2) + '$, $u_3 = ' + d4(u3) + '$', [
+      'Use $u_{n+1} = ' + kt + 'u_n + ' + p.b + '$ with $u_1 = ' + p.u1 + '$.',
+      '$u_2 = ' + kt + ' \\times ' + par(String(p.u1)) + ' + ' + p.b + ' = ' + d4(u2) + '$',
+      '$u_3 = ' + kt + ' \\times ' + par(d4(u2)) + ' + ' + p.b + ' = ' + d4(u3) + '$']);
+    const pc = seqPart('cc', 'Explain why the sequence does converge to $' + p.L + '$ for this value of $k$.',
+      'The gap from $' + p.L + '$ is multiplied by $k = ' + kt + '$ and $|k| < 1$', [
+      'Subtract $L = kL + ' + p.b + '$ from $u_{n+1} = ku_n + ' + p.b + '$: $u_{n+1} - L = k(u_n - L)$.',
+      'So the gap between $u_n$ and $L$ is multiplied by $k = ' + kt + '$ every step.',
+      'Because $|k| < 1$ the gap gets smaller each time and tends to $0$, so $u_n \\to ' + p.L + '$.',
+      gapLine(p.L, p.u1, p.k)]);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = ku_n + ' + p.b + '$, $u_1 = ' + p.u1 + '$, where $k$ is a constant. The limit of the sequence is $' + p.L + '$.',
+      [pa, pb, pc], 'lc|k|' + p.k + '|' + p.L + '|' + p.u1,
+      'A limit $L$ of $u_{n+1} = ku_n + b$ satisfies $L = kL + b$, because $u_n$ and $u_{n+1}$ both tend to $L$.');
+  }
+  if (kind === 'b'){
+    const p = limitBase({ ks: [0.2, 0.4, 0.5, 0.6, 0.75, 0.8, -0.5] }); if (!p) return null;
+    const kt = fkTex(p.k);
+    const g1 = Math.abs(p.u1 - p.L), ak = Math.abs(p.k);
+    let n = 1, g = g1; const gaps = [g1];
+    while (g >= 0.5 && n < 60){ g *= ak; n++; gaps.push(g); }
+    if (n < 4 || n > 10) return null;
+    if (gaps.some(function(v){ return Math.abs(v - 0.5) < 1e-9; })) return null;
+    const u2 = p.k * p.u1 + p.b;
+    const pa = seqPart('ca', 'Find the value of $b$.', '$b = ' + p.b + '$', [
+      'The limit $L$ satisfies $L = ' + kt + 'L + b$.',
+      'Substitute $L = ' + p.L + '$: $' + p.L + ' = ' + kt + ' \\times ' + p.L + ' + b = ' + d4(p.k * p.L) + ' + b$.',
+      'So $b = ' + p.L + ' - ' + par(d4(p.k * p.L)) + ' = ' + p.b + '$.']);
+    const pb = seqPart('cb', 'Find $u_2$.', '$u_2 = ' + d4(u2) + '$', [
+      'Use $u_{n+1} = ' + kt + 'u_n + ' + p.b + '$ with $u_1 = ' + p.u1 + '$.',
+      '$u_2 = ' + kt + ' \\times ' + par(String(p.u1)) + ' + ' + p.b + ' = ' + d4(u2) + '$.']);
+    const sol = [
+      'Subtracting $L = ' + kt + 'L + ' + p.b + '$ from the rule gives $u_{n+1} - ' + p.L + ' = ' + kt + '(u_n - ' + p.L + ')$.',
+      'So the gap $|u_n - ' + p.L + '|$ is multiplied by $' + d4(ak) + '$ each time. It starts at $|' + p.u1 + ' - ' + p.L + '| = ' + d4(g1) + '$.'];
+    sol.push('Gaps: ' + gaps.map(function(v, i){ return '$n = ' + (i + 1) + '$: $' + d4(v) + '$'; }).join(', ') + '.');
+    sol.push('The first gap below $0.5$ is at $n = ' + n + '$, so $u_{' + n + '}$ is the first term within $0.5$ of the limit.');
+    const pc = seqPart('cc', 'Find the smallest $n$ for which $u_n$ is within $0.5$ of the limit.', '$n = ' + n + '$', sol);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = ' + kt + 'u_n + b$, $u_1 = ' + p.u1 + '$, where $b$ is a constant. The sequence converges to $' + p.L + '$.',
+      [pa, pb, pc], 'lc|b|' + p.k + '|' + p.L + '|' + p.u1,
+      'A limit $L$ of $u_{n+1} = ku_n + b$ satisfies $L = kL + b$, because $u_n$ and $u_{n+1}$ both tend to $L$.');
+  }
+  if (kind === 'two'){
+    const p = limitBase({ ks: [0.2, 0.4, 0.5, 0.6, 0.8, 0.25, 0.75, -0.5] }); if (!p) return null;
+    const u2 = p.k * p.u1 + p.b, u3 = p.k * u2 + p.b;
+    if (Math.abs(u2 * 100 - Math.round(u2 * 100)) > 1e-9) return null;
+    const kt = fkTex(p.k);
+    const dn = p.L - p.u1, nu = p.L - u2;
+    const pa = seqPart('ca', 'Write down two equations connecting $k$ and $b$.',
+      '$' + p.L + ' = ' + p.L + 'k + b$ and $' + d4(u2) + ' = ' + p.u1 + 'k + b$', [
+      'The limit $L$ satisfies $L = kL + b$. With $L = ' + p.L + '$: $' + p.L + ' = ' + p.L + 'k + b$.  (1)',
+      'The rule with $n = 1$ gives $u_2 = ku_1 + b$. With $u_1 = ' + p.u1 + '$ and $u_2 = ' + d4(u2) + '$: $' + d4(u2) + ' = ' + p.u1 + 'k + b$.  (2)']);
+    const pb = seqPart('cb', 'Hence find $k$ and $b$.', '$k = ' + kt + '$, $b = ' + p.b + '$', [
+      'Subtract (2) from (1) to eliminate $b$: $' + p.L + ' - ' + par(d4(u2)) + ' = ' + p.L + 'k - ' + par(String(p.u1) + 'k') + '$.',
+      'Simplify: $' + d4(nu) + ' = ' + d4(dn) + 'k$.',
+      'Divide by $' + d4(dn) + '$: $k = ' + kt + '$.',
+      'Substitute into (1): $' + p.L + ' = ' + p.L + ' \\times ' + par(kt) + ' + b = ' + d4(p.k * p.L) + ' + b$, so $b = ' + p.b + '$.']);
+    const pc = seqPart('cc', 'Find $u_3$.', '$u_3 = ' + d4(u3) + '$', [
+      'Use $u_{n+1} = ' + kt + 'u_n + ' + p.b + '$ with $u_2 = ' + d4(u2) + '$.',
+      '$u_3 = ' + kt + ' \\times ' + par(d4(u2)) + ' + ' + p.b + ' = ' + d4(u3) + '$.']);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = ku_n + b$, where $k$ and $b$ are constants. The first two terms are $u_1 = ' + p.u1 + '$ and $u_2 = ' + d4(u2) + '$, and the sequence converges to the limit $' + p.L + '$.',
+      [pa, pb, pc], 'lc|two|' + p.k + '|' + p.L + '|' + p.u1,
+      'Two unknown constants need two equations. One comes from the limit ($L = kL + b$) and one from the rule itself.');
+  }
+  /* context versions */
+  const ctxs = [
+    { u:'fish', at:'at the start of year', intro:function(u1, b){ return 'A lake is stocked with ' + u1 + ' fish. Each year a fraction $k$ of the fish survive, and then ' + b + ' new fish are added. The number of fish at the start of year $n$ is $P_n$, so $P_{n+1} = kP_n + ' + b + '$ and $P_1 = ' + u1 + '$.'; }, long:function(L){ return 'In the long run the number of fish settles at ' + L + '.'; }, unit:'fish' },
+    { u:'chlorine', intro:function(u1, b){ return 'A pool holds ' + u1 + ' g of chlorine at the start of day 1. Each day a fraction $k$ of the chlorine remains, and then ' + b + ' g more is added. The amount at the start of day $n$ is $P_n$ grams, so $P_{n+1} = kP_n + ' + b + '$ and $P_1 = ' + u1 + '$.'; }, long:function(L){ return 'In the long run the amount of chlorine settles at ' + L + ' g.'; }, unit:'g' },
+    { u:'water', intro:function(u1, b){ return 'A water tank holds ' + u1 + ' litres at the start of day 1. Each day only a fraction $k$ of the water is left after evaporation, and then rain adds ' + b + ' litres. The volume at the start of day $n$ is $P_n$ litres, so $P_{n+1} = kP_n + ' + b + '$ and $P_1 = ' + u1 + '$.'; }, long:function(L){ return 'In the long run the volume settles at ' + L + ' litres.'; }, unit:'litres' }
+  ];
+  const c = pick(ctxs);
+  const p = limitBase({ ks:[0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8] });
+  if (!p) return null;
+  p.u1 = Math.abs(p.u1);
+  if (Math.abs(p.u1 - p.L) < 4) return null;
+  const kt = fkTex(p.k);
+  const u2 = p.k * p.u1 + p.b, u3 = p.k * u2 + p.b;
+  const pa = seqPart('ca', 'Find the value of $k$.', '$k = ' + kt + '$', [
+    'In the long run $P_{n+1}$ and $P_n$ both approach the long-term value $L = ' + p.L + '$, so $L = kL + ' + p.b + '$.',
+    'Substitute $L = ' + p.L + '$: $' + p.L + ' = ' + p.L + 'k + ' + p.b + '$.',
+    'So $' + p.L + 'k = ' + (p.L - p.b) + '$ and $k = \\dfrac{' + (p.L - p.b) + '}{' + p.L + '} = ' + kt + '$.']);
+  const pb = seqPart('cb', 'Find $P_2$ and $P_3$.', '$P_2 = ' + d4(u2) + '$, $P_3 = ' + d4(u3) + '$', [
+    'Use $P_{n+1} = ' + kt + 'P_n + ' + p.b + '$ with $P_1 = ' + p.u1 + '$.',
+    '$P_2 = ' + kt + ' \\times ' + p.u1 + ' + ' + p.b + ' = ' + d4(u2) + '$',
+    '$P_3 = ' + kt + ' \\times ' + d4(u2) + ' + ' + p.b + ' = ' + d4(u3) + '$']);
+  const dir = p.u1 < p.L ? 'below' : 'above';
+  const pc = seqPart('cc', 'Explain why the amount never actually reaches ' + p.L + ' ' + c.unit + '.',
+    'The gap from $' + p.L + '$ is multiplied by $' + kt + '$ each time, so it never reaches $0$', [
+    'Subtract $L = kL + ' + p.b + '$ from $P_{n+1} = kP_n + ' + p.b + '$: $P_{n+1} - ' + p.L + ' = ' + kt + '(P_n - ' + p.L + ')$.',
+    'The gap starts at $P_1 - ' + p.L + ' = ' + (p.u1 - p.L) + '$, which is not zero, and it is multiplied by $' + kt + '$ each time.',
+    'Multiplying a non-zero number by $' + kt + '$ never gives $0$, so every $P_n$ stays ' + dir + ' $' + p.L + '$. The gap shrinks but never vanishes: the long-term value is approached, never reached.']);
+  return buildLinkedQuestion(c.intro(p.u1, p.b) + ' ' + c.long(p.L),
+    [pa, pb, pc], 'lc|ctx|' + c.u + '|' + p.k + '|' + p.L + '|' + p.u1,
+    'A long-term value $L$ satisfies $L = kL + b$, because the quantity at two consecutive times is the same once it has settled.');
+}
+const tLimitConstant = {
+  id:'find-constant-from-limit', strand:'LIM', level:2, difficulty:1, isNew:true,
+  gen(){ return limitConstantQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 4: two constants from three terms
+   ============================================================ */
+function threeTermsQuestion(){
+  for (let t = 0; t < 300; t++){
+    const a = pick([2, 3, -2, -3, 0.5, -0.5, 1.5, 0.4, 0.6, 0.8, 2.5]);
+    const b = ri(-9, 12);
+    const u1 = ri(-4, 12);
+    if (b === 0) continue;
+    const u2 = a * u1 + b, u3 = a * u2 + b;
+    if (Math.abs(u2 - u1) < 1e-9) continue;
+    if (Math.abs(u2 * 100 - Math.round(u2 * 100)) > 1e-9 || Math.abs(u3 * 100 - Math.round(u3 * 100)) > 1e-9) continue;
+    const Lfr = frDiv(b, frSub(1, toFr(a)));
+    if (Math.abs(frVal(Lfr) - u1) < 0.5) continue;
+    const u4 = a * u3 + b, u5 = a * u4 + b;
+    if (Math.abs(u5) > 3000) continue;
+    const at = fkTex(a), conv = Math.abs(a) < 1;
+    const pa = seqPart('ta', 'Find the values of $a$ and $b$.', '$a = ' + at + '$, $b = ' + b + '$', [
+      'Use the rule with $n = 1$ and $n = 2$: $u_2 = au_1 + b$ gives $' + d4(u2) + ' = ' + u1 + 'a + b$.  (1)',
+      '$u_3 = au_2 + b$ gives $' + d4(u3) + ' = ' + d4(u2) + 'a + b$.  (2)',
+      'Subtract (1) from (2) to eliminate $b$: $' + d4(u3 - u2) + ' = ' + d4(u2 - u1) + 'a$.',
+      'So $a = \\dfrac{' + d4(u3 - u2) + '}{' + d4(u2 - u1) + '} = ' + at + '$.',
+      'Substitute into (1): $' + d4(u2) + ' = ' + u1 + ' \\times ' + par(at) + ' + b = ' + d4(a * u1) + ' + b$, so $b = ' + b + '$.']);
+    const pb = seqPart('tb', 'Find $u_5$.', '$u_5 = ' + d4(u5) + '$', [
+      'Use $u_{n+1} = ' + at + 'u_n' + signed(b) + '$.',
+      '$u_4 = ' + at + ' \\times ' + par(d4(u3)) + signed(b) + ' = ' + d4(u4) + '$',
+      '$u_5 = ' + at + ' \\times ' + par(d4(u4)) + signed(b) + ' = ' + d4(u5) + '$']);
+    const Ltex = fx(Lfr, 'dec');
+    const sol = [
+      'A limit $L$ would have to satisfy $L = ' + at + 'L' + signed(b) + '$, so $' + coefTex(frSub(1, toFr(a)), 'L', 'dec') + ' = ' + b + '$ and $L = ' + Ltex + (frIsInt(Lfr) || frTermDigits(Lfr) >= 0 ? '' : ' \\approx ' + d3(frVal(Lfr))) + '$.',
+      'Subtracting this from the rule gives $u_{n+1} - L = ' + at + '(u_n - L)$: the gap from $L$ is multiplied by $' + at + '$ each time.'];
+    if (conv) sol.push('Since $|' + at + '| < 1$ the gap shrinks to $0$, so the sequence converges to $' + Ltex + '$.');
+    else sol.push('Since $|' + at + '| > 1$ and $u_1 \\ne L$, the gap grows larger each time' + (a < 0 ? ' (and alternates in sign)' : '') + ', so the sequence diverges.');
+    const pc = seqPart('tc', 'Determine whether the sequence converges. If it does, state the limit.',
+      conv ? 'Converges to $' + Ltex + '$ (since $|a| < 1$)' : 'Diverges (since $|a| > 1$)', sol);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = au_n + b$, where $a$ and $b$ are constants. The first three terms are $u_1 = ' + u1 + '$, $u_2 = ' + d4(u2) + '$ and $u_3 = ' + d4(u3) + '$.',
+      [pa, pb, pc], 'tt|' + a + '|' + b + '|' + u1,
+      'Each use of the rule gives one equation in $a$ and $b$. Subtracting two such equations removes $b$.');
+  }
+  return null;
+}
+const tThreeTerms = {
+  id:'constants-from-three-terms', strand:'LIM', level:2, difficulty:3, isNew:true,
+  gen(){ return threeTermsQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 1: terms containing an unknown constant
+   ============================================================ */
+function symRule(kind, c){
+  const sq = function(X){ return pWrap(X) + '^{2}'; };
+  const aX = function(X){ return X.length === 1 ? 'a \\times ' + pWrap(X) : 'a' + pWrap(X); };
+  const R = { kind: kind, c: c };
+  if (kind === 'axx2'){
+    R.tex = 'ax_n + x_n^{2}';
+    R.pieces = function(X){ return [ { sign:1, tex:aX(X), poly:pMul([0, 1], X) }, { sign:1, tex:sq(X), poly:pMul(X, X) } ]; };
+    R.num = function(a, X){ return par(fx(a)) + ' \\times ' + par(fx(X)) + ' + ' + parPow(fx(X)) + '^{2}'; };
+  } else if (kind === 'x2a'){
+    R.tex = 'x_n^{2} + a';
+    R.pieces = function(X){ return [ { sign:1, tex:sq(X), poly:pMul(X, X) }, { sign:1, tex:'a', poly:[0, 1] } ]; };
+    R.num = function(a, X){ return parPow(fx(X)) + '^{2}' + signed(a); };
+  } else if (kind === 'axc'){
+    R.tex = 'ax_n + ' + c;
+    R.pieces = function(X){ return [ { sign:1, tex:aX(X), poly:pMul([0, 1], X) }, { sign:1, tex:String(c), poly:[c] } ]; };
+    R.num = function(a, X){ return par(fx(a)) + ' \\times ' + par(fx(X)) + ' + ' + c; };
+  } else if (kind === 'axmx2'){
+    R.tex = 'ax_n - x_n^{2}';
+    R.pieces = function(X){ return [ { sign:1, tex:aX(X), poly:pMul([0, 1], X) }, { sign:-1, tex:sq(X), poly:pMul(X, X) } ]; };
+    R.num = function(a, X){ return par(fx(a)) + ' \\times ' + par(fx(X)) + ' - ' + parPow(fx(X)) + '^{2}'; };
+  } else {
+    R.tex = 'a(x_n + ' + c + ')';
+    R.pieces = function(X){ return [ { sign:1, tex:'a\\left(' + pTex(X) + ' + ' + c + '\\right)', poly:pMul([0, 1], pAdd(X, [c])) } ]; };
+    R.num = function(a, X){ return par(fx(a)) + '\\left(' + fx(X) + ' + ' + c + '\\right)'; };
+  }
+  R.next = function(X){
+    let r = [0];
+    R.pieces(X).forEach(function(p){ r = pAdd(r, pScale(p.poly, p.sign)); });
+    return r;
+  };
+  R.subst = function(X){
+    return R.pieces(X).map(function(p, i){ return (i ? (p.sign < 0 ? ' - ' : ' + ') : (p.sign < 0 ? '-' : '')) + p.tex; }).join('');
+  };
+  R.expanded = function(X){
+    return R.pieces(X).map(function(p, i){
+      return (i ? (p.sign < 0 ? ' - ' : ' + ') : (p.sign < 0 ? '-' : '')) + pBr(p.poly);
+    }).join('');
+  };
+  return R;
+}
+function symbolicQuestion(){
+  for (let t = 0; t < 400; t++){
+    const kind = pick(['axx2', 'axx2', 'x2a', 'axc', 'axmx2', 'ax(x+c)']);
+    const c = pick([2, 3, 4, 5]);
+    const R = symRule(kind === 'ax(x+c)' ? 'axc2' : kind, c);
+    const x1 = pick([1, 1, 2, 3]);
+    const X1 = [x1];
+    const X2 = R.next(X1), X3 = R.next(X2), X4 = R.next(X3);
+    if (X3.length !== 3 || X3[2] === 0) continue;
+    /* choose a target value from a nice value of a */
+    const atrue = pick([-4, -3, -2, -1, 1, 2, 3, 4, Fr(1, 2), Fr(-1, 2), Fr(3, 2)]);
+    const aT = toFr(atrue);
+    const Tfr = pEval(X3, aT);
+    if (!frIsInt(Tfr) || Math.abs(Tfr.n) > 60 || Tfr.n === 0) continue;
+    const T3 = Tfr.n;
+    const A = X3[2], B = X3[1], C = X3[0] - T3;
+    const qs = quadSteps(A, B, C, 'a');
+    if (!qs || frEq(qs.roots[0], qs.roots[1])) continue;
+    /* property test */
+    const props = {
+      increasing:function(r){ const v2 = pEval(X2, r), v3 = pEval(X3, r); return frVal(v2) > x1 && frVal(v3) > frVal(v2); },
+      decreasing:function(r){ const v2 = pEval(X2, r), v3 = pEval(X3, r); return frVal(v2) < x1 && frVal(v3) < frVal(v2); },
+      positive:function(r){ return frVal(pEval(X2, r)) > 0 && frVal(pEval(X3, r)) > 0; }
+    };
+    const names = shuffle(['increasing', 'decreasing', 'positive']);
+    let chosen = null, good = null;
+    for (const nm of names){
+      const flags = qs.roots.map(props[nm]);
+      if (flags[0] !== flags[1]){ chosen = nm; good = flags[0] ? 0 : 1; break; }
+    }
+    if (!chosen) continue;
+    const ra = qs.roots[good], rb = qs.roots[1 - good];
+    if (ra.d > 4 || rb.d > 4) continue;
+    const X4a = pEval(R.next(X3), ra);
+    if (Math.abs(frVal(X4a)) > 3000 || X4a.d > 64) continue;
+    const x4val = pEval(X4, ra);
+    if (!frEq(x4val, X4a)) continue;
+    const condText = chosen === 'increasing' ? 'the sequence is increasing' :
+      (chosen === 'decreasing' ? 'the sequence is decreasing' : 'the terms $x_1$, $x_2$ and $x_3$ are all positive');
+    const rule = 'x_{n+1} = ' + R.tex;
+    /* part (a) */
+    const solA = [
+      'The rule is $' + rule + '$, and $x_1 = ' + x1 + '$. First find $x_2$ by substituting $n = 1$.',
+      '$x_2 = ' + R.tex.replace(/x_n/g, 'x_1') + ' = ' + R.subst(X1) + ' = ' + pTex(X2) + '$',
+      'Now substitute $n = 2$ and the expression for $x_2$ to find $x_3$.',
+      '$x_3 = ' + R.tex.replace(/x_n/g, 'x_2') + ' = ' + R.subst(X2) + '$'];
+    if (R.pieces(X2).length === 1){
+      solA.push('Expand the bracket: $x_3 = ' + pTex(X3) + '$, as required.');
+    } else {
+      solA.push('Expand each part: $x_3 = ' + R.expanded(X2) + '$.');
+      solA.push('Collect like terms: $x_3 = ' + pTex(X3) + '$, as required.');
+    }
+    const pa = seqPart('sa', 'Show that $x_3 = ' + pTex(X3) + '$.', 'Shown: $x_3 = ' + pTex(X3) + '$', solA);
+    /* part (b) */
+    const solB = [
+      'Set the expression from part (a) equal to $' + T3 + '$: $' + pTex(X3) + ' = ' + T3 + '$.',
+      'Rearrange to equal zero: $' + pTex([C, B, A]) + ' = 0$.'
+    ].concat(qs.steps);
+    solB.push('So ' + rootsText(qs.roots, 'a') + '.');
+    solB.push('Test each value against the condition that ' + condText + '.');
+    const testLine = function(r){
+      const v2 = pEval(X2, r), v3 = pEval(X3, r);
+      return '$a = ' + fx(r) + '$: $x_1 = ' + x1 + '$, $x_2 = ' + pTex(X2) + ' = ' + fx(v2) + '$, $x_3 = ' + fx(v3) + '$.';
+    };
+    const why = function(r, ok){
+      const v2 = pEval(X2, r), v3 = pEval(X3, r);
+      if (chosen === 'positive'){
+        if (ok) return ' Both $x_2$ and $x_3$ are positive, so this value works.';
+        return frVal(v2) <= 0 ? ' $x_2 = ' + fx(v2) + '$ is not positive, so reject this value.' : ' $x_3 = ' + fx(v3) + '$ is not positive, so reject this value.';
+      }
+      const word = chosen === 'increasing' ? 'increasing' : 'decreasing';
+      const run = '$' + x1 + '$, $' + fx(v2) + '$, $' + fx(v3) + '$';
+      if (ok) return ' The terms go ' + run + ', so the sequence is ' + word + ' and this value works.';
+      return ' The terms go ' + run + ', so the sequence is not ' + word + ': reject this value.';
+    };
+    solB.push(testLine(ra) + why(ra, true));
+    solB.push(testLine(rb) + why(rb, false));
+    solB.push('Therefore $a = ' + fx(ra) + '$.');
+    const pb = seqPart('sb', 'Given that $x_3 = ' + T3 + '$ and that ' + condText + ', find the value of $a$.', '$a = ' + fx(ra) + '$', solB);
+    /* part (c) */
+    const x3v = pEval(X3, ra);
+    const pc = seqPart('sc', 'Hence find the value of $x_4$.', '$x_4 = ' + fx(X4a) + '$', [
+      'Use $a = ' + fx(ra) + '$ and $x_3 = ' + T3 + '$ in the rule: $x_4 = ' + R.tex.replace(/x_n/g, 'x_3') + '$.',
+      '$x_4 = ' + R.num(ra, x3v) + ' = ' + fx(X4a) + '$.']);
+    return buildLinkedQuestion('A sequence is defined by $x_1 = ' + x1 + '$, $' + rule + '$, where $a$ is a constant.',
+      [pa, pb, pc], 'sym|' + kind + '|' + c + '|' + x1 + '|' + T3,
+      'Terms of the sequence are expressions in $a$. Substitute carefully, using brackets, then expand and collect like terms.');
+  }
+  return null;
+}
+const tSymbolicTerms = {
+  id:'terms-with-unknown-constant', strand:'SYM', level:3, difficulty:2, isNew:true,
+  gen(){ return symbolicQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 2: cyclic (periodic) fractional rules
+   ============================================================ */
+function mobiusRule(){
+  for (let t = 0; t < 400; t++){
+    const order = pick([4, 4, 3, 2]);
+    let a, d, bc;
+    if (order === 4){ const m = ri(1, 5); a = ri(-4, 10); d = 2 * m - a; bc = a * d - 2 * m * m; }
+    else if (order === 3){ const s = ri(1, 4) * pick([1, -1]); a = ri(-3, 8); d = s - a; bc = a * d - s * s; }
+    else { a = ri(1, 7); d = -a; bc = ri(-30, 30); if (bc === 0 || a * d - bc === 0) continue; }
+    if (bc === 0 || d <= 0) continue;
+    const pairs = [];
+    for (let b = -15; b <= 15; b++){
+      if (b === 0 || bc % b !== 0) continue;
+      const c = bc / b;
+      if (Math.abs(c) <= 15 && c !== 0) pairs.push([b, c]);
+    }
+    if (!pairs.length) continue;
+    const bcPair = pick(pairs);
+    const b = bcPair[0], c = bcPair[1];
+    if (gcd(gcd(a, b), gcd(c, d)) !== 1) continue;
+    return { a:a, b:b, c:c, d:d, order:order };
+  }
+  return null;
+}
+function mobTex(M, v){
+  const num = M.a === 0 ? String(M.b) : coefTex(M.a, v) + signed(M.b);
+  const den = (M.d === 0 ? '' : String(M.d)) + (M.d === 0 ? coefTex(M.c, v) : signedCoef(M.c, v));
+  return '\\dfrac{' + num + '}{' + den + '}';
+}
+function mobNext(M, u){
+  const num = frAdd(frMul(M.a, u), M.b), den = frAdd(frMul(M.c, u), M.d);
+  return frDiv(num, den);
+}
+function mobWork(M, k, u, uNext){
+  const Xp = par(fx(u));
+  const term = function(coef, X){ return coef === 1 ? X : (coef === -1 ? '-' + X : coef + ' \\times ' + X); };
+  const numS = M.a === 0 ? String(M.b) : term(M.a, Xp) + signed(M.b);
+  const denS = String(M.d) + (M.c < 0 ? ' - ' : ' + ') + (Math.abs(M.c) === 1 ? Xp : Math.abs(M.c) + ' \\times ' + Xp);
+  const N = frAdd(frMul(M.a, u), M.b), D = frAdd(frMul(M.c, u), M.d);
+  return '$u_{' + (k + 1) + '} = \\dfrac{' + numS + '}{' + denS + '}$: the numerator is $' + fx(N) + '$ and the denominator is $' + fx(D) + '$, so $u_{' + (k + 1) + '} = ' + fx(N) + ' \\div ' + par(fx(D)) + ' = ' + fx(uNext) + '$.';
+}
+function cyclicQuestion(){
+  for (let t = 0; t < 200; t++){
+    const M = mobiusRule(); if (!M) continue;
+    const p = M.order;
+    const u1 = pick([0, 1, 2, 3, -1, -2, 4, 5]);
+    const terms = [Fr(u1)];
+    let ok = true;
+    for (let i = 1; i < p + 3; i++){
+      const nx = mobNext(M, terms[i - 1]);
+      if (!nx || Math.abs(nx.n) > 200 || nx.d > 60){ ok = false; break; }
+      terms.push(nx);
+    }
+    if (!ok) continue;
+    if (!frEq(terms[p], terms[0])) continue;
+    let early = false;
+    for (let i = 1; i < p; i++) if (frEq(terms[i], terms[0])) early = true;
+    if (early) continue;
+    /* part (a): u_2 .. u_{p+2} */
+    const solA = ['Start with $u_1 = ' + u1 + '$ and substitute each term into the rule $u_{n+1} = ' + mobTex(M, 'u_n') + '$.'];
+    for (let k = 1; k <= p + 1; k++) solA.push(mobWork(M, k, terms[k - 1], terms[k]));
+    solA.push('Notice that $u_{' + (p + 1) + '} = u_1 = ' + u1 + '$, so the sequence has started to repeat.');
+    const pa = seqPart('ya', 'Find ' + listOfTerms(2, p + 2) + '.', termsAns(terms.slice(1, p + 2), 'frac'), solA);
+    /* part (b): far term */
+    const N = ri(30, 400);
+    const q = Math.floor(N / p), r = N % p;
+    const idx = r === 0 ? p : r;
+    const cycle = termsAns(terms.slice(0, p), 'frac');
+    const solB = [
+      'From part (a), $u_{' + (p + 1) + '} = u_1$. Each term depends only on the one before, so the terms repeat in a cycle of length $' + p + '$: ' + cycle + ', then the same again.',
+      'So $u_{n+' + p + '} = u_n$ for every $n$: the sequence is periodic with period $' + p + '$ (it neither converges nor diverges).',
+      'Divide $' + N + '$ by $' + p + '$: $' + N + ' = ' + p + ' \\times ' + q + ' + ' + r + '$.',
+      r === 0 ? 'The remainder is $0$, so $u_{' + N + '}$ is the last term of a complete cycle: $u_{' + N + '} = u_{' + p + '} = ' + fx(terms[p - 1]) + '$.' :
+        'The remainder is $' + r + '$, so $u_{' + N + '}$ is the ' + ordinal(r) + ' term of a cycle: $u_{' + N + '} = u_{' + r + '} = ' + fx(terms[r - 1]) + '$.'];
+    const pb = seqPart('yb', 'State the value of $u_{' + N + '}$.', '$u_{' + N + '} = ' + fx(terms[idx - 1]) + '$', solB);
+    /* part (c): sum */
+    const Q2 = ri(10, 30), e = ri(0, p - 1), Mterms = p * Q2 + e;
+    let cyc = Fr(0);
+    for (let i = 0; i < p; i++) cyc = frAdd(cyc, terms[i]);
+    let part = Fr(0);
+    for (let i = 0; i < e; i++) part = frAdd(part, terms[i]);
+    const total = frAdd(frMul(Q2, cyc), part);
+    if (cyc.d > 30 || total.d > 30 || Math.abs(total.n) > 20000) continue;
+    const solC = [
+      'One full cycle sums to $u_1 + \\cdots + u_{' + p + '} = ' + terms.slice(0, p).map(function(v, i){ return i ? (frVal(v) < 0 ? ' - ' + fx(frAbs(v)) : ' + ' + fx(v)) : fx(v); }).join('') + ' = ' + fx(cyc) + '$.',
+      'Write $' + Mterms + ' = ' + p + ' \\times ' + Q2 + ' + ' + e + '$: that is $' + Q2 + '$ complete cycles' + (e ? ' followed by the first $' + e + '$ term' + (e > 1 ? 's' : '') + ' of the next.' : '.')];
+    if (e) solC.push('The extra term' + (e > 1 ? 's sum' : '') + ' ' + (e > 1 ? 'to' : 'is') + ' $' + fx(part) + '$.');
+    solC.push('Total $= ' + Q2 + ' \\times ' + par(fx(cyc)) + (e ? ' + ' + par(fx(part)) : '') + ' = ' + fx(total) + '$.');
+    const pc = seqPart('yc', 'Find the sum of the first $' + Mterms + '$ terms of the sequence.', '$' + fx(total) + '$', solC);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = ' + mobTex(M, 'u_n') + '$, $u_1 = ' + u1 + '$.',
+      [pa, pb, pc], 'cyc|' + M.a + '|' + M.b + '|' + M.c + '|' + M.d + '|' + u1 + '|' + N,
+      'If the terms return to $u_1$, the sequence is periodic. Work out one full cycle, then use remainders to jump to a later term.');
+  }
+  return null;
+}
+const tCyclic = {
+  id:'cyclic-fractional-rules', strand:'CYC', level:3, difficulty:3, isNew:true,
+  gen(){ return cyclicQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 3: when does a quadratic rule converge?
+   u_{n+1} = (u_n^2 + c)/d, with fixed points r1 <= r2 (c = r1 r2, d = r1 + r2)
+   ============================================================ */
+function quadConvQuestion(){
+  const pairs = [[1, 1], [2, 2], [3, 3], [1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5]];
+  for (let t = 0; t < 60; t++){
+    const pr = pick(pairs), r1 = pr[0], r2 = pr[1];
+    const dbl = r1 === r2, d = r1 + r2, c = r1 * r2;
+    const regions = dbl ? ['below', 'above'] : ['below', 'between', 'above'];
+    const region = pick(regions);
+    let u1;
+    if (region === 'below') u1 = ri(0, r1 - 1);
+    else if (region === 'between'){ if (r2 - r1 < 2) continue; u1 = ri(r1 + 1, r2 - 1); }
+    else u1 = r2 + ri(1, 2);
+    const f = function(u){ return frDiv(frAdd(frMul(u, u), c), d); };
+    const U1 = Fr(u1), U2 = f(U1), U3 = f(U2);
+    const rule = '\\dfrac{u_n^{2} + ' + c + '}{' + d + '}';
+    const pa = seqPart('qa', 'Find $u_2$ and $u_3$.', '$u_2 = ' + fx(U2) + '$, $u_3 = ' + fx(U3) + '$', [
+      'Substitute $u_1 = ' + u1 + '$ into the rule: $u_2 = \\dfrac{' + u1 + '^{2} + ' + c + '}{' + d + '} = \\dfrac{' + (u1 * u1 + c) + '}{' + d + '}' + (gcd(u1 * u1 + c, d) > 1 ? ' = ' + fx(U2) : '') + '$.',
+      'Substitute $u_2 = ' + fx(U2) + '$: $u_3 = \\left(' + parPow(fx(U2)) + '^{2} + ' + c + '\\right) \\div ' + d + ' = ' + fx(frAdd(frMul(U2, U2), c)) + ' \\div ' + d + ' = ' + fx(U3) + '$.']);
+    /* part (b) */
+    const solB = [];
+    solB.push('If the sequence converges to $L$, then $u_n \\to L$ and $u_{n+1} \\to L$, so $L = \\dfrac{L^{2} + ' + c + '}{' + d + '}$.');
+    solB.push('Multiply by $' + d + '$ and rearrange: $L^{2} - ' + d + 'L + ' + c + ' = 0$.');
+    solB.push(dbl ? 'Factorise: $(L - ' + r1 + ')^{2} = 0$, so the only possible limit is $L = ' + r1 + '$.' :
+      'Factorise: $(L - ' + r1 + ')(L - ' + r2 + ') = 0$, so the only possible limits are $L = ' + r1 + '$ and $L = ' + r2 + '$.');
+    solB.push('To see what actually happens, look at the difference between consecutive terms: $u_{n+1} - u_n = \\dfrac{u_n^{2} - ' + d + 'u_n + ' + c + '}{' + d + '} = ' +
+      (dbl ? '\\dfrac{(u_n - ' + r1 + ')^{2}}{' + d + '}' : '\\dfrac{(u_n - ' + r1 + ')(u_n - ' + r2 + ')}{' + d + '}') + '$.');
+    solB.push('Also compare with $' + r1 + '$: $u_{n+1} - ' + r1 + ' = \\dfrac{u_n^{2} + ' + c + ' - ' + (d * r1) + '}{' + d + '} = \\dfrac{u_n^{2} - ' + (r1 * r1) + '}{' + d + '} = \\dfrac{(u_n - ' + r1 + ')(u_n + ' + r1 + ')}{' + d + '}$.');
+    let verdict, ans;
+    if (region === 'below'){
+      solB.push('Here $u_1 = ' + u1 + ' < ' + r1 + '$.');
+      solB.push(dbl ? 'Since $(u_n - ' + r1 + ')^{2} > 0$, we get $u_{n+1} > u_n$: the sequence is increasing.' :
+        'Both $(u_n - ' + r1 + ')$ and $(u_n - ' + r2 + ')$ are negative, so their product is positive and $u_{n+1} > u_n$: the sequence is increasing.');
+      solB.push('If $0 \\le u_n < ' + r1 + '$ then $(u_n - ' + r1 + ') < 0$ and $(u_n + ' + r1 + ') > 0$, so $u_{n+1} < ' + r1 + '$. By repeating this, every term stays below $' + r1 + '$.');
+      solB.push('An increasing sequence that is bounded above converges. Its limit is at least $u_1$ and at most $' + r1 + '$, so it is $' + r1 + '$.');
+      verdict = 'The sequence converges to $' + r1 + '$.'; ans = 'Converges to $' + r1 + '$ (increasing)';
+    } else if (region === 'between'){
+      solB.push('Here $' + r1 + ' < u_1 = ' + u1 + ' < ' + r2 + '$.');
+      solB.push('$(u_n - ' + r1 + ')$ is positive and $(u_n - ' + r2 + ')$ is negative, so $u_{n+1} - u_n < 0$: the sequence is decreasing.');
+      solB.push('If $u_n > ' + r1 + '$ then $(u_n - ' + r1 + ') > 0$ and $(u_n + ' + r1 + ') > 0$, so $u_{n+1} > ' + r1 + '$. Every term stays above $' + r1 + '$.');
+      solB.push('A decreasing sequence that is bounded below converges. The limit is at most $u_1 < ' + r2 + '$, so it cannot be $' + r2 + '$: it is $' + r1 + '$.');
+      verdict = 'The sequence converges to $' + r1 + '$.'; ans = 'Converges to $' + r1 + '$ (decreasing)';
+    } else {
+      solB.push('Here $u_1 = ' + u1 + ' > ' + r2 + '$.');
+      solB.push(dbl ? 'Since $(u_n - ' + r1 + ')^{2} > 0$, we get $u_{n+1} > u_n$: the sequence is increasing.' :
+        'Both $(u_n - ' + r1 + ')$ and $(u_n - ' + r2 + ')$ are positive, so $u_{n+1} > u_n$: the sequence is increasing.');
+      solB.push('If it did converge, the limit would be at least $u_1 = ' + u1 + '$. But ' + (dbl ? 'the only possible limit is $' + r1 + '$, which is' : 'the only possible limits are $' + r1 + '$ and $' + r2 + '$, which are both') + ' smaller than $' + u1 + '$.');
+      solB.push('This is a contradiction, so the sequence does not converge: the terms increase without bound.');
+      verdict = 'The sequence diverges.'; ans = 'Diverges (increases without bound)';
+    }
+    solB.push(verdict);
+    const pb = seqPart('qb', 'Determine, explaining your reasoning fully, whether the sequence converges. If it does, state the limit.', ans, solB);
+    /* part (c) */
+    const M = r2;
+    const solC = [
+      'For any $u_1$, the second term $u_2 = \\dfrac{u_1^{2} + ' + c + '}{' + d + '}$ is positive, because $u_1^{2} \\ge 0$.',
+      'The same working as in part (b) applies to a positive starting value: it converges if it is at most $' + M + '$, and diverges if it is greater than $' + M + '$. (A start of exactly $' + M + '$ gives the constant sequence $' + M + ', ' + M + ', \\ldots$)',
+      'So we need $u_2 \\le ' + M + '$, that is $u_1^{2} + ' + c + ' \\le ' + (d * M) + '$.',
+      'This gives $u_1^{2} \\le ' + (d * M - c) + '$, which is $u_1^{2} \\le ' + M + '^{2}$, so $-' + M + ' \\le u_1 \\le ' + M + '$.'];
+    const pc = seqPart('qc', 'Find the set of values of $u_1$ for which the sequence converges.', '$-' + M + ' \\le u_1 \\le ' + M + '$', solC);
+    return buildLinkedQuestion('A sequence is defined by $u_{n+1} = ' + rule + '$, $u_1 = ' + u1 + '$.',
+      [pa, pb, pc], 'qc|' + r1 + '|' + r2 + '|' + u1,
+      'A limit $L$ must satisfy $L = f(L)$. To decide which limit (if any) is reached, study the sign of $u_{n+1} - u_n$ and whether the terms stay on one side of the limit.');
+  }
+  return null;
+}
+const tQuadConv = {
+  id:'quadratic-rule-convergence', strand:'CNV', level:3, difficulty:3, isNew:true,
+  gen(){ return quadConvQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 4: exact value of a limit
+   x_{n+1} = a + b/x_n   or   x_{n+1} = sqrt(a x_n + b);  limit L^2 - aL - b = 0
+   ============================================================ */
+function simplifySurd(D){
+  let s = 1, m = D;
+  for (let f = 2; f * f <= m; f++) while (m % (f * f) === 0){ m /= f * f; s *= f; }
+  return { s: s, m: m };
+}
+function exactLimitQuestion(){
+  for (let t = 0; t < 100; t++){
+    const form = pick(['frac', 'frac', 'root']);
+    const a = pick([1, 2, 3, 4]), b = pick([1, 2, 3, 4, 5, 6]);
+    const D = a * a + 4 * b;
+    if (Math.sqrt(D) === Math.round(Math.sqrt(D))) continue;
+    const x1 = pick([1, 2, 3]);
+    const rule = form === 'frac' ? (a === 1 ? '1 + \\dfrac{' + b + '}{x_n}' : a + ' + \\dfrac{' + b + '}{x_n}') : '\\sqrt{' + (a === 1 ? 'x_n' : a + 'x_n') + ' + ' + b + '}';
+    const terms = [form === 'frac' ? Fr(x1) : x1];
+    for (let i = 1; i < 4; i++){
+      terms.push(form === 'frac' ? frAdd(a, frDiv(b, terms[i - 1])) : Math.sqrt(a * terms[i - 1] + b));
+    }
+    if (form === 'frac' && terms.some(function(v){ return Math.abs(v.n) > 3000 || v.d > 3000; })) continue;
+    const ss = simplifySurd(D);
+    const sq = ss.s === 1 ? '\\sqrt{' + ss.m + '}' : ss.s + '\\sqrt{' + ss.m + '}';
+    const L = (a + Math.sqrt(D)) / 2;
+    let exact, exactAlt;
+    if (a % 2 === 0 && ss.s % 2 === 0){
+      const h = ss.s / 2;
+      exact = (a / 2) + ' + ' + (h === 1 ? '' : h) + '\\sqrt{' + ss.m + '}';
+      exactAlt = (a / 2) + ' - ' + (h === 1 ? '' : h) + '\\sqrt{' + ss.m + '}';
+    } else {
+      exact = '\\dfrac{' + a + ' + ' + sq + '}{2}';
+      exactAlt = '\\dfrac{' + a + ' - ' + sq + '}{2}';
+    }
+    const decs = terms.map(function(v){ return form === 'frac' ? frVal(v) : v; });
+    /* part (a) */
+    let ansA, solA = [];
+    const rl = 'x_{n+1} = ' + rule;
+    solA.push('Start with $x_1 = ' + x1 + '$ and substitute each term into $' + rl + '$.');
+    for (let i = 1; i <= 3; i++){
+      if (form === 'frac'){
+        const X = terms[i - 1];
+        solA.push('$x_{' + (i + 1) + '} = ' + a + ' + ' + b + ' \\div ' + fx(X) + ' = ' + a + ' + ' + fx(frDiv(b, X)) + ' = ' + fx(terms[i]) + '$');
+      } else {
+        const v = terms[i - 1];
+        solA.push('$x_{' + (i + 1) + '} = \\sqrt{' + a + ' \\times ' + d4(v) + ' + ' + b + '} = \\sqrt{' + d4(a * v + b) + '}' + eq4(terms[i]) + '$');
+      }
+    }
+    if (form === 'frac') ansA = '$x_2 = ' + fx(terms[1]) + '$, $x_3 = ' + fx(terms[2]) + '$, $x_4 = ' + fx(terms[3]) + '$';
+    else { ansA = '$x_2' + eq4(terms[1]) + '$, $x_3' + eq4(terms[2]) + '$, $x_4' + eq4(terms[3]) + '$'; solA.push('(Keep the full calculator value at each step and round only at the end.)'); }
+    const pa = seqPart('ea', form === 'frac' ? 'Find $x_2$, $x_3$ and $x_4$.' : 'Find $x_2$, $x_3$ and $x_4$, correct to 4 decimal places.', ansA, solA);
+    /* part (b) */
+    const solB = ['If $x_n \\to L$, then $x_{n+1} \\to L$ too, so the limit satisfies $L = ' + rule.replace(/x_n/g, 'L') + '$.'];
+    if (form === 'frac'){
+      solB.push('The terms are positive, so $L \\ne 0$ and we may multiply both sides by $L$: $L^{2} = ' + (a === 1 ? '' : a) + 'L + ' + b + '$.');
+    } else {
+      solB.push('Square both sides: $L^{2} = ' + (a === 1 ? '' : a) + 'L + ' + b + '$.');
+    }
+    solB.push('Rearrange: $L^{2} - ' + (a === 1 ? '' : a) + 'L - ' + b + ' = 0$, as required.');
+    const pb = seqPart('eb', 'Given that the sequence converges to a limit $L$, show that $L^{2} - ' + (a === 1 ? '' : a) + 'L - ' + b + ' = 0$.',
+      'Shown: $L^{2} - ' + (a === 1 ? '' : a) + 'L - ' + b + ' = 0$', solB);
+    /* part (c) */
+    const solC = [
+      'The equation does not factorise nicely, so use the quadratic formula on $L^{2} - ' + (a === 1 ? '' : a) + 'L - ' + b + ' = 0$: $L = \\dfrac{' + a + ' \\pm \\sqrt{(-' + a + ')^{2} - 4(1)(-' + b + ')}}{2}$.',
+      'Simplify the discriminant: $(-' + a + ')^{2} - 4(1)(-' + b + ') = ' + a * a + ' + ' + 4 * b + ' = ' + D + '$' + (ss.s > 1 ? ', and $\\sqrt{' + D + '} = ' + sq + '$.' : '.'),
+      'So $L = \\dfrac{' + a + ' \\pm ' + sq + '}{2}' + ((a % 2 === 0 && ss.s % 2 === 0) ? ' = ' + (a / 2) + ' \\pm ' + (ss.s / 2 === 1 ? '' : ss.s / 2) + '\\sqrt{' + ss.m + '}' : '') + '$.',
+      'Every term is positive, so $L > 0$. The value $' + exactAlt + ' \\approx ' + d3((a - Math.sqrt(D)) / 2) + '$ is negative, so we reject it.',
+      'Therefore $L = ' + exact + ' \\approx ' + d3(L) + '$.',
+      'Check against part (a): ' + (form === 'frac' ? 'the terms swing alternately above and below this value' : 'the terms ' + (x1 < L ? 'increase' : 'decrease') + ' towards it') + ' (for example $x_4' + eqOrApprox(decs[3], 3) + '$ and $L \\approx ' + d3(L) + '$).'];
+    if (form === 'frac' && a === 1 && b === 1) solC.push('This is the golden ratio, the limit of the ratios of consecutive Fibonacci numbers.');
+    const pc = seqPart('ec', 'Hence find the exact value of $L$.', '$L = ' + exact + ' \\approx ' + d3(L) + '$', solC);
+    return buildLinkedQuestion('A sequence is defined by $' + rl + '$, $x_1 = ' + x1 + '$.',
+      [pa, pb, pc], 'exl|' + form + '|' + a + '|' + b + '|' + x1,
+      'To find a limit exactly, replace both $x_n$ and $x_{n+1}$ by $L$ and solve the resulting equation. Check which solution makes sense for the terms of the sequence.');
+  }
+  return null;
+}
+const tExactLimit = {
+  id:'exact-limit-surds', strand:'CNV', level:3, difficulty:2, isNew:true,
+  gen(){ return exactLimitQuestion(); }
+};
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const TOPICS = [
+  tTermToTermAddSub,
+  tTermToTermLinear,
+  tTermToTermFraction,
+  tTermToTermBackwards,
+  tNthTermPolynomial,
+  tNthTermSpecial,
+  tSuggestFormula,
+  tLinkDefinitions,
+  tBehaviour,
+  tPeriodicFar,
+  tWhichTerm,
+  tFindUnknowns,
+  tContexts,
+  tLimitConstant,
+  tRatioTerms,
+  tFractionLimit,
+  tThreeTerms,
+  tSymbolicTerms,
+  tExactLimit,
+  tQuadConv,
+  tCyclic
+];
+
+
+/* ============================================================
+   Composition — fill two pages
+   ============================================================ */
+const DISABLED_KEY = 'a2-chapter-4-sequences-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function topicLevel(t){ return t.level || 1; }
+function selectedLevel(){
+  const el = document.getElementById('levelSelect');
+  const v = el ? el.value : 'all';
+  return (v === '1' || v === '2' || v === '3' || v === '4') ? parseInt(v,10) : 'all';
+}
+function getLevelFromURL(){
+  const p = new URLSearchParams(window.location.search).get('level');
+  return (p === '1' || p === '2' || p === '3' || p === '4') ? parseInt(p,10) : 'all';
+}
+function setLevelInURL(level){
+  try { const url = new URL(window.location.href); url.searchParams.set('level', level);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+
+function activeTopics(){
+  const off = loadDisabled();
+  const lvl = selectedLevel();
+  return TOPICS.filter(t => !off.has(t.id) && (lvl === 'all' || topicLevel(t) === lvl));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const pool = [];
+  for (const topic of strandOrder(activeTopics())){
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+    cand.difficulty = topic.difficulty || 1;
+    cand.level = topicLevel(topic);
+    cand.topicId = topic.id;
+    pool.push(cand);
+    usedKeys.add(cand.key);
+  }
+
+  pool.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+
+  const levelSel = selectedLevel();
+  let selected;
+  if (levelSel !== 'all'){
+    selected = pool.slice(0, 40);
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
+      selected.pop();
+    }
+    if (pool.length < 10){
+      const topicsForLevel = activeTopics();
+      let extraTries = 0, extraMisses = 0;
+      while (selected.length < 20 && topicsForLevel.length &&
+             extraTries < 30 && extraMisses < 8){
+        extraTries++;
+        const topic = pick(topicsForLevel);
+        let c = null;
+        for (let t = 0; t < 12; t++){
+          let cand;
+          try { cand = topic.gen(); } catch(e){ cand = null; }
+          if (cand && !usedKeys.has(cand.key) && cand.blocks.length > 0){ c = cand; break; }
+        }
+        if (!c){ extraMisses++; continue; }
+        c.difficulty = topic.difficulty || 1;
+        c.level = topicLevel(topic);
+        c.topicId = topic.id;
+        const trial = selected.concat([c]);
+        trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+        if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
+          selected = trial;
+          usedKeys.add(c.key);
+          extraMisses = 0;
+        } else {
+          extraMisses++;
+        }
+      }
+    }
+  } else {
+    const caps = {1:8, 2:4, 3:3, 4:2};
+    selected = [];
+    for (const lv of [1,2,3,4]){
+      const group = shuffle(pool.filter(q => q.level === lv)).slice(0, caps[lv] || 99);
+      selected = selected.concat(group);
+    }
+    selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
+      let removed = false;
+      for (const lv of [1,2,3,4]){
+        const group = selected.filter(q => q.level === lv);
+        const minKeep = (lv === 1 || lv === 2) ? 2 : 1;
+        if (group.length > minKeep){
+          const target = group[group.length - 1];
+          selected.splice(selected.lastIndexOf(target), 1);
+          removed = true;
+          break;
+        }
+      }
+      if (!removed) selected.pop();
+    }
+
+    const selectedKeys = new Set(selected.map(q => q.key));
+    const extras = pool.filter(q => !selectedKeys.has(q.key));
+    extras.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    let fillTries = 0, fillMisses = 0;
+    for (const q of extras){
+      if (selected.length >= 20 || fillTries >= 12 || fillMisses >= 4) break;
+      fillTries++;
+      const trial = selected.concat([q]);
+      trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+      if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
+        selected = trial;
+        fillMisses = 0;
+      } else {
+        fillMisses++;
+      }
+    }
+  }
+
+  if (selected.length === 0){
+    const fb = Q('fallback', [T('No questions could be generated for this level. Try another level or check the Topics panel.')],
+      [{ text: 'N/A' }], null);
+    fb.level = 1; fb.difficulty = 1;
+    selected.push(fb);
+  }
+
+  return selected;
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+/* solutions use full-size fractions throughout; the narrow answer column uses compact ones */
+function solTex(t){ return t.replace(/\\frac/g, '\\dfrac'); }
+function ansTex(t){ return t.replace(/\\dfrac/g, '\\frac'); }
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.t === 'answer' ? ansTex(it.s) : it.s) + '</span>');
+      } else if (it.t === 'badge') {
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const levelSelect = document.getElementById('levelSelect');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'Sequences and Series'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false });
+  downloadPDF(pages, 'a2-chapter-4-sequences-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+levelSelect.addEventListener('change', () => { setLevelInURL(levelSelect.value); regenerate(); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byLevel = {};
+  for (const t of TOPICS){
+    const lv = topicLevel(t);
+    (byLevel[lv] = byLevel[lv] || []).push(t);
+  }
+  Object.keys(byLevel).sort((a,b) => parseInt(a,10) - parseInt(b,10)).forEach(function(key){
+    const lv = parseInt(key, 10);
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (LEVEL_NAMES[lv] || ('Level ' + lv)) + ' (' + byLevel[lv].length + ')';
+    if (lv === 2) head.style.color = '#2f9e44';
+    if (lv === 3) head.style.color = '#1565c0';
+    if (lv === 4) head.style.color = '#c62828';
+    body.appendChild(head);
+    byLevel[lv].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name);
+      if (t.isNew){
+        const chip = document.createElement('span');
+        chip.className = 'tp-new'; chip.textContent = 'New';
+        row.appendChild(chip);
+      }
+      body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(solTex(a.text))).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    const qLevel = q.level || 1;
+    const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
+    entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          const pm = /^\(([a-d])\)\s([\s\S]*)$/.exec(b.text);
+          if (pm) entry += '<div class="qa-sol-step qa-part"><span class="qa-part-label">(' + pm[1] + ')</span> ' + styleMarkChips(renderMath(solTex(pm[2]))) + '</div>';
+          else entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(solTex(b.text))) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-num.lv2 { color: #2f9e44; }\n' +
+    '  .qa-num.lv3 { color: #1565c0; }\n' +
+    '  .qa-num.lv4 { color: #c62828; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .qa-sol-step.qa-part { margin-top: 5pt; padding-top: 3pt; border-top: 0.5pt solid #cbd5e1; }\n' +
+    '  .qa-part-label { font-weight: 700; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  /* Levels with no topics yet are greyed out in the menu. */
+  Array.from(levelSelect.options).forEach(function(o){
+    if (o.value !== 'all' && !TOPICS.some(function(t){ return String(topicLevel(t)) === o.value; })) o.disabled = true;
+  });
+  const urlLevel = getLevelFromURL();
+  const urlOpt = levelSelect.querySelector('option[value="' + urlLevel + '"]');
+  levelSelect.value = (urlLevel === 'all' || !urlOpt || urlOpt.disabled) ? 'all' : String(urlLevel);
+  if (new URLSearchParams(window.location.search).get('answers') === '1'){
+    revealState = true;
+    revealBtn.textContent = 'Hide answers';
+    revealBtn.classList.add('reveal-on');
+  }
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  setLevelInURL(levelSelect.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
