@@ -4297,6 +4297,706 @@ const tArithDigits = {
 };
 
 /* ============================================================
+   ARITHMETIC SERIES (SUMS) — green, blue and red badges
+   Questions of the attached textbook type, with rich contexts
+   and fully worked solutions.
+   ============================================================ */
+
+function apSum(first, diff, n){
+  const a = toFr(first), d = toFr(diff);
+  return frMul(Fr(n), frDiv(frAdd(frMul(Fr(2), a), frMul(Fr(n - 1), d)), Fr(2)));
+}
+function apSeriesHead(first, diff, count, mode){
+  const a = toFr(first), d = toFr(diff), vals = [];
+  for (let i = 0; i < count; i++) vals.push(frAdd(a, frMul(Fr(i), d)));
+  return '$' + chainTex(vals, mode) + ' + \\cdots$';
+}
+function dTimes(k){ return k === 1 ? 'd' : k + 'd'; }
+function addD(k){ return k === 0 ? '' : ' + ' + dTimes(k); }
+function plusNum(x){ return x === 0 ? '' : (x < 0 ? ' - ' + Math.abs(x) : ' + ' + x); }
+function lcm(a, b){ return a / gcd(a, b) * b; }
+function sumWithUnit(t, isAngle){
+  const body = (t.indexOf('\\frac') !== -1 || t.charAt(0) === '-') ? '\\left(' + t + '\\right)' : t;
+  return body + (isAngle ? '^{\\circ}' : '\\text{ cm}^{2}');
+}
+
+/* ---------- Green: find n from the sum ---------- */
+function sumNSteps(first, diff, N, total){
+  const a = toFr(first), d = toFr(diff);
+  const b = frSub(frMul(Fr(2), a), d);
+  const C = frAdd(frMul(Fr(2), a), frMul(Fr(N - 1), d));
+  const eq = coefTex(d, 'n^{2}') + signedCoef(b, 'n') + signed(frNeg(frMul(Fr(2), Fr(total))));
+  const factor2 = coefTex(d, 'n') + signed(C);
+  return [
+    'For an arithmetic series, $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$ with first term $a = ' + fx(a) + '$ and common difference $d = ' + fx(d) + '$.',
+    'Set $S_n = ' + total + '$: $\\frac{n}{2}\\left(2 \\times ' + par(fx(a)) + ' + (n - 1) \\times ' + par(fx(d)) + '\\right) = ' + total + '$.',
+    'Multiply both sides by 2 and expand: $' + eq + ' = 0$.',
+    'Factorise: $(n - ' + N + ')\\left(' + factor2 + '\\right) = 0$.',
+    'The second factor would make $n$ negative, which is impossible, so $n = ' + N + '$.',
+    'Check: $S_{' + N + '} = \\frac{' + N + '}{2}\\left(2 \\times ' + par(fx(a)) + ' + ' + (N - 1) + ' \\times ' + par(fx(d)) + '\\right) = \\frac{' + N + '}{2} \\times ' + fx(C) + ' = ' + total + '$.'
+  ];
+}
+function mkSumNBasic(){
+  const useAttached = rng() < 0.2;
+  let a, d, N, ok = false;
+  if (useAttached){ a = 2; d = 3; N = 30; ok = true; }
+  for (let t = 0; t < 60 && !ok; t++){
+    const aa = ri(2, 12), dd = ri(2, 6), nn = ri(12, 40);
+    const S = apSum(aa, dd, nn);
+    if (frIsInt(S) && Math.abs(S.n) <= 60000){ a = aa; d = dd; N = nn; ok = true; }
+  }
+  if (!ok) return null;
+  const S = apSum(a, d, N);
+  if (!frIsInt(S)) return null;
+  return seqPart('ssnb' + a + '_' + d + '_' + N,
+    'The arithmetic series ' + apSeriesHead(a, d, 3, 'frac') + ' has sum $' + S.n + '$ after $n$ terms. Find $n$.',
+    '$n = ' + N + '$', sumNSteps(a, d, N, S.n));
+}
+function mkSumNSavings(){
+  for (let t = 0; t < 60; t++){
+    const a = ri(6, 20), d = ri(2, 6), N = ri(10, 30);
+    const S = apSum(a, d, N);
+    if (!frIsInt(S) || S.n > 50000) continue;
+    return seqPart('ssns' + a + '_' + d + '_' + N,
+      'Nia saves £' + a + ' in week 1, and each week she saves £' + d + ' more than the week before. After $n$ weeks she has saved £' + S.n + ' in total. Find $n$.',
+      '$n = ' + N + '$', sumNSteps(a, d, N, S.n));
+  }
+  return null;
+}
+function mkSumNRows(){
+  for (let t = 0; t < 60; t++){
+    const a = ri(12, 30), d = ri(2, 5), N = ri(8, 22);
+    const S = apSum(a, d, N);
+    if (!frIsInt(S) || S.n > 50000) continue;
+    return seqPart('ssnr' + a + '_' + d + '_' + N,
+      'A theatre has ' + a + ' seats in the first row, and each row behind has ' + d + ' more seats than the row in front. The first $n$ rows contain ' + S.n + ' seats in total. Find $n$.',
+      '$n = ' + N + '$', sumNSteps(a, d, N, S.n));
+  }
+  return null;
+}
+const tSeriesSumN = {
+  id:'arith-series-sum-n', strand:'ARI', level:2, difficulty:1, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkSumNBasic, mkSumNSavings, mkSumNRows]);
+    if (!parts) return null;
+    return buildThreePartQuestion('For each arithmetic series, find the number of terms needed to reach the given total.',
+      parts, 'asn',
+      'Use $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$, substitute the known values and solve the resulting quadratic equation in $n$. Only a positive whole number is acceptable.');
+  }
+};
+
+/* ---------- Green: first terms and nth term from S_n ---------- */
+function snFromQuadQuestion(){
+  const useAttached = rng() < 0.18;
+  for (let t = 0; t < 120; t++){
+    let A, B;
+    if (useAttached && t === 0){ A = 2; B = -1; }
+    else {
+      A = ri(1, 5);
+      B = pick([-3, -2, -1, 0, 1, 2, 3, 4, 5, 6]);
+    }
+    const a0 = A + B;
+    if (a0 <= 0) continue;
+    const d = 2 * A;
+    const p = ri(4, 8), q = p + ri(3, 7);
+    const block = frSub(apSum(a0, d, q), apSum(a0, d, p - 1));
+    if (!frIsInt(block) || Math.abs(block.n) > 20000) continue;
+    const quad = polyFormula([[A, 2], [B, 1]]).tex;
+    const prev = A + '(n - 1)^{2}' + (B === 0 ? '' : plusNum(B) + '(n - 1)');
+    const nth = apFormula(a0, d, 'frac').tex;
+    const first3 = [Fr(a0), frAdd(Fr(a0), Fr(d)), frAdd(Fr(a0), Fr(2 * d))];
+    const solA = [
+      'Use $u_1 = S_1$ and, for $n \\ge 2$, $u_n = S_n - S_{n-1}$.',
+      (B === 0
+        ? '$u_1 = S_1 = ' + A + ' = ' + a0 + '$.'
+        : '$u_1 = S_1 = ' + A + plusNum(B) + ' = ' + a0 + '$.'),
+      '$u_2 = S_2 - S_1 = ' + (4 * A + 2 * B) + ' - ' + (A + B) + ' = ' + (3 * A + B) + '$.',
+      '$u_3 = S_3 - S_2 = ' + (9 * A + 3 * B) + ' - ' + (4 * A + 2 * B) + ' = ' + (5 * A + B) + '$.',
+      'So the first three terms are ' + termsAns(first3, 'frac') + '.'
+    ];
+    const solB = [
+      'For $n \\ge 2$, $u_n = S_n - S_{n-1}$.',
+      '$u_n = \\left(' + quad + '\\right) - \\left(' + prev + '\\right)$.',
+      'Expanding the second bracket and simplifying: $u_n = ' + nth + '$.',
+      'This formula also gives $u_1 = ' + a0 + '$ when $n = 1$, so it is valid for every $n \\ge 1$.'
+    ];
+    const solC = [
+      'The sum from the $' + p + '$th term to the $' + q + '$th term is $S_q - S_{p-1}$.',
+      '$S_{' + q + '} = ' + A + ' \\times ' + q + '^{2}' + (B === 0 ? '' : signed(B) + ' \\times ' + q) + ' = ' + fx(apSum(a0, d, q)) + '$.',
+      '$S_{' + (p - 1) + '} = ' + A + ' \\times ' + (p - 1) + '^{2}' + (B === 0 ? '' : signed(B) + ' \\times ' + (p - 1)) + ' = ' + fx(apSum(a0, d, p - 1)) + '$.',
+      'So the required sum is $' + fx(apSum(a0, d, q)) + ' - ' + par(fx(apSum(a0, d, p - 1))) + ' = ' + fx(block) + '$.'
+    ];
+    const pa = seqPart('sfa', 'Find the first three terms of the series.', termsAns(first3, 'frac'), solA);
+    const pb = seqPart('sfb', 'Find an expression for the $n$th term of the series.', '$u_n = ' + nth + '$', solB);
+    const pc = seqPart('sfc', 'Hence find the sum of the terms from the $' + p + '$th to the $' + q + '$th term.', '$' + fx(block) + '$', solC);
+    return buildLinkedQuestion('The sum of the first $n$ terms of a series is $S_n = ' + quad + '$.',
+      [pa, pb, pc], 'snq|' + A + '|' + B + '|' + p + '|' + q,
+      'Use $u_1 = S_1$ and $u_n = S_n - S_{n-1}$ for $n \\ge 2$. The difference of two consecutive sums is a single term.');
+  }
+  return null;
+}
+const tSeriesFromSn = {
+  id:'arith-series-from-sn', strand:'ARI', level:2, difficulty:2, isNew:true,
+  gen(){ return snFromQuadQuestion(); }
+};
+
+/* ---------- Green: a term and a sum give a and d ---------- */
+function mkSeriesTermSum1(){
+  const useAttached = rng() < 0.18;
+  let attached = null;
+  if (useAttached) attached = (rng() < 0.5) ? { a:15, d:-8, p:2, q:4 } : { a:2, d:5, p:4, q:20 };
+  for (let t = 0; t < 120; t++){
+    let a, d, p, q;
+    if (attached && t === 0){ a = attached.a; d = attached.d; p = attached.p; q = attached.q; }
+    else {
+      a = ri(-12, 20);
+      d = ri(2, 8) * pick([1, 1, 1, -1]);
+      p = ri(2, 4);
+      q = 2 * p + ri(1, 7);
+    }
+    if (q - 2 * p + 1 === 0) continue;
+    const P = a + (p - 1) * d;
+    const Q = apSum(a, d, q);
+    if (!frIsInt(Q) || Math.abs(P) > 300 || Math.abs(Q.n) > 6000) continue;
+    const coef = q - 2 * p + 1;
+    const rhs = (2 * Q.n) / q - 2 * P;
+    if (rhs !== coef * d) continue;
+    const sol = [
+      'Use $u_n = a + (n - 1)d$ for the term and $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$ for the sum.',
+      'The ' + ordWord(p) + ' term is $' + P + '$: $a + ' + dTimes(p - 1) + ' = ' + P + '$.  (1)',
+      'The sum of the first $' + q + '$ terms is $' + Q.n + '$: $\\frac{' + q + '}{2}\\left(2a + ' + dTimes(q - 1) + '\\right) = ' + Q.n + '$, so $2a + ' + dTimes(q - 1) + ' = ' + (2 * Q.n / q) + '$.  (2)',
+      'Multiply (1) by 2: $2a + ' + dTimes(2 * (p - 1)) + ' = ' + (2 * P) + '$.  (3)',
+      'Subtract (3) from (2): $' + coefTex(Fr(coef), 'd') + ' = ' + (2 * Q.n / q) + ' - ' + par(String(2 * P)) + ' = ' + rhs + '$, so $d = ' + d + '$.',
+      'Substitute $d = ' + d + '$ into (1): $a' + plusNum((p - 1) === 1 ? d : (p - 1) * d) + ' = ' + P + '$, so $a = ' + a + '$.'
+    ];
+    return seqPart('sts1' + a + '_' + d + '_' + p + '_' + q,
+      'The ' + ordWord(p) + ' term of an arithmetic sequence is $' + P + '$ and the sum of the first $' + q + '$ terms is $' + Q.n + '$. Find the first term $a$ and the common difference $d$.',
+      '$a = ' + a + '$, $d = ' + d + '$', sol);
+  }
+  return null;
+}
+function mkSeriesTermSum2(){
+  const useAttached = rng() < 0.18;
+  let attached = null;
+  if (useAttached) attached = { a:-7, d:3, p:3, q:12 };
+  for (let t = 0; t < 120; t++){
+    let a, d, p, q;
+    if (attached && t === 0){ a = attached.a; d = attached.d; p = attached.p; q = attached.q; }
+    else {
+      a = ri(-10, 20);
+      d = ri(2, 8) * pick([1, 1, 1, -1]);
+      p = ri(3, 6);
+      q = p + ri(3, 9);
+    }
+    const P = apSum(a, d, p), Q = apSum(a, d, q);
+    if (!frIsInt(P) || !frIsInt(Q)) continue;
+    if (Math.abs(P.n) > 4000 || Math.abs(Q.n) > 8000) continue;
+    const pEq = (2 * P.n) / p, qEq = (2 * Q.n) / q;
+    if (qEq - pEq !== (q - p) * d) continue;
+    const sol = [
+      'Use $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$ for each sum.',
+      'For the first $' + p + '$ terms: $\\frac{' + p + '}{2}\\left(2a + ' + dTimes(p - 1) + '\\right) = ' + P.n + '$, so $2a + ' + dTimes(p - 1) + ' = ' + pEq + '$.  (1)',
+      'For the first $' + q + '$ terms: $\\frac{' + q + '}{2}\\left(2a + ' + dTimes(q - 1) + '\\right) = ' + Q.n + '$, so $2a + ' + dTimes(q - 1) + ' = ' + qEq + '$.  (2)',
+      'Subtract (1) from (2): $' + coefTex(Fr(q - p), 'd') + ' = ' + qEq + ' - ' + par(String(pEq)) + ' = ' + (qEq - pEq) + '$.',
+      'So $d = ' + d + '$.',
+      'Substitute into (1): $2a + ' + dTimes(p - 1) + ' = ' + pEq + '$, so $2a = ' + (pEq - (p - 1) * d) + '$ and $a = ' + a + '$.'
+    ];
+    return seqPart('sts2' + a + '_' + d + '_' + p + '_' + q,
+      'The sum of the first $' + p + '$ terms of an arithmetic sequence is $' + P.n + '$, and the sum of the first $' + q + '$ terms is $' + Q.n + '$. Find the first term $a$ and the common difference $d$.',
+      '$a = ' + a + '$, $d = ' + d + '$', sol);
+  }
+  return null;
+}
+function mkSeriesTermSum3(){
+  for (let t = 0; t < 120; t++){
+    const a = ri(-10, 20);
+    const d = ri(2, 8) * pick([1, 1, 1, -1]);
+    const p = ri(3, 8);
+    const P = apSum(a, d, p);
+    if (!frIsInt(P) || Math.abs(P.n) > 4000) continue;
+    const T = a + (p - 1) * d;
+    const pEq = (2 * P.n) / p;
+    if (pEq - T !== a) continue;
+    const sol = [
+      'Use $S_n = \\frac{n}{2}\\left(a + l\\right)$, where $l$ is the last term. Taking the first $' + p + '$ terms, the last term is the $' + p + '$th term, $' + T + '$.',
+      'So $' + P.n + ' = \\frac{' + p + '}{2}\\left(a' + plusNum(T) + '\\right)$, giving $a' + plusNum(T) + ' = ' + pEq + '$.',
+      'Hence $a = ' + pEq + ' - ' + par(String(T)) + ' = ' + a + '$.',
+      'The $' + p + '$th term is $a + ' + dTimes(p - 1) + ' = ' + T + '$, so $' + dTimes(p - 1) + ' = ' + (T - a) + '$ and $d = ' + d + '$.'
+    ];
+    return seqPart('sts3' + a + '_' + d + '_' + p,
+      'The sum of the first $' + p + '$ terms of an arithmetic sequence is $' + P.n + '$, and its $' + p + '$th term is $' + T + '$. Find the first term $a$ and the common difference $d$.',
+      '$a = ' + a + '$, $d = ' + d + '$', sol);
+  }
+  return null;
+}
+const tSeriesTermSum = {
+  id:'arith-series-term-sum', strand:'ARI', level:2, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkSeriesTermSum1, mkSeriesTermSum2, mkSeriesTermSum3]);
+    if (!parts) return null;
+    return buildThreePartQuestion('In each arithmetic sequence, find the first term $a$ and the common difference $d$.',
+      parts, 'asts',
+      'Write the given term or sum using $u_n = a + (n - 1)d$ and $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$. Two pieces of information give two equations in $a$ and $d$; solve them simultaneously.');
+  }
+};
+
+/* ---------- Green: sums of odd and even numbers ---------- */
+function oddSumQuestion(){
+  const m = ri(2, 9), n = m + ri(3, 14);
+  const L = 2 * m - 1, U = 2 * n - 1;
+  const val = n * n - (m - 1) * (m - 1);
+  const solA = [
+    'The odd numbers $1, 3, 5, \\ldots, 2n - 1$ form an arithmetic series with first term $a = 1$, common difference $d = 2$ and $n$ terms (the $k$th odd number is $2k - 1$).',
+    'Using $S_n = \\frac{n}{2}\\left(a + l\\right)$, where $l = 2n - 1$ is the last term: $S_n = \\frac{n}{2}\\left(1 + (2n - 1)\\right)$.' ,
+    'So $S_n = \\frac{n}{2}(2n) = n^{2}$, as required.'
+  ];
+  const solB = [
+    'The even numbers $2, 4, 6, \\ldots, 2n$ form an arithmetic series with first term $a = 2$, common difference $d = 2$ and $n$ terms.',
+    'Using $S_n = \\frac{n}{2}\\left(a + l\\right)$ with $l = 2n$: $S_n = \\frac{n}{2}\\left(2 + 2n\\right) = n(n + 1)$.' ,
+    'Equivalently, $2 + 4 + \\cdots + 2n = 2(1 + 2 + \\cdots + n) = 2 \\times \\frac{n(n + 1)}{2} = n(n + 1)$.'
+  ];
+  const solC = [
+    'The first term is $' + L + ' = 2 \\times ' + m + ' - 1$, the $' + m + '$th odd number, and the last term is $' + U + ' = 2 \\times ' + n + ' - 1$, the $' + n + '$th odd number.',
+    'So the sum runs from the ' + ordWord(m) + ' odd number to the ' + ordWord(n) + ' odd number.',
+    'It equals (sum of the first $' + n + '$ odd numbers) minus (sum of the first $' + (m - 1) + '$ odd numbers).',
+    'Using part (a): $' + n + '^{2} - ' + (m - 1) + '^{2} = ' + val + '$.'
+  ];
+  const pa = seqPart('oda', 'Show that the sum of the first $n$ odd numbers is $n^{2}$.', 'Shown: $n^{2}$', solA);
+  const pb = seqPart('odb', 'Hence find the sum of the first $n$ even numbers, $2 + 4 + 6 + \\cdots + 2n$.', '$n(n + 1)$', solB);
+  const pc = seqPart('odc', 'Hence find the value of $' + L + ' + ' + (L + 2) + ' + \\cdots + ' + U + '$.', '$' + val + '$', solC);
+  return buildLinkedQuestion('The sum of the first $n$ odd numbers can be found using the arithmetic-series formula.',
+    [pa, pb, pc], 'odd|' + m + '|' + n,
+    'An arithmetic series has $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$, or equivalently $S_n = \\frac{n}{2}(a + l)$ where $l$ is the last term.');
+}
+const tSeriesOddSum = {
+  id:'arith-series-odd-sum', strand:'ARI', level:2, difficulty:2, isNew:true,
+  gen(){ return oddSumQuestion(); }
+};
+
+/* ---------- Blue: maximum sums and thresholds ---------- */
+function mkSeriesMaxSum(){
+  const useAttached = rng() < 0.18;
+  let a, dMag, ok = false;
+  if (useAttached){ a = 85; dMag = 7; ok = true; }
+  for (let t = 0; t < 60 && !ok; t++){
+    const aa = ri(50, 130), dd = ri(3, 9);
+    if (aa % dd === 0) continue;
+    a = aa; dMag = dd; ok = true;
+  }
+  if (!ok) return null;
+  const d = -dMag;
+  let N = 1;
+  while (a + N * d > 0) N++;
+  const last = a + (N - 1) * d;
+  if (last <= 0) return null;
+  const S = apSum(a, d, N);
+  if (!frIsInt(S)) return null;
+  const F = apFormula(a, d, 'frac');
+  const sol = [
+    'This is an arithmetic sequence with first term $a = ' + a + '$ and common difference $d = -' + dMag + '$.',
+    'Its $n$th term is $u_n = ' + F.tex + '$.',
+    'Adding a positive term makes the sum larger, while adding a negative term makes it smaller. So the sum is greatest when we stop at the last positive term.',
+    'Here $u_{' + N + '} = ' + F.sub(N) + ' = ' + last + ' > 0$, but $u_{' + (N + 1) + '} = ' + F.sub(N + 1) + ' = ' + (last + d) + ' < 0$.',
+    'So the greatest sum is $S_{' + N + '}$.',
+    '$S_{' + N + '} = \\frac{' + N + '}{2}\\left(' + a + ' + ' + last + '\\right) = \\frac{' + N + '}{2} \\times ' + (a + last) + ' = ' + S.n + '$.'
+  ];
+  return seqPart('smax' + a + '_' + dMag + '_' + N,
+    'For the arithmetic series ' + apSeriesHead(a, d, 3, 'frac') + ', find the largest possible value of the sum.',
+    '$n = ' + N + '$, maximum sum $= ' + S.n + '$', sol);
+}
+function mkSeriesLeastExceed(){
+  const useAttached = rng() < 0.2;
+  let a, d, T, N, ok = false;
+  if (useAttached){ a = -6; d = 7; T = 10000; N = 55; ok = true; }
+  for (let t = 0; t < 120 && !ok; t++){
+    const aa = pick([-8, -7, -6, -5, -4, -3, -2, 2, 3, 4, 5]);
+    const dd = ri(3, 9);
+    const TT = pick([1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000]);
+    let nn = 1;
+    while (frVal(apSum(aa, dd, nn)) <= TT && nn < 400) nn++;
+    if (nn >= 400 || nn < 5) continue;
+    const S1 = apSum(aa, dd, nn), S0 = apSum(aa, dd, nn - 1);
+    if (!frIsInt(S1) || !frIsInt(S0)) continue;
+    a = aa; d = dd; T = TT; N = nn; ok = true;
+  }
+  if (!ok) return null;
+  const SN = apSum(a, d, N), SN1 = apSum(a, d, N - 1);
+  if (!frIsInt(SN) || !frIsInt(SN1)) return null;
+  const B = 2 * a - d;
+  const root = (-B + Math.sqrt(B * B + 8 * d * T)) / (2 * d);
+  const F = apFormula(a, d, 'frac');
+  const sol = [
+    'This is an arithmetic series with $a = ' + a + '$ and $d = ' + d + '$. Its $n$th term is $u_n = ' + F.tex + '$.',
+    'We need $S_n > ' + T + '$: $\\frac{n}{2}\\left(2 \\times ' + par(String(a)) + ' + (n - 1) \\times ' + d + '\\right) > ' + T + '$.',
+    'Multiply by 2 and expand: $' + coefTex(Fr(d), 'n^{2}') + signedCoef(Fr(B), 'n') + signed(frNeg(Fr(2 * T))) + ' > 0$.',
+    'Solve the corresponding equation with the quadratic formula: $n = \\frac{' + (-B) + ' \\pm \\sqrt{' + (B * B) + ' + ' + (8 * d * T) + '}}{' + (2 * d) + '} = \\frac{' + (-B) + ' \\pm \\sqrt{' + (B * B + 8 * d * T) + '}}{' + (2 * d) + '}$.',
+    'The positive root is $n \\approx ' + d3(root) + '$, so the smallest whole number with $S_n > ' + T + '$ is $n = ' + N + '$.',
+    'Check: $S_{' + (N - 1) + '} = ' + fx(SN1) + ' \\le ' + T + ' < ' + fx(SN) + ' = S_{' + N + '}$.'
+  ];
+  return seqPart('slex' + a + '_' + d + '_' + T + '_' + N,
+    'The arithmetic series ' + apSeriesHead(a, d, 3, 'frac') + ' has first term $' + a + '$ and common difference $' + d + '$. Find the least number of terms for which the sum is greater than $' + T + '$.',
+    '$n = ' + N + '$', sol);
+}
+function mkSeriesLargestBelow(){
+  let a, d, N, T, SN, SN1, ok = false;
+  for (let t = 0; t < 120 && !ok; t++){
+    const aa = ri(2, 10), dd = ri(3, 8), nn = ri(10, 40);
+    const S1 = apSum(aa, dd, nn), S2 = apSum(aa, dd, nn + 1);
+    if (!frIsInt(S1) || !frIsInt(S2)) continue;
+    const gap = S2.n - S1.n;
+    if (gap < 2) continue;
+    const off = ri(1, gap - 1);
+    a = aa; d = dd; N = nn; T = S1.n + off; SN = S1; SN1 = S2; ok = true;
+  }
+  if (!ok) return null;
+  const B = 2 * a - d;
+  const root = (-B + Math.sqrt(B * B + 8 * d * T)) / (2 * d);
+  const F = apFormula(a, d, 'frac');
+  const sol = [
+    'This is an arithmetic series with $a = ' + a + '$ and $d = ' + d + '$. Its $n$th term is $u_n = ' + F.tex + '$.',
+    'We need $S_n < ' + T + '$: $\\frac{n}{2}\\left(2 \\times ' + a + ' + (n - 1) \\times ' + d + '\\right) < ' + T + '$.',
+    'Multiply by 2 and expand: $' + coefTex(Fr(d), 'n^{2}') + signedCoef(Fr(B), 'n') + signed(frNeg(Fr(2 * T))) + ' < 0$.',
+    'Solve the corresponding equation: $n = \\frac{' + (-B) + ' \\pm \\sqrt{' + (B * B) + ' + ' + (8 * d * T) + '}}{' + (2 * d) + '} = \\frac{' + (-B) + ' \\pm \\sqrt{' + (B * B + 8 * d * T) + '}}{' + (2 * d) + '}$.',
+    'The positive root is $n \\approx ' + d3(root) + '$. Because $d > 0$, the sum increases with $n$, so the inequality holds for whole numbers up to this root.',
+    'Hence the largest whole number is $n = ' + N + '$.',
+    'Check: $S_{' + N + '} = ' + fx(SN) + ' < ' + T + ' < ' + fx(SN1) + ' = S_{' + (N + 1) + '}$.'
+  ];
+  return seqPart('slb' + a + '_' + d + '_' + T + '_' + N,
+    'The arithmetic series ' + apSeriesHead(a, d, 3, 'frac') + ' has first term $' + a + '$ and common difference $' + d + '$. Find the largest number of terms whose sum is less than $' + T + '$.',
+    '$n = ' + N + '$', sol);
+}
+const tSeriesOptimise = {
+  id:'arith-series-optimise', strand:'ARI', level:3, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkSeriesMaxSum, mkSeriesLeastExceed, mkSeriesLargestBelow]);
+    if (!parts) return null;
+    return buildThreePartQuestion('For each arithmetic series, answer the question about the size of the sum.',
+      parts, 'asopt',
+      'The sum of $n$ terms is $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$. To find a maximum or a threshold, solve the inequality in $n$ and remember that $n$ must be a whole number.');
+  }
+};
+
+/* ---------- Blue: multiples, the complement and remainder classes ---------- */
+function multiplesInRange(step, lo, hi){
+  const first = Math.ceil(lo / step) * step;
+  const last = Math.floor(hi / step) * step;
+  if (first > last) return null;
+  const count = (last - first) / step + 1;
+  return { first: first, last: last, count: count, sum: count * (first + last) / 2 };
+}
+function multiplesQuestion(){
+  const useAttached = rng() < 0.2;
+  let N, k, r;
+  if (useAttached){ N = 1000; k = 7; }
+  else {
+    N = pick([400, 500, 600, 720, 800, 900, 1000, 1200]);
+    k = pick([6, 7, 8, 9, 11, 12, 13]);
+  }
+  r = ri(1, k - 1);
+  const m = Math.floor(N / k);
+  const sA = Fr(k * m * (m + 1), 2);
+  const total = Fr(N * (N + 1), 2);
+  const sNot = frSub(total, sA);
+  const m2 = Math.floor((N - r) / k) + 1;
+  const sr = frMul(Fr(m2), frDiv(frAdd(frMul(Fr(2), Fr(r)), frMul(Fr(m2 - 1), Fr(k))), Fr(2)));
+  if (!frIsInt(sA) || !frIsInt(sNot) || !frIsInt(sr)) return null;
+  const solA = [
+    'The multiples of $' + k + '$ from $1$ to $' + N + '$ are $' + k + ', ' + (2 * k) + ', \\ldots, ' + (m * k) + '$.',
+    'They form an arithmetic series with first term $' + k + '$, common difference $' + k + '$ and $m = \\left\\lfloor ' + N + ' / ' + k + ' \\right\\rfloor = ' + m + '$ terms.',
+    'Using $S_n = \\frac{n}{2}\\left(a + l\\right)$: $S = \\frac{' + m + '}{2}\\left(' + k + ' + ' + (m * k) + '\\right) = ' + sA.n + '$.'
+  ];
+  const solB = [
+    'The sum of all the integers from $1$ to $' + N + '$ is $\\frac{' + N + ' \\times ' + (N + 1) + '}{2} = ' + total.n + '$.',
+    'Subtract the sum of the multiples of $' + k + '$: $' + total.n + ' - ' + sA.n + ' = ' + sNot.n + '$.',
+    'So the integers that are not divisible by $' + k + '$ have sum $' + sNot.n + '$.'
+  ];
+  const solC = [
+    'The integers that leave remainder $' + r + '$ when divided by $' + k + '$ are $' + r + ', ' + (r + k) + ', ' + (r + 2 * k) + ', \\ldots$.',
+    'The largest is at most $' + N + '$, so there are $m = \\left\\lfloor (' + N + ' - ' + r + ') / ' + k + ' \\right\\rfloor + 1 = ' + m2 + '$ terms.',
+    'They form an arithmetic series with first term $' + r + '$, common difference $' + k + '$ and $' + m2 + '$ terms.',
+    'Sum $= \\frac{' + m2 + '}{2}\\left(2 \\times ' + r + ' + (' + m2 + ' - 1) \\times ' + k + '\\right) = ' + sr.n + '$.'
+  ];
+  const pa = seqPart('mul-a', 'Find the sum of all the multiples of $' + k + '$ from $1$ to $' + N + '$.', '$' + sA.n + '$', solA);
+  const pb = seqPart('mul-b', 'Hence find the sum of all the integers from $1$ to $' + N + '$ that are not divisible by $' + k + '$.', '$' + sNot.n + '$', solB);
+  const pc = seqPart('mul-c', 'Hence find the sum of all the integers from $1$ to $' + N + '$ that leave a remainder of $' + r + '$ when divided by $' + k + '$.', '$' + sr.n + '$', solC);
+  return buildLinkedQuestion('In this question, consider the integers from $1$ to $' + N + '$ inclusive.',
+    [pa, pb, pc], 'mult|' + N + '|' + k + '|' + r,
+    'Multiples form an arithmetic series. Count the terms carefully, then use $S = \\frac{n}{2}(a + l)$ or $S = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$.');
+}
+const tSeriesMultiples = {
+  id:'arith-series-multiples', strand:'ARI', level:3, difficulty:2, isNew:true,
+  gen(){ return multiplesQuestion(); }
+};
+
+/* ---------- Blue: sectors whose angles or areas form an AP ---------- */
+function sectorAPQuestion(){
+  const useAttached = rng() < 0.18;
+  for (let t = 0; t < 150; t++){
+    const isAngle = (useAttached && t === 0) ? true : (rng() < 0.6);
+    const n = (useAttached && t === 0) ? 12 : pick([5, 6, 8, 9, 10, 12, 15, 16]);
+    const ratio = (useAttached && t === 0) ? 2 : pick([2, 2, 3]);
+    const total = isAngle ? 360 : pick([120, 180, 240, 300, 360, 480, 600]);
+    const aF = Fr(2 * total, n * (ratio + 1));
+    const dF = frDiv(frMul(Fr(ratio - 1), aF), Fr(n - 1));
+    if (frVal(aF) <= 0 || frVal(dF) <= 0) continue;
+    if (aF.d > 6 || dF.d > 12) continue;
+    const q = ri(3, Math.min(n, 7));
+    const qterm = frAdd(aF, frMul(Fr(q - 1), dF));
+    const thing = isAngle ? 'angle' : 'area';
+    const intro = 'A circular disc is cut into $' + n + '$ sectors. The ' + (isAngle ? 'angles' : 'areas') + ' of the sectors, in increasing order, form an arithmetic sequence with smallest ' + thing + ' $a$ and common difference $d$. The largest ' + thing + ' is $' + ratio + '$ times the smallest, and ' + (isAngle ? 'the angles add up to $T = 360^{\\circ}$' : 'the total area is $T = ' + total + '\\text{ cm}^{2}$') + '.';
+    const solA = [
+      'The largest ' + thing + ' is $a + (n - 1)d$. Since it is $' + ratio + '$ times the smallest: $a + (n - 1)d = ' + ratio + 'a$, so $(n - 1)d = ' + coefTex(Fr(ratio - 1), 'a') + '$.',
+      'The sum of the $n$ ' + (isAngle ? 'angles' : 'areas') + ' is $T$: $\\frac{n}{2}\\left(2a + (n - 1)d\\right) = T$.',
+      'Substitute $(n - 1)d = ' + coefTex(Fr(ratio - 1), 'a') + '$: $\\frac{n}{2}\\left(2a + ' + coefTex(Fr(ratio - 1), 'a') + '\\right) = T$.',
+      'So $\\frac{n}{2} \\times ' + coefTex(Fr(ratio + 1), 'a') + ' = T$, giving $a = \\frac{2T}{n(r + 1)}$, as required.'
+    ];
+    const solB = [
+      'Use part (a) with $T = ' + total + '$, $n = ' + n + '$ and $r = ' + ratio + '$.',
+      '$a = \\frac{2 \\times ' + total + '}{' + n + ' \\times ' + (ratio + 1) + '} = ' + sumWithUnit(fx(aF, 'dec'), isAngle) + '$.'
+    ];
+    const solC = [
+      'From $(n - 1)d = ' + coefTex(Fr(ratio - 1), 'a') + '$: $d = \\frac{' + coefTex(Fr(ratio - 1), 'a') + '}{' + (n - 1) + '} = ' + sumWithUnit(fx(dF, 'dec'), isAngle) + '$.',
+      'The ' + ordWord(q) + ' smallest ' + thing + ' is $a + (' + q + ' - 1)d$.',
+      'So it is $' + sumWithUnit(fx(aF, 'dec'), isAngle) + ' + ' + (q - 1) + ' \\times ' + par(sumWithUnit(fx(dF, 'dec'), isAngle)) + ' = ' + sumWithUnit(fx(qterm, 'dec'), isAngle) + '$.'
+    ];
+    const pa = seqPart('sec-a', 'Show that $a = \\frac{2T}{n(r + 1)}$, where $T$ is the total of the $n$ ' + (isAngle ? 'angles' : 'areas') + '.', 'Shown: $a = \\frac{2T}{n(r + 1)}$', solA);
+    const pb = seqPart('sec-b', 'Hence find the smallest ' + thing + '.', '$a = ' + sumWithUnit(fx(aF, 'dec'), isAngle) + '$', solB);
+    const pc = seqPart('sec-c', 'Hence find the ' + thing + ' of the $' + q + '$th smallest sector.', '$' + sumWithUnit(fx(qterm, 'dec'), isAngle) + '$', solC);
+    return buildLinkedQuestion(intro, [pa, pb, pc], 'sect|' + isAngle + '|' + n + '|' + ratio + '|' + total + '|' + q,
+      'The sector ' + (isAngle ? 'angles' : 'areas') + ' form an arithmetic series whose sum is known. Use $S_n = \\frac{n}{2}\\left(2a + (n - 1)d\\right)$ together with the ratio condition.');
+  }
+  return null;
+}
+const tSeriesSectors = {
+  id:'arith-series-sectors', strand:'ARI', level:3, difficulty:3, isNew:true,
+  gen(){ return sectorAPQuestion(); }
+};
+
+/* ---------- Blue: a quadratic S_n, then an inequality on a term ---------- */
+function quadraticSnDeepQuestion(){
+  const useAttached = rng() < 0.18;
+  for (let t = 0; t < 120; t++){
+    let A, B;
+    if (useAttached && t === 0){ A = 3; B = -2; }
+    else {
+      A = ri(2, 6);
+      B = pick([-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]);
+    }
+    const a = A + B, d = 2 * A;
+    if (a <= 0) continue;
+    const N = ri(12, 40);
+    const uN = a + (N - 1) * d;
+    const gap = ri(1, d - 1);
+    const K = uN - gap;
+    if (K <= 0) continue;
+    const quad = polyFormula([[A, 2], [B, 1]]).tex;
+    const prev = A + '(n - 1)^{2}' + (B === 0 ? '' : plusNum(B) + '(n - 1)');
+    const nth = apFormula(a, d, 'frac').tex;
+    const root = (K - (a - d)) / d;
+    const Nleast = Math.floor(root) + 1;
+    const solA = [
+      'The first term is $u_1 = S_1 = ' + a + '$.',
+      'For $n \\ge 2$, $u_n = S_n - S_{n-1}$.',
+      '$u_n = \\left(' + quad + '\\right) - \\left(' + prev + '\\right)$.',
+      'Expanding the second bracket and simplifying gives $u_n = ' + nth + '$.',
+      'This also gives $u_1 = ' + a + '$ when $n = 1$, so it holds for every $n \\ge 1$.'
+    ];
+    const solB = [
+      'From part (a), $u_n = ' + nth + '$.',
+      'This is a linear expression in $n$ with coefficient $' + d + '$, so consecutive terms differ by $' + d + '$.',
+      'Hence the sequence is arithmetic with first term $a = ' + a + '$ and common difference $d = ' + d + '$.'
+    ];
+    const solC = [
+      'We need $u_n > ' + K + '$: $' + nth + ' > ' + K + '$.',
+      'Rearrange: $' + coefTex(Fr(d), 'n') + ' > ' + (K - (a - d)) + '$, so $n > ' + d3(root) + '$.',
+      'The smallest whole number satisfying this is $n = ' + Nleast + '$.',
+      'Check: $u_{' + (Nleast - 1) + '} = ' + (K + gap - d) + ' \\le ' + K + ' < ' + (K + gap) + ' = u_{' + Nleast + '}$.'
+    ];
+    const pa = seqPart('qsa', 'Find the $n$th term, $u_n$, of the sequence.', '$u_n = ' + nth + '$', solA);
+    const pb = seqPart('qsb', 'Show that the sequence is arithmetic, stating its first term and common difference.', '$a = ' + a + '$, $d = ' + d + '$', solB);
+    const pc = seqPart('qsc', 'Find the least $n$ for which $u_n > ' + K + '$.', '$n = ' + Nleast + '$, $u_{' + Nleast + '} = ' + (K + gap) + '$', solC);
+    return buildLinkedQuestion('The sum of the first $n$ terms of a sequence is $S_n = ' + quad + '$.',
+      [pa, pb, pc], 'qdeep|' + A + '|' + B + '|' + N + '|' + gap,
+      'Use the relationship $u_n = S_n - S_{n-1}$. If the result is linear in $n$, the sequence is arithmetic.');
+  }
+  return null;
+}
+const tSeriesQuadraticSn = {
+  id:'arith-series-quadratic-sn', strand:'ARI', level:3, difficulty:3, isNew:true,
+  gen(){ return quadraticSnDeepQuestion(); }
+};
+
+/* ---------- Red: a ratio of terms and a product of terms ---------- */
+function ratioProductQuestion(){
+  const useAttached = rng() < 0.2;
+  for (let t = 0; t < 300; t++){
+    let p, q, m, k, C, d0, a0, rr, ss, P, NN;
+    if (useAttached && t === 0){
+      p = 5; q = 12; m = 6; k = 13; C = 2; d0 = 2; a0 = 4; rr = 1; ss = 3; P = 32; NN = 100;
+    } else {
+      p = ri(2, 5);
+      q = p + ri(3, 8);
+      const m0 = ri(1, 7), k0 = m0 + ri(2, 8);
+      const g = gcd(m0, k0);
+      m = m0 / g; k = k0 / g;
+      const num = m * (q - 1) - k * (p - 1);
+      const den = k - m;
+      if (num <= 0 || num % den !== 0) continue;
+      C = num / den;
+      if (C < 1 || C > 6) continue;
+      d0 = ri(1, 5);
+      a0 = C * d0;
+      if (a0 > 100) continue;
+      const pair = pick([[1, 3], [1, 2], [2, 4], [1, 4], [2, 3], [3, 5], [1, 5]]);
+      rr = pair[0]; ss = pair[1];
+      P = (a0 + (rr - 1) * d0) * (a0 + (ss - 1) * d0);
+      if (P <= 0 || P > 5000) continue;
+      NN = pick([40, 50, 60, 80, 100]);
+    }
+    const SF = apSum(a0, d0, NN);
+    if (!frIsInt(SF)) continue;
+    const coef = (C + rr - 1) * (C + ss - 1);
+    if (P % coef !== 0 || P / coef !== d0 * d0) continue;
+    const aTex = coefTex(Fr(C), 'd');
+    const num = m * (q - 1) - k * (p - 1);
+    const kC = k === 1 ? '' : String(k);
+    const mC = m === 1 ? '' : String(m);
+    const solA = [
+      'Let the first term be $a$ and the common difference be $d$. Then $u_{' + p + '} = a' + addD(p - 1) + '$ and $u_{' + q + '} = a' + addD(q - 1) + '$.',
+      'The ratio condition gives $\\frac{u_{' + p + '}}{u_{' + q + '}} = \\frac{' + m + '}{' + k + '}$, so $' + kC + '\\left(a' + addD(p - 1) + '\\right) = ' + mC + '\\left(a' + addD(q - 1) + '\\right)$.' ,
+      'Expand and collect the $a$ terms: $(k - m)a = \\left[m(q - 1) - k(p - 1)\\right]d$.',
+      'Here $' + coefTex(Fr(k - m), 'a') + ' = ' + coefTex(Fr(num), 'd') + '$.',
+      (num === k - m)
+        ? 'Hence $a = ' + aTex + '$.'
+        : 'Hence $a = \\frac{' + num + '}{' + (k - m) + '}d = ' + aTex + '$.'
+    ];
+    const solB = [
+      'From part (a), $a = ' + aTex + '$.',
+      'So $u_{' + rr + '} = a' + addD(rr - 1) + ' = ' + coefTex(Fr(C + rr - 1), 'd') + '$ and $u_{' + ss + '} = a' + addD(ss - 1) + ' = ' + coefTex(Fr(C + ss - 1), 'd') + '$.',
+      'Their product is $' + coefTex(Fr(C + rr - 1), 'd') + ' \\times ' + coefTex(Fr(C + ss - 1), 'd') + ' = ' + coef + 'd^{2}$.',
+      'So $' + coef + 'd^{2} = ' + P + '$, giving $d^{2} = ' + (P / coef) + '$.',
+      'Since every term is positive, $d > 0$, so $d = ' + d0 + '$. Then $a = ' + aTex + ' = ' + a0 + '$.'
+    ];
+    const solC = [
+      'Use $S_N = \\frac{N}{2}\\left(2a + (N - 1)d\\right)$ with $a = ' + a0 + '$ and $d = ' + d0 + '$.',
+      '$S_{' + NN + '} = \\frac{' + NN + '}{2}\\left(2 \\times ' + a0 + ' + (' + NN + ' - 1) \\times ' + d0 + '\\right)$.' ,
+      '$S_{' + NN + '} = \\frac{' + NN + '}{2} \\times ' + (2 * a0 + (NN - 1) * d0) + ' = ' + SF.n + '$.'
+    ];
+    const pa = seqPart('rp-a', 'The ratio of the ' + ordWord(p) + ' term to the ' + ordWord(q) + ' term is $\\frac{' + m + '}{' + k + '}$. Show that $a = ' + aTex + '$.', 'Shown: $a = ' + aTex + '$', solA);
+    const pb = seqPart('rp-b', 'Each term of the sequence is positive. The product of the ' + ordWord(rr) + ' term and the ' + ordWord(ss) + ' term is $' + P + '$. Find $a$ and $d$.', '$a = ' + a0 + '$, $d = ' + d0 + '$', solB);
+    const pc = seqPart('rp-c', 'Hence find the sum of the first $' + NN + '$ terms.', '$S_{' + NN + '} = ' + SF.n + '$', solC);
+    return buildLinkedQuestion('An arithmetic progression has first term $a$ and common difference $d$.',
+      [pa, pb, pc], 'ratioprod|' + p + '|' + q + '|' + m + '|' + k + '|' + rr + '|' + ss + '|' + NN,
+      'Write every term as $a + (n - 1)d$. The ratio condition gives a linear relation between $a$ and $d$; the product condition then gives $d^{2}$.');
+  }
+  return null;
+}
+const tSeriesRatioProduct = {
+  id:'arith-series-ratio-product', strand:'ARI', level:4, difficulty:2, isNew:true,
+  gen(){ return ratioProductQuestion(); }
+};
+
+/* ---------- Red: a logarithmic series with arithmetic exponents ---------- */
+function logSeriesQuestion(){
+  const useAttached = rng() < 0.2;
+  let p, q, n0, m;
+  if (useAttached){ p = 1; q = 3; n0 = 20; m = 5; }
+  else { p = ri(1, 3); q = ri(2, 5); n0 = pick([10, 12, 15, 20, 24]); m = pick([2, 3, 4, 5]); }
+  const E0F = apSum(p, q, n0);
+  if (!frIsInt(E0F) || E0F.n > 6000) return null;
+  const E0 = E0F.n;
+  const total = m * E0;
+  const target = 2 * total;
+  let N = 1;
+  while (frVal(apSum(p, q, N)) <= 2 * E0 && N < 300) N++;
+  if (N >= 300 || N < 2) return null;
+  const ENF = apSum(p, q, N), EN1F = apSum(p, q, N - 1);
+  if (!frIsInt(ENF) || !frIsInt(EN1F)) return null;
+  const b = 2 * p - q;
+  const D = b * b + 16 * q * E0;
+  const root = (-b + Math.sqrt(D)) / (2 * q);
+  const firstTerm = p === 1 ? '\\ln x' : '\\ln x^{' + p + '}';
+  const intro = 'The sum of the first $' + n0 + '$ terms of a series is $S_{' + n0 + '} = ' + firstTerm + ' + \\ln x^{' + (p + q) + '} + \\ln x^{' + (p + 2 * q) + '} + \\cdots$, where the powers of $x$ form an arithmetic sequence and $x > 0$.';
+  const solA = [
+    'Use the power law of logarithms, $\\ln(x^{r}) = r\\ln x$, on every term.',
+    'So $S_{' + n0 + '} = \\left[' + p + ' + ' + (p + q) + ' + ' + (p + 2 * q) + ' + \\cdots + ' + (p + (n0 - 1) * q) + '\\right]\\ln x$.',
+    'The numbers in the bracket form an arithmetic series with first term $' + p + '$, common difference $' + q + '$ and $' + n0 + '$ terms.',
+    'Their sum is $\\frac{' + n0 + '}{2}\\left(2 \\times ' + p + ' + (' + n0 + ' - 1) \\times ' + q + '\\right) = ' + E0 + '$.',
+    'Hence $S_{' + n0 + '} = ' + E0 + '\\ln x$.'
+  ];
+  const solB = [
+    'From part (a), $' + E0 + '\\ln x = ' + total + '$.',
+    'But $' + total + ' = ' + m + ' \\times ' + E0 + '$, so dividing both sides by $' + E0 + '$ gives $\\ln x = ' + m + '$.',
+    'Hence $x = e^{' + m + '}$.'
+  ];
+  const solC = [
+    'With $x = e^{' + m + '}$, $S_n = E_n\\ln x = ' + m + 'E_n$, where $E_n = \\frac{n}{2}\\left(2 \\times ' + p + ' + (n - 1) \\times ' + q + '\\right)$ is the sum of the first $n$ powers.',
+    'We need $' + m + 'E_n > ' + target + '$, so $E_n > ' + (2 * E0) + '$.',
+    'Now $E_n = \\frac{' + coefTex(Fr(q), 'n^{2}') + signedCoef(Fr(b), 'n') + '}{2}$, so we need $' + coefTex(Fr(q), 'n^{2}') + signedCoef(Fr(b), 'n') + ' - ' + (4 * E0) + ' > 0$.',
+    'Solving the corresponding equation gives $n = \\frac{' + (-b) + ' + \\sqrt{' + D + '}}{' + (2 * q) + '} \\approx ' + d3(root) + '$ (the other root is negative).',
+    'The least whole number is therefore $n = ' + N + '$.',
+    'Check: $E_{' + (N - 1) + '} = ' + fx(EN1F) + ' \\le ' + (2 * E0) + ' < ' + fx(ENF) + ' = E_{' + N + '}$.'
+  ];
+  const pa = seqPart('log-a', 'Show that $S_{' + n0 + '} = ' + E0 + '\\ln x$.', '$S_{' + n0 + '} = ' + E0 + '\\ln x$', solA);
+  const pb = seqPart('log-b', 'Hence find the exact value of $x$ for which $S_{' + n0 + '} = ' + total + '$.', '$x = e^{' + m + '}$', solB);
+  const pc = seqPart('log-c', 'Given this value of $x$, find the least $n$ for which $S_n > ' + target + '$.', '$n = ' + N + '$', solC);
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'logser|' + p + '|' + q + '|' + n0 + '|' + m + '|' + N,
+    'Use $\\ln(x^{r}) = r\\ln x$ to turn the series of logarithms into a multiple of $\\ln x$, then add the exponents, which form an arithmetic series.');
+}
+const tSeriesLogSum = {
+  id:'arith-series-log-sum', strand:'ARI', level:4, difficulty:3, isNew:true,
+  gen(){ return logSeriesQuestion(); }
+};
+
+/* ---------- Red: multiples of one number but not another ---------- */
+function inclusionExclusionQuestion(){
+  const useAttached = rng() < 0.25;
+  let lo, hi, label, A, B;
+  if (useAttached){ lo = 100; hi = 999; label = 'three-digit numbers'; A = 14; B = 21; }
+  else {
+    const spec = pick([
+      { lo:100, hi:999, label:'three-digit numbers' },
+      { lo:100, hi:999, label:'three-digit numbers' },
+      { lo:1, hi:1000, label:'integers from 1 to 1000' },
+      { lo:200, hi:800, label:'integers from 200 to 800' },
+      { lo:50, hi:500, label:'integers from 50 to 500' }
+    ]);
+    lo = spec.lo; hi = spec.hi; label = spec.label;
+    const pair = pick([[14, 21], [4, 6], [10, 15], [6, 9], [12, 18], [15, 20], [8, 12], [9, 15]]);
+    A = pair[0]; B = pair[1];
+  }
+  const L = lcm(A, B);
+  const sA = multiplesInRange(A, lo, hi);
+  const sL = multiplesInRange(L, lo, hi);
+  if (!sA || !sL) return null;
+  const sNot = sA.sum - sL.sum;
+  const solA = [
+    'The multiples of $' + A + '$ in the range are $' + sA.first + ', ' + (sA.first + A) + ', \\ldots, ' + sA.last + '$.',
+    'They form an arithmetic series with first term $' + sA.first + '$, common difference $' + A + '$ and ' + sA.count + ' terms.',
+    'Sum $= \\frac{' + sA.count + '}{2}\\left(' + sA.first + ' + ' + sA.last + '\\right) = ' + sA.sum + '$.'
+  ];
+  const solB = [
+    'A number is a multiple of both $' + A + '$ and $' + B + '$ exactly when it is a multiple of their lowest common multiple, $\\text{lcm}(' + A + ', ' + B + ') = ' + L + '$.',
+    'The multiples of $' + L + '$ in the range run from $' + sL.first + '$ to $' + sL.last + '$, with ' + sL.count + ' terms.',
+    'Their sum is $\\frac{' + sL.count + '}{2}\\left(' + sL.first + ' + ' + sL.last + '\\right) = ' + sL.sum + '$.'
+  ];
+  const solC = [
+    'The multiples of $' + A + '$ that are not multiples of $' + B + '$ are all the multiples of $' + A + '$ minus those that are also multiples of $' + B + '$.',
+    'So the sum is $' + sA.sum + ' - ' + sL.sum + ' = ' + sNot + '$.'
+  ];
+  const pa = seqPart('inc-a', 'Find the sum of all the multiples of $' + A + '$ in this range.', '$' + sA.sum + '$', solA);
+  const pb = seqPart('inc-b', 'Find the sum of all the numbers in this range that are multiples of both $' + A + '$ and $' + B + '$.', '$' + sL.sum + '$', solB);
+  const pc = seqPart('inc-c', 'Hence find the sum of all the numbers in this range that are multiples of $' + A + '$ but not of $' + B + '$.', '$' + sNot + '$', solC);
+  return buildLinkedQuestion('Consider the ' + label + '.',
+    [pa, pb, pc], 'incex|' + A + '|' + B + '|' + lo + '|' + hi,
+    'Write each set of multiples as an arithmetic series. A number is a multiple of both $' + A + '$ and $' + B + '$ exactly when it is a multiple of $\\text{lcm}(' + A + ', ' + B + ') = ' + L + '$.');
+}
+const tSeriesInclusionExclusion = {
+  id:'arith-series-inclusion-exclusion', strand:'ARI', level:4, difficulty:3, isNew:true,
+  gen(){ return inclusionExclusionQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -4334,7 +5034,18 @@ const TOPICS = [
   tArithInequality,
   tArithContext,
   tArithConstants,
-  tArithDigits
+  tArithDigits,
+  tSeriesSumN,
+  tSeriesFromSn,
+  tSeriesTermSum,
+  tSeriesOddSum,
+  tSeriesOptimise,
+  tSeriesMultiples,
+  tSeriesSectors,
+  tSeriesQuadraticSn,
+  tSeriesRatioProduct,
+  tSeriesLogSum,
+  tSeriesInclusionExclusion
 ];
 
 
