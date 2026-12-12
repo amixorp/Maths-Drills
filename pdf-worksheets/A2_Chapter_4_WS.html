@@ -3799,6 +3799,504 @@ const tExactLimit = {
 };
 
 /* ============================================================
+   ARITHMETIC SEQUENCES — black, green, blue and red badges
+   Textbook-style drills on arithmetic progressions (nth-term
+   formulae, counting terms, two-term problems, real contexts,
+   constants from four terms, and page-number digit counting),
+   with rich and creative variants and fully worked solutions.
+   ============================================================ */
+
+const ORD_WORDS = ['zeroth','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+function ordWord(n){ return ORD_WORDS[n] || ordinal(n); }
+
+/* u_n = d n + (first - d) for an arithmetic sequence. */
+function apFormula(first, diff, mode){
+  const d = toFr(diff), a = toFr(first);
+  const c = frSub(a, d);
+  const coefs = [];
+  if (d.n !== 0) coefs.push([d, 1]);
+  coefs.push([c, 0]);
+  return polyFormula(coefs, mode || 'frac');
+}
+
+/* Linear expression in a and b, then an optional constant: e.g. "2a - b + 7". */
+function linearAB(terms, c){
+  let out = '';
+  for (const t of terms){
+    if (t.c === 0) continue;
+    const mag = Math.abs(t.c);
+    const body = (mag === 1 ? '' : mag) + t.s;
+    if (!out) out = (t.c < 0 ? '-' : '') + body;
+    else out += (t.c < 0 ? ' - ' : ' + ') + body;
+  }
+  if (c !== 0){
+    if (!out) out = (c < 0 ? '-' : '') + Math.abs(c);
+    else out += (c < 0 ? ' - ' : ' + ') + Math.abs(c);
+  }
+  return out || '0';
+}
+function abExpr(pa, pb, c){ return linearAB([{ c: pa, s: 'a' }, { c: pb, s: 'b' }], c); }
+
+/* "A a + B b = R", omitting zero terms. */
+function abEquation(A, B, R){
+  const terms = [];
+  if (A !== 0) terms.push({ c: A, s: 'a' });
+  if (B !== 0) terms.push({ c: B, s: 'b' });
+  return (terms.length ? linearAB(terms, 0) : '0') + ' = ' + R;
+}
+
+/* ---------- Level 1 (black): nth-term formula from conditions ---------- */
+function mkArithNthFirstDiff(){
+  const cat = pick(['int','int','neg','dec','frac']);
+  let first, d, mode;
+  if (cat === 'int'){ first = ri(3, 60); d = ri(2, 9); mode = 'frac'; }
+  else if (cat === 'neg'){ first = ri(6, 60); d = -ri(1, 6); mode = 'frac'; }
+  else if (cat === 'dec'){ first = pick([12, 15, 18, 24, 35, 57, 60]); d = Fr(pick([1,2,3,4,5,6,7,8]), 10); mode = 'dec'; }
+  else { first = ri(4, 40); d = Fr(pick([1, -1]), 2); mode = 'frac'; }
+  const aF = toFr(first), dF = toFr(d);
+  const F = apFormula(aF, dF, mode);
+  const aT = fx(aF, mode), dT = fx(dF, mode);
+  const sol = [
+    'An arithmetic sequence has a constant common difference $d$, and its $n$th term is $u_n = a + (n - 1)d$, where $a$ is the first term.',
+    'Here $a = ' + aT + '$ and $d = ' + dT + '$.',
+    'Substitute: $u_n = ' + aT + ' + (n - 1)(' + dT + ')$.',
+    'Expanding the bracket and collecting terms: $u_n = ' + F.tex + '$.',
+    'Check with $n = 1$: $u_1 = ' + F.sub(1) + ' = ' + F.val(1) + '$, which is the given first term.'
+  ];
+  return seqPart('anfd' + first + '_' + dF.n + '_' + dF.d,
+    'first term $' + aT + '$, common difference $' + dT + '$',
+    '$u_n = ' + F.tex + '$', sol);
+}
+
+function mkArithNthFirstSecond(){
+  const first = ri(1, 40);
+  const d = ri(2, 8) * pick([1, 1, -1]);
+  const second = first + d;
+  const F = apFormula(first, d, 'frac');
+  const aT = String(first), secondT = String(second), dT = String(d);
+  const sol = [
+    'An arithmetic sequence has a constant common difference, so $d = u_2 - u_1$.',
+    'Here $d = ' + secondT + ' - ' + aT + ' = ' + dT + '$, and the first term is $a = ' + aT + '$.',
+    'Substitute into $u_n = a + (n - 1)d$: $u_n = ' + aT + ' + (n - 1)(' + dT + ') = ' + F.tex + '$.',
+    'Check with $n = 2$: $u_2 = ' + F.sub(2) + ' = ' + F.val(2) + '$, which is the given second term.'
+  ];
+  return seqPart('anfs' + first + '_' + d,
+    'first term $' + aT + '$, second term $' + secondT + '$',
+    '$u_n = ' + F.tex + '$', sol);
+}
+
+function mkArithNthTwoTerms(){
+  for (let t = 0; t < 60; t++){
+    const d = ri(2, 8) * pick([1, 1, -1]);
+    const p = pick([2, 3, 4, 5]);
+    const q = p + ri(2, 6);
+    const first = ri(-15, 20);
+    const up = first + (p - 1) * d, uq = first + (q - 1) * d;
+    if (Math.abs(up) > 300 || Math.abs(uq) > 300 || up === uq) continue;
+    const F = apFormula(first, d, 'frac');
+    const sol = [
+      'Write both known terms using $u_n = a + (n - 1)d$:',
+      '$u_{' + p + '} = a + ' + (p - 1) + ' \\times (' + d + ') = ' + up + '$  and  $u_{' + q + '} = a + ' + (q - 1) + ' \\times (' + d + ') = ' + uq + '$.',
+      'Subtract the first equation from the second: $(' + (q - p) + ') \\times (' + d + ') = ' + (uq - up) + '$, so $d = ' + d + '$.',
+      'Substitute back: $a = ' + up + ' - ' + (p - 1) + ' \\times (' + d + ') = ' + first + '$.',
+      'So $u_n = ' + F.tex + '$.',
+      'Check: $u_{' + p + '} = ' + F.sub(p) + ' = ' + up + '$.'
+    ];
+    return seqPart('antt' + p + '_' + q + '_' + first + '_' + d,
+      'the ' + ordWord(p) + ' term is $' + up + '$, the ' + ordWord(q) + ' term is $' + uq + '$',
+      '$u_n = ' + F.tex + '$', sol);
+  }
+  return null;
+}
+
+const tArithNthTerm = {
+  id:'arith-nth-term', strand:'ARI', level:1, difficulty:1, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkArithNthFirstDiff, mkArithNthFirstSecond, mkArithNthTwoTerms]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Find a formula for the $n$th term of each arithmetic sequence, given the following conditions.',
+      parts, 'anth',
+      'An arithmetic sequence has a constant common difference $d$. Its $n$th term is $u_n = a + (n - 1)d$, where $a$ is the first term.');
+  }
+};
+
+/* ---------- Level 1 (black): how many terms? ---------- */
+function arithCountSol(first, d, last, N){
+  return [
+    'This is an arithmetic sequence with first term $a = ' + first + '$, common difference $d = ' + d + '$ and last term $u_n = ' + last + '$.',
+    'Use $u_n = a + (n - 1)d$ and set it equal to the last term:',
+    '$' + first + ' + (n - 1) \\times (' + d + ') = ' + last + '$.',
+    'So $(n - 1) \\times (' + d + ') = ' + (last - first) + '$, giving $n - 1 = ' + ((last - first) / d) + '$.',
+    'Hence $n = ' + N + '$: the sequence has $' + N + '$ terms.'
+  ];
+}
+function mkArithCountList(){
+  const down = rng() < 0.45;
+  const d = down ? -ri(2, 7) : ri(2, 9);
+  const first = down ? ri(8, 20) : ri(1, 15);
+  const N = ri(20, 60);
+  const last = first + (N - 1) * d;
+  const text = '$' + first + '$, $' + (first + d) + '$, $' + (first + 2 * d) + '$, $\\ldots$, $' + last + '$';
+  return seqPart('ancl' + first + '_' + d + '_' + N, text, '$' + N + '$ terms', arithCountSol(first, d, last, N));
+}
+function mkArithCountFirstDiffLast(){
+  const d = ri(2, 9) * pick([1, 1, -1]);
+  const first = ri(1, 25);
+  const N = ri(20, 60);
+  const last = first + (N - 1) * d;
+  return seqPart('ancf' + first + '_' + d + '_' + N,
+    'first term $' + first + '$, common difference $' + d + '$, last term $' + last + '$',
+    '$' + N + '$ terms', arithCountSol(first, d, last, N));
+}
+function mkArithCountTwoTermsLast(){
+  const p = pick([3, 5, 9]);
+  const d = ri(2, 9);
+  const first = ri(-6, 15);
+  const up = first + (p - 1) * d;
+  const N = ri(p + 8, 60);
+  const last = first + (N - 1) * d;
+  const sol = [
+    'The ' + ordWord(p) + ' term is $' + up + '$ and the first term is $' + first + '$, so the common difference is $d = \\dfrac{' + up + ' - ' + par(String(first)) + '}{' + (p - 1) + '} = ' + d + '$.',
+    'Now use $u_n = ' + first + ' + (n - 1) \\times (' + d + ') = ' + last + '$ for the last term.',
+    '$(n - 1) \\times (' + d + ') = ' + (last - first) + '$, so $n - 1 = ' + ((last - first) / d) + '$.',
+    'Hence $n = ' + N + '$: the sequence has $' + N + '$ terms.'
+  ];
+  return seqPart('anc2' + p + '_' + first + '_' + d + '_' + N,
+    'first term $' + first + '$, ' + ordWord(p) + ' term $' + up + '$, last term $' + last + '$',
+    '$' + N + '$ terms', sol);
+}
+const tArithCountTerms = {
+  id:'arith-count-terms', strand:'ARI', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkArithCountList, mkArithCountFirstDiffLast, mkArithCountTwoTermsLast]);
+    if (!parts) return null;
+    return buildThreePartQuestion('How many terms are there in each of the following arithmetic sequences?',
+      parts, 'anct',
+      'For an arithmetic sequence $u_n = a + (n - 1)d$. Substitute the last term for $u_n$ and solve for $n$; the number of steps plus one is the number of terms.');
+  }
+};
+
+/* ---------- Level 2 (green): two given terms ---------- */
+function randAP(){
+  for (let t = 0; t < 200; t++){
+    const d = ri(2, 9) * pick([1, 1, 1, -1]);
+    const p = ri(2, 5), q = p + ri(2, 6);
+    const first = ri(-12, 22);
+    const up = first + (p - 1) * d, uq = first + (q - 1) * d;
+    if (Math.abs(up) > 400 || Math.abs(uq) > 400) continue;
+    return { d: d, p: p, q: q, first: first, up: up, uq: uq };
+  }
+  return null;
+}
+function mkArithFindTerm(){
+  const ap = randAP(); if (!ap) return null;
+  const r = ap.q + ri(1, 6);
+  const ur = ap.first + (r - 1) * ap.d;
+  const F = apFormula(ap.first, ap.d, 'frac');
+  const sol = [
+    'Write both known terms using $u_n = a + (n - 1)d$:',
+    '$u_{' + ap.p + '} = a + ' + (ap.p - 1) + ' \\times (' + ap.d + ') = ' + ap.up + '$ and $u_{' + ap.q + '} = a + ' + (ap.q - 1) + ' \\times (' + ap.d + ') = ' + ap.uq + '$.',
+    'Subtracting eliminates $a$: $(' + (ap.q - ap.p) + ') \\times (' + ap.d + ') = ' + (ap.uq - ap.up) + '$, so $d = ' + ap.d + '$.',
+    'Then $a = ' + ap.up + ' - ' + (ap.p - 1) + ' \\times (' + ap.d + ') = ' + ap.first + '$.',
+    'So $u_n = ' + F.tex + '$.',
+    'Hence $u_{' + r + '} = ' + F.sub(r) + ' = ' + ur + '$.'
+  ];
+  return seqPart('aft' + ap.p + '_' + ap.q + '_' + r + '_' + ap.first + '_' + ap.d,
+    'The ' + ordWord(ap.p) + ' term of an arithmetic sequence is $' + ap.up + '$ and the ' + ordWord(ap.q) + ' term is $' + ap.uq + '$. Find the ' + ordWord(r) + ' term.',
+    '$u_{' + r + '} = ' + ur + '$', sol);
+}
+function mkArithWhichTerm(){
+  const ap = randAP(); if (!ap) return null;
+  const N = ap.q + ri(2, 8);
+  const T = ap.first + (N - 1) * ap.d;
+  if (T === ap.up || T === ap.uq) return null;
+  const F = apFormula(ap.first, ap.d, 'frac');
+  const c = ap.first - ap.d;
+  const sol = [
+    'Write both known terms using $u_n = a + (n - 1)d$:',
+    '$u_{' + ap.p + '} = a + ' + (ap.p - 1) + ' \\times (' + ap.d + ') = ' + ap.up + '$ and $u_{' + ap.q + '} = a + ' + (ap.q - 1) + ' \\times (' + ap.d + ') = ' + ap.uq + '$.',
+    'Subtracting gives $(' + (ap.q - ap.p) + ') \\times (' + ap.d + ') = ' + (ap.uq - ap.up) + '$, so $d = ' + ap.d + '$ and $a = ' + ap.first + '$.',
+    'So $u_n = ' + F.tex + '$.',
+    'Set $u_n = ' + T + '$: $' + F.tex + ' = ' + T + '$, so $' + coefTex(Fr(ap.d), 'n') + ' = ' + (T - c) + '$, giving $n = ' + N + '$.',
+    'Since $n$ is a whole number, $' + T + '$ is the ' + ordWord(N) + ' term of the sequence.'
+  ];
+  return seqPart('awt' + ap.p + '_' + ap.q + '_' + N + '_' + ap.first + '_' + ap.d,
+    'The ' + ordWord(ap.p) + ' term of an arithmetic sequence is $' + ap.up + '$ and the ' + ordWord(ap.q) + ' term is $' + ap.uq + '$. Which term of the sequence is equal to $' + T + '$?',
+    'the ' + ordWord(N) + ' term, $n = ' + N + '$', sol);
+}
+function mkArithFirstExceed(){
+  let ap = null;
+  for (let t = 0; t < 100; t++){ const c = randAP(); if (c && c.d > 0){ ap = c; break; } }
+  if (!ap) return null;
+  const T = ap.uq + ri(1, ap.d - 1);
+  let N = 1; while (ap.first + (N - 1) * ap.d <= T) N++;
+  const val = ap.first + (N - 1) * ap.d;
+  const F = apFormula(ap.first, ap.d, 'frac');
+  const c = ap.first - ap.d;
+  const sol = [
+    'Write both known terms using $u_n = a + (n - 1)d$:',
+    '$u_{' + ap.p + '} = a + ' + (ap.p - 1) + ' \\times (' + ap.d + ') = ' + ap.up + '$ and $u_{' + ap.q + '} = a + ' + (ap.q - 1) + ' \\times (' + ap.d + ') = ' + ap.uq + '$.',
+    'Subtracting gives $(' + (ap.q - ap.p) + ') \\times (' + ap.d + ') = ' + (ap.uq - ap.up) + '$, so $d = ' + ap.d + '$ and $a = ' + ap.first + '$.',
+    'So $u_n = ' + F.tex + '$.',
+    'We need the first term greater than $' + T + '$, so solve $' + F.tex + ' > ' + T + '$.',
+    'Rearranging: $' + coefTex(Fr(ap.d), 'n') + ' > ' + (T - c) + '$, so $n > ' + approxNum((T - c) / ap.d, 3).tex + '$.',
+    'The smallest whole number is $n = ' + N + '$, giving $u_{' + N + '} = ' + F.sub(N) + ' = ' + val + '$.'
+  ];
+  return seqPart('afe' + ap.p + '_' + ap.q + '_' + ap.first + '_' + ap.d + '_' + N,
+    'The ' + ordWord(ap.p) + ' term of an arithmetic sequence is $' + ap.up + '$ and the ' + ordWord(ap.q) + ' term is $' + ap.uq + '$. Find the first term of the sequence that is greater than $' + T + '$.',
+    '$u_{' + N + '} = ' + val + '$', sol);
+}
+const tArithTwoTerms = {
+  id:'arith-two-terms', strand:'ARI', level:2, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkArithFindTerm, mkArithWhichTerm, mkArithFirstExceed]);
+    if (!parts) return null;
+    return buildThreePartQuestion('In each arithmetic sequence, use the two given terms to answer the question.',
+      parts, 'an2t',
+      'For an arithmetic sequence $u_n = a + (n - 1)d$. Writing the two given terms as equations and subtracting eliminates $a$, giving $d$; then substitute back to find $a$.');
+  }
+};
+
+/* ---------- Level 2 (green): nth term and a bound ---------- */
+function arithIneqQuestion(){
+  for (let t = 0; t < 200; t++){
+    const first = pick([3, 4, 5, 6, 7, 8]);
+    const d = pick([3, 4, 5, 6, 7]);
+    const second = first + d;
+    const N = ri(15, 60);
+    const uN = first + (N - 1) * d;
+    const gap = ri(1, d - 1);
+    const B = uN + gap;
+    const F = apFormula(first, d, 'frac');
+    const c = first - d;
+    const solA = [
+      'The first term is $' + first + '$ and the common difference is $' + second + ' - ' + first + ' = ' + d + '$.',
+      'So $u_n = a + (n - 1)d = ' + first + ' + (n - 1) \\times (' + d + ') = ' + F.tex + '$.'
+    ];
+    const rhs = Fr(B - c, d);
+    const rhsTex = frIsInt(rhs) ? fx(rhs) : fx(rhs, 'frac') + ' \\approx ' + approxNum(frVal(rhs), 2).tex;
+    const solB = [
+      'We need the terms with $u_n < ' + B + '$:',
+      '$' + F.tex + ' < ' + B + '$.',
+      'Rearranging: $' + coefTex(Fr(d), 'n') + ' < ' + (B - c) + '$, so $n < ' + rhsTex + '$.',
+      'The largest whole number satisfying this is $n = ' + N + '$, so there are $' + N + '$ terms less than $' + B + '$.'
+    ];
+    const solC = [
+      'The terms less than $' + B + '$ are $u_1, u_2, \\ldots, u_{' + N + '}$.',
+      'Because the common difference is positive the sequence increases, so the largest of these is $u_{' + N + '}$.',
+      '$u_{' + N + '} = ' + F.sub(N) + ' = ' + uN + '$.'
+    ];
+    const pa = seqPart('ain-a', 'Write down, in terms of $n$, an expression for the $n$th term, $u_n$.', '$u_n = ' + F.tex + '$', solA);
+    const pb = seqPart('ain-b', 'Find the number of terms of the sequence that are less than $' + B + '$.', '$' + N + '$', solB);
+    const pc = seqPart('ain-c', 'Find the largest term of the sequence that is less than $' + B + '$.', '$u_{' + N + '} = ' + uN + '$', solC);
+    return buildLinkedQuestion('An arithmetic sequence has $' + first + '$ and $' + second + '$ as its first two terms, respectively.',
+      [pa, pb, pc], 'ain|' + first + '|' + d + '|' + B,
+      'Write the $n$th term as $a + (n - 1)d$, then solve an equation or inequality in $n$. Remember that $n$ must be a whole number.');
+  }
+  return null;
+}
+const tArithInequality = {
+  id:'arith-inequality', strand:'ARI', level:2, difficulty:3, isNew:true,
+  gen(){ return arithIneqQuestion(); }
+};
+
+/* ---------- Level 2 (green): arithmetic sequences in context ---------- */
+function apTwoTermSol(p, P, q, Q){
+  const d = (Q - P) / (q - p);
+  const a = P - (p - 1) * d;
+  return { d: d, a: a, steps: [
+    'Let the first term be $a$ and the common difference be $d$, so $u_n = a + (n - 1)d$.',
+    'The ' + ordWord(p) + ' term is $' + P + '$: $a + ' + (p - 1) + 'd = ' + P + '$.',
+    'The ' + ordWord(q) + ' term is $' + Q + '$: $a + ' + (q - 1) + 'd = ' + Q + '$.',
+    'Subtracting: $' + (q - p) + 'd = ' + (Q - P) + '$, so $d = ' + d + '$.',
+    'Substitute back: $a = ' + P + ' - ' + (p - 1) + ' \\times (' + d + ') = ' + a + '$.'
+  ] };
+}
+function mkArithCtxLadder(){
+  const a = ri(15, 45), d = ri(8, 18);
+  const N = ri(14, 30);
+  const P = a + 2 * d, Q = a + 9 * d, top = a + (N - 1) * d;
+  const r = apTwoTermSol(3, P, 10, Q);
+  const sol = r.steps.concat([
+    'The top rung is $' + top + '$ cm above the ground, so $u_n = ' + a + ' + (n - 1) \\times (' + d + ') = ' + top + '$.',
+    '$(n - 1) \\times (' + d + ') = ' + (top - a) + '$, so $n - 1 = ' + ((top - a) / d) + '$ and $n = ' + N + '$.',
+    'So the ladder has $' + N + '$ rungs.'
+  ]);
+  return seqPart('acl' + a + '_' + d + '_' + N,
+    'The rungs of a ladder form an arithmetic sequence of heights above the ground. The 3rd rung is $' + P + '$ cm above the ground and the 10th rung is $' + Q + '$ cm above the ground. The top rung is $' + top + '$ cm above the ground. How many rungs does the ladder have?',
+    '$' + N + '$ rungs', sol);
+}
+function mkArithCtxSeats(){
+  const a = ri(10, 26), d = ri(3, 8);
+  const N = ri(12, 28);
+  const P = a + d, Q = a + 5 * d, last = a + (N - 1) * d;
+  const r = apTwoTermSol(2, P, 6, Q);
+  const sol = r.steps.concat([
+    'The last row has $' + last + '$ seats, so $u_n = ' + a + ' + (n - 1) \\times (' + d + ') = ' + last + '$.',
+    '$(n - 1) \\times (' + d + ') = ' + (last - a) + '$, giving $n = ' + N + '$.',
+    'So the theatre has $' + N + '$ rows.'
+  ]);
+  return seqPart('acs' + a + '_' + d + '_' + N,
+    'In a theatre the number of seats in each row increases by the same amount. Row 2 has $' + P + '$ seats and row 6 has $' + Q + '$ seats. The last row has $' + last + '$ seats. How many rows are there?',
+    '$' + N + '$ rows', sol);
+}
+function mkArithCtxSavings(){
+  const a = ri(20, 60), d = ri(5, 12);
+  const N = ri(14, 36);
+  const P = a + 2 * d, Q = a + 7 * d, T = a + (N - 1) * d;
+  const r = apTwoTermSol(3, P, 8, Q);
+  const sol = r.steps.concat([
+    'We need the week in which she saves exactly £' + T + ', so solve $u_n = ' + a + ' + (n - 1) \\times (' + d + ') = ' + T + '$.',
+    '$(n - 1) \\times (' + d + ') = ' + (T - a) + '$, so $n - 1 = ' + ((T - a) / d) + '$ and $n = ' + N + '$.',
+    'So she saved exactly £' + T + ' in week $' + N + '$.'
+  ]);
+  return seqPart('acv' + a + '_' + d + '_' + N,
+    'Amara is saving a little more each week, and the amounts she saves form an arithmetic sequence. In week 3 she saved £' + P + ' and in week 8 she saved £' + Q + '. In which week did she save exactly £' + T + '?',
+    'week $' + N + '$', sol);
+}
+function mkArithCtxLogs(){
+  const m = ri(2, 5);
+  const N = ri(8, 16);
+  const a = ri((N - 1) * m + 1, (N - 1) * m + 20);
+  const top = a - (N - 1) * m;
+  const Q = a - 3 * m;
+  const r = apTwoTermSol(1, a, 4, Q);
+  if (r.d !== -m) return null;
+  const sol = r.steps.concat([
+    'The top row has $' + top + '$ logs, so solve $u_n = ' + a + ' + (n - 1) \\times (' + (-m) + ') = ' + top + '$.',
+    '$(n - 1) \\times (' + (-m) + ') = ' + (top - a) + '$, so $n - 1 = ' + ((top - a) / (-m)) + '$ and $n = ' + N + '$.',
+    'So the stack has $' + N + '$ rows.'
+  ]);
+  return seqPart('acg' + a + '_' + m + '_' + N,
+    'Logs are stacked so that each row has a constant number fewer than the row below. The bottom (1st) row has $' + a + '$ logs and the 4th row has $' + Q + '$ logs. The top row has $' + top + '$ logs. How many rows are there?',
+    '$' + N + '$ rows', sol);
+}
+const tArithContext = {
+  id:'arith-context', strand:'ARI', level:2, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkArithCtxLadder, mkArithCtxSeats, mkArithCtxSavings, mkArithCtxLogs]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Each situation is modelled by an arithmetic sequence. Use the given terms to answer each question.',
+      parts, 'anctx',
+      'Find the common difference from two known terms (divide the gap between their values by the number of steps between them), then use $u_n = a + (n - 1)d$ to answer the question.');
+  }
+};
+
+/* ---------- Level 3 (blue): constants from four terms ---------- */
+function arithConstantsQuestion(){
+  for (let t = 0; t < 300; t++){
+    const a0 = ri(-4, 4), b0 = ri(-4, 4);
+    if (a0 === 0 && b0 === 0) continue;
+    const d = ri(2, 6);
+    const c0 = ri(-4, 10);
+    const a2 = pick([1, 1, 2, -1]), a3 = 2 * a2;
+    const b2 = pick([-2, -1, 1, 2]);
+    const b3 = pick([-2, -1, 1, 2]);
+    if (2 * b2 - b3 === 0) continue;
+    const a4 = pick([-3, -2, -1, 0, 1, 2, 3]);
+    const b4 = pick([-3, -2, -1, 1, 2, 3]);
+    if (2 * a3 - a2 - a4 === 0) continue;
+    const g2 = c0 + d - a2 * a0 - b2 * b0;
+    const g3 = c0 + 2 * d - a3 * a0 - b3 * b0;
+    const g4 = c0 + 3 * d - a4 * a0 - b4 * b0;
+    if (Math.abs(g2) > 60 || Math.abs(g3) > 60 || Math.abs(g4) > 60) continue;
+    const B1 = 2 * b2 - b3;
+    const R1 = c0 + g3 - 2 * g2;
+    const A2 = 2 * a3 - a2 - a4;
+    const B2 = 2 * b3 - b2 - b4;
+    const R2 = g2 + g4 - 2 * g3;
+    if (B1 === 0 || A2 === 0) continue;
+    if (R1 % B1 !== 0) continue;
+    if ((R2 - B2 * b0) % A2 !== 0) continue;
+    const v1 = c0, v2 = a2 * a0 + b2 * b0 + g2, v3 = a3 * a0 + b3 * b0 + g3, v4 = a4 * a0 + b4 * b0 + g4;
+    if (v2 - v1 !== d || v3 - v2 !== d || v4 - v3 !== d) continue;
+    const term2 = abExpr(a2, b2, g2), term3 = abExpr(a3, b3, g3), term4 = abExpr(a4, b4, g4);
+    const solA = [
+      'In an arithmetic progression the gaps between consecutive terms are equal.',
+      'Compare the first two gaps: $u_2 - u_1 = u_3 - u_2$, which rearranges to $2u_2 = u_1 + u_3$.',
+      'Substitute the expressions: $2\\left(' + term2 + '\\right) = ' + c0 + ' + \\left(' + term3 + '\\right)$.',
+      'Expand and collect terms. The $a$-terms cancel, leaving $' + coefTex(Fr(B1), 'b') + ' = ' + R1 + '$, so $b = ' + b0 + '$.',
+      'Now compare the second and third gaps: $u_3 - u_2 = u_4 - u_3$, which rearranges to $2u_3 = u_2 + u_4$.',
+      'Substituting the expressions gives $' + abEquation(A2, B2, R2) + '$.',
+      'Put $b = ' + b0 + '$. Then $' + A2 + 'a' + signed(B2 * b0) + ' = ' + R2 + '$, so $' + A2 + 'a = ' + (R2 - B2 * b0) + '$ and $a = ' + a0 + '$.',
+      'So $a = ' + a0 + '$ and $b = ' + b0 + '$.',
+      'Check: the four terms become $' + c0 + ', ' + v2 + ', ' + v3 + ', ' + v4 + '$, which increase by $' + d + '$ each time.'
+    ];
+    const solB = [
+      'The four terms are $' + c0 + ', ' + v2 + ', ' + v3 + ', ' + v4 + '$.',
+      'The difference between consecutive terms is $' + v2 + ' - ' + c0 + ' = ' + d + '$.',
+      'So the common difference is $d = ' + d + '$.'
+    ];
+    const u20 = c0 + 19 * d;
+    const solC = [
+      'With first term $' + c0 + '$ and common difference $' + d + '$, $u_n = ' + c0 + ' + (n - 1) \\times (' + d + ')$.',
+      'So $u_{20} = ' + c0 + ' + 19 \\times (' + d + ') = ' + u20 + '$.'
+    ];
+    const pa = seqPart('ac-a', 'Find the values of $a$ and $b$.', '$a = ' + a0 + '$, $b = ' + b0 + '$', solA);
+    const pb = seqPart('ac-b', 'Find the common difference of the progression.', '$d = ' + d + '$', solB);
+    const pc = seqPart('ac-c', 'Find the 20th term of the progression.', '$u_{20} = ' + u20 + '$', solC);
+    return buildLinkedQuestion('The first four terms of an arithmetic progression are $' + c0 + '$, $' + term2 + '$, $' + term3 + '$ and $' + term4 + '$, where $a$ and $b$ are constants.',
+      [pa, pb, pc], 'acn|' + a0 + '|' + b0 + '|' + d + '|' + c0 + '|' + term2 + '|' + term3 + '|' + term4,
+      'For an arithmetic progression the differences between consecutive terms are equal. Form two equations in $a$ and $b$, then solve them simultaneously.');
+  }
+  return null;
+}
+const tArithConstants = {
+  id:'arith-constants-from-terms', strand:'ARI', level:3, difficulty:2, isNew:true,
+  gen(){ return arithConstantsQuestion(); }
+};
+
+/* ---------- Level 4 (red): page-number digit counting ---------- */
+function digitsThrough(n){
+  let total = 0, start = 1, len = 1;
+  while (start <= n){
+    const end = Math.min(n, start * 10 - 1);
+    total += (end - start + 1) * len;
+    start *= 10; len++;
+  }
+  return total;
+}
+function arithDigitsQuestion(){
+  const ctxs = ['book', 'catalogue', 'programme', 'photograph album'];
+  const obj = pick(ctxs);
+  const N = ri(120, 900);
+  const T = digitsThrough(N);
+  const m = pick([10, 11, 12]);
+  const Dm = digitsThrough(m);
+  const M = ri(1000, 1500);
+  const FM = digitsThrough(M);
+  const solA = [
+    'Pages 1 to 9 are single digits: there are $9$ of them, using $9$ digits.',
+    'Pages 10 to ' + m + ' are two-digit numbers: there are $' + m + ' - 10 + 1 = ' + (m - 9) + '$ of them, using $' + (m - 9) + ' \\times 2 = ' + (2 * (m - 9)) + '$ digits.',
+    'So the first $' + m + '$ page numbers use $9 + ' + (2 * (m - 9)) + ' = ' + Dm + '$ digits in total.'
+  ];
+  const solB = [
+    'Pages 1 to 9 use $9$ digits.',
+    'Pages 10 to 99 are two-digit numbers: there are $90$ of them, using $90 \\times 2 = 180$ digits.',
+    'So pages 1 to 99 use $9 + 180 = 189$ digits.',
+    'The remaining digits come from three-digit page numbers: $' + T + ' - 189 = ' + (T - 189) + '$.',
+    'Each three-digit page uses $3$ digits, so the number of three-digit pages is $' + (T - 189) + ' \\div 3 = ' + ((T - 189) / 3) + '$.',
+    'These are pages 100 to $' + N + '$, so the ' + obj + ' has $99 + ' + ((T - 189) / 3) + ' = ' + N + '$ pages.'
+  ];
+  const solC = [
+    'Pages 1 to 9 use $9$ digits; pages 10 to 99 use $90 \\times 2 = 180$ digits; pages 100 to 999 use $900 \\times 3 = 2700$ digits.',
+    'So pages 1 to 999 use $9 + 180 + 2700 = 2889$ digits.',
+    'Pages 1000 to ' + M + ' are four-digit numbers: there are $' + M + ' - 999 = ' + (M - 999) + '$ of them, using $' + (M - 999) + ' \\times 4 = ' + (4 * (M - 999)) + '$ digits.',
+    'The companion volume therefore needs $2889 + ' + (4 * (M - 999)) + ' = ' + FM + '$ digits.'
+  ];
+  const pa = seqPart('dg-a', 'Show that the first $' + m + '$ page numbers contain $' + Dm + '$ digits in total.', 'Shown: $' + Dm + '$ digits', solA);
+  const pb = seqPart('dg-b', 'The total number of digits used for all the page numbers of the ' + obj + ' is $' + T + '$. How many pages does the ' + obj + ' have?', '$' + N + '$ pages', solB);
+  const pc = seqPart('dg-c', 'A companion volume is also numbered from page 1 and has $' + M + '$ pages. How many digits are needed to print all of its page numbers?', '$' + FM + '$ digits', solC);
+  return buildLinkedQuestion('The pages of a ' + obj + ' are numbered $1, 2, 3, \\ldots$ consecutively, with one page number on every page.',
+    [pa, pb, pc], 'adg|' + obj + '|' + N + '|' + M,
+    'Count the digits in bands: pages 1-9 use one digit each, 10-99 use two, 100-999 use three, and so on. Build up the total one band at a time.');
+}
+const tArithDigits = {
+  id:'digits-page-numbers', strand:'ARI', level:4, difficulty:3, isNew:true,
+  gen(){ return arithDigitsQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3829,7 +4327,14 @@ const TOPICS = [
   tRecursiveSum,
   tSymbolicSum,
   tLogSigma,
-  tTrigSigma
+  tTrigSigma,
+  tArithNthTerm,
+  tArithCountTerms,
+  tArithTwoTerms,
+  tArithInequality,
+  tArithContext,
+  tArithConstants,
+  tArithDigits
 ];
 
 
