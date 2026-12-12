@@ -3372,6 +3372,278 @@ const tCyclic = {
 };
 
 /* ============================================================
+   LEVEL 2 (green) — topic 5: sum of terms from a term-to-term rule
+   Work out the terms, then add them (including a squared rule and
+   the polynomial rule u_{n+1} = u_n^2 - 2u_n + 3).
+   ============================================================ */
+function recursiveSumQuestion(){
+  const kind = pick(['linear', 'linear', 'square', 'poly']);
+  let u1, rule, count;
+  if (kind === 'linear'){
+    const a = pick([2, 2, 3]), b = pick([-3, -2, -1, 1, 2, 3]);
+    u1 = Fr(pick([1, 2, 3]));
+    rule = rAffine(a, b);
+    count = 5;
+  } else if (kind === 'square'){
+    u1 = Fr(1);
+    rule = rSquarePlus(1);          /* 1, 2, 5, 26, ... */
+    count = 4;
+  } else {
+    u1 = Fr(1);
+    rule = {                        /* the attached rule: 1, 2, 3, 6, 27, ... */
+      tex: '@^{2} - 2@ + 3',
+      next: function(u){ return frAdd(frSub(frMul(u, u), frMul(2, u)), Fr(3)); },
+      sub: function(P){ return parPow(P) + '^{2} - 2 \\times ' + par(P) + ' + 3'; }
+    };
+    count = 5;
+  }
+  const terms = iterateRule(rule, u1, count);
+  if (!terms || maxAbs(terms) > 2000) return null;
+  let total = Fr(0);
+  terms.forEach(function(t){ total = frAdd(total, t); });
+  const word = count === 4 ? 'four' : 'five';
+  const solA = ['Start with $u_1 = ' + fx(u1) + '$ and apply the rule $u_{n+1} = ' + ruleTex(rule, 'u') + '$ ' + (count - 1) + ' times.']
+    .concat(forwardLines(rule, terms, 'u', 'dec', 1));
+  solA.push('So the first ' + word + ' terms are ' + termsAns(terms, 'dec') + '.');
+  const pa = seqPart('rsuma', 'Find the first ' + word + ' terms of the sequence.', termsAns(terms, 'dec'), solA);
+  const pb = seqPart('rsumb', 'Hence find $\\sum_{r=1}^{' + count + '} u_r$.', '$' + fx(total) + '$', [
+    'The terms are ' + termsAns(terms, 'dec') + '.',
+    'Add them in order: $' + chainTex(terms) + ' = ' + fx(total) + '$.'
+  ]);
+  return buildLinkedQuestion('A sequence is defined by $u_1 = ' + fx(u1) + '$, $u_{n+1} = ' + ruleTex(rule, 'u') + '$.',
+    [pa, pb], 'recsum|' + kind + '|' + rule.tex + '|' + fx(u1),
+    'A term-to-term rule gives the next term from the current one. Work out each term in turn, then add the terms carefully.');
+}
+const tRecursiveSum = {
+  id:'sum-recursive-terms', strand:'SUM', level:2, difficulty:2, isNew:true,
+  gen(){ return recursiveSumQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 6: unknown first term and a sum
+   u_1 = k, u_{n+1} = au_n + b; prove u_3, use a sum to find k,
+   then find a later term.
+   ============================================================ */
+function symbolicSumQuestion(){
+  const combos = [];
+  for (const a of [2, 3, 4]){
+    for (const b of [-3, -2, -1, 1, 2, 3]){
+      for (const K of [Fr(1), Fr(2), Fr(3), Fr(1, 2), Fr(3, 2), Fr(5, 2)]){
+        const A = 1 + a + a*a + a*a*a;
+        const B = b * (a*a + 2*a + 3);
+        const S = frAdd(frMul(Fr(A), K), Fr(B));
+        if (!frIsInt(S) || S.n <= 0 || Math.abs(S.n) > 500) continue;
+        const c2 = a*a, c03 = b*(a + 1), c3 = a*a*a, c04 = b*(a*a + a + 1);
+        const u4 = frAdd(frMul(Fr(c3), K), Fr(c04));
+        const u5 = frAdd(frMul(Fr(a), u4), Fr(b));
+        if (u5.d > 8 || Math.abs(u5.n) > 1000) continue;
+        combos.push({ a:a, b:b, K:K, S:S.n, c2:c2, c03:c03, c3:c3, c04:c04, A:A, B:B, u4:u4, u5:u5 });
+      }
+    }
+  }
+  if (!combos.length) return null;
+  const c = pick(combos);
+  const kTex = fx(c.K);
+  const u3Tex = pTex([c.c03, c.c2], 'k');
+  const u4Tex = pTex([c.c04, c.c3], 'k');
+  const sumTex = pTex([c.B, c.A], 'k');
+  const u1Coeff = coefTex(Fr(c.a), 'u_1');
+  const u2Coeff = coefTex(Fr(c.a), 'u_2');
+  const kCoeff = coefTex(Fr(c.a), 'k');
+  const intro = 'A sequence is defined by $u_1 = k$, $u_{n+1} = ' + coefTex(Fr(c.a), 'u_n') + signed(c.b) + '$, where $k$ is a constant.';
+  const solA = [
+    'Substitute $n = 1$: $u_2 = ' + u1Coeff + signed(c.b) + ' = ' + kCoeff + signed(c.b) + '$.',
+    'Substitute $n = 2$: $u_3 = ' + u2Coeff + signed(c.b) + ' = ' + c.a + '\\left(' + kCoeff + signed(c.b) + '\\right)' + signed(c.b) + '$.',
+    'Expand the bracket: $u_3 = ' + c.a*c.a + 'k' + signed(c.a*c.b) + signed(c.b) + '$.',
+    'Collect the constants: $u_3 = ' + u3Tex + '$, as required.'
+  ];
+  const pa = seqPart('spsa', 'Show that $u_3 = ' + u3Tex + '$.', 'Shown: $u_3 = ' + u3Tex + '$', solA);
+  const solB = [
+    'First find $u_4$ by substituting $n = 3$: $u_4 = ' + c.a + 'u_3' + signed(c.b) + ' = ' + c.a + '\\left(' + u3Tex + '\\right)' + signed(c.b) + ' = ' + u4Tex + '$.',
+    'The sum of the first four terms is $k + \\left(' + kCoeff + signed(c.b) + '\\right) + \\left(' + u3Tex + '\\right) + \\left(' + u4Tex + '\\right)$.',
+    'Expanding and collecting the $k$ terms and the constants gives $' + sumTex + '$.',
+    'Set this equal to $' + c.S + '$: $' + sumTex + ' = ' + c.S + '$.',
+    'Rearrange: $' + c.A + 'k = ' + (c.S - c.B) + '$.',
+    'Therefore $k = \\dfrac{' + (c.S - c.B) + '}{' + c.A + '} = ' + kTex + '$.'
+  ];
+  const pb = seqPart('spsb', 'Given that $\\sum_{r=1}^{4} u_r = ' + c.S + '$, find the value of $k$.', '$k = ' + kTex + '$', solB);
+  const solC = [
+    'With $k = ' + kTex + '$, use the expression for $u_4$ from part (b).',
+    '$u_4 = ' + c.c3 + ' \\times ' + par(kTex) + signed(c.c04) + ' = ' + fx(c.u4) + '$.',
+    'Now apply the rule again: $u_5 = ' + c.a + ' \\times ' + par(fx(c.u4)) + signed(c.b) + ' = ' + fx(c.u5) + '$.'
+  ];
+  const pc = seqPart('spsc', 'Hence find $u_5$.', '$u_5 = ' + fx(c.u5) + '$', solC);
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'spsum|' + c.a + '|' + c.b + '|' + c.K.n + '|' + c.K.d,
+    'Write each term as an expression in $k$, then expand and collect like terms. Once $k$ is known, substitute it back into the rule.');
+}
+const tSymbolicSum = {
+  id:'unknown-first-term-sum', strand:'SYM', level:2, difficulty:3, isNew:true,
+  gen(){ return symbolicSumQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 5: exact sigma sums with logarithms
+   Sum ln(m^k), ln(m^{ck}) or ln(m^{k+1}) using the power law
+   and the sum of the first n integers.
+   ============================================================ */
+function logSigmaQuestion(){
+  const kind = pick(['basic', 'basic', 'scaled', 'shift']);
+  const m = pick([2, 3, 5, 7]);
+  const n = pick([4, 5, 6]);
+  let inner, lawRight, coeff, cMult = 1;
+  if (kind === 'basic'){
+    inner = m + '^{k}';
+    lawRight = 'k\\ln ' + m;
+    coeff = 1;
+  } else if (kind === 'scaled'){
+    cMult = pick([2, 3]);
+    inner = m + '^{' + cMult + 'k}';
+    lawRight = cMult + 'k\\ln ' + m;
+    coeff = cMult;
+  } else {
+    inner = m + '^{k+1}';
+    lawRight = '(k + 1)\\ln ' + m;
+    coeff = 1;
+  }
+  const sumK = n*(n + 1)/2;
+  const a = kind === 'shift' ? sumK + n : coeff*sumK;
+  const solA = [
+    'Use the power law of logarithms, $\\ln(x^{p}) = p\\ln x$.',
+    'With $x = ' + m + '$ and $p = ' + (kind === 'basic' ? 'k' : (kind === 'scaled' ? cMult + 'k' : 'k + 1')) + '$: $u_k = \\ln\\left(' + inner + '\\right) = ' + lawRight + '$.'
+  ];
+  const pa = seqPart('lsa', 'Show that $u_k = ' + lawRight + '$.', 'Shown: $u_k = ' + lawRight + '$', solA);
+  const solB = [];
+  if (kind === 'shift'){
+    solB.push('So the sum is $\\sum_{k=1}^{' + n + '} (k + 1)\\ln ' + m + ' = \\ln ' + m + ' \\times \\sum_{k=1}^{' + n + '} (k + 1)$.');
+    solB.push('Now $\\sum_{k=1}^{' + n + '} (k + 1) = \\sum_{k=1}^{' + n + '} k + ' + n + ' = \\dfrac{' + n + '(' + n + ' + 1)}{2} + ' + n + ' = ' + sumK + ' + ' + n + ' = ' + a + '$.');
+  } else if (kind === 'scaled'){
+    solB.push('So the sum is $\\sum_{k=1}^{' + n + '} ' + cMult + 'k\\ln ' + m + ' = ' + cMult + '\\ln ' + m + ' \\times \\sum_{k=1}^{' + n + '} k$.');
+    solB.push('Use the standard result $\\sum_{k=1}^{' + n + '} k = \\dfrac{' + n + '(' + n + ' + 1)}{2} = ' + sumK + '$.');
+  } else {
+    solB.push('So the sum is $\\sum_{k=1}^{' + n + '} k\\ln ' + m + ' = \\ln ' + m + ' \\times \\sum_{k=1}^{' + n + '} k$.');
+    solB.push('Use the standard result $\\sum_{k=1}^{' + n + '} k = \\dfrac{' + n + '(' + n + ' + 1)}{2} = ' + sumK + '$.');
+  }
+  solB.push('Hence the sum is $' + a + '\\ln ' + m + '$.');
+  const pb = seqPart('lsb', 'Hence find the exact value of $\\sum_{k=1}^{' + n + '} u_k$, giving your answer in the form $a\\ln ' + m + '$.', '$' + a + '\\ln ' + m + '$', solB);
+  const solC = [
+    'Using the power law in reverse, $' + a + '\\ln ' + m + ' = \\ln\\left(' + m + '^{' + a + '}\\right)$: multiplying a logarithm by $p$ is the same as raising its argument to the power $p$.',
+    'So the sum can be written as the single logarithm $\\ln\\left(' + m + '^{' + a + '}\\right)$. (This is an exact value: $' + m + '^{' + a + '}$ is a whole number.)'
+  ];
+  const pc = seqPart('lsc', 'Hence write the sum as a single logarithm.', '$\\ln\\left(' + m + '^{' + a + '}\\right)$', solC);
+  return buildLinkedQuestion('A sequence is defined by $u_k = \\ln\\left(' + inner + '\\right)$, for $k = 1, 2, 3, \\ldots$.',
+    [pa, pb, pc], 'logsum|' + kind + '|' + m + '|' + n,
+    'Use $\\ln(x^{p}) = p\\ln x$ to turn each logarithm into a multiple of $\\ln ' + m + '$, then add the coefficients using $\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$.');
+}
+const tLogSigma = {
+  id:'log-sigma-sums', strand:'SIG', level:3, difficulty:2, isNew:true,
+  gen(){ return logSigmaQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 6: exact sigma sums of trigonometric terms
+   Sum sin / cos over one full period, then "hence" sum over N terms
+   by splitting N into whole periods plus a remainder.
+   ============================================================ */
+const TRIG_SIN_REP = {
+  0:[0,0,0], 30:[1,0,0], 45:[0,1,0], 60:[0,0,1], 90:[2,0,0],
+  120:[0,0,1], 135:[0,1,0], 150:[1,0,0], 180:[0,0,0],
+  210:[-1,0,0], 225:[0,-1,0], 240:[0,0,-1], 270:[-2,0,0],
+  300:[0,0,-1], 315:[0,-1,0], 330:[-1,0,0], 360:[0,0,0]
+};
+const TRIG_COS_REP = {
+  0:[2,0,0], 30:[0,0,1], 45:[0,1,0], 60:[1,0,0], 90:[0,0,0],
+  120:[-1,0,0], 135:[0,-1,0], 150:[0,0,-1], 180:[-2,0,0],
+  210:[0,0,-1], 225:[0,-1,0], 240:[-1,0,0], 270:[0,0,0],
+  300:[1,0,0], 315:[0,1,0], 330:[0,0,1], 360:[2,0,0]
+};
+/* representation: [r, s2, s3] means (r + s2*sqrt2 + s3*sqrt3)/2 */
+function trigRepAdd(v, w){ return [v[0] + w[0], v[1] + w[1], v[2] + w[2]]; }
+function trigRepIsZero(v){ return v[0] === 0 && v[1] === 0 && v[2] === 0; }
+function trigRep(fn, angle){
+  const a = ((angle % 360) + 360) % 360;
+  const table = fn === 'sin' ? TRIG_SIN_REP : TRIG_COS_REP;
+  return table[a] || [0, 0, 0];
+}
+function fmtTrigRep(v){
+  const r = v[0], s2 = v[1], s3 = v[2];
+  if (r === 0 && s2 === 0 && s3 === 0) return '0';
+  const parts = [];
+  const push = function(n, kind){
+    if (n === 0) return;
+    const sign = n < 0 ? '-' : '+';
+    const m = Math.abs(n);
+    let body;
+    if (kind === 'r'){
+      body = (m % 2 === 0) ? String(m/2) : '\\dfrac{' + m + '}{2}';
+    } else {
+      const sym = '\\sqrt{' + kind + '}';
+      if (m === 1) body = '\\dfrac{' + sym + '}{2}';
+      else if (m === 2) body = sym;
+      else if (m % 2 === 0) body = (m/2) + sym;
+      else body = '\\dfrac{' + m + sym + '}{2}';
+    }
+    parts.push({ sign: sign, body: body });
+  };
+  push(r, 'r');
+  push(s2, '2');
+  push(s3, '3');
+  return parts.map(function(p, i){
+    return i === 0 ? ((p.sign === '-' ? '-' : '') + p.body) : (' ' + p.sign + ' ' + p.body);
+  }).join('');
+}
+function trigSigmaQuestion(){
+  const step = pick([60, 60, 45, 90, 30]);
+  const fn = pick(['sin', 'sin', 'cos']);
+  const fnTex = fn === 'sin' ? '\\sin' : '\\cos';
+  const p = 360/step;
+  const reps = [], vals = [];
+  let full = [0, 0, 0];
+  for (let k = 1; k <= p; k++){
+    const rep = trigRep(fn, step*k);
+    reps.push(rep);
+    vals.push(fmtTrigRep(rep));
+    full = trigRepAdd(full, rep);
+  }
+  if (!trigRepIsZero(full)) return null;
+  const options = [];
+  let run = [0, 0, 0];
+  for (let r = 1; r < p; r++){
+    run = trigRepAdd(run, reps[r - 1]);
+    if (!trigRepIsZero(run)) options.push({ r: r, rep: run.slice() });
+  }
+  if (!options.length) return null;
+  const chosen = pick(options);
+  const q = pick([8, 10, 12, 15, 20]);
+  const N = q*p + chosen.r;
+  const ansTex = fmtTrigRep(chosen.rep);
+  const half = p/2;
+  const solA = [
+    'Use exact trigonometric values. The first ' + p + ' terms are ' + texList(vals) + '.',
+    'The term for $k$ and the term for $k + ' + half + '$ have angles that differ by $180^{\\circ}$, so their values are opposites: $' + fnTex + '(x + 180^{\\circ}) = -' + fnTex + '(x)$.',
+    'For example, the 1st term pairs with the ' + ordinal(half + 1) + ', the 2nd with the ' + ordinal(half + 2) + ', and so on.',
+    'So the ' + p + ' terms cancel in ' + half + ' opposite pairs, giving a total of $0$.'
+  ];
+  const pa = seqPart('tsa', 'Find the exact value of $\\sum_{k=1}^{' + p + '} u_k$.', '$0$', solA);
+  const solB = [
+    'The angle increases by $' + step + '^{\\circ}$ each time, so after ' + p + ' terms it has increased by $360^{\\circ}$. Since $' + fnTex + '(x + 360^{\\circ}) = ' + fnTex + '(x)$, the values repeat every ' + p + ' terms.',
+    'Because the terms repeat, every block of ' + p + ' consecutive terms is a rearrangement of the first block, so each block sums to $0$ by part (a).',
+    'Write $' + N + ' = ' + q + ' \\times ' + p + ' + ' + chosen.r + '$: the sum has ' + q + ' complete blocks plus ' + chosen.r + ' extra term' + (chosen.r > 1 ? 's' : '') + '.',
+    'The complete blocks contribute $0$, so only the extra terms matter.',
+    'The extra terms are the first ' + chosen.r + ' terms: ' + texList(vals.slice(0, chosen.r)) + '.',
+    'Their sum is $' + ansTex + '$.',
+    'So $\\sum_{k=1}^{' + N + '} u_k = ' + ansTex + '$.'
+  ];
+  const pb = seqPart('tsb', 'Hence find the exact value of $\\sum_{k=1}^{' + N + '} u_k$.', '$' + ansTex + '$', solB);
+  return buildLinkedQuestion('A sequence is defined by $u_k = ' + fnTex + '(' + step + 'k^{\\circ})$, for $k = 1, 2, 3, \\ldots$.',
+    [pa, pb], 'trigsum|' + fn + '|' + step + '|' + q + '|' + chosen.r,
+    'Use exact trigonometric values and look for a repeating pattern. Each full turn of ' + p + ' terms adds up to $0$, so only the terms left over after whole blocks affect the sum.');
+}
+const tTrigSigma = {
+  id:'trig-sigma-sums', strand:'SIG', level:3, difficulty:3, isNew:true,
+  gen(){ return trigSigmaQuestion(); }
+};
+
+/* ============================================================
    LEVEL 3 (blue) — topic 3: when does a quadratic rule converge?
    u_{n+1} = (u_n^2 + c)/d, with fixed points r1 <= r2 (c = r1 r2, d = r1 + r2)
    ============================================================ */
@@ -3553,7 +3825,11 @@ const TOPICS = [
   tSymbolicTerms,
   tExactLimit,
   tQuadConv,
-  tCyclic
+  tCyclic,
+  tRecursiveSum,
+  tSymbolicSum,
+  tLogSigma,
+  tTrigSigma
 ];
 
 
