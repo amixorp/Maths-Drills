@@ -4997,6 +4997,642 @@ const tSeriesInclusionExclusion = {
 };
 
 /* ============================================================
+   GEOMETRIC SEQUENCES — black, green, blue and red badges
+   Textbook-style drills on geometric progressions (nth-term
+   formulae, counting terms to a given value, two-term problems,
+   compound growth and decay, unknown constants from three terms,
+   which-term and logarithmic arguments, ratio conditions and
+   AP/GP synthesis), with rich, creative variants and fully
+   worked solutions.
+   ============================================================ */
+
+/* ---------- small helpers for geometric sequences ---------- */
+function gpTermF(a, r, n){ return frMul(toFr(a), frPow(toFr(r), n - 1)); }
+function gpBase(r, mode){
+  const t = fx(toFr(r), mode);
+  return (t.charAt(0) === '-' || t.indexOf('\\frac') !== -1 || t.indexOf('.') !== -1)
+    ? '\\left(' + t + '\\right)' : t;
+}
+function gpNth(a, r, mode){
+  const aF = toFr(a), rF = toFr(r), m = mode || 'frac';
+  const base = gpBase(rF, m) + '^{n-1}';
+  if (frEq(aF, Fr(1))) return base;
+  if (frEq(aF, Fr(-1))) return '-' + base;
+  return fx(aF, m) + ' \\times ' + base;
+}
+function gpFormula(a, r, mode){
+  const aF = toFr(a), rF = toFr(r), m = mode || 'frac';
+  return {
+    tex: gpNth(aF, rF, m),
+    val: function(n){ return fx(gpTermF(aF, rF, n), m); },
+    sub: function(n){
+      const e = n - 1;
+      const pow = (e === 1 ? gpBase(rF, m) : gpBase(rF, m) + '^{' + e + '}');
+      if (frEq(aF, Fr(1))) return pow;
+      if (frEq(aF, Fr(-1))) return '-' + pow;
+      return fx(aF, m) + ' \\times ' + pow;
+    }
+  };
+}
+function sciTex(x){
+  if (!isFinite(x) || x === 0) return '0';
+  const s = (x < 0) ? '-' : '';
+  x = Math.abs(x);
+  let e = Math.floor(Math.log10(x));
+  let mant = x / Math.pow(10, e);
+  mant = Math.round(mant * 100) / 100;
+  if (mant >= 10){ mant /= 10; e += 1; }
+  return s + mant + ' \\times 10^{' + e + '}';
+}
+function coeffTimes(k, body){
+  if (k === 0) return '';
+  const mag = (Math.abs(k) === 1) ? '' : Math.abs(k);
+  return (k < 0 ? ' - ' : ' + ') + mag + body;
+}
+
+/* ============================================================
+   LEVEL 1 (black) — topic 1: nth-term formulae
+   ============================================================ */
+function mkGeoNthPart(a, r, mode, id){
+  const aF = toFr(a), rF = toFr(r);
+  if (frEq(aF, Fr(0)) || frEq(rF, Fr(0))) return null;
+  const t1 = fx(aF, mode), t2 = fx(gpTermF(aF, rF, 2), mode), t3 = fx(gpTermF(aF, rF, 3), mode);
+  const F = gpFormula(aF, rF, mode), rT = fx(rF, mode);
+  const sol = [
+    'A geometric sequence has a constant common ratio $r$, found by dividing a term by the term before it.',
+    'Here $r = u_2 \\div u_1 = ' + t2 + ' \\div ' + par(t1) + ' = ' + rT + '$.',
+    'The first term is $a = u_1 = ' + t1 + '$.',
+    'For a geometric sequence $u_n = a\\,r^{n-1}$, so $u_n = ' + F.tex + '$.',
+    'Check with $n = 2$: $u_2 = ' + F.sub(2) + ' = ' + F.val(2) + '$, which matches the given second term.'
+  ];
+  return seqPart(id, '$' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots$', '$u_n = ' + F.tex + '$', sol);
+}
+function mkGeoNthIntA(){ const a = pick([2,3,4,5,6,7,8,9]), r = ri(2,4); return mkGeoNthPart(a, r, 'frac', 'gni' + a + '_' + r); }
+function mkGeoNthIntB(){ const a = pick([1,2,3,4,5]), r = pick([2,3]); return mkGeoNthPart(a, r, 'frac', 'gnj' + a + '_' + r); }
+function mkGeoNthNeg(){ const a = pick([1,2,3,4,5]), r = pick([-1,-2,-3]); return mkGeoNthPart(a, r, 'frac', 'gnn' + a + '_' + (-r)); }
+function mkGeoNthHalve(){ const a = pick([16,24,32,40,48,64,80]); return mkGeoNthPart(a, Fr(1,2), 'frac', 'gnh' + a); }
+function mkGeoNthThird(){ const a = pick([9,18,27,36,54,81]); return mkGeoNthPart(a, Fr(1,3), 'frac', 'gnt' + a); }
+function mkGeoNthDec(){ const a = pick([20,40,60,80]); return mkGeoNthPart(a, Fr(1,4), 'dec', 'gnd' + a); }
+
+function mkGeoNthSurd2(){
+  const a = pick([2,3,4,5]), sr = pick([2,3]);
+  const t1 = String(a), t2 = a + '\\sqrt{' + sr + '}', t3 = String(a * sr);
+  const base = '\\left(\\sqrt{' + sr + '}\\right)';
+  const ans = a + ' \\times ' + base + '^{n-1}';
+  const sol = [
+    'The common ratio is $r = u_2 \\div u_1 = ' + t2 + ' \\div ' + t1 + ' = \\sqrt{' + sr + '}$.',
+    'A geometric sequence has $u_n = a\\,r^{n-1}$, with first term $a = ' + t1 + '$.',
+    'So $u_n = ' + ans + '$.',
+    'Check with $n = 3$: $u_3 = ' + a + ' \\times \\left(\\sqrt{' + sr + '}\\right)^{2} = ' + a + ' \\times ' + sr + ' = ' + (a * sr) + '$, matching the third term.'
+  ];
+  return seqPart('gns' + a + '_' + sr, '$' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots$', '$u_n = ' + ans + '$', sol);
+}
+function mkGeoNthSurdHalf(){
+  const a = pick([4,8,16]);
+  const t1 = String(a), t2 = (a / 2) + '\\sqrt{2}', t3 = String(a / 2);
+  const base = '\\left(\\frac{\\sqrt{2}}{2}\\right)';
+  const ans = a + ' \\times ' + base + '^{n-1}';
+  const sol = [
+    'The common ratio is $r = u_2 \\div u_1 = ' + t2 + ' \\div ' + t1 + ' = \\frac{\\sqrt{2}}{2}$.',
+    'With first term $a = ' + t1 + '$, we get $u_n = ' + ans + '$.',
+    'Check with $n = 3$: $u_3 = ' + a + ' \\times \\left(\\frac{\\sqrt{2}}{2}\\right)^{2} = ' + a + ' \\times \\frac{1}{2} = ' + (a / 2) + '$.'
+  ];
+  return seqPart('gnsh' + a, '$' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots$', '$u_n = ' + ans + '$', sol);
+}
+function mkGeoNthAlgA(){
+  const v = pick(['x','y','t']);
+  const t2 = 'a' + v, t3 = 'a' + v + '^{2}';
+  const sol = [
+    'Divide consecutive terms: $r = \\dfrac{' + t2 + '}{a} = ' + v + '$.',
+    'The first term is $a$, so $u_n = a\\,' + v + '^{n-1}$.',
+    'Check: multiplying $a$ by $' + v + '$ repeatedly gives $a, a' + v + ', a' + v + '^{2}, \\ldots$, as required.'
+  ];
+  return seqPart('gnaa' + v, '$a, a' + v + ', a' + v + '^{2}, \\ldots$', '$u_n = a' + v + '^{n-1}$', sol);
+}
+function mkGeoNthAlgB(){
+  const c = pick([2,3]), a = pick([2,3,4,5]), v = pick(['x','y']);
+  const t1 = String(a), t2 = (a * c) + v, t3 = (a * c * c) + v + '^{2}';
+  const ans = a + ' \\times (' + c + v + ')^{n-1}';
+  const sol = [
+    'Divide consecutive terms: $r = \\dfrac{' + t2 + '}{' + t1 + '} = ' + c + v + '$.',
+    'With first term $a = ' + t1 + '$, $u_n = ' + a + ' \\times (' + c + v + ')^{n-1}$.',
+    'Check with $n = 2$: $' + a + ' \\times (' + c + v + ') = ' + t2 + '$, matching the second term.'
+  ];
+  return seqPart('gnab' + a + '_' + c + v, '$' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots$', '$u_n = ' + ans + '$', sol);
+}
+const tGeoNthTerm = {
+  id:'geo-nth-term', strand:'GEO', level:1, difficulty:1, isNew:true,
+  gen(){
+    const parts = partsFromMakers([
+      mkGeoNthIntA, mkGeoNthIntB, mkGeoNthNeg, mkGeoNthHalve, mkGeoNthThird,
+      mkGeoNthDec, mkGeoNthSurd2, mkGeoNthSurdHalf, mkGeoNthAlgA, mkGeoNthAlgB
+    ]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Find an expression for the $n$th term of each geometric sequence.',
+      parts, 'gnth',
+      'A geometric sequence is built by multiplying by a fixed common ratio $r$, so $u_n = a\\,r^{n-1}$, where $a$ is the first term. Find $r$ by dividing a term by the one before it.');
+  }
+};
+
+/* ============================================================
+   LEVEL 1 (black) — topic 2: how many terms?
+   ============================================================ */
+function mkGeoCountPart(a, r, k, mode, id){
+  const aF = toFr(a), rF = toFr(r), N = k + 1;
+  const L = gpTermF(aF, rF, N);
+  if (Math.abs(L.n) > 50000000 || L.d > 100000) return null;
+  const t1 = fx(aF, mode), t2 = fx(gpTermF(aF, rF, 2), mode), t3 = fx(gpTermF(aF, rF, 3), mode);
+  const LT = fx(L, mode);
+  if (t1 === LT) return null;
+  const Q = frDiv(L, aF);
+  const rBase = gpBase(rF, mode), rT = fx(rF, mode);
+  const sol = [
+    'This is a geometric sequence with first term $a = ' + t1 + '$ and common ratio $r = ' + rT + '$.',
+    'Its $n$th term is $u_n = a\\,r^{n-1} = ' + t1 + ' \\times ' + rBase + '^{n-1}$.',
+    'Set the $n$th term equal to the last term: $' + t1 + ' \\times ' + rBase + '^{n-1} = ' + LT + '$.',
+    'Divide both sides by $' + t1 + '$: $' + rBase + '^{n-1} = ' + fx(Q, mode) + '$.',
+    'But $' + rBase + '^{' + k + '} = ' + fx(Q, mode) + '$, so $n - 1 = ' + k + '$, giving $n = ' + N + '$.',
+    'Check: the ' + ordWord(N) + ' term is $' + t1 + ' \\times ' + rBase + '^{' + k + '} = ' + LT + '$.'
+  ];
+  return seqPart(id, '$' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots, ' + LT + '$', '$' + N + '$ terms', sol);
+}
+function mkGeoCountPow2(){ const a = pick([3,5,6,7,9,10,11,12]), k = ri(6,12); return mkGeoCountPart(a, 2, k, 'frac', 'gcp2' + a + '_' + k); }
+function mkGeoCountPow3(){ const a = pick([1,2,4,5]), k = ri(4,8); return mkGeoCountPart(a, 3, k, 'frac', 'gcp3' + a + '_' + k); }
+function mkGeoCountNeg(){ const r = -pick([2,3]), a = pick([1,2,3,4,5]), k = pick([5,7,9]); return mkGeoCountPart(a, r, k, 'frac', 'gcn' + a + '_' + (-r) + '_' + k); }
+function mkGeoCountFracHalf(){ const a = pick([1,2,4,8,16,32]), k = ri(6,10); return mkGeoCountPart(a, Fr(1,2), k, 'frac', 'gcfh' + a + '_' + k); }
+function mkGeoCountFracThird(){ const a = pick([3,9,27]), k = ri(3,6); return mkGeoCountPart(a, Fr(2,3), k, 'frac', 'gcft' + a + '_' + k); }
+function mkGeoCountDec(){ const a = pick([20,8,40,80]), k = ri(4,7); return mkGeoCountPart(a, Fr(5,2), k, 'dec', 'gcd' + a + '_' + k); }
+const tGeoCountTerms = {
+  id:'geo-count-terms', strand:'GEO', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([
+      mkGeoCountPow2, mkGeoCountPow3, mkGeoCountNeg, mkGeoCountFracHalf, mkGeoCountFracThird, mkGeoCountDec
+    ]);
+    if (!parts) return null;
+    return buildThreePartQuestion('How many terms are there in each of the following geometric sequences?',
+      parts, 'gct',
+      'For a geometric sequence $u_n = a\\,r^{n-1}$. Substitute the last term for $u_n$, divide by the first term $a$, and write both sides as the same power of $r$ to find $n$.');
+  }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 1: two terms give a and r
+   ============================================================ */
+function geoTwoTermsBT(cfg){
+  const aF = toFr(cfg.a), rF = toFr(cfg.r);
+  const p = cfg.p, q = cfg.q, t = cfg.t, mode = cfg.mode || 'frac';
+  const Up = gpTermF(aF, rF, p), Uq = gpTermF(aF, rF, q);
+  const UpT = fx(Up, mode), UqT = fx(Uq, mode);
+  const gap = q - p;
+  const rPowT = fx(frPow(rF, gap), mode);
+  const rT = fx(rF, mode), nR = fx(frNeg(rF), mode);
+  const ambiguous = !!cfg.ambiguous;
+  let cases;
+  if (ambiguous){
+    cases = [rF, frNeg(rF)].map(function(r){ return { r: r, a: frDiv(Up, frPow(r, p - 1)) }; });
+  } else {
+    cases = [{ r: rF, a: aF }];
+  }
+  const gapWords = ['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+  const gapWord = gapWords[gap] || (gap + 'th');
+  const Fs = cases.map(function(c){ return gpFormula(c.a, c.r, mode); });
+  const answerA = cases.map(function(c){ return '$a = ' + fx(c.a, mode) + '$, $r = ' + fx(c.r, mode) + '$'; }).join(ambiguous ? ' or ' : '');
+
+  const solA = [
+    'Write the two known terms using $u_n = a\\,r^{n-1}$:',
+    '$u_{' + p + '} = a\\,r^{' + (p - 1) + '} = ' + UpT + '$ and $u_{' + q + '} = a\\,r^{' + (q - 1) + '} = ' + UqT + '$.',
+    'Divide the second equation by the first. The first term $a$ cancels: $r^{' + gap + '} = \\dfrac{' + UqT + '}{' + UpT + '} = ' + rPowT + '$.'
+  ];
+  if (ambiguous){
+    solA.push('Taking square roots gives two possible common ratios: $r = ' + rT + '$ or $r = ' + nR + '$.');
+    cases.forEach(function(c, i){
+      const den = frPow(c.r, p - 1);
+      solA.push('Case ' + (i + 1) + ': $a = \\dfrac{u_{' + p + '}}{r^{' + (p - 1) + '}} = ' + UpT + ' \\div ' + par(fx(den, mode)) + ' = ' + fx(c.a, mode) + '$.');
+    });
+  } else {
+    solA.push('Take the ' + gapWord + ' root (there is only one real root here, because the power ' + gap + ' is odd): $r = ' + rT + '$.');
+    const den = frPow(rF, p - 1);
+    solA.push('Substitute back to find $a$: $a = \\dfrac{u_{' + p + '}}{r^{' + (p - 1) + '}} = ' + UpT + ' \\div ' + par(fx(den, mode)) + ' = ' + fx(aF, mode) + '$.');
+  }
+
+  const solB = ['For a geometric sequence, $u_n = a\\,r^{n-1}$.'];
+  cases.forEach(function(c, i){
+    const pre = ambiguous ? ('Case ' + (i + 1) + ': ') : '';
+    solB.push(pre + 'with $a = ' + fx(c.a, mode) + '$ and $r = ' + fx(c.r, mode) + '$, $u_n = ' + Fs[i].tex + '$.');
+  });
+
+  const solC = ['Substitute $n = ' + t + '$ into each formula.'];
+  const ansC = [];
+  cases.forEach(function(c, i){
+    const ut = gpTermF(c.a, c.r, t);
+    const pre = ambiguous ? ('Case ' + (i + 1) + ': ') : '';
+    solC.push(pre + '$u_{' + t + '} = ' + Fs[i].sub(t) + ' = ' + fx(ut, mode) + '$.');
+    ansC.push('$' + fx(ut, mode) + '$');
+  });
+
+  const pa = seqPart('g2a', ambiguous
+      ? 'Find the possible values of the first term $a$ and the common ratio $r$.'
+      : 'Find the first term $a$ and the common ratio $r$.',
+    answerA, solA);
+  const pb = seqPart('g2b', ambiguous
+      ? 'Write down a formula for the $n$th term in each case.'
+      : 'Write down a formula for the $n$th term.',
+    (ambiguous ? '$u_n = ' + Fs[0].tex + '$ or $u_n = ' + Fs[1].tex + '$' : '$u_n = ' + Fs[0].tex + '$'), solB);
+  const pc = seqPart('g2c', ambiguous
+      ? 'Hence find the two possible values of the ' + ordWord(t) + ' term.'
+      : 'Hence find the ' + ordWord(t) + ' term.',
+    (ambiguous ? ansC[0] + ' or ' + ansC[1] : ansC[0]), solC);
+
+  const intro = 'The ' + ordWord(p) + ' term of a geometric sequence is $' + UpT + '$ and the ' + ordWord(q) + ' term is $' + UqT + '$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'g2t|' + cfg.a + '|' + rF.n + '|' + rF.d + '|' + p + '|' + q + '|' + t + '|' + ambiguous,
+    'For a geometric sequence, $u_n = a\\,r^{n-1}$. Dividing the equations for the two known terms removes $a$ and gives $r$. A negative ratio is also possible when the power of $r$ is even.');
+}
+function geoTwoTermsConfig(){
+  const kind = pick(['u','un','ambA','ambB','frac']);
+  if (kind === 'u'){ return { a: ri(2,5), r: ri(2,4), p: 2, q: 5, t: 8 }; }
+  if (kind === 'un'){ return { a: ri(2,4), r: -ri(2,3), p: 2, q: 5, t: 8 }; }
+  if (kind === 'ambA'){ return { a: ri(2,5), r: ri(2,3), p: 3, q: 5, t: 8, ambiguous: true }; }
+  if (kind === 'ambB'){ return { a: ri(2,5), r: ri(2,3), p: 2, q: 4, t: 7, ambiguous: true }; }
+  return { a: pick([16,32,40,48,64,80]), r: Fr(1,2), p: 2, q: 5, t: 10 };
+}
+const tGeoTwoTerms = {
+  id:'geo-two-terms', strand:'GEO', level:2, difficulty:2, isNew:true,
+  gen(){ return geoTwoTermsBT(geoTwoTermsConfig()); }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 2: compound growth and decay
+   ============================================================ */
+function mkGeoContextQuestion(){
+  const kind = pick(['bacteria','video','medicine','radio']);
+  let a, rF, mc, q0, dir, intro, noun, period;
+  if (kind === 'bacteria'){
+    a = ri(120, 360); rF = Fr(2); mc = ri(3, 6); dir = 'exceed'; noun = 'number of bacteria'; period = 'hour';
+    intro = 'A culture contains $' + a + '$ bacteria at the start of hour 1, and the number doubles every hour. Let $u_n$ be the number of bacteria at the start of hour $n$.';
+  } else if (kind === 'video'){
+    a = ri(10, 30); rF = Fr(3); mc = ri(2, 6); dir = 'exceed'; noun = 'number of views'; period = 'day';
+    intro = 'A new video has $' + a + '$ views on day 1, and the number of views triples each day. Let $u_n$ be the number of views on day $n$.';
+  } else if (kind === 'medicine'){
+    a = pick([256, 512, 1024]); rF = Fr(1, 2); mc = ri(4, 6); dir = 'below'; noun = 'amount of medicine'; period = 'hour';
+    intro = 'At the start of hour 1 there are $' + a + '\\text{ mg}$ of a medicine in the bloodstream, and this amount halves each hour. Let $u_n$ be the amount (in mg) at the start of hour $n$.';
+  } else {
+    a = pick([243, 729, 2187]); rF = Fr(1, 3); mc = ri(3, 4); dir = 'below'; noun = 'mass of the sample'; period = 'week';
+    intro = 'At the start of week 1 a radioactive sample has mass $' + a + '\\text{ g}$, and the mass becomes one third of its previous value each week. Let $u_n$ be the mass (in g) at the start of week $n$.';
+  }
+  const vBefore = gpTermF(a, rF, mc), vAfter = gpTermF(a, rF, mc + 1);
+  if (!frIsInt(vBefore) || !frIsInt(vAfter)) return null;
+  const lo = Math.min(vBefore.n, vAfter.n), hi = Math.max(vBefore.n, vAfter.n);
+  if (hi - lo < 3) return null;
+  const T = lo + 1 + ri(0, hi - lo - 2);
+  q0 = ri(2, Math.max(2, mc));
+  const uq = gpTermF(a, rF, q0);
+  if (!frIsInt(uq)) return null;
+
+  const rT = fx(rF, 'frac'), rBase = gpBase(rF, 'frac');
+  const F = gpFormula(a, rF, 'frac');
+  const ansA = '$r = ' + rT + '$, $u_n = ' + F.tex + '$';
+  const solA = [
+    'Each term is found by multiplying the previous term by the same number, so the sequence is geometric.',
+    'The amount is multiplied by $' + rT + '$ each ' + period + ', so the common ratio is $r = ' + rT + '$.',
+    'The first term is $u_1 = ' + a + '$.',
+    'Hence $u_n = a\\,r^{n-1} = ' + F.tex + '$.'
+  ];
+  const ansB = '$u_{' + q0 + '} = ' + fx(uq, 'frac') + '$';
+  const solB = [
+    'Put $n = ' + q0 + '$ in the formula:',
+    '$u_{' + q0 + '} = ' + F.sub(q0) + ' = ' + fx(uq, 'frac') + '$.'
+  ];
+  const ansC = '$n = ' + (mc + 1) + '$';
+  const solC = [];
+  if (dir === 'exceed'){
+    solC.push('We need the first $n$ for which $u_n > ' + T + '$.');
+    solC.push('The terms increase, so list them until the value passes $' + T + '$:');
+    solC.push('$u_{' + (mc - 1) + '} = ' + fx(gpTermF(a, rF, mc - 1), 'frac') + '$, $u_{' + mc + '} = ' + fx(vBefore, 'frac') + '$, $u_{' + (mc + 1) + '} = ' + fx(vAfter, 'frac') + '$.');
+    solC.push('Since $u_{' + mc + '} = ' + fx(vBefore, 'frac') + ' \\le ' + T + ' < ' + fx(vAfter, 'frac') + ' = u_{' + (mc + 1) + '}$, the first ' + period + ' above $' + T + '$ is $n = ' + (mc + 1) + '$.');
+  } else {
+    solC.push('We need the first $n$ for which $u_n < ' + T + '$.');
+    solC.push('The terms decrease, so list them until the value drops below $' + T + '$:');
+    solC.push('$u_{' + mc + '} = ' + fx(vBefore, 'frac') + '$, $u_{' + (mc + 1) + '} = ' + fx(vAfter, 'frac') + '$, $u_{' + (mc + 2) + '} = ' + fx(gpTermF(a, rF, mc + 2), 'frac') + '$.');
+    solC.push('Since $u_{' + (mc + 1) + '} = ' + fx(vAfter, 'frac') + ' < ' + T + ' \\le ' + fx(vBefore, 'frac') + ' = u_{' + mc + '}$, the first ' + period + ' below $' + T + '$ is $n = ' + (mc + 1) + '$.');
+  }
+  const pa = seqPart('gc-a', 'State the common ratio and write down a formula for the $n$th term.', ansA, solA);
+  const prep = (kind === 'video') ? 'on' : 'in';
+  const pb = seqPart('gc-b', 'Find the ' + noun + ' ' + prep + ' ' + period + ' ' + q0 + '.', ansB, solB);
+  const pc = seqPart('gc-c', 'Find the first ' + period + ' in which the ' + noun + ' ' + (dir === 'exceed' ? 'exceeds' : 'falls below') + ' $' + T + '$.', ansC, solC);
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gctx|' + kind + '|' + a + '|' + rF.n + '|' + rF.d + '|' + mc + '|' + q0 + '|' + T,
+    'A quantity that is multiplied by the same factor each ' + period + ' forms a geometric sequence with $u_n = a\\,r^{n-1}$.');
+}
+const tGeoContext = {
+  id:'geo-context', strand:'GEO', level:2, difficulty:2, isNew:true,
+  gen(){ return mkGeoContextQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 1: unknown constant in three terms
+   ============================================================ */
+function geoUnknownConstantQuestion(){
+  const s = pick([2, 3, 3, 4]);
+  const j = pick([1, 2]);
+  const k = lcm(s - 1, s + 1) * j;
+  const a1 = k / (s - 1), a2 = -k / (s + 1);
+  const c = s * s;
+  const r1 = Fr(s), r2 = Fr(-s);
+  const u10a = gpTermF(a1, r1, 10), u10b = gpTermF(a2, r2, 10);
+  if (Math.abs(u10a.n) > 50000000 || Math.abs(u10b.n) > 50000000) return null;
+  const mid1 = a1 + k, mid2 = a2 + k;
+  const solA = [
+    'In a geometric sequence the ratio of consecutive terms is constant: $\\dfrac{a + ' + k + '}{a} = \\dfrac{' + c + 'a}{a + ' + k + '}$.',
+    'Cross-multiplying gives $(a + ' + k + ')^{2} = ' + c + 'a^{2}$.',
+    'Take square roots of both sides: $a + ' + k + ' = ' + s + 'a$ or $a + ' + k + ' = -' + s + 'a$.',
+    'First equation: $' + k + ' = ' + coefTex(Fr(s - 1), 'a') + '$, so $a = ' + a1 + '$.',
+    'Second equation: $' + k + ' = ' + coefTex(Fr(-(s + 1)), 'a') + '$, so $a = ' + a2 + '$.',
+    'Hence $a = ' + a1 + '$ or $a = ' + a2 + '$.'
+  ];
+  const solB = [
+    'The common ratio is $r = \\dfrac{u_2}{u_1}$.',
+    'For $a = ' + a1 + '$: $r = \\dfrac{' + mid1 + '}{' + a1 + '} = ' + s + '$.',
+    'For $a = ' + a2 + '$: $r = \\dfrac{' + mid2 + '}{' + a2 + '} = ' + (-s) + '$.'
+  ];
+  const solC = [
+    'Use $u_n = a\\,r^{n-1}$ with $n = 10$.',
+    'Case $a = ' + a1 + '$, $r = ' + s + '$: $u_{10} = ' + a1 + ' \\times ' + s + '^{9} = ' + fx(u10a) + '$.',
+    'Case $a = ' + a2 + '$, $r = ' + (-s) + '$: $u_{10} = ' + a2 + ' \\times \\left(' + (-s) + '\\right)^{9} = ' + fx(u10b) + '$.'
+  ];
+  const pa = seqPart('guc-a', 'Find the possible values of $a$.', '$a = ' + a1 + '$ or $a = ' + a2 + '$', solA);
+  const pb = seqPart('guc-b', 'In each case, state the common ratio.', '$r = ' + s + '$ or $r = ' + (-s) + '$', solB);
+  const pc = seqPart('guc-c', 'In each case, find the tenth term.', '$u_{10} = ' + fx(u10a) + '$ or $u_{10} = ' + fx(u10b) + '$', solC);
+  const intro = 'The first three terms of a geometric sequence are $a$, $a + ' + k + '$ and $' + c + 'a$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'guc|' + s + '|' + k,
+    'For three consecutive terms of a geometric sequence the square of the middle term equals the product of the other two terms. Here this gives a quadratic equation in $a$.');
+}
+
+const tGeoUnknownConstant = {
+  id:'geo-unknown-constant', strand:'GEO', level:3, difficulty:2, isNew:true,
+  gen(){ return geoUnknownConstantQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 2: which term? (powers, logs, thresholds)
+   ============================================================ */
+function mkGeoWhichPower(){
+  const r = pick([2,3,4]), a = pick([1,2,3,4,5,6,7]);
+  const p = ri(2,3), q = p + 3, gap = q - p;
+  const Up = gpTermF(a, r, p), Uq = gpTermF(a, r, q);
+  const K = q + ri(2,6);
+  const V = gpTermF(a, r, K + 1);
+  if (Math.abs(V.n) > 50000000) return null;
+  const N = K + 1;
+  const ratio = V.n / a;
+  const sol = [
+    'Divide the two given terms to find the common ratio: $r^{' + gap + '} = \\dfrac{' + Uq.n + '}{' + Up.n + '} = ' + Math.pow(r, gap) + '$, so $r = ' + r + '$.',
+    'Substitute back to find the first term: $a = \\dfrac{u_{' + p + '}}{r^{' + (p - 1) + '}} = ' + Up.n + ' \\div ' + (p - 1 === 1 ? r : r + '^{' + (p - 1) + '}') + ' = ' + a + '$.',
+    'The $n$th term is $u_n = ' + a + ' \\times ' + r + '^{n-1}$.',
+    'Set $u_n = ' + V.n + '$: $' + a + ' \\times ' + r + '^{n-1} = ' + V.n + '$, so $' + r + '^{n-1} = ' + ratio + '$.',
+    'But $' + r + '^{' + K + '} = ' + ratio + '$, so $n - 1 = ' + K + '$, giving $n = ' + N + '$.',
+    'Check: $u_{' + N + '} = ' + a + ' \\times ' + r + '^{' + K + '} = ' + V.n + '$.'
+  ];
+  const text = 'The ' + ordWord(p) + ' term of a geometric sequence is $' + Up.n + '$ and the ' + ordWord(q) + ' term is $' + Uq.n + '$. Which term takes the value $' + V.n + '$?';
+  return seqPart('gwp' + a + '_' + r + '_' + p + '_' + q + '_' + K, text, '$n = ' + N + '$', sol);
+}
+function mkGeoLogSolve(){
+  const kind = pick(['pos','neg']);
+  if (kind === 'pos'){
+    const r = pick([2,3,5]), a = ri(2,5), K = ri(5,9);
+    const V = gpTermF(a, r, K + 1);
+    if (V.n > 50000000) return null;
+    const ratio = V.n / a;
+    const sol = [
+      'This is a geometric sequence with first term $' + a + '$ and common ratio $' + r + '$.',
+      'So $u_n = ' + a + ' \\times ' + r + '^{n-1}$. Setting $u_n = ' + V.n + '$: $' + a + ' \\times ' + r + '^{n-1} = ' + V.n + '$.',
+      'Divide both sides by $' + a + '$: $' + r + '^{n-1} = ' + ratio + '$.',
+      'Take natural logarithms: $(n - 1)\\ln ' + r + ' = \\ln ' + ratio + '$.',
+      'Since $' + ratio + ' = ' + r + '^{' + K + '}$, $\\ln ' + ratio + ' = ' + K + '\\ln ' + r + '$, so $n - 1 = ' + K + '$.',
+      'Hence $n = ' + (K + 1) + '$.'
+    ];
+    const text = 'A geometric sequence has first term $' + a + '$ and common ratio $' + r + '$. Given that $u_n = ' + V.n + '$, show that $(n - 1)\\ln ' + r + ' = \\ln ' + ratio + '$, and hence find $n$.';
+    return seqPart('glsp' + a + '_' + r + '_' + K, text, '$n = ' + (K + 1) + '$', sol);
+  }
+  const m = pick([2,3,5]), a = ri(2,4), K = pick([5,7,9]);
+  const V = gpTermF(a, Fr(-m), K + 1);
+  if (Math.abs(V.n) > 50000000) return null;
+  const absRatio = -V.n / a;
+  const sol = [
+    'This is a geometric sequence with first term $' + a + '$ and common ratio $-' + m + '$.',
+    'So $u_n = ' + a + ' \\times (-' + m + ')^{n-1}$. Since $u_n = ' + V.n + '$ is negative, $n - 1$ must be odd; taking absolute values gives $' + a + ' \\times ' + m + '^{n-1} = ' + Math.abs(V.n) + '$.',
+    'Divide by $' + a + '$: $' + m + '^{n-1} = ' + absRatio + '$.',
+    'Take natural logarithms: $(n - 1)\\ln ' + m + ' = \\ln ' + absRatio + '$.',
+    'Since $' + absRatio + ' = ' + m + '^{' + K + '}$, $\\ln ' + absRatio + ' = ' + K + '\\ln ' + m + '$, so $n - 1 = ' + K + '$.',
+    'Hence $n = ' + (K + 1) + '$.'
+  ];
+  const text = 'A geometric sequence has first term $' + a + '$ and common ratio $-' + m + '$. Given that $u_n = ' + V.n + '$, show that $(n - 1)\\ln ' + m + ' = \\ln ' + absRatio + '$, and hence find $n$.';
+  return seqPart('glsn' + a + '_' + m + '_' + K, text, '$n = ' + (K + 1) + '$', sol);
+}
+function mkGeoThreshold(){
+  const kind = pick(['half','third','twofifths','grow']);
+  let aF, rF, T, Ttex, dir;
+  if (kind === 'half'){ aF = Fr(1,2); rF = Fr(1,2); T = 1e-9; Ttex = '10^{-9}'; dir = 'below'; }
+  else if (kind === 'third'){ aF = Fr(1,3); rF = Fr(1,3); T = 1e-8; Ttex = '10^{-8}'; dir = 'below'; }
+  else if (kind === 'twofifths'){ aF = Fr(2,5); rF = Fr(2,5); T = 1e-6; Ttex = '10^{-6}'; dir = 'below'; }
+  else { aF = Fr(2); rF = Fr(3); T = 1e6; Ttex = '10^{6}'; dir = 'above'; }
+  const aV = frVal(aF), rV = frVal(rF);
+  let N = 1, val = aV;
+  while (N < 80 && ((dir === 'below') ? (val >= T) : (val <= T))){ val *= rV; N++; }
+  if (N >= 80) return null;
+  const vN = aV * Math.pow(rV, N - 1);
+  const vPrev = aV * Math.pow(rV, N - 2);
+  const logVal = (Math.log(T) - Math.log(aV)) / Math.log(rV);
+  const t1 = fx(aF), t2 = fx(gpTermF(aF, rF, 2)), t3 = fx(gpTermF(aF, rF, 3));
+  const rT = fx(rF), rBase = gpBase(rF);
+  const rel = dir === 'below' ? '<' : '>';
+  const divLine = (dir === 'below')
+    ? 'Since $\\ln ' + rT + ' < 0$ (the terms are decreasing), dividing by it reverses the inequality: $n - 1 > \\dfrac{\\ln\\left(' + Ttex + '\\right) - \\ln ' + t1 + '}{\\ln ' + rT + '} \\approx ' + d3(logVal) + '$.'
+    : 'Since $\\ln ' + rT + ' > 0$ (the terms are increasing), dividing by it keeps the inequality: $n - 1 > \\dfrac{\\ln\\left(' + Ttex + '\\right) - \\ln ' + t1 + '}{\\ln ' + rT + '} \\approx ' + d3(logVal) + '$.';
+  const sol = [
+    'This is a geometric sequence with first term $a = ' + t1 + '$ and common ratio $r = ' + rT + '$.',
+    'So $u_n = ' + t1 + ' \\times ' + rBase + '^{n-1}$.',
+    'We need $u_n ' + rel + ' ' + Ttex + '$.',
+    'Take logarithms: $\\ln u_n = \\ln ' + t1 + ' + (n - 1)\\ln ' + rT + '$, so $\\ln ' + t1 + ' + (n - 1)\\ln ' + rT + ' ' + rel + ' \\ln\\left(' + Ttex + '\\right)$.',
+    divLine,
+    'So $n - 1 \\ge ' + (N - 1) + '$, giving $n \\ge ' + N + '$. The first such term is $n = ' + N + '$.',
+    'Check: $u_{' + (N - 1) + '} \\approx ' + sciTex(vPrev) + '$, which is not yet ' + (dir === 'below' ? 'less than' : 'greater than') + ' $' + Ttex + '$, while $u_{' + N + '} \\approx ' + sciTex(vN) + '$, which is.'
+  ];
+  const text = 'Which is the first term of the sequence $' + t1 + ', ' + t2 + ', ' + t3 + ', \\ldots$ to be ' + (dir === 'below' ? 'less than' : 'greater than') + ' $' + Ttex + '$?';
+  return seqPart('gth' + kind, text, '$n = ' + N + '$', sol);
+}
+const tGeoWhichTerm = {
+  id:'geo-which-term', strand:'GEO', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkGeoWhichPower, mkGeoLogSolve, mkGeoThreshold]);
+    if (!parts) return null;
+    return buildThreePartQuestion('For each geometric sequence, answer the question about a term.',
+      parts, 'gwt',
+      'Use $u_n = a\\,r^{n-1}$. A power can often be matched directly; otherwise take logarithms and use $\\ln\\left(r^{n-1}\\right) = (n - 1)\\ln r$.');
+  }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 3: a condition on consecutive terms
+   ============================================================ */
+function geoRatioDifferenceRational(){
+  const n1 = pick([2,3,4]);
+  const k = n1 * (n1 - 1);
+  const a0 = pick([1,2,3]);
+  const r2 = 1 - n1;
+  const u5 = a0 * Math.pow(n1, 4);
+  const solA = [
+    'Let the first term be $a$ and the common ratio be $r$. Then $u_2 = ar$, $u_3 = ar^{2}$ and $u_4 = ar^{3}$.',
+    'The condition $u_4 - u_3 = ' + k + 'u_2$ becomes $ar^{3} - ar^{2} = ' + k + 'ar$.',
+    'Assuming $a \\ne 0$ and $r \\ne 0$, divide by $ar$: $r^{2} - r = ' + k + '$.',
+    'So $r^{2} - r - ' + k + ' = 0$.',
+    'Factorise: $(r - ' + n1 + ')(r + ' + (n1 - 1) + ') = 0$.',
+    'Hence $r = ' + n1 + '$ or $r = ' + r2 + '$.'
+  ];
+  const solB = [
+    'If all the terms are positive, the common ratio must be positive (a negative ratio makes the signs alternate).',
+    'So $r = ' + n1 + '$.'
+  ];
+  const solC = [
+    'With $a = ' + a0 + '$ and $r = ' + n1 + '$, $u_n = ' + a0 + ' \\times ' + n1 + '^{n-1}$.',
+    '$u_5 = ' + a0 + ' \\times ' + n1 + '^{4} = ' + u5 + '$.'
+  ];
+  const pa = seqPart('grd-a', 'Find the two possible values of the common ratio $r$.', '$r = ' + n1 + '$ or $r = ' + r2 + '$', solA);
+  const pb = seqPart('grd-b', 'Given that all the terms of the progression are positive, state the value of $r$.', '$r = ' + n1 + '$', solB);
+  const pc = seqPart('grd-c', 'Given also that the first term is $' + a0 + '$, find the fifth term.', '$u_5 = ' + u5 + '$', solC);
+  const intro = 'In a geometric progression the difference between the fourth and third terms equals $' + k + '$ times the second term: $u_4 - u_3 = ' + k + 'u_2$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'grd|' + n1 + '|' + a0,
+    'Write every term as a power of $r$ times the first term $a$; the condition becomes a quadratic equation in $r$.');
+}
+function geoRatioDifferenceSurd(){
+  const solA = [
+    'Let the first term be $a$ and the common ratio be $r$. Then $u_2 = ar$, $u_3 = ar^{2}$ and $u_4 = ar^{3}$.',
+    'The condition $u_4 - u_3 = \\frac{1}{4}u_2$ becomes $ar^{3} - ar^{2} = \\frac{1}{4}ar$.',
+    'Divide by $ar$: $r^{2} - r = \\frac{1}{4}$, so $r^{2} - r - \\frac{1}{4} = 0$.',
+    'Use the quadratic formula: $r = \\dfrac{1 \\pm \\sqrt{1 + 1}}{2} = \\dfrac{1 \\pm \\sqrt{2}}{2}$.',
+    'Hence $r = \\dfrac{1 + \\sqrt{2}}{2}$ or $r = \\dfrac{1 - \\sqrt{2}}{2}$.'
+  ];
+  const solB = [
+    'The positive value is $r = \\dfrac{1 + \\sqrt{2}}{2}$; the other value is negative, which would alternate the signs.',
+    'So $r = \\dfrac{1 + \\sqrt{2}}{2}$.'
+  ];
+  const solC = [
+    'First find $r^{2}$: $r^{2} = \\left(\\dfrac{1 + \\sqrt{2}}{2}\\right)^{2} = \\dfrac{3 + 2\\sqrt{2}}{4}$.',
+    'Then $r^{4} = \\left(\\dfrac{3 + 2\\sqrt{2}}{4}\\right)^{2} = \\dfrac{17 + 12\\sqrt{2}}{16}$.',
+    'So $u_5 = 16 \\times \\dfrac{17 + 12\\sqrt{2}}{16} = 17 + 12\\sqrt{2}$.'
+  ];
+  const pa = seqPart('grds-a', 'Find the two possible values of the common ratio $r$.', '$r = \\dfrac{1 + \\sqrt{2}}{2}$ or $r = \\dfrac{1 - \\sqrt{2}}{2}$', solA);
+  const pb = seqPart('grds-b', 'Given that all the terms of the progression are positive, state the value of $r$.', '$r = \\dfrac{1 + \\sqrt{2}}{2}$', solB);
+  const pc = seqPart('grds-c', 'Given also that the first term is $16$, find the fifth term, giving your answer in the form $p + q\\sqrt{2}$.', '$u_5 = 17 + 12\\sqrt{2}$', solC);
+  const intro = 'In a geometric progression the difference between the fourth and third terms equals one quarter of the second term: $u_4 - u_3 = \\frac{1}{4}u_2$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'grds',
+    'Write every term as a power of $r$ times the first term $a$; the condition becomes a quadratic equation in $r$.');
+}
+const tGeoRatioDifference = {
+  id:'geo-ratio-difference', strand:'GEO', level:3, difficulty:3, isNew:true,
+  gen(){ return (rng() < 0.3) ? geoRatioDifferenceSurd() : geoRatioDifferenceRational(); }
+};
+
+/* ============================================================
+   LEVEL 4 (red) — topic 1: AP and GP together
+   ============================================================ */
+function geoApGpQuestion(){
+  const m = ri(1, 4);
+  const a = -2 * m, b = 4 * m, twoM = 2 * m;
+  const solA = [
+    'Three numbers $a$, $' + m + '$, $b$ are in arithmetic progression, so the middle term is the average of the other two: $' + m + ' = \\dfrac{a + b}{2}$.',
+    'Hence $a + b = ' + twoM + '$, so $b = ' + twoM + ' - a$.'
+  ];
+  const solB = [
+    'Three numbers $' + m + '$, $a$, $b$ are in geometric progression, so the square of the middle term equals the product of the other two: $a^{2} = ' + m + 'b$.',
+    'Substitute $b = ' + twoM + ' - a$: $a^{2} = ' + m + '\\left(' + twoM + ' - a\\right) = ' + (2 * m * m) + ' - ' + (m === 1 ? '' : m) + 'a$.',
+    'Rearrange: $a^{2} + ' + (m === 1 ? 'a' : m + 'a') + ' - ' + (2 * m * m) + ' = 0$.',
+    'Factorise: $(a + ' + twoM + ')(a - ' + m + ') = 0$.',
+    'So $a = ' + m + '$ or $a = ' + (-twoM) + '$.'
+  ];
+  const solC = [
+    'If $a = ' + m + '$, then $b = ' + twoM + ' - ' + m + ' = ' + m + '$, so $a = b$, which is not allowed.',
+    'Therefore $a = ' + (-twoM) + '$, and $b = ' + twoM + ' - \\left(' + (-twoM) + '\\right) = ' + b + '$.',
+    'Check: $' + (-twoM) + '$, $' + m + '$, $' + b + '$ are in AP (common difference $' + (3 * m) + '$), and $' + m + '$, $' + (-twoM) + '$, $' + b + '$ are in GP (common ratio $-2$).'
+  ];
+  const pa = seqPart('gap-a', 'Use the arithmetic progression to express $b$ in terms of $a$.', '$b = ' + twoM + ' - a$', solA);
+  const pb = seqPart('gap-b', 'Use the geometric progression to form a quadratic equation in $a$, and solve it.', '$a = ' + m + '$ or $a = ' + (-twoM) + '$', solB);
+  const pc = seqPart('gap-c', 'Given that $a \\ne b$, find the values of $a$ and $b$.', '$a = ' + (-twoM) + '$, $b = ' + b + '$', solC);
+  const intro = 'The three terms $a$, $' + m + '$, $b$ are in arithmetic progression, and the three terms $' + m + '$, $a$, $b$ are in geometric progression.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gap|' + m,
+    'An arithmetic progression satisfies $2 \\times \\text{middle} = \\text{first} + \\text{last}$; a geometric progression satisfies $\\text{middle}^{2} = \\text{first} \\times \\text{last}$.');
+}
+const tGeoApGpMix = {
+  id:'geo-ap-gp-mix', strand:'GEO', level:4, difficulty:2, isNew:true,
+  gen(){ return geoApGpQuestion(); }
+};
+
+/* ============================================================
+   LEVEL 4 (red) — topic 2: arithmetic S_n, then terms in GP
+   ============================================================ */
+function geoSumApGpQuestion(){
+  const attached = { A:4, B:-2, p:2, q:32, m:7 };
+  let A, B, a, d, p, q, up, uq, prod, root, m, ok = false;
+  const tryOnce = function(){
+    A = ri(2, 6);
+    B = pick([-6,-5,-4,-3,-2,-1,0,1,2,3,4,5]);
+    d = 2 * A;
+    a = A + B;
+    if (a <= 0) return false;
+    p = ri(2, 3);
+    q = pick([20, 24, 25, 30, 32, 36, 40]);
+    up = a + (p - 1) * d;
+    uq = a + (q - 1) * d;
+    if (up <= 0 || uq <= 0) return false;
+    prod = up * uq;
+    root = Math.round(Math.sqrt(prod));
+    if (root * root !== prod) return false;
+    if (root <= up || root >= uq) return false;
+    m = (root - a) / d + 1;
+    if (!Number.isInteger(m) || m <= p || m >= q) return false;
+    return true;
+  };
+  for (let t = 0; t < 300 && !ok; t++) ok = tryOnce();
+  if (!ok){
+    A = attached.A; B = attached.B; p = attached.p; q = attached.q;
+    a = A + B; d = 2 * A;
+    up = a + (p - 1) * d; uq = a + (q - 1) * d;
+    prod = up * uq; root = Math.sqrt(prod); m = attached.m;
+  }
+  const Utex = apFormula(a, d, 'frac').tex;
+  const S1 = A + plusNum(B);
+  const prev = A + '(n - 1)^{2}' + coeffTimes(B, '(n - 1)');
+  const solA = [
+    'Use $u_1 = S_1$ and, for $n \\ge 2$, $u_n = S_n - S_{n-1}$.',
+    'The first term is $u_1 = S_1 = ' + S1 + ' = ' + a + '$.',
+    'For the general term: $u_n = \\left(' + A + 'n^{2}' + coeffTimes(B, 'n') + '\\right) - \\left(' + prev + '\\right)$.',
+    'Expanding the second bracket and simplifying gives $u_n = ' + Utex + '$.',
+    'This formula also gives $u_1 = ' + a + '$ when $n = 1$, so it holds for every $n \\ge 1$.'
+  ];
+  const F = apFormula(a, d, 'frac');
+  const nSub = function(n){ return d + '(' + n + ')' + (a - d === 0 ? '' : plusNum(a - d)); };
+  const solB = [
+    'Substitute $n = ' + p + '$: $u_{' + p + '} = ' + nSub(p) + ' = ' + up + '$.',
+    'Substitute $n = ' + q + '$: $u_{' + q + '} = ' + nSub(q) + ' = ' + uq + '$.'
+  ];
+  const solC = [
+    'In a geometric sequence the middle term squared equals the product of the other two: $u_m^{2} = u_{' + p + '} \\times u_{' + q + '} = ' + up + ' \\times ' + uq + ' = ' + prod + '$.',
+    'So $u_m = \\sqrt{' + prod + '} = ' + root + '$ (all the terms are positive, so we take the positive root).',
+    'Put $u_m = ' + root + '$ in $u_n = ' + Utex + '$: $' + coefTex(Fr(d), 'm') + signedCoef(Fr(a - d), '') + ' = ' + root + '$.',
+    'So $' + coefTex(Fr(d), 'm') + ' = ' + (root - (a - d)) + '$, giving $m = ' + m + '$.',
+    'Check: $u_{' + p + '} = ' + up + '$, $u_m = ' + root + '$, $u_{' + q + '} = ' + uq + '$, and $' + root + '^{2} = ' + prod + ' = ' + up + ' \\times ' + uq + '$.'
+  ];
+  const pa = seqPart('gsg-a', 'Find an expression for the $n$th term, $u_n$, of the sequence.', '$u_n = ' + Utex + '$', solA);
+  const pb = seqPart('gsg-b', 'Find the values of $u_{' + p + '}$ and $u_{' + q + '}$.', '$u_{' + p + '} = ' + up + '$, $u_{' + q + '} = ' + uq + '$', solB);
+  const pc = seqPart('gsg-c', 'Given that $u_{' + p + '}$, $u_m$ and $u_{' + q + '}$ are consecutive terms of a geometric sequence, find $m$.', '$m = ' + m + '$', solC);
+  const intro = 'The sum of the first $n$ terms of an arithmetic sequence is $S_n = ' + A + 'n^{2}' + coeffTimes(B, 'n') + '$. Three terms $u_{' + p + '}$, $u_m$ and $u_{' + q + '}$ are consecutive terms of a geometric sequence.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gsg|' + A + '|' + B + '|' + p + '|' + q,
+    'First find $u_n$ from $S_n - S_{n-1}$. For three consecutive terms of a geometric sequence, $\\text{middle}^{2} = \\text{first} \\times \\text{last}$.');
+}
+const tGeoSumApGp = {
+  id:'geo-sum-ap-gp', strand:'GEO', level:4, difficulty:3, isNew:true,
+  gen(){ return geoSumApGpQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -5045,7 +5681,16 @@ const TOPICS = [
   tSeriesQuadraticSn,
   tSeriesRatioProduct,
   tSeriesLogSum,
-  tSeriesInclusionExclusion
+  tSeriesInclusionExclusion,
+  tGeoNthTerm,
+  tGeoCountTerms,
+  tGeoTwoTerms,
+  tGeoContext,
+  tGeoUnknownConstant,
+  tGeoWhichTerm,
+  tGeoRatioDifference,
+  tGeoApGpMix,
+  tGeoSumApGp
 ];
 
 
