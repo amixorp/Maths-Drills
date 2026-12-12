@@ -5633,6 +5633,651 @@ const tGeoSumApGp = {
 };
 
 /* ============================================================
+   GEOMETRIC SERIES (SUMS) — black, green, blue and red badges
+   Finite geometric-series drills of the textbook type, plus
+   rich contexts, symbolic work and original-angle problems,
+   each with fully worked solutions.
+   ============================================================ */
+
+/* ---------- exact geometric-series helpers ---------- */
+function gsSum(a, r, n){
+  a = toFr(a); r = toFr(r);
+  if (frEq(r, Fr(1))) return frMul(a, Fr(n));
+  return frDiv(frMul(a, frSub(frPow(r, n), Fr(1))), frSub(r, Fr(1)));
+}
+function gsSumLast(a, r, l){
+  a = toFr(a); r = toFr(r); l = toFr(l);
+  if (frEq(r, Fr(1))) return a;
+  return frDiv(frSub(frMul(r, l), a), frSub(r, Fr(1)));
+}
+function gsBaseT(r, mode){
+  const t = fx(r, mode);
+  return (t.charAt(0) === '-' || t.indexOf('\\frac') !== -1 || t.indexOf('.') !== -1)
+    ? '\\left(' + t + '\\right)' : t;
+}
+function gsCoefCore(k, core){
+  k = toFr(k);
+  if (k.n === 0) return '0';
+  const sign = k.n < 0 ? '-' : '';
+  const m = frAbs(k);
+  if (frEq(m, Fr(1))) return sign + core;
+  if (m.d === 1) return sign + m.n + core;
+  if (m.n === 1) return sign + '\\dfrac{' + core + '}{' + m.d + '}';
+  return sign + '\\dfrac{' + m.n + core + '}{' + m.d + '}';
+}
+function gsSumTex(a, r, mode){
+  a = toFr(a); r = toFr(r);
+  if (frEq(r, Fr(1))) return fx(a, mode) + 'n';
+  const rN = gsBaseT(r, mode) + '^{n}';
+  if (frVal(r) < 1){
+    return gsCoefCore(frDiv(a, frSub(Fr(1), r)), '\\left(1 - ' + rN + '\\right)');
+  }
+  return gsCoefCore(frDiv(a, frSub(r, Fr(1))), '\\left(' + rN + ' - 1\\right)');
+}
+function gsSeriesHead(a, r, count, mode){
+  const vals = [];
+  let t = toFr(a);
+  for (let i = 0; i < count; i++){ vals.push(t); t = frMul(t, toFr(r)); }
+  return '$' + chainTex(vals, mode) + ' + \\cdots$';
+}
+function gsHeadLastTex(a, r, n, mode){
+  const vals = [];
+  let t = toFr(a);
+  for (let i = 0; i < 3 && i < n; i++){ vals.push(t); t = frMul(t, toFr(r)); }
+  return '$' + chainTex(vals, mode) + ' + \\cdots + ' + fx(gpTermF(a, r, n), mode) + '$';
+}
+
+/* ============================================================
+   LEVEL 1 (black) — topic 1: direct sums of geometric series
+   ============================================================ */
+function mkGsSumInt(){
+  const r = pick([2, 3]);
+  const a = (r === 2) ? pick([2, 3, 4, 5, 6, 7, 8, 9]) : pick([2, 4, 6, 8, 10]);
+  const n = pick([6, 7, 8, 9, 10]);
+  const S = gsSum(a, r, n);
+  const RN = Math.pow(r, n);
+  const rnTex = r + '^{' + n + '}';
+  const sol = [
+    'This is a geometric series: each term is $' + r + '$ times the one before, so the common ratio is $r = ' + r + '$.',
+    'The first term is $a = ' + a + '$, and there are $n = ' + n + '$ terms.',
+    'Use $S_n = \\dfrac{a(r^{n} - 1)}{r - 1}$: $S_{' + n + '} = \\dfrac{' + a + '(' + rnTex + ' - 1)}{' + r + ' - 1}$.',
+    'Now $' + rnTex + ' = ' + RN + '$, so $S_{' + n + '} = \\dfrac{' + a + '(' + RN + ' - 1)}{' + (r - 1) + '} = ' + fx(S) + '$.',
+    'Check: the series begins ' + gsSeriesHead(a, r, 3, 'frac') + ' and the sum of all $' + n + '$ terms is $' + fx(S) + '$.'
+  ];
+  return seqPart('gsint' + a + '_' + r + '_' + n,
+    'Find the sum of the geometric series ' + gsSeriesHead(a, r, 3, 'frac') + ' ($' + n + '$ terms).',
+    '$' + fx(S) + '$', sol);
+}
+function mkGsSumNeg(){
+  const a = pick([1, 2, 3, 4, 5]);
+  const rm = pick([2, 3]);
+  const r = -rm;
+  const n = pick([5, 6, 7, 8]);
+  const S = gsSum(a, r, n);
+  const RN = Math.pow(r, n);
+  const sol = [
+    'The common ratio is $r = ' + r + '$, so the signs alternate; the first term is $a = ' + a + '$.',
+    'Use $S_n = \\dfrac{a(r^{n} - 1)}{r - 1}$ with $n = ' + n + '$.',
+    'Now $(' + r + ')^{' + n + '} = ' + RN + '$, so $S_{' + n + '} = \\dfrac{' + a + '(' + RN + ' - 1)}{' + r + ' - 1} = \\dfrac{' + (a * (RN - 1)) + '}{' + (r - 1) + '} = ' + fx(S) + '$.',
+    'Because $n = ' + n + '$ is ' + (n % 2 === 0 ? 'even' : 'odd') + ', the last term is ' + (n % 2 === 0 ? 'negative' : 'positive') + '; the alternating signs can be seen in ' + gsSeriesHead(a, r, 3, 'frac') + '.'
+  ];
+  return seqPart('gsneg' + a + '_' + rm + '_' + n,
+    'Find the sum of the geometric series ' + gsSeriesHead(a, r, 3, 'frac') + ' ($' + n + '$ terms).',
+    '$' + fx(S) + '$', sol);
+}
+function mkGsSumFrac(){
+  const r = Fr(1, pick([2, 3]));
+  const a = (r.d === 2) ? pick([16, 24, 32, 48, 64, 96, 128]) : pick([27, 54, 81, 162]);
+  const n = pick([5, 6, 7, 8]);
+  const S = gsSum(a, r, n);
+  const rn = frPow(r, n);
+  const sol = [
+    'Here $a = ' + a + '$ and $r = ' + fx(r) + '$, because each term is multiplied by $' + fx(r) + '$.',
+    'When $0 < r < 1$ it is convenient to use $S_n = \\dfrac{a(1 - r^{n})}{1 - r}$.',
+    'Substitute $n = ' + n + '$: $S_{' + n + '} = \\dfrac{' + a + '\\left(1 - \\left(' + fx(r) + '\\right)^{' + n + '}\\right)}{1 - ' + fx(r) + '}$.',
+    'Now $\\left(' + fx(r) + '\\right)^{' + n + '} = ' + fx(rn) + '$, so $S_{' + n + '} = ' + fx(S) + '$.',
+    'As $n$ grows, $\\left(' + fx(r) + '\\right)^{n}$ becomes very small, so the sums get close to $\\dfrac{' + a + '}{1 - ' + fx(r) + '}$.'
+  ];
+  return seqPart('gsfrac' + a + '_' + r.d + '_' + n,
+    'Find the sum of the geometric series ' + gsSeriesHead(a, r, 3, 'frac') + ' ($' + n + '$ terms).',
+    '$' + fx(S) + '$', sol);
+}
+function mkGsSumToLast(){
+  const kind = pick(['p2', 'p3', 'f32']);
+  let a, r, n, mode = 'frac';
+  if (kind === 'p2'){ a = pick([2, 3, 4, 5, 6, 7]); r = 2; n = pick([5, 6, 7, 8]); }
+  else if (kind === 'p3'){ a = pick([1, 2, 3, 4, 5]); r = 3; n = pick([4, 5, 6]); }
+  else { r = Fr(3, 2); n = pick([5, 6]); a = Math.pow(2, n - 1) * pick([1, 2]); mode = 'dec'; }
+  const L = gpTermF(a, r, n);
+  const S = gsSum(a, r, n);
+  const k = n - 1;
+  const LTex = fx(L, mode), aTex = fx(a, mode), rTex = fx(r, mode);
+  const Q = frDiv(L, toFr(a));
+  const sol = [
+    'The first term is $a = ' + aTex + '$ and the common ratio is $r = ' + rTex + '$.',
+    'The last term is $u_n = a\\,r^{n-1}$, so $' + LTex + ' = ' + aTex + ' \\times ' + gsBaseT(r, mode) + '^{n-1}$.',
+    'Divide by $' + aTex + '$: $' + gsBaseT(r, mode) + '^{n-1} = ' + fx(Q, mode) + '$.',
+    'But $' + gsBaseT(r, mode) + '^{' + k + '} = ' + fx(Q, mode) + '$, so $n - 1 = ' + k + '$ and $n = ' + n + '$.',
+    'Now use $S_n = \\dfrac{a(r^{n} - 1)}{r - 1}$ with $n = ' + n + '$: $S_{' + n + '} = ' + fx(S, mode) + '$.',
+    'Check: there are $' + n + '$ terms, beginning ' + gsHeadLastTex(a, r, n, mode) + '.'
+  ];
+  return seqPart('gslast' + a + '_' + r.n + '_' + r.d + '_' + n,
+    'Find the sum of the geometric series ' + gsHeadLastTex(a, r, n, mode) + '.',
+    '$' + fx(S, mode) + '$', sol);
+}
+function mkGsSumFirstLast(){
+  const r = pick([2, 3, -2, -3, 4, -4]);
+  const n = pick([4, 5, 6, 7]);
+  const a = pick([1, 2, 3, 4, 5, 6, 8]);
+  const L = gpTermF(a, r, n);
+  const S = gsSumLast(a, r, L);
+  const rL = frMul(r, L);
+  const sol = [
+    'The first term is $a = ' + a + '$, the common ratio is $r = ' + r + '$, and the last term is $l = ' + fx(L) + '$.',
+    'If there are $n$ terms, then $l = u_n = a\\,r^{n-1}$, so $r\\,l = a\\,r^{n} = ' + r + ' \\times ' + par(fx(L)) + ' = ' + fx(rL) + '$.',
+    'Now $S_n = \\dfrac{a(r^{n} - 1)}{r - 1} = \\dfrac{r\\,l - a}{r - 1}$.',
+    'Substitute: $S_n = \\dfrac{' + fx(rL) + ' - ' + par(String(a)) + '}{' + r + ' - 1} = \\dfrac{' + fx(frSub(rL, toFr(a))) + '}{' + (r - 1) + '} = ' + fx(S) + '$.',
+    'Check by finding $n$: $r^{n-1} = \\dfrac{' + fx(L) + '}{' + a + '}$, so $n = ' + n + '$, and the direct formula gives the same sum.'
+  ];
+  return seqPart('gsfl' + a + '_' + (r < 0 ? 'm' + (-r) : r) + '_' + n,
+    'A geometric series has first term $' + a + '$, common ratio $' + r + '$ and last term $' + fx(L) + '$. Find its sum.',
+    '$' + fx(S) + '$', sol);
+}
+function mkGsSumPositions(){
+  const p = pick([3, 4]);
+  const q = p + 2;
+  const r0 = pick([2, -2]);
+  const a0 = pick([1, 2, 3, 4, 5]);
+  const up = gpTermF(a0, r0, p);
+  const uq = gpTermF(a0, r0, q);
+  const N = pick([5, 6]);
+  const cases = [2, -2].map(function(rv){
+    const a = frDiv(up, frPow(Fr(rv), p - 1));
+    return { r: Fr(rv), a: a, S: gsSum(a, Fr(rv), N) };
+  });
+  const S1 = fx(cases[0].S), S2 = fx(cases[1].S);
+  const sol = [
+    'Use $u_n = a\\,r^{n-1}$. Dividing the two given terms cancels $a$: $\\dfrac{u_{' + q + '}}{u_{' + p + '}} = r^{' + q + ' - ' + p + '} = r^{' + (q - p) + '}$.',
+    'So $r^{2} = \\dfrac{' + fx(uq) + '}{' + fx(up) + '} = ' + fx(frDiv(uq, up)) + '$, giving $r = 2$ or $r = -2$.',
+    'Case 1, $r = 2$: $a = \\dfrac{u_{' + p + '}}{r^{' + (p - 1) + '}} = \\dfrac{' + fx(up) + '}{' + Math.pow(2, p - 1) + '} = ' + fx(cases[0].a) + '$, so $S_{' + N + '} = ' + S1 + '$.',
+    'Case 2, $r = -2$: $a = \\dfrac{u_{' + p + '}}{r^{' + (p - 1) + '}} = \\dfrac{' + fx(up) + '}{' + fx(frPow(Fr(-2), p - 1)) + '} = ' + fx(cases[1].a) + '$, so $S_{' + N + '} = ' + S2 + '$.',
+    'The given terms do not determine the sign of $r$, so both sums are possible.'
+  ];
+  return seqPart('gspos' + p + '_' + a0 + '_' + N,
+    'The ' + ordWord(p) + ' term of a geometric series is $' + fx(up) + '$ and the ' + ordWord(q) + ' term is $' + fx(uq) + '$. Find the possible sums of the first $' + N + '$ terms.',
+    '$' + S1 + '$ or $' + S2 + '$', sol);
+}
+const tGeoSeriesSumN = {
+  id:'geo-series-sum-n', strand:'GEO', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([
+      mkGsSumInt, mkGsSumNeg, mkGsSumFrac, mkGsSumToLast, mkGsSumFirstLast, mkGsSumPositions
+    ]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Find the sum of each geometric series. (There may be more than one possible answer.)',
+      parts, 'gssum',
+      'For a geometric series with first term $a$ and common ratio $r \\ne 1$, $S_n = \\dfrac{a(r^{n} - 1)}{r - 1} = \\dfrac{a(1 - r^{n})}{1 - r}$. If the last term $l$ is known, $S_n = \\dfrac{r l - a}{r - 1}$.');
+  }
+};
+
+/* ============================================================
+   LEVEL 1 (black) — topic 2: possible ratios from sums
+   ============================================================ */
+function mkGsRatioS2(){
+  const a = pick([8, 10, 11, 12, 15, 20, 24]);
+  const r = Fr(pick([1, 3, 5, 6, 7, 9, 11, 13]), 20);
+  const S2 = frMul(Fr(a), frAdd(Fr(1), r));
+  const rT = fx(r, 'dec'), S2T = fx(S2, 'dec'), ratioT = fx(frDiv(S2, Fr(a)), 'dec');
+  const sol = [
+    'The sum of the first two terms is $S_2 = u_1 + u_2 = a + ar = a(1 + r)$.',
+    'Here $a = ' + a + '$ and $S_2 = ' + S2T + '$, so $' + a + '(1 + r) = ' + S2T + '$.',
+    'Divide both sides by $' + a + '$: $1 + r = ' + ratioT + '$.',
+    'Hence $r = ' + ratioT + ' - 1 = ' + rT + '$.'
+  ];
+  return seqPart('gsrs2' + a + '_' + r.n + '_' + r.d,
+    'The first term of a geometric series is $' + a + '$ and the sum of the first two terms is $' + S2T + '$. Find the common ratio.',
+    '$r = ' + rT + '$', sol);
+}
+function mkGsRatioS2Neg(){
+  const a = pick([8, 10, 12, 16, 20]);
+  const r = Fr(-pick([1, 2, 3, 4, 5, 6, 7, 8, 9]), 10);
+  const S2 = frMul(Fr(a), frAdd(Fr(1), r));
+  const rT = fx(r, 'dec'), S2T = fx(S2, 'dec'), ratioT = fx(frDiv(S2, Fr(a)), 'dec');
+  const sol = [
+    'The sum of the first two terms is $S_2 = a + ar = a(1 + r)$.',
+    'Substitute $a = ' + a + '$ and $S_2 = ' + S2T + '$: $' + a + '(1 + r) = ' + S2T + '$.',
+    'Divide by $' + a + '$: $1 + r = ' + ratioT + '$.',
+    'Therefore $r = ' + ratioT + ' - 1 = ' + rT + '$. A negative ratio is allowed, so it makes the second term negative.'
+  ];
+  return seqPart('gsrs2n' + a + '_' + (-r.n) + '_' + r.d,
+    'The first term of a geometric series is $' + a + '$ and the sum of the first two terms is $' + S2T + '$. Find the common ratio.',
+    '$r = ' + rT + '$', sol);
+}
+function mkGsRatioS3(){
+  const q = pick([2, 3, 4, 5]);
+  let p;
+  do { p = ri(1, q - 1); } while (gcd(p, q) !== 1);
+  const m = pick([1, 2, 3]);
+  const a = m * q * q;
+  const S3 = m * (p * p + p * q + q * q);
+  const C = frSub(Fr(S3, a), Fr(1));
+  const r1 = Fr(p, q), r2 = Fr(-(p + q), q);
+  const sol = [
+    'The first term is $a = ' + a + '$, so the sum of the first three terms is $S_3 = a(1 + r + r^{2}) = ' + a + '(1 + r + r^{2})$.',
+    'Set this equal to $' + S3 + '$: $' + a + '(1 + r + r^{2}) = ' + S3 + '$.',
+    'Divide by $' + a + '$: $1 + r + r^{2} = ' + fx(Fr(S3, a)) + '$.',
+    'Rearrange: $r^{2} + r - ' + fx(C) + ' = 0$.',
+    'Multiply by $' + (q * q) + '$: $' + (q * q) + 'r^{2} + ' + (q * q) + 'r - ' + (p * p + p * q) + ' = 0$.',
+    'Factorise: $(' + q + 'r - ' + p + ')(' + q + 'r + ' + (p + q) + ') = 0$.',
+    'So $r = ' + fx(r1) + '$ or $r = ' + fx(r2) + '$; both are possible common ratios.'
+  ];
+  return seqPart('gsrs3' + a + '_' + p + '_' + q,
+    'The first term of a geometric series is $' + a + '$ and the sum of the first three terms is $' + S3 + '$. Find the possible values of the common ratio.',
+    '$r = ' + fx(r1) + '$ or $r = ' + fx(r2) + '$', sol);
+}
+const tGeoSeriesFromSum = {
+  id:'geo-series-ratio-from-sum', strand:'GEO', level:1, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkGsRatioS2, mkGsRatioS2Neg, mkGsRatioS3]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Find the possible values of the common ratio in each geometric series.',
+      parts, 'gsrat',
+      'For a geometric series, $S_2 = a(1 + r)$ and $S_3 = a(1 + r + r^{2})$. Substitute the given values and solve the resulting equation; a quadratic in $r$ can have two valid ratios.');
+  }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 1: from u_n to S_n
+   ============================================================ */
+function gcfgShift(){
+  const R = pick([2, 3, 4, 5]);
+  const c = pick([1, 2]);
+  const A = (R <= 3) ? pick([2, 3, 4, 5]) : pick([2, 3]);
+  const r = Fr(R);
+  const u1 = frMul(Fr(A), frPow(Fr(R), c + 1));
+  const k = pick([3, 4, 5]);
+  const Sk = gsSum(u1, r, k);
+  const uTex = A + ' \\times ' + R + '^{n + ' + c + '}';
+  const solR = [
+    'Replace $n$ by $n + 1$: $u_{n+1} = ' + A + ' \\times ' + R + '^{n + ' + (c + 1) + '}$.',
+    'Divide: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + A + ' \\times ' + R + '^{n + ' + (c + 1) + '}}{' + A + ' \\times ' + R + '^{n + ' + c + '}} = ' + R + '^{1} = ' + R + '$.',
+    'So the common ratio is $r = ' + R + '$.'
+  ];
+  const solS = [
+    'The first term is $u_1 = ' + A + ' \\times ' + R + '^{' + (1 + c) + '} = ' + fx(u1) + '$.',
+    'For a geometric series, $S_n = \\dfrac{u_1(r^{n} - 1)}{r - 1}$.',
+    'With $u_1 = ' + fx(u1) + '$ and $r = ' + R + '$: $S_n = \\dfrac{' + fx(u1) + '(' + R + '^{n} - 1)}{' + R + ' - 1}$.',
+    'Simplify: $S_n = ' + gsSumTex(u1, r) + '$.'
+  ];
+  const solK = [
+    'Substitute $n = ' + k + '$ into $S_n = ' + gsSumTex(u1, r) + '$.',
+    'Since $' + R + '^{' + k + '} = ' + Math.pow(R, k) + '$, $S_{' + k + '} = ' + fx(Sk) + '$.'
+  ];
+  return { id:'shift', key:'s' + R + '_' + c + '_' + A + '_' + k, uTex: uTex, r: r, u1: u1, k: k, Sk: Sk, solR: solR, solS: solS, solK: solK };
+}
+function gcfgPower2(){
+  const R = pick([2, 3]);
+  const A = pick([2, 3, 4]);
+  const r = Fr(R * R);
+  const u1 = frMul(Fr(A), frPow(Fr(R), 3));
+  const k = pick([2, 3]);
+  const Sk = gsSum(u1, r, k);
+  const uTex = A + ' \\times ' + R + '^{2n + 1}';
+  const solR = [
+    'Replace $n$ by $n + 1$: $u_{n+1} = ' + A + ' \\times ' + R + '^{2(n+1) + 1} = ' + A + ' \\times ' + R + '^{2n + 3}$.',
+    'Divide: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + A + ' \\times ' + R + '^{2n + 3}}{' + A + ' \\times ' + R + '^{2n + 1}} = ' + R + '^{2} = ' + (R * R) + '$.',
+    'So $r = ' + (R * R) + '$.'
+  ];
+  const solS = [
+    'The first term is $u_1 = ' + A + ' \\times ' + R + '^{3} = ' + fx(u1) + '$.',
+    'With ratio $r = ' + (R * R) + '$, $S_n = \\dfrac{u_1(r^{n} - 1)}{r - 1} = \\dfrac{' + fx(u1) + '((' + (R * R) + ')^{n} - 1)}{' + (R * R) + ' - 1}$.',
+    'Simplify: $S_n = ' + gsSumTex(u1, r) + '$.'
+  ];
+  const solK = [
+    'Put $n = ' + k + '$ in $S_n = ' + gsSumTex(u1, r) + '$.',
+    'Since $' + (R * R) + '^{' + k + '} = ' + Math.pow(R * R, k) + '$, $S_{' + k + '} = ' + fx(Sk) + '$.'
+  ];
+  return { id:'sq', key:'q' + R + '_' + A + '_' + k, uTex: uTex, r: r, u1: u1, k: k, Sk: Sk, solR: solR, solS: solS, solK: solK };
+}
+function gcfgRecip(){
+  const R = pick([2, 3, 4]);
+  const A = pick([2, 3, 4, 6]);
+  const r = Fr(1, R);
+  const u1 = frDiv(Fr(A), Fr(R * R));
+  const k = pick([3, 4]);
+  const Sk = gsSum(u1, r, k);
+  const uTex = '\\dfrac{' + A + '}{' + R + '^{n + 1}}';
+  const solR = [
+    'Replace $n$ by $n + 1$: $u_{n+1} = \\dfrac{' + A + '}{' + R + '^{n + 2}}$.',
+    'Divide: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + A + '}{' + R + '^{n + 2}} \\times \\dfrac{' + R + '^{n + 1}}{' + A + '} = \\dfrac{1}{' + R + '}$.',
+    'So $r = \\dfrac{1}{' + R + '}$.'
+  ];
+  const solS = [
+    'The first term is $u_1 = \\dfrac{' + A + '}{' + R + '^{2}} = ' + fx(u1) + '$.',
+    'With $r = \\dfrac{1}{' + R + '}$, use $S_n = \\dfrac{u_1(1 - r^{n})}{1 - r}$.',
+    'Substituting $u_1 = ' + fx(u1) + '$ gives $S_n = ' + gsSumTex(u1, r) + '$.'
+  ];
+  const solK = [
+    'Put $n = ' + k + '$ in $S_n = ' + gsSumTex(u1, r) + '$.',
+    'This gives $S_{' + k + '} = ' + fx(Sk) + '$.'
+  ];
+  return { id:'rec', key:'r' + R + '_' + A + '_' + k, uTex: uTex, r: r, u1: u1, k: k, Sk: Sk, solR: solR, solS: solS, solK: solK };
+}
+function gcfgNegative(){
+  const R = pick([2, 3]);
+  const A = pick([1, 2, 3, 4]);
+  const r = Fr(-R);
+  const u1 = Fr(A);
+  const k = pick([3, 4]);
+  const Sk = gsSum(u1, r, k);
+  const uTex = A + ' \\times \\left(-' + R + '\\right)^{n - 1}';
+  const solR = [
+    'Replace $n$ by $n + 1$: $u_{n+1} = ' + A + ' \\times \\left(-' + R + '\\right)^{n}$.',
+    'Divide: $\\dfrac{u_{n+1}}{u_n} = \\dfrac{' + A + ' \\times \\left(-' + R + '\\right)^{n}}{' + A + ' \\times \\left(-' + R + '\\right)^{n-1}} = -' + R + '$.',
+    'So $r = -' + R + '$.'
+  ];
+  const solS = [
+    'The first term is $u_1 = ' + A + '$.',
+    'With $r = -' + R + '$, $S_n = \\dfrac{u_1(r^{n} - 1)}{r - 1}$.',
+    'Substitute: $S_n = \\dfrac{' + A + '\\left((- ' + R + ')^{n} - 1\\right)}{-' + R + ' - 1}$, which simplifies to $S_n = ' + gsSumTex(u1, r) + '$.'
+  ];
+  const solK = [
+    'Put $n = ' + k + '$ in $S_n = ' + gsSumTex(u1, r) + '$.',
+    'This gives $S_{' + k + '} = ' + fx(Sk) + '$.'
+  ];
+  return { id:'neg', key:'n' + R + '_' + A + '_' + k, uTex: uTex, r: r, u1: u1, k: k, Sk: Sk, solR: solR, solS: solS, solK: solK };
+}
+function geoNthSnQuestion(cfg){
+  const pa = seqPart('gnsa', 'Find the common ratio $r$.', '$r = ' + fx(cfg.r) + '$', cfg.solR);
+  const pb = seqPart('gnsb', 'Hence find an expression for $S_n$, the sum of the first $n$ terms.', '$S_n = ' + gsSumTex(cfg.u1, cfg.r) + '$', cfg.solS);
+  const pc = seqPart('gnsc', 'Hence find $S_{' + cfg.k + '}$.', '$' + fx(cfg.Sk) + '$', cfg.solK);
+  return buildLinkedQuestion('The $n$th term of a geometric series is $u_n = ' + cfg.uTex + '$, $n \\ge 1$.',
+    [pa, pb, pc], 'gnts|' + cfg.key,
+    'For a geometric series, first find $r = \\dfrac{u_{n+1}}{u_n}$ and $u_1$ by substituting $n = 1$. Then $S_n = \\dfrac{u_1(r^{n} - 1)}{r - 1}$.');
+}
+const tGeoSeriesNthSn = {
+  id:'geo-series-nth-to-sn', strand:'GEO', level:2, difficulty:2, isNew:true,
+  gen(){
+    const cfg = pick([gcfgShift, gcfgPower2, gcfgRecip, gcfgNegative])();
+    return cfg ? geoNthSnQuestion(cfg) : null;
+  }
+};
+
+/* ============================================================
+   LEVEL 2 (green) — topic 2: rich geometric-series contexts
+   ============================================================ */
+function mkGsContextBall(){
+  const h = pick([160, 200, 240, 250, 320, 400, 500]);
+  const r = pick([Fr(1, 2), Fr(3, 5), Fr(2, 5)]);
+  const n = pick([5, 6]);
+  const first = frMul(Fr(2 * h), r);
+  const bounce = gsSum(first, r, n - 1);
+  const total = frAdd(Fr(h), bounce);
+  const sol = [
+    'The ball first falls $' + h + '$ cm.',
+    'After each bounce it rises to $' + fx(r) + '$ of the previous height, so after the first rebound it travels up and down $2 \\times ' + h + ' \\times ' + fx(r) + '$ cm, after the second rebound $2 \\times ' + h + ' \\times \\left(' + fx(r) + '\\right)^{2}$ cm, and so on.',
+    'By the time it hits the ground for the ' + ordWord(n) + ' time there have been $' + (n - 1) + '$ rebounds, giving a geometric series with first term $' + fx(first) + '$, ratio $' + fx(r) + '$ and $' + (n - 1) + '$ terms.',
+    'Extra distance $= ' + fx(first) + ' \\times \\dfrac{1 - \\left(' + fx(r) + '\\right)^{' + (n - 1) + '}}{1 - ' + fx(r) + '} = ' + fx(bounce, 'dec') + '$ cm.',
+    'Total distance $= ' + h + ' + ' + fx(bounce, 'dec') + ' = ' + fx(total, 'dec') + '$ cm.'
+  ];
+  return seqPart('gsball' + h + '_' + r.d + '_' + n,
+    'A ball is dropped from a height of $' + h + '$ cm. After each bounce it rises to $' + fx(r) + '$ of its previous height. Find the total distance it has travelled when it hits the ground for the ' + ordWord(n) + ' time.',
+    '$' + fx(total, 'dec') + '$ cm', sol);
+}
+function mkGsContextMedicine(){
+  const D = pick([120, 160, 200, 240, 320]);
+  const r = pick([Fr(1, 2), Fr(2, 5), Fr(3, 10)]);
+  const n = pick([5, 6, 7]);
+  const S = gsSum(Fr(D), r, n);
+  const sol = [
+    'Just after the first dose the body contains $' + D + '$ mg.',
+    'Just after the second dose it contains $' + D + ' + ' + D + ' \\times ' + fx(r) + ' = ' + D + '(1 + ' + fx(r) + ')$ mg, because a fraction $' + fx(r) + '$ of the first dose remains.',
+    'After $n$ doses the total is the geometric series $' + D + '\\left(1 + ' + fx(r) + ' + \\left(' + fx(r) + '\\right)^{2} + \\cdots + \\left(' + fx(r) + '\\right)^{n-1}\\right)$.',
+    'So $S_{' + n + '} = \\dfrac{' + D + '\\left(1 - \\left(' + fx(r) + '\\right)^{' + n + '}\\right)}{1 - ' + fx(r) + '} = ' + fx(S, 'dec') + '$ mg.'
+  ];
+  return seqPart('gsmed' + D + '_' + r.d + '_' + n,
+    'A patient takes $' + D + '$ mg of a medicine each day. Each day a fraction $' + fx(r) + '$ of the medicine from the previous day remains in the body. Find the total amount in the body just after the ' + ordWord(n) + ' dose.',
+    '$' + fx(S, 'dec') + '$ mg', sol);
+}
+function mkGsContextProfit(){
+  const A = pick([8000, 10000, 12000, 15000, 20000]);
+  const r = pick([Fr(3, 2), Fr(2)]);
+  const n = pick([5, 6]);
+  const S = gsSum(Fr(A), r, n);
+  const sol = [
+    'The yearly profits form a geometric sequence with first term $' + A + '$ and common ratio $' + fx(r) + '$.',
+    'The total profit over $n$ years is the geometric series $S_n = ' + A + '\\left(1 + ' + fx(r) + ' + \\left(' + fx(r) + '\\right)^{2} + \\cdots + \\left(' + fx(r) + '\\right)^{n-1}\\right)$.',
+    'Use $S_n = \\dfrac{' + A + '\\left(\\left(' + fx(r) + '\\right)^{n} - 1\\right)}{' + fx(r) + ' - 1}$ with $n = ' + n + '$.',
+    'This gives $S_{' + n + '} = ' + fx(S, 'dec') + '$, so the total profit is £$' + fx(S, 'dec') + '$.'
+  ];
+  return seqPart('gsprofit' + A + '_' + r.d + '_' + n,
+    'A company makes a profit of £' + A + ' in its first year. Each later year its profit is $' + fx(r) + '$ times the profit of the previous year. Find the total profit in the first $' + n + '$ years.',
+    '£$' + fx(S, 'dec') + '$', sol);
+}
+function mkGsContextRumour(){
+  const k = pick([2, 3, 4]);
+  const n = pick([5, 6]);
+  const S = gsSum(Fr(k), Fr(k), n);
+  const sol = [
+    'On day 1, $' + k + '$ new people hear the rumour.',
+    'On day 2, each of those $' + k + '$ people tells $' + k + '$ new people, so $' + (k * k) + '$ new people hear it. On day 3 it is $' + (k * k * k) + '$, and so on.',
+    'Altogether after $n$ days the number of people is $' + k + ' + ' + (k * k) + ' + \\cdots + ' + fx(Fr(Math.pow(k, n))) + '$, a geometric series with first term $' + k + '$, ratio $' + k + '$ and $' + n + '$ terms.',
+    'So the total is $\\dfrac{' + k + '\\left(' + k + '^{' + n + '} - 1\\right)}{' + k + ' - 1} = ' + fx(S) + '$.'
+  ];
+  return seqPart('gsrum' + k + '_' + n,
+    'A rumour starts with one person, who tells $' + k + '$ new people on day 1. Each person who hears the rumour tells $' + k + '$ new people the next day, and so on. How many people have heard the rumour altogether after $' + n + '$ days?',
+    '$' + fx(S) + '$ people', sol);
+}
+const tGeoSeriesContext = {
+  id:'geo-series-context', strand:'GEO', level:2, difficulty:2, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkGsContextBall, mkGsContextMedicine, mkGsContextProfit, mkGsContextRumour]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Answer each question about a geometric series in context.',
+      parts, 'gsctx',
+      'A geometric series has $S_n = \\dfrac{a(r^{n} - 1)}{r - 1} = \\dfrac{a(1 - r^{n})}{1 - r}$ for $r \\ne 1$. Identify the first term, the common ratio and the number of terms before substituting.');
+  }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 1: first term and S3 give r
+   ============================================================ */
+function mkGsR3Surd(){
+  const m = pick([3, 5, 6, 7, 10, 11, 13, 14, 15]);
+  const p = pick([1, 2, 3]);
+  const a = 4 * p;
+  const S3 = p * (3 + m);
+  const D = a * a * m;
+  const sol = [
+    'The sum of the first three terms is $S_3 = a(1 + r + r^{2}) = ' + a + '(1 + r + r^{2})$.',
+    'Set this equal to $' + S3 + '$: $' + a + '(1 + r + r^{2}) = ' + S3 + '$.',
+    'Divide by $' + a + '$: $1 + r + r^{2} = \\dfrac{' + S3 + '}{' + a + '}$.',
+    'Multiply out and rearrange: $' + a + 'r^{2} + ' + a + 'r' + signed(Fr(a - S3)) + ' = 0$.',
+    'By the quadratic formula, $r = \\dfrac{-' + a + ' \\pm \\sqrt{' + (a * a) + ' - 4 \\times ' + a + ' \\times ' + par(String(a - S3)) + '}}{' + (2 * a) + '} = \\dfrac{-' + a + ' \\pm \\sqrt{' + D + '}}{' + (2 * a) + '}$.',
+    'But $' + D + ' = ' + (a * a) + ' \\times ' + m + '$, so $\\sqrt{' + D + '} = ' + a + '\\sqrt{' + m + '}$.',
+    'Hence $r = \\dfrac{-' + a + ' \\pm ' + a + '\\sqrt{' + m + '}}{' + (2 * a) + '} = \\dfrac{-1 \\pm \\sqrt{' + m + '}}{2}$.'
+  ];
+  return seqPart('gsr3s' + m + '_' + p,
+    'The first term of a geometric series is $' + a + '$ and the sum of the first three terms is $' + S3 + '$. Find the possible values of the common ratio.',
+    '$r = \\dfrac{-1 + \\sqrt{' + m + '}}{2}$ or $r = \\dfrac{-1 - \\sqrt{' + m + '}}{2}$', sol);
+}
+function mkGsR3Attached(){
+  const a = 6, S3 = 29;
+  const sol = [
+    'The sum of the first three terms is $S_3 = a(1 + r + r^{2}) = 6(1 + r + r^{2})$.',
+    'Set $6(1 + r + r^{2}) = 29$.',
+    'Divide by $6$: $1 + r + r^{2} = \\dfrac{29}{6}$.',
+    'Multiply by $6$ and rearrange: $6r^{2} + 6r - 23 = 0$.',
+    'The discriminant is $6^{2} - 4 \\times 6 \\times (-23) = 36 + 552 = 588 = 196 \\times 3$.',
+    'So $r = \\dfrac{-6 \\pm \\sqrt{588}}{12} = \\dfrac{-6 \\pm 14\\sqrt{3}}{12} = \\dfrac{-3 \\pm 7\\sqrt{3}}{6}$.',
+    'Both values are possible: one is positive and one is negative.'
+  ];
+  return seqPart('gsr3att',
+    'The first term of a geometric series is $6$ and the sum of the first three terms is $29$. Find the possible values of the common ratio.',
+    '$r = \\dfrac{-3 + 7\\sqrt{3}}{6}$ or $r = \\dfrac{-3 - 7\\sqrt{3}}{6}$', sol);
+}
+function mkGsR3Relation(){
+  const k = pick([2, 3, 4]);
+  const D = 4 * k - 3;
+  const sq = Math.sqrt(D);
+  const perfect = Math.round(sq) * Math.round(sq) === D;
+  let ans, rootLine;
+  if (perfect){
+    const d = Math.round(sq);
+    const r1 = Fr(-1 + d, 2), r2 = Fr(-1 - d, 2);
+    ans = '$r = ' + fx(r1) + '$ or $r = ' + fx(r2) + '$';
+    rootLine = 'Here $\\sqrt{' + D + '} = ' + d + '$, so $r = \\dfrac{-1 + ' + d + '}{2} = ' + fx(r1) + '$ or $r = \\dfrac{-1 - ' + d + '}{2} = ' + fx(r2) + '$.';
+  } else {
+    ans = '$r = \\dfrac{-1 + \\sqrt{' + D + '}}{2}$ or $r = \\dfrac{-1 - \\sqrt{' + D + '}}{2}$';
+    rootLine = 'So $r = \\dfrac{-1 + \\sqrt{' + D + '}}{2}$ or $r = \\dfrac{-1 - \\sqrt{' + D + '}}{2}$.';
+  }
+  const sol = [
+    'Let the first term be $a$ and the common ratio be $r$. Then $S_3 = a(1 + r + r^{2})$.',
+    'The sum is $' + k + '$ times the first term, so $a(1 + r + r^{2}) = ' + k + 'a$.',
+    'Since $a \\ne 0$, divide by $a$: $1 + r + r^{2} = ' + k + '$.',
+    'Rearrange: $r^{2} + r' + signed(Fr(1 - k)) + ' = 0$.',
+    'By the quadratic formula, $r = \\dfrac{-1 \\pm \\sqrt{1 - 4 \\times (' + (1 - k) + ')}}{2} = \\dfrac{-1 \\pm \\sqrt{' + D + '}}{2}$.',
+    rootLine,
+    (perfect && Math.round(sq) === 3)
+      ? 'Both values satisfy the original condition; when $r = 1$ the sequence is constant.'
+      : 'Both values satisfy the original condition.'
+  ];
+  return seqPart('gsr3rel' + k,
+    'The sum of the first three terms of a geometric series is $' + k + '$ times the first term. Find the possible values of the common ratio.',
+    ans, sol);
+}
+const tGeoSeriesFindR = {
+  id:'geo-series-find-r', strand:'GEO', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = partsFromMakers([mkGsR3Surd, mkGsR3Attached, mkGsR3Relation]);
+    if (!parts) return null;
+    return buildThreePartQuestion('Find the possible values of the common ratio in each geometric series.',
+      parts, 'gsfindr',
+      'For a geometric series, $S_3 = a(1 + r + r^{2})$. Substitute the given values and solve the resulting quadratic equation in $r$; both roots are possible unless a condition rules one out.');
+  }
+};
+
+/* ============================================================
+   LEVEL 3 (blue) — topic 2: S2 and S4 give a and r
+   ============================================================ */
+function gsS2S4Config(){
+  const cfgs = [
+    { a:16, r:Fr(1, 2) }, { a:24, r:Fr(1, 2) }, { a:8, r:Fr(3, 2) },
+    { a:3, r:Fr(2) }, { a:5, r:Fr(2) }, { a:2, r:Fr(2) },
+    { a:1, r:Fr(3) }, { a:2, r:Fr(3) }, { a:6, r:Fr(3) }
+  ];
+  const c = pick(cfgs);
+  const S2 = frMul(Fr(c.a), frAdd(Fr(1), c.r));
+  const S4 = frMul(S2, frAdd(Fr(1), frMul(c.r, c.r)));
+  return { a:Fr(c.a), r:c.r, S2:S2, S4:S4 };
+}
+function gsS2S4Question(cfg){
+  const a = cfg.a, r = cfg.r, S2 = cfg.S2, S4 = cfg.S4;
+  const solA = [
+    'Write both sums in terms of $a$ and $r$: $S_2 = a + ar = a(1 + r)$.',
+    '$S_4 = a + ar + ar^{2} + ar^{3} = a(1 + r)(1 + r^{2})$.',
+    'But $a(1 + r) = S_2$, so $S_4 = S_2(1 + r^{2})$.'
+  ];
+  const solB = [
+    'Divide the result of part (a) by $S_2$: $1 + r^{2} = \\dfrac{S_4}{S_2} = \\dfrac{' + fx(S4) + '}{' + fx(S2) + '} = ' + fx(frDiv(S4, S2)) + '$.',
+    'So $r^{2} = ' + fx(frSub(frDiv(S4, S2), Fr(1))) + '$.',
+    'Every term is positive, so $r > 0$; hence $r = ' + fx(r) + '$.'
+  ];
+  const solC = [
+    'Use $S_2 = a(1 + r)$ with the value of $r$ just found.',
+    '$' + fx(S2) + ' = a\\left(1 + ' + fx(r) + '\\right)$, so $a = \\dfrac{' + fx(S2) + '}{1 + ' + fx(r) + '} = ' + fx(a) + '$.'
+  ];
+  const pa = seqPart('gs24a', 'Show that $S_4 = S_2(1 + r^{2})$.', 'Shown', solA);
+  const pb = seqPart('gs24b', 'Given that every term is positive, find the common ratio $r$.', '$r = ' + fx(r) + '$', solB);
+  const pc = seqPart('gs24c', 'Find the first term $a$.', '$a = ' + fx(a) + '$', solC);
+  const intro = 'The sum of the first two terms of a geometric series is $' + fx(S2) + '$ and the sum of the first four terms is $' + fx(S4) + '$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gs24|' + a.n + '_' + r.n + '_' + r.d,
+    'A geometric series has $S_2 = a(1 + r)$ and $S_4 = a(1 + r + r^{2} + r^{3})$. Factorising $1 + r$ out of $S_4$ links the two given sums.');
+}
+const tGeoSeriesS2S4 = {
+  id:'geo-series-s2-s4', strand:'GEO', level:3, difficulty:3, isNew:true,
+  gen(){ return gsS2S4Question(gsS2S4Config()); }
+};
+
+/* ============================================================
+   LEVEL 4 (red) — topic 1: three partial sums
+   ============================================================ */
+function gsThreeSumsConfig(){
+  const cfgs = [
+    { a:64, r:Fr(3, 2) }, { a:32, r:Fr(3, 2) }, { a:96, r:Fr(3, 2) },
+    { a:3, r:Fr(2) }, { a:5, r:Fr(2) }, { a:7, r:Fr(2) }, { a:9, r:Fr(2) },
+    { a:1, r:Fr(3) }, { a:2, r:Fr(3) }, { a:4, r:Fr(3) }
+  ];
+  const c = pick(cfgs);
+  return {
+    a:Fr(c.a), r:c.r,
+    S4:gsSum(c.a, c.r, 4), S5:gsSum(c.a, c.r, 5), S6:gsSum(c.a, c.r, 6)
+  };
+}
+function gsThreeSumsQuestion(cfg){
+  const r = cfg.r, S4 = cfg.S4, S5 = cfg.S5, S6 = cfg.S6;
+  const u5 = frSub(S5, S4), u6 = frSub(S6, S5);
+  const u4 = frDiv(u5, r), u3 = frDiv(u4, r);
+  const S2 = frSub(frSub(S4, u4), u3);
+  const a = frDiv(u5, frPow(r, 4));
+  const solA = [
+    'The fifth term is the difference between $S_5$ and $S_4$: $u_5 = S_5 - S_4 = ' + fx(S5) + ' - ' + fx(S4) + ' = ' + fx(u5) + '$.',
+    'The sixth term is $u_6 = S_6 - S_5 = ' + fx(S6) + ' - ' + fx(S5) + ' = ' + fx(u6) + '$.'
+  ];
+  const solB = [
+    'In a geometric sequence consecutive terms have a constant ratio: $r = \\dfrac{u_6}{u_5} = \\dfrac{' + fx(u6) + '}{' + fx(u5) + '} = ' + fx(r) + '$.'
+  ];
+  const solC = [
+    'Work backwards from $u_5$: $u_4 = \\dfrac{u_5}{r} = ' + fx(u4) + '$ and $u_3 = \\dfrac{u_4}{r} = ' + fx(u3) + '$.',
+    'Since $S_4 = u_1 + u_2 + u_3 + u_4$, the sum of the first two terms is $S_2 = S_4 - u_3 - u_4$.',
+    'Hence $S_2 = ' + fx(S4) + ' - ' + fx(u3) + ' - ' + fx(u4) + ' = ' + fx(S2) + '$.',
+    'Check: the first term is $a = \\dfrac{u_5}{r^{4}} = ' + fx(a) + '$, so $S_2 = a(1 + r) = ' + fx(a) + ' \\times \\left(1 + ' + fx(r) + '\\right) = ' + fx(S2) + '$.'
+  ];
+  const pa = seqPart('gs3a', 'Find $u_5$ and $u_6$.', '$u_5 = ' + fx(u5) + '$, $u_6 = ' + fx(u6) + '$', solA);
+  const pb = seqPart('gs3b', 'Find the common ratio $r$.', '$r = ' + fx(r) + '$', solB);
+  const pc = seqPart('gs3c', 'Find the sum of the first two terms.', '$' + fx(S2) + '$', solC);
+  const intro = 'The sum of the first four terms of a geometric series is $' + fx(S4) + '$, the sum of the first five terms is $' + fx(S5) + '$, and the sum of the first six terms is $' + fx(S6) + '$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gs3s|' + cfg.a.n + '_' + r.n + '_' + r.d,
+    'Use $u_n = S_n - S_{n-1}$ to recover individual terms. Consecutive terms of a geometric sequence have a constant ratio, so $r = \\dfrac{u_6}{u_5}$.');
+}
+const tGeoSeriesThreeSums = {
+  id:'geo-series-three-sums', strand:'GEO', level:4, difficulty:3, isNew:true,
+  gen(){ return gsThreeSumsQuestion(gsThreeSumsConfig()); }
+};
+
+/* ============================================================
+   LEVEL 4 (red) — topic 2: symbolic sum and factorisation
+   ============================================================ */
+function gsSymbolicQuestion(){
+  const n = pick([6, 6, 6, 5, 7]);
+  const solA = [
+    'This is a geometric series with first term $1$ and common ratio $x$.',
+    'With four terms, $S_4 = \\dfrac{x^{4} - 1}{x - 1}$.',
+    'Equivalently, $S_4 = 1 + x + x^{2} + x^{3}$.'
+  ];
+  const solB = [
+    'The same series with $' + n + '$ terms has first term $1$ and ratio $x$, so $S_{' + n + '} = \\dfrac{x^{' + n + '} - 1}{x - 1}$.',
+    'It is also $1 + x + x^{2} + \\cdots + x^{' + (n - 1) + '}$.'
+  ];
+  const solC = [
+    'From part (b), $\\dfrac{x^{' + n + '} - 1}{x - 1} = 1 + x + x^{2} + \\cdots + x^{' + (n - 1) + '}$.',
+    'Multiply both sides by $x - 1$: $x^{' + n + '} - 1 = (x - 1)\\left(1 + x + x^{2} + \\cdots + x^{' + (n - 1) + '}\\right)$.',
+    'So the linear factor is $x - 1$ and the other factor is the polynomial $1 + x + \\cdots + x^{' + (n - 1) + '}$, which has degree $' + (n - 1) + '$.'
+  ];
+  const pa = seqPart('gssy1', 'Write down the sum of the first four terms, and simplify it using the geometric-series formula.', '$1 + x + x^{2} + x^{3} = \\dfrac{x^{4} - 1}{x - 1}$', solA);
+  const pb = seqPart('gssy2', 'Find an expression for the sum of the first $' + n + '$ terms.', '$S_{' + n + '} = \\dfrac{x^{' + n + '} - 1}{x - 1}$', solB);
+  const pc = seqPart('gssy3', 'Hence factorise $x^{' + n + '} - 1$ into a linear factor and a polynomial of degree $' + (n - 1) + '$.',
+    '$(x - 1)\\left(1 + x + x^{2} + \\cdots + x^{' + (n - 1) + '}\\right)$', solC);
+  const intro = 'The geometric series with first term $1$ and common ratio $x$ has sum $S_n = 1 + x + x^{2} + \\cdots + x^{n-1}$.';
+  return buildLinkedQuestion(intro, [pa, pb, pc], 'gssy|' + n,
+    'Use $S_n = \\dfrac{a(x^{n} - 1)}{x - 1}$ with $a = 1$ and ratio $x$. A sum of powers can therefore be written as a quotient, which rearranges into a factorisation.');
+}
+const tGeoSeriesSymbolic = {
+  id:'geo-series-symbolic-factor', strand:'GEO', level:4, difficulty:3, isNew:true,
+  gen(){ return gsSymbolicQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -5690,7 +6335,15 @@ const TOPICS = [
   tGeoWhichTerm,
   tGeoRatioDifference,
   tGeoApGpMix,
-  tGeoSumApGp
+  tGeoSumApGp,
+  tGeoSeriesSumN,
+  tGeoSeriesFromSum,
+  tGeoSeriesNthSn,
+  tGeoSeriesContext,
+  tGeoSeriesFindR,
+  tGeoSeriesS2S4,
+  tGeoSeriesThreeSums,
+  tGeoSeriesSymbolic
 ];
 
 
