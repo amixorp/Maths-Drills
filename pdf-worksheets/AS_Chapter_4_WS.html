@@ -111,6 +111,9 @@
     <select id="levelSelect">
       <option value="all">All levels</option>
       <option value="1">Level 1 — black</option>
+      <option value="2">Level 2 — green</option>
+      <option value="3">Level 3 — blue</option>
+      <option value="4">Level 4 — red</option>
     </select>
   </label>
   <button id="revealBtn">Reveal answers</button>
@@ -145,8 +148,7 @@
 <p class="hint no-print">
   Generates a worksheet drawn from the AS polynomials topic bank: identifying
   polynomials, expanding single, double and triple brackets, sketching factorised
-  cubics and quartics, finding equations from graphs, and rich problem-solving
-  variants. Every question number is a black badge. Answers appear
+  cubics and quartics, finding equations from graphs, polynomial long division and the factor theorem, and rich problem-solving variants. Questions carry black, green, blue and red badges by difficulty. Answers appear
   on the right when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes
   full worked solutions. Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
@@ -1153,6 +1155,7 @@ function graphSpecFromPoly(co, opts){
     w: opts.w || 250, h: opts.h || 168,
     xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
     co: co.slice(), roots: roots, points: points, ylab: opts.ylab,
+    ylabText: opts.ylabText,
     curveColor: opts.curveColor || [36, 122, 181]
   };
 }
@@ -1195,7 +1198,7 @@ function graphPrimitives(spec, x, y){
     if (Math.abs(r.x) < 1e-9) continue;
     const tx = X(r.x);
     items.push({ t: 'line', x1: tx, y1: axisY - 3, x2: tx, y2: axisY + 3, w: 0.8 });
-    const lab = numLabel(r.x);
+    const lab = (r.lab != null) ? String(r.lab) : numLabel(r.x);
     const lw = textWidth(lab, 8, false);
     const slope = evalPoly(dco, r.x);
     const shift = Math.abs(slope) < 1e-9 ? 0 : (slope > 0 ? 1 : -1) * Math.min(9, lw * 0.55);
@@ -1205,7 +1208,7 @@ function graphPrimitives(spec, x, y){
   if (spec.ylab != null && Math.abs(spec.ylab) > 1e-9){
     const yy = Y(spec.ylab);
     items.push({ t: 'line', x1: axisX - 3, y1: yy, x2: axisX + 3, y2: yy, w: 0.8 });
-    const lab = numLabel(spec.ylab);
+    const lab = (spec.ylabText != null) ? String(spec.ylabText) : numLabel(spec.ylab);
     const lw = textWidth(lab, 8, false);
     const lx = (axisX - left > lw + 12) ? axisX - lw - 7 : axisX + 7;
     items.push({ t: 'text', x: lx, y: yy + 2.8, size: 8, s: lab, noMerge: true });
@@ -1702,7 +1705,7 @@ function sketchAnswerText(part){
 
 function sketchPartSolution(part, label){
   const out = [];
-  out.push(T('(' + label + ') The equation is $y = ' + part.eq + '$.'));
+  out.push(T((label ? '(' + label + ') ' : '') + 'The equation is $y = ' + part.eq + '$.'));
   const z = zeroExplanation(part);
   if (part.roots.length){
     out.push(T('Set $y = 0$: ' + z + '. So the $x$-intercepts are $' +
@@ -2132,6 +2135,1572 @@ const tSketchParameter = {
 };
 
 /* ============================================================
+   POLYNOMIAL DIVISION (black badge)
+   ------------------------------------------------------------
+   The core exercise gives one factor of a polynomial and asks
+   for the other factor by long division, or asks for an
+   algebraic fraction to be simplified by division. The creative
+   variants cover a genuine remainder, recovering an unknown
+   constant with the factor theorem, two known factors of a
+   quartic, and a cuboid whose volume is a polynomial. All
+   coefficients are small integers and every division is exact
+   unless a remainder is explicitly requested.
+   ============================================================ */
+
+function pdivNz(lo, hi){
+  let v = 0;
+  while (v === 0) v = ri(lo, hi);
+  return v;
+}
+function pdivTermTex(c, p, v, first){
+  const abs = Math.abs(c);
+  let body;
+  if (p === 0) body = String(abs);
+  else {
+    body = (abs === 1 ? '' : String(abs)) + v;
+    if (p !== 1) body += '^{' + p + '}';
+  }
+  if (first) return (c < 0 ? MINUS : '') + body;
+  return (c < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
+}
+function pdivPolyTex(coeffs, v){
+  v = v || 'x';
+  let out = '', first = true;
+  for (let p = coeffs.length - 1; p >= 0; p--){
+    if (!coeffs[p]) continue;
+    out += pdivTermTex(coeffs[p], p, v, first);
+    first = false;
+  }
+  return out || '0';
+}
+function pdivPolyParenTex(coeffs, v){
+  return '(' + pdivPolyTex(coeffs, v) + ')';
+}
+function pdivTailTex(coeffs, v){
+  const d = pdivDeg(coeffs);
+  if (d < 0) return '';
+  return (coeffs[d] < 0 ? ' ' : ' + ') + pdivPolyTex(coeffs, v);
+}
+function pdivLinearTex(coeffs, wrap){
+  const a = coeffs[1], b = coeffs[0];
+  let lead;
+  if (a === 1) lead = 'x';
+  else if (a === -1) lead = MINUS + 'x';
+  else lead = nStr(a) + 'x';
+  const body = lead + (b === 0 ? '' : (b > 0 ? ' + ' + b : ' ' + MINUS + ' ' + Math.abs(b)));
+  return wrap ? '(' + body + ')' : body;
+}
+function pdivRootFactorTex(r){
+  if (r === 0) return 'x';
+  return '(x' + (r > 0 ? ' ' + MINUS + ' ' + r : ' + ' + Math.abs(r)) + ')';
+}
+function pdivNumTermTex(coef, baseTex, first){
+  if (coef === 0) return '';
+  const abs = Math.abs(coef);
+  const body = (abs === 1 ? '' : String(abs)) + baseTex;
+  if (first) return (coef < 0 ? MINUS : '') + body;
+  return (coef < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
+}
+function pdivMul(A, B){
+  const C = new Array(A.length + B.length - 1).fill(0);
+  for (let i = 0; i < A.length; i++)
+    for (let j = 0; j < B.length; j++)
+      C[i + j] += A[i] * B[j];
+  return C;
+}
+function pdivTrim(A){
+  while (A.length > 1 && A[A.length - 1] === 0) A.pop();
+  return A;
+}
+function pdivIsZero(A){ return A.every(function(v){ return v === 0; }); }
+function pdivDeg(A){
+  let d = A.length - 1;
+  while (d > 0 && A[d] === 0) d--;
+  return A[d] === 0 ? -1 : d;
+}
+function pdivEval(P, x){
+  let s = 0;
+  for (let i = P.length - 1; i >= 0; i--) s = s * x + P[i];
+  return s;
+}
+function pdivMaxCoef(A){
+  return Math.max.apply(null, A.map(function(c){ return Math.abs(c); }));
+}
+function pdivDiv(A, B){
+  A = pdivTrim(A.slice());
+  B = pdivTrim(B.slice());
+  const degA = pdivDeg(A), degB = pdivDeg(B);
+  if (degA < degB) return { quotient:[0], remainder:A.slice() };
+  const quo = new Array(degA - degB + 1).fill(0);
+  let rem = A.slice();
+  let guard = 0;
+  while (!pdivIsZero(rem) && guard < 40){
+    const d = pdivDeg(rem);
+    if (d < degB) break;
+    const coef = Math.round(rem[d] / B[degB]);
+    quo[d - degB] = coef;
+    for (let j = 0; j <= degB; j++) rem[j + d - degB] -= coef * B[j];
+    for (let j = 0; j < rem.length; j++) rem[j] = Math.round(rem[j]);
+    pdivTrim(rem);
+    guard++;
+  }
+  let R = rem.slice(0, degB);
+  if (!R.length) R = [0];
+  pdivTrim(R);
+  pdivTrim(quo);
+  return { quotient:quo, remainder:R };
+}
+function pdivWorking(A, B){
+  const lines = [];
+  A = pdivTrim(A.slice());
+  B = pdivTrim(B.slice());
+  const degB = pdivDeg(B);
+  lines.push('Set up the long division of $' + pdivPolyTex(A) + '$ by $' + pdivPolyTex(B) + '$.');
+  let rem = A.slice();
+  let step = 1, guard = 0;
+  while (!pdivIsZero(rem) && guard < 40){
+    const d = pdivDeg(rem);
+    if (d < degB) break;
+    const coef = Math.round(rem[d] / B[degB]);
+    const qPow = d - degB;
+    const qTerm = pdivTermTex(coef, qPow, 'x', true);
+    const sub = new Array(qPow + B.length).fill(0);
+    for (let j = 0; j < B.length; j++) sub[j + qPow] += coef * B[j];
+    pdivTrim(sub);
+    const before = rem.slice();
+    const after = rem.slice();
+    const len = Math.max(after.length, sub.length);
+    while (after.length < len) after.push(0);
+    for (let j = 0; j < len; j++) after[j] -= (sub[j] || 0);
+    for (let j = 0; j < after.length; j++) after[j] = Math.round(after[j]);
+    pdivTrim(after);
+    const leadTerm = pdivTermTex(rem[d], d, 'x', true);
+    const divisorLead = pdivTermTex(B[degB], degB, 'x', true);
+    lines.push('Step ' + step + ': divide $' + leadTerm + '$ by $' + divisorLead + '$ to get $' + qTerm + '$.');
+    lines.push('Multiply: $' + qTerm + pdivPolyParenTex(B) + ' = ' + pdivPolyTex(sub) + '$.');
+    lines.push('Subtract: $' + pdivPolyParenTex(before) + ' ' + MINUS + ' ' + pdivPolyParenTex(sub) + ' = ' + pdivPolyTex(after) + '$.');
+    rem = after;
+    step++; guard++;
+  }
+  const res = pdivDiv(A, B);
+  lines.push('The remainder is $' + pdivPolyTex(res.remainder) + '$, so the quotient is $' + pdivPolyTex(res.quotient) + '$.');
+  return { lines:lines, result:res };
+}
+
+/* ---------- random building blocks ---------- */
+function pdivRandLinear(mode){
+  let a;
+  if (mode === 1) a = 1;
+  else if (mode === 2) a = pick([2,3]);
+  else a = pick([1,1,1,2,3]);
+  let b;
+  do { b = pdivNz(-9,9); } while (gcd(a,b) !== 1);
+  return [b,a];
+}
+function pdivRandQuadQuotient(){
+  return [pdivNz(-9,9), ri(-6,6), pick([1,1,1,2])];
+}
+function pdivRandCubicQuotient(){
+  return [pdivNz(-9,9), ri(-7,7), ri(-5,5), pick([1,1,2])];
+}
+
+/* ---------- core 1: given one factor, find the other ---------- */
+function pdivMakeFactorPart(kind){
+  for (let t = 0; t < 80; t++){
+    let D, Quo;
+    if (kind === 'cubicMonic'){
+      D = pdivRandLinear(1); Quo = pdivRandQuadQuotient();
+    } else if (kind === 'cubicNonMonic'){
+      D = pdivRandLinear(2); Quo = pdivRandQuadQuotient();
+    } else {
+      D = pdivRandLinear(1); Quo = pdivRandCubicQuotient();
+    }
+    const A = pdivMul(D, Quo);
+    if (pdivMaxCoef(A) > 80) continue;
+    if (pdivDeg(A) !== (kind === 'quartic' ? 4 : 3)) continue;
+    return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [4,1], Quo = [-3,-8,1], A = pdivMul(D, Quo);
+  return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivFindFactorQuestion(){
+  const p1 = pdivMakeFactorPart(pick(['cubicMonic','cubicMonic','cubicNonMonic']));
+  const p2 = pdivMakeFactorPart(pick(['cubicMonic','cubicNonMonic','quartic']));
+  const blocks = [
+    T('You are given one factor of each polynomial. Use polynomial division to find the other factor.'),
+    T('(i)  $' + pdivLinearTex(p1.D, true) + '$ is a factor of $' + pdivPolyTex(p1.A) + '.$'),
+    T('(ii)  $' + pdivLinearTex(p2.D, true) + '$ is a factor of $' + pdivPolyTex(p2.A) + '.$')
+  ];
+  const answers = [
+    { text:'(i) $' + pdivPolyTex(p1.Quo) + '$' },
+    { text:'(ii) $' + pdivPolyTex(p2.Quo) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('This quotient is the other factor, so the other factor is $' + pdivPolyTex(p.Quo) + '$.'));
+  });
+  return Q('pdivff|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- core 2: simplify an algebraic fraction ---------- */
+function pdivMakeSimplifyPart(kind){
+  for (let t = 0; t < 80; t++){
+    const D = [pdivNz(-7,7), ri(-6,6), 1];
+    let Quo;
+    if (kind === 'linear'){
+      Quo = [ri(-6,6), pick([1,2,3])];
+    } else if (kind === 'missing'){
+      const e = D[1];
+      Quo = [pdivNz(-9,9), -e, 1];
+    } else {
+      Quo = [pdivNz(-9,9), ri(-6,6), pick([1,1,2])];
+    }
+    const A = pdivMul(D, Quo);
+    if (pdivMaxCoef(A) > 90) continue;
+    if (pdivDeg(A) !== (kind === 'linear' ? 3 : 4)) continue;
+    return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [5,3,1], Quo = [-6,1], A = pdivMul(D, Quo);
+  return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivSimplifyQuestion(){
+  const p1 = pdivMakeSimplifyPart('linear');
+  const p2 = pdivMakeSimplifyPart(pick(['quadratic','missing']));
+  const blocks = [
+    T('Use polynomial division to simplify the following expressions.'),
+    T('(i)  $\\frac{' + pdivPolyTex(p1.A) + '}{' + pdivPolyTex(p1.D) + '}$'),
+    T('(ii)  $\\frac{' + pdivPolyTex(p2.A) + '}{' + pdivPolyTex(p2.D) + '}$')
+  ];
+  const answers = [
+    { text:'(i) $' + pdivPolyTex(p1.Quo) + '$' },
+    { text:'(ii) $' + pdivPolyTex(p2.Quo) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('Therefore the fraction simplifies to $' + pdivPolyTex(p.Quo) + '$.'));
+  });
+  return Q('pdivsim|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- creative: quotient and remainder ---------- */
+function pdivMakeRemainderPart(kind){
+  for (let t = 0; t < 120; t++){
+    const D = [pdivNz(-6,6), ri(-5,5), 1];
+    let Quo;
+    if (kind === 'linear') Quo = [ri(-6,6), pick([1,2,3])];
+    else Quo = [pdivNz(-7,7), ri(-5,5), pick([1,1,2])];
+    let A = pdivMul(D, Quo);
+    const R = [pdivNz(-5,5), pick([0,0,1,-1,2,-2,3,-3])];
+    const len = Math.max(A.length, R.length);
+    while (A.length < len) A.push(0);
+    for (let i = 0; i < R.length; i++) A[i] += R[i];
+    if (pdivMaxCoef(A) > 90) continue;
+    const check = pdivDiv(A, D);
+    if (check.quotient.join(',') !== Quo.join(',')) continue;
+    return { D:D, Quo:Quo, R:R, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [3,1,1], Quo = [-2,1], R = [4,1], A = pdivMul(D, Quo);
+  A[0] += R[0]; A[1] += R[1];
+  return { D:D, Quo:Quo, R:R, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivRemainderQuestion(){
+  const p1 = pdivMakeRemainderPart('linear');
+  const p2 = pdivMakeRemainderPart('quadratic');
+  const blocks = [
+    T('Use polynomial division to find the quotient and the remainder in each case.'),
+    T('(i)  Divide $' + pdivPolyTex(p1.A) + '$ by $' + pdivPolyTex(p1.D) + '.$'),
+    T('(ii)  Divide $' + pdivPolyTex(p2.A) + '$ by $' + pdivPolyTex(p2.D) + '.$')
+  ];
+  const answers = [
+    { text:'(i) Quotient $' + pdivPolyTex(p1.Quo) + '$, remainder $' + pdivPolyTex(p1.R) + '$' },
+    { text:'(ii) Quotient $' + pdivPolyTex(p2.Quo) + '$, remainder $' + pdivPolyTex(p2.R) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('Therefore $' + pdivPolyTex(p.A) + ' = ' + pdivPolyParenTex(p.D) + pdivPolyParenTex(p.Quo) + pdivTailTex(p.R) + '$.'));
+  });
+  return Q('pdivrem|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- creative: recover a hidden constant ---------- */
+function pdivMakeRecoverPart(){
+  for (let t = 0; t < 200; t++){
+    const a = pdivNz(-5,5);
+    const r1 = pdivNz(-6,6);
+    const r2 = pdivNz(-6,6);
+    if (r1 === r2) continue;
+    if (a === r1 || a === r2) continue;
+    const Quo = [r1*r2, -(r1+r2), 1];
+    const f = pdivMul([-a,1], Quo);
+    if (pdivMaxCoef(f) > 90) continue;
+    if (pdivDeg(f) !== 3) continue;
+    return { a:a, r1:r1, r2:r2, Quo:Quo, f:f };
+  }
+  const a = 2, r1 = -1, r2 = 3;
+  const Quo = [r1*r2, -(r1+r2), 1];
+  return { a:a, r1:r1, r2:r2, Quo:Quo, f:pdivMul([-a,1], Quo) };
+}
+function buildPdivRecoverQuestion(){
+  const p = pdivMakeRecoverPart();
+  const p1 = p.f[1], p2 = p.f[2], k = p.f[0];
+  const fTex = pdivPolyTex([0, p1, p2, 1]) + ' + k';
+  const fa = p.a*p.a*p.a + p2*p.a*p.a + p1*p.a;
+  const subst = nStr(p.a*p.a*p.a) +
+    pdivNumTermTex(p2, '(' + nStr(p.a) + ')^{2}', false) +
+    pdivNumTermTex(p1, '(' + nStr(p.a) + ')', false) + ' + k';
+  const factorProduct = pdivRootFactorTex(p.a) + pdivRootFactorTex(p.r1) + pdivRootFactorTex(p.r2);
+  const blocks = [
+    T('The polynomial $f(x) = ' + fTex + '$ has $' + pdivRootFactorTex(p.a) + '$ as a factor, where $k$ is a constant.'),
+    T('(i) Find the value of $k$.'),
+    T('(ii) Hence use polynomial division to fully factorise $f(x)$.')
+  ];
+  const answers = [
+    { text:'(i) $k = ' + nStr(k) + '$' },
+    { text:'(ii) $f(x) = ' + factorProduct + '$' }
+  ];
+  const solution = [
+    T('(i) By the factor theorem, if $' + pdivRootFactorTex(p.a) + '$ is a factor then $f(' + nStr(p.a) + ') = 0$.'),
+    T('Substitute $x = ' + nStr(p.a) + '$: $f(' + nStr(p.a) + ') = ' + subst + ' = 0$.'),
+    T('The non-constant part is $' + nStr(fa) + '$, so $' + nStr(fa) + ' + k = 0$ and $k = ' + nStr(k) + '$.')
+  ];
+  pdivWorking(p.f, [-p.a, 1]).lines.forEach(function(line){
+    solution.push(T(line));
+  });
+  solution.push(T('Factorise the quadratic quotient. We need two numbers with product $' + nStr(p.Quo[0]) + '$ and sum $' + nStr(p.Quo[1]) + '$: these are $' + nStr(-p.r1) + '$ and $' + nStr(-p.r2) + '$.'));
+  solution.push(T('So $' + pdivPolyTex(p.Quo) + ' = ' + pdivRootFactorTex(p.r1) + pdivRootFactorTex(p.r2) + '$.'));
+  solution.push(T('Therefore $f(x) = ' + factorProduct + '$.'));
+  return Q('pdivrec|' + [p.a,p.r1,p.r2].join(','), blocks, answers, solution);
+}
+
+/* ---------- creative: two known factors of a quartic ---------- */
+function pdivMakeTwoFactorsPart(){
+  for (let t = 0; t < 200; t++){
+    const p = pdivNz(-6,6);
+    const q = pdivNz(-6,6);
+    if (p === q) continue;
+    const Quo = [pdivNz(-7,7), ri(-6,6), pick([1,1,2])];
+    if (pdivEval(Quo, p) === 0 || pdivEval(Quo, q) === 0) continue;
+    const f = pdivMul(pdivMul([-p,1],[-q,1]), Quo);
+    if (pdivMaxCoef(f) > 90) continue;
+    if (pdivDeg(f) !== 4) continue;
+    return { p:p, q:q, Quo:Quo, f:f };
+  }
+  const p = 1, q = -2, Quo = [3,2,1];
+  return { p:p, q:q, Quo:Quo, f:pdivMul(pdivMul([-p,1],[-q,1]), Quo) };
+}
+function buildPdivTwoFactorsQuestion(){
+  const g = pdivMakeTwoFactorsPart();
+  const first = pdivWorking(g.f, [-g.p, 1]);
+  const second = pdivWorking(first.result.quotient, [-g.q, 1]);
+  const blocks = [
+    T('Two factors of the quartic polynomial $f(x) = ' + pdivPolyTex(g.f) + '$ are $' + pdivRootFactorTex(g.p) + '$ and $' + pdivRootFactorTex(g.q) + '.$'),
+    T('Use polynomial division to find the remaining quadratic factor.')
+  ];
+  const answers = [
+    { text:'$' + pdivPolyTex(g.Quo) + '$' }
+  ];
+  const solution = [];
+  solution.push(T('Divide $f(x)$ by $' + pdivRootFactorTex(g.p) + '$.'));
+  first.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is a cubic. Now divide it by $' + pdivRootFactorTex(g.q) + '$.'));
+  second.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The remaining quadratic factor is therefore $' + pdivPolyTex(g.Quo) + '$.'));
+  return Q('pdivtf|' + [g.p,g.q].join(',') + '|' + g.Quo.join(','), blocks, answers, solution);
+}
+
+/* ---------- original angle: the third side of a cuboid ---------- */
+function pdivMakeCuboidPart(){
+  for (let t = 0; t < 120; t++){
+    const a = ri(1,5), b = ri(1,5);
+    if (a === b) continue;
+    const c = pick([1,2]);
+    const d = ri(1,6);
+    const E1 = [a,1], E2 = [b,1], E3 = [d,c];
+    const V = pdivMul(pdivMul(E1,E2), E3);
+    if (pdivMaxCoef(V) > 120) continue;
+    return { a:a, b:b, c:c, d:d, E1:E1, E2:E2, E3:E3, V:V };
+  }
+  const E1 = [2,1], E2 = [3,1], E3 = [1,2], V = pdivMul(pdivMul(E1,E2), E3);
+  return { a:2, b:3, c:2, d:1, E1:E1, E2:E2, E3:E3, V:V };
+}
+function buildPdivCuboidQuestion(){
+  const g = pdivMakeCuboidPart();
+  const first = pdivWorking(g.V, g.E1);
+  const second = pdivWorking(first.result.quotient, g.E2);
+  const blocks = [
+    T('The volume of a cuboid is $V(x) = ' + pdivPolyTex(g.V) + '$ cm$^{3}$. Two of its side lengths are $' + pdivLinearTex(g.E1) + '$ cm and $' + pdivLinearTex(g.E2) + '$ cm.'),
+    T('Use polynomial division to find the third side length.')
+  ];
+  const answers = [
+    { text:'$' + pdivLinearTex(g.E3) + '$ cm' }
+  ];
+  const solution = [];
+  solution.push(T('Divide the volume by the first known side, $' + pdivLinearTex(g.E1) + '$ cm.'));
+  first.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is the product of the other two sides. Now divide it by the second known side, $' + pdivLinearTex(g.E2) + '$ cm.'));
+  second.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The third side length is $' + pdivLinearTex(g.E3) + '$ cm.'));
+  return Q('pdivcub|' + [g.a,g.b,g.c,g.d].join(','), blocks, answers, solution);
+}
+
+function buildPdivApplicationsQuestion(){
+  return pick([buildPdivRecoverQuestion, buildPdivTwoFactorsQuestion, buildPdivCuboidQuestion])();
+}
+
+const tPdivFindFactor = {
+  id:'pdiv-find-factor', strand:'P4', level:1, difficulty:1,
+  gen(){ return buildPdivFindFactorQuestion(); }
+};
+const tPdivSimplify = {
+  id:'pdiv-simplify', strand:'P4', level:1, difficulty:1,
+  gen(){ return buildPdivSimplifyQuestion(); }
+};
+const tPdivRemainder = {
+  id:'pdiv-remainder', strand:'P4', level:1, difficulty:2,
+  gen(){ return buildPdivRemainderQuestion(); }
+};
+const tPdivApplications = {
+  id:'pdiv-applications', strand:'P4', level:1, difficulty:2,
+  gen(){ return buildPdivApplicationsQuestion(); }
+};
+
+/* ============================================================
+   FACTOR THEOREM (black, green, blue and red badges)
+   ------------------------------------------------------------
+   The factor theorem is used both ways: to test candidate
+   factors by substitution, and to pull out a factor before
+   completing a factorisation. The questions move from direct
+   tests and factorisations (black) through show-that and
+   coefficient-recovery tasks (green) to parameter problems and
+   graph reconstruction (blue), finishing with a quadratic-factor
+   challenge (red). Every cubic is built from its linear factors,
+   so all the arithmetic is exact and the worked solutions can
+   show the complete chain of reasoning.
+   ============================================================ */
+
+/* ---------- exact rational roots and polynomial helpers ---------- */
+function ftReduce(n, d){
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(n, d) || 1;
+  return { n: n / g, d: d / g };
+}
+function ftRatTex(r){
+  if (r.d === 1) return nStr(r.n);
+  return (r.n < 0 ? MINUS : '') + '\\frac{' + Math.abs(r.n) + '}{' + r.d + '}';
+}
+function ftSignedRatTex(v, first){
+  if (v.n === 0) return first ? '0' : '';
+  const absV = { n: Math.abs(v.n), d: v.d };
+  if (first) return (v.n < 0 ? MINUS : '') + ftRatTex(absV);
+  return (v.n < 0 ? ' ' + MINUS + ' ' : ' + ') + ftRatTex(absV);
+}
+function ftSignedTermTex(coef, body, first){
+  if (coef === 0) return '';
+  const abs = Math.abs(coef);
+  const sign = first ? (coef < 0 ? MINUS : '') : (coef < 0 ? ' ' + MINUS + ' ' : ' + ');
+  const coefTex = (abs === 1 && body) ? '' : String(abs);
+  return sign + coefTex + (body || '');
+}
+function ftSignedSumTex(terms){
+  let out = '', first = true;
+  for (const t of terms){
+    if (!t.coef) continue;
+    out += ftSignedTermTex(t.coef, t.body, first);
+    first = false;
+  }
+  return out || '0';
+}
+function ftDifferenceTex(a, b){
+  const bTex = b < 0 ? '\\left(' + nStr(b) + '\\right)' : nStr(b);
+  return nStr(a) + ' ' + MINUS + ' ' + bTex;
+}
+function ftParenDifferenceTex(a, b){
+  return '\\left(' + ftDifferenceTex(a, b) + '\\right)';
+}
+function ftRootFactorTex(r){
+  if (r.d === 1) return pdivRootFactorTex(r.n);
+  return pdivLinearTex([-r.n, r.d], true);
+}
+function ftFactorCoeffs(r){ return [-r.n, r.d]; }
+function ftMulFactors(roots){
+  let P = [1];
+  for (const r of roots) P = pdivMul(P, ftFactorCoeffs(r));
+  return pdivTrim(P);
+}
+function ftEvalRat(P, r){
+  const deg = pdivDeg(P);
+  let num = 0;
+  for (let i = 0; i <= deg; i++)
+    num += P[i] * Math.pow(r.n, i) * Math.pow(r.d, deg - i);
+  return ftReduce(num, Math.pow(r.d, deg));
+}
+function ftIsRoot(P, r){ return ftEvalRat(P, r).n === 0; }
+function ftRemoveRoot(roots, r){
+  const out = roots.slice();
+  for (let i = 0; i < out.length; i++){
+    if (out[i].n === r.n && out[i].d === r.d){ out.splice(i, 1); break; }
+  }
+  return out;
+}
+function ftRootKey(r){ return r.n + '/' + r.d; }
+function ftUniqueRoots(roots){
+  const seen = new Set(), out = [];
+  for (const r of roots){
+    const k = ftRootKey(r);
+    if (!seen.has(k)){ seen.add(k); out.push(r); }
+  }
+  return out;
+}
+function ftRootListTex(roots){
+  return ftUniqueRoots(roots).map(function(r){ return 'x = ' + ftRatTex(r); }).join(',\\; ');
+}
+function ftFactorProductTex(roots){
+  let s = '';
+  for (const r of roots) s += ftRootFactorTex(r);
+  return s;
+}
+function ftIntegerRoots(){
+  return [-4,-3,-2,-1,1,2,3,4].map(function(n){ return { n:n, d:1 }; });
+}
+function ftFractionRoots(){
+  return [
+    { n:-1, d:2 }, { n:1, d:2 },
+    { n:-2, d:3 }, { n:-1, d:3 }, { n:1, d:3 }, { n:2, d:3 }
+  ];
+}
+function ftSubstExprTex(P, r){
+  let out = '', first = true;
+  for (let i = P.length - 1; i >= 0; i--){
+    const c = P[i];
+    if (!c) continue;
+    let body;
+    if (i === 0){
+      body = String(Math.abs(c));
+    } else {
+      const base = '\\left(' + ftRatTex(r) + (i === 1 ? '\\right)' : '\\right)^{' + i + '}');
+      body = (Math.abs(c) === 1 ? '' : Math.abs(c) + ' \\times ') + base;
+    }
+    out += first ? (c < 0 ? MINUS : '') : (c < 0 ? ' ' + MINUS + ' ' : ' + ');
+    out += body;
+    first = false;
+  }
+  return out || '0';
+}
+function ftEvalExprTex(P, r){
+  let out = '', first = true;
+  for (let i = P.length - 1; i >= 0; i--){
+    const c = P[i];
+    if (!c) continue;
+    const v = i === 0 ? ftReduce(c, 1) : ftReduce(c * Math.pow(r.n, i), Math.pow(r.d, i));
+    if (v.n === 0) continue;
+    out += ftSignedRatTex(v, first);
+    first = false;
+  }
+  return out || '0';
+}
+function ftSubstitutionLines(P, r, label, fnName){
+  const name = fnName || 'f';
+  const val = ftEvalRat(P, r);
+  return {
+    value: val,
+    lines: [
+      T((label || '') + '$' + name + '\\left(' + ftRatTex(r) + '\\right) = ' + ftSubstExprTex(P, r) + '$'),
+      T('$= ' + ftEvalExprTex(P, r) + ' = ' + ftRatTex(val) + '$.')
+    ]
+  };
+}
+function ftCubicFromKind(kind){
+  for (let t = 0; t < 300; t++){
+    let roots;
+    if (kind === 'monic'){
+      roots = shuffle(ftIntegerRoots()).slice(0, 3);
+    } else if (kind === 'repeated'){
+      const pool = shuffle(ftIntegerRoots());
+      roots = [pool[0], pool[0], pool[1]];
+    } else if (kind === 'cube'){
+      const r = pick(ftIntegerRoots());
+      roots = [r, r, r];
+    } else {
+      const ints = shuffle(ftIntegerRoots());
+      const fr = shuffle(ftFractionRoots());
+      roots = [ints[0], fr[0], fr[1]];
+      if (new Set(roots.map(ftRootKey)).size !== 3) continue;
+    }
+    const P = ftMulFactors(roots);
+    if (pdivDeg(P) !== 3) continue;
+    if (pdivMaxCoef(P) > 90) continue;
+    const intRoots = roots.filter(function(r){ return r.d === 1; });
+    if (!intRoots.length) continue;
+    if (kind === 'monic' && new Set(roots.map(ftRootKey)).size !== 3) continue;
+    return { roots: roots, P: P, intRoot: intRoots[0] };
+  }
+  const roots = [{ n:1, d:1 }, { n:-2, d:1 }, { n:3, d:1 }];
+  return { roots: roots, P: ftMulFactors(roots), intRoot: roots[0] };
+}
+function ftDivisionLines(g, fnName){
+  const name = fnName || 'f';
+  const r = g.intRoot;
+  const work = pdivWorking(g.P, [-r.n, r.d]);
+  const rest = ftRemoveRoot(g.roots, r);
+  const lines = [];
+  work.lines.forEach(function(line){ lines.push(T(line)); });
+  lines.push(T('Factorising the quadratic quotient gives $' + pdivPolyTex(work.result.quotient) + ' = ' + ftFactorProductTex(rest) + '$.'));
+  lines.push(T('Therefore $' + name + '(x) = ' + ftFactorProductTex(g.roots) + '$.'));
+  return { lines: lines, rest: rest, quotient: work.result.quotient };
+}
+function ftFactorisationSolution(g, label, fnName){
+  const name = fnName || 'f';
+  const r = g.intRoot;
+  const sub = ftSubstitutionLines(g.P, r, label || '', name);
+  const lines = sub.lines.slice();
+  lines.push(T('Since $' + name + '\\left(' + ftRatTex(r) + '\\right) = 0$, the factor theorem shows that $' + ftRootFactorTex(r) + '$ is a factor of $' + name + '(x)$.'));
+  ftDivisionLines(g, name).lines.forEach(function(line){ lines.push(line); });
+  return lines;
+}
+
+/* ---------- black: test whether a linear expression is a factor ---------- */
+function buildFactorTestQuestion(){
+  let g = null, tests = null;
+  for (let t = 0; t < 250 && !tests; t++){
+    g = ftCubicFromKind(pick(['monic','nonmonic','repeated']));
+    const pool = ftIntegerRoots().concat(ftFractionRoots());
+    const actual = pool.filter(function(r){ return ftIsRoot(g.P, r); });
+    const others = pool.filter(function(r){ return !ftIsRoot(g.P, r); });
+    if (!actual.length || !others.length) continue;
+    const yesCount = Math.min(actual.length, pick([1,2]));
+    const need = 3 - yesCount;
+    if (need > others.length) continue;
+    tests = shuffle(actual.slice()).slice(0, yesCount)
+      .concat(shuffle(others.slice()).slice(0, need));
+    shuffle(tests);
+    if (tests.length === 3) break;
+  }
+  if (!tests){ tests = [{ n:1, d:1 }, { n:-2, d:1 }, { n:1, d:2 }]; g = ftCubicFromKind('monic'); }
+  const blocks = [
+    T('Decide whether each expression is a factor of $P(x) = ' + pdivPolyTex(g.P) + '$.'),
+    T('(i)  $' + ftRootFactorTex(tests[0]) + '$'),
+    T('(ii)  $' + ftRootFactorTex(tests[1]) + '$'),
+    T('(iii)  $' + ftRootFactorTex(tests[2]) + '$')
+  ];
+  const answers = tests.map(function(r, i){
+    return { text:'(' + ['i','ii','iii'][i] + ') ' + (ftIsRoot(g.P, r) ? 'Yes' : 'No') };
+  });
+  const solution = [];
+  tests.forEach(function(r, i){
+    const lab = ['(i)','(ii)','(iii)'][i];
+    const sub = ftSubstitutionLines(g.P, r, lab + ' ', 'P');
+    sub.lines.forEach(function(line){ solution.push(line); });
+    if (sub.value.n === 0){
+      solution.push(T('Hence $P\\left(' + ftRatTex(r) + '\\right) = 0$, so $' + ftRootFactorTex(r) + '$ is a factor.'));
+    } else {
+      solution.push(T('Since $P\\left(' + ftRatTex(r) + '\\right) \\ne 0$, the expression $' + ftRootFactorTex(r) + '$ is not a factor.'));
+    }
+  });
+  return Q('factest|' + g.P.join(',') + '|' + tests.map(ftRootKey).join(','), blocks, answers, solution);
+}
+const tFactorTest = {
+  id:'factor-test', strand:'P4', level:1, difficulty:1,
+  gen(){ return buildFactorTestQuestion(); }
+};
+
+/* ---------- black: fully factorise a cubic ---------- */
+function buildFactorFullyQuestion(){
+  const p1 = ftCubicFromKind('monic');
+  const p2 = ftCubicFromKind(pick(['nonmonic','repeated','cube','nonmonic']));
+  const blocks = [
+    T('Fully factorise each cubic polynomial.'),
+    T('(i)  $' + pdivPolyTex(p1.P) + '$'),
+    T('(ii)  $' + pdivPolyTex(p2.P) + '$')
+  ];
+  const answers = [
+    { text:'(i) $' + ftFactorProductTex(p1.roots) + '$' },
+    { text:'(ii) $' + ftFactorProductTex(p2.roots) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(g, i){
+    ftFactorisationSolution(g, ['(i) ','(ii) '][i], 'f').forEach(function(line){ solution.push(line); });
+  });
+  return Q('facfull|' + p1.P.join(',') + '~' + p2.P.join(','), blocks, answers, solution);
+}
+const tFactorFully = {
+  id:'factor-fully-factorise', strand:'P4', level:1, difficulty:1,
+  gen(){ return buildFactorFullyQuestion(); }
+};
+
+/* ---------- black: solve cubic equations ---------- */
+function ftLeadingConstTex(P){
+  const a = P[3], d = P[0];
+  let s = a === 1 ? 'x^{3}' : (a === -1 ? MINUS + 'x^{3}' : nStr(a) + 'x^{3}');
+  if (d) s += d > 0 ? ' + ' + d : ' ' + MINUS + ' ' + Math.abs(d);
+  return s;
+}
+function ftRearrangeTex(P){
+  return {
+    lhs: ftLeadingConstTex(P),
+    rhs: pdivPolyTex([0, -P[1], -P[2]])
+  };
+}
+function ftSolveSolution(g, label, intro){
+  const lines = [];
+  lines.push(T((label || '') + intro));
+  ftFactorisationSolution(g, '', 'f').forEach(function(line){ lines.push(line); });
+  lines.push(T('Hence the solutions are $' + ftRootListTex(g.roots) + '$.'));
+  return lines;
+}
+function buildFactorSolveQuestion(){
+  const p1 = ftCubicFromKind('monic');
+  let p2 = null;
+  for (let t = 0; t < 100 && !p2; t++){
+    const cand = ftCubicFromKind('monic');
+    if (cand.P[1] !== 0 && cand.P[2] !== 0) p2 = cand;
+  }
+  if (!p2) p2 = ftCubicFromKind('monic');
+  const eq = ftRearrangeTex(p2.P);
+  const blocks = [
+    T('Solve each cubic equation.'),
+    T('(i)  $' + pdivPolyTex(p1.P) + ' = 0$'),
+    T('(ii)  $' + eq.lhs + ' = ' + eq.rhs + '$')
+  ];
+  const answers = [
+    { text:'(i) $' + ftRootListTex(p1.roots) + '$' },
+    { text:'(ii) $' + ftRootListTex(p2.roots) + '$' }
+  ];
+  const solution = [];
+  ftSolveSolution(p1, '(i) ', 'Take $f(x) = ' + pdivPolyTex(p1.P) + '$, so we solve $f(x) = 0$.').forEach(function(line){ solution.push(line); });
+  const moved = eq.lhs + ' ' + MINUS + ' \\left(' + eq.rhs + '\\right) = 0';
+  const sol2 = [];
+  sol2.push(T('(ii) Rearrange the equation by subtracting the right-hand side from both sides:'));
+  sol2.push(T('$' + moved + '$, that is $' + pdivPolyTex(p2.P) + ' = 0$.'));
+  ftFactorisationSolution(p2, '', 'f').forEach(function(line){ sol2.push(line); });
+  sol2.push(T('Hence the solutions are $' + ftRootListTex(p2.roots) + '$.'));
+  sol2.forEach(function(line){ solution.push(line); });
+  return Q('facslv|' + p1.P.join(',') + '~' + p2.P.join(','), blocks, answers, solution);
+}
+const tFactorSolve = {
+  id:'factor-solve-cubic', strand:'P4', level:1, difficulty:1,
+  gen(){ return buildFactorSolveQuestion(); }
+};
+
+/* ---------- green: show a factor, then factorise and solve ---------- */
+function buildFactorShowSolveQuestion(){
+  const g = ftCubicFromKind(pick(['monic','repeated','monic']));
+  const r = g.intRoot;
+  const blocks = [
+    T('(a) Show that $' + ftRootFactorTex(r) + '$ is a factor of $p(x) = ' + pdivPolyTex(g.P) + '$.'),
+    T('(b) Hence express $p(x)$ as the product of three linear factors and solve $p(x) = 0$.')
+  ];
+  const answers = [
+    { text:'(a) $p\\left(' + ftRatTex(r) + '\\right) = 0$' },
+    { text:'(b) $p(x) = ' + ftFactorProductTex(g.roots) + '$; $' + ftRootListTex(g.roots) + '$' }
+  ];
+  const solution = [];
+  const sub = ftSubstitutionLines(g.P, r, '(a) ', 'p');
+  sub.lines.forEach(function(line){ solution.push(line); });
+  solution.push(T('Since $p\\left(' + ftRatTex(r) + '\\right) = 0$, the factor theorem shows that $' + ftRootFactorTex(r) + '$ is a factor.'));
+  solution.push(T('(b) Divide $p(x)$ by $' + ftRootFactorTex(r) + '$.'));
+  ftDivisionLines(g, 'p').lines.forEach(function(line){ solution.push(line); });
+  solution.push(T('Hence $p(x) = ' + ftFactorProductTex(g.roots) + '$, and the solutions of $p(x) = 0$ are $' + ftRootListTex(g.roots) + '$.'));
+  return Q('facshow|' + g.P.join(',') + '|' + ftRootKey(r), blocks, answers, solution);
+}
+const tFactorShowSolve = {
+  id:'factor-show-solve', strand:'P4', level:2, difficulty:2,
+  gen(){ return buildFactorShowSolveQuestion(); }
+};
+
+/* ---------- green: one real root from an irreducible quadratic ---------- */
+function ftCubicOneRealRoot(){
+  for (let t = 0; t < 300; t++){
+    const r = pick(ftIntegerRoots());
+    const B = ri(-4, 4);
+    let C = 0;
+    do { C = ri(1, 13); } while (B*B - 4*C >= 0);
+    const quad = [C, B, 1];
+    if (pdivMaxCoef(quad) > 20) continue;
+    const P = pdivMul([-r.n, 1], quad);
+    if (pdivDeg(P) !== 3) continue;
+    if (pdivMaxCoef(P) > 90) continue;
+    return { r: r, B: B, C: C, quad: quad, P: P };
+  }
+  const r = { n:2, d:1 }, B = 2, C = 5;
+  return { r: r, B: B, C: C, quad: [C,B,1], P: pdivMul([-r.n,1],[C,B,1]) };
+}
+function buildFactorOneRootQuestion(){
+  const g = ftCubicOneRealRoot();
+  const r = g.r;
+  const blocks = [
+    T('(a) Show that $' + ftRootFactorTex(r) + '$ is a factor of $p(x) = ' + pdivPolyTex(g.P) + '$.'),
+    T('(b) Hence show that $p(x) = 0$ has only one real root.')
+  ];
+  const answers = [
+    { text:'(a) $p\\left(' + ftRatTex(r) + '\\right) = 0$' },
+    { text:'(b) Only real root $x = ' + ftRatTex(r) + '$' }
+  ];
+  const solution = [];
+  ftSubstitutionLines(g.P, r, '(a) ', 'p').lines.forEach(function(line){ solution.push(line); });
+  solution.push(T('Since $p\\left(' + ftRatTex(r) + '\\right) = 0$, the factor theorem shows that $' + ftRootFactorTex(r) + '$ is a factor.'));
+  solution.push(T('(b) Divide $p(x)$ by $' + ftRootFactorTex(r) + '$:'));
+  pdivWorking(g.P, [-r.n, 1]).lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('So $p(x) = ' + pdivRootFactorTex(r.n) + '\\left(' + pdivPolyTex(g.quad) + '\\right)$.'));
+  solution.push(T('For $p(x) = 0$, either $x = ' + ftRatTex(r) + '$ or $' + pdivPolyTex(g.quad) + ' = 0$.'));
+  solution.push(T('The discriminant of the quadratic is $\\Delta = (' + nStr(g.B) + ')^{2} ' + MINUS + ' 4(1)(' + g.C + ') = ' + nStr(g.B*g.B - 4*g.C) + ' < 0$.'));
+  solution.push(T('A negative discriminant means the quadratic has no real roots, so $x = ' + ftRatTex(r) + '$ is the only real root of $p(x) = 0$.'));
+  return Q('faconeroot|' + g.P.join(','), blocks, answers, solution);
+}
+const tFactorOneRoot = {
+  id:'factor-one-real-root', strand:'P4', level:2, difficulty:2,
+  gen(){ return buildFactorOneRootQuestion(); }
+};
+
+/* ---------- green: recover two unknown coefficients ---------- */
+function ftLinearInTex(coef, v){
+  if (coef === 1) return v;
+  if (coef === -1) return MINUS + v;
+  return nStr(coef) + v;
+}
+function ftCDEquationTex(r, K){
+  return ftLinearInTex(r, 'c') + ' + d = ' + nStr(K);
+}
+function ftMakeUnknownsA(){
+  for (let t = 0; t < 300; t++){
+    const roots = shuffle(ftIntegerRoots()).slice(0, 3);
+    const P = ftMulFactors(roots);
+    if (P[3] !== 1) continue;
+    if (P[2] === 0) continue;
+    if (pdivMaxCoef(P) > 60) continue;
+    const r1 = roots[0], r2 = roots[1];
+    if (r1.n === 0 || r2.n === 0) continue;
+    return { roots: roots, P: P, A: P[2], c: P[1], d: P[0], r1: r1, r2: r2 };
+  }
+  const roots = [{n:1,d:1},{n:-2,d:1},{n:3,d:1}];
+  const P = ftMulFactors(roots);
+  return { roots: roots, P: P, A: P[2], c: P[1], d: P[0], r1: roots[0], r2: roots[1] };
+}
+function buildFactorUnknownsA(){
+  const g = ftMakeUnknownsA();
+  const r1 = g.r1.n, r2 = g.r2.n, A = g.A;
+  const K1 = -(r1*r1*r1 + A*r1*r1);
+  const K2 = -(r2*r2*r2 + A*r2*r2);
+  const c = g.c, d = g.d;
+  const blocks = [
+    T('The polynomial $x^{3}' + pdivTermTex(A, 2, 'x', false) + ' + cx + d$ has factors $' + ftRootFactorTex(g.r1) + '$ and $' + ftRootFactorTex(g.r2) + '$.'),
+    T('Find the values of $c$ and $d$.')
+  ];
+  const answers = [
+    { text:'$c = ' + nStr(c) + '$, $d = ' + nStr(d) + '$' }
+  ];
+  const x2Term1 = ftSignedTermTex(A, '\\left(' + nStr(r1) + '\\right)^{2}', false);
+  const x2Term2 = ftSignedTermTex(A, '\\left(' + nStr(r2) + '\\right)^{2}', false);
+  const solution = [
+    T('By the factor theorem, $p\\left(' + nStr(r1) + '\\right) = 0$ and $p\\left(' + nStr(r2) + '\\right) = 0$.'),
+    T('At $x = ' + nStr(r1) + '$: $' + nStr(r1*r1*r1) + x2Term1 + ftSignedTermTex(r1, 'c', false) + ' + d = 0$, so $' + ftCDEquationTex(r1, K1) + '$.'),
+    T('At $x = ' + nStr(r2) + '$: $' + nStr(r2*r2*r2) + x2Term2 + ftSignedTermTex(r2, 'c', false) + ' + d = 0$, so $' + ftCDEquationTex(r2, K2) + '$.'),
+    T('Subtract the second equation from the first: $' + ftParenDifferenceTex(r1, r2) + 'c = ' + ftDifferenceTex(K1, K2) + '$, so $c = ' + nStr(c) + '$.'),
+    T('Substitute back: $' + ftCDEquationTex(r1, K1) + '$, so $d = ' + nStr(d) + '$.'),
+    T('Therefore $c = ' + nStr(c) + '$ and $d = ' + nStr(d) + '$.')
+  ];
+  return Q('facunkA|' + g.P.join(','), blocks, answers, solution);
+}
+function ftMakeUnknownsB(){
+  for (let t = 0; t < 300; t++){
+    const roots = shuffle(ftIntegerRoots()).slice(0, 3);
+    const P = ftMulFactors(roots);
+    if (P[3] !== 1) continue;
+    if (P[0] === 0) continue;
+    if (pdivMaxCoef(P) > 60) continue;
+    const r1 = roots[0], r2 = roots[1], r3 = roots[2];
+    if (r1.n === 0 || r2.n === 0) continue;
+    return { roots: roots, P: P, a: P[2], b: P[1], k: P[0], r1: r1, r2: r2, r3: r3 };
+  }
+  const roots = [{n:1,d:1},{n:-2,d:1},{n:3,d:1}];
+  const P = ftMulFactors(roots);
+  return { roots: roots, P: P, a: P[2], b: P[1], k: P[0], r1: roots[0], r2: roots[1], r3: roots[2] };
+}
+function buildFactorUnknownsB(){
+  const g = ftMakeUnknownsB();
+  const r1 = g.r1.n, r2 = g.r2.n, k = g.k, a = g.a, b = g.b;
+  const K1 = -(r1*r1*r1 + k);
+  const K2 = -(r2*r2*r2 + k);
+  const L1 = K1 / r1, L2 = K2 / r2;
+  const blocks = [
+    T('The polynomial $f(x) = x^{3} + ax^{2} + bx' + pdivTermTex(k, 0, 'x', false) + '$ has factors $' + ftRootFactorTex(g.r1) + '$ and $' + ftRootFactorTex(g.r2) + '$.'),
+    T('(a) Find the values of $a$ and $b$.'),
+    T('(b) Find the remaining factor of $f(x)$.')
+  ];
+  const answers = [
+    { text:'(a) $a = ' + nStr(a) + '$, $b = ' + nStr(b) + '$' },
+    { text:'(b) $' + ftRootFactorTex(g.r3) + '$' }
+  ];
+  const eq1 = ftSignedSumTex([{ coef:r1*r1, body:'a' }, { coef:r1, body:'b' }]) + ' = ' + nStr(K1);
+  const eq2 = ftSignedSumTex([{ coef:r2*r2, body:'a' }, { coef:r2, body:'b' }]) + ' = ' + nStr(K2);
+  const solution = [
+    T('(a) By the factor theorem, $f\\left(' + nStr(r1) + '\\right) = 0$ and $f\\left(' + nStr(r2) + '\\right) = 0$.'),
+    T('At $x = ' + nStr(r1) + '$: $' + nStr(r1*r1*r1) + ftSignedTermTex(r1*r1, 'a', false) + ftSignedTermTex(r1, 'b', false) + pdivTermTex(k, 0, 'x', false) + ' = 0$, so $' + eq1 + '$.'),
+    T('At $x = ' + nStr(r2) + '$: $' + nStr(r2*r2*r2) + ftSignedTermTex(r2*r2, 'a', false) + ftSignedTermTex(r2, 'b', false) + pdivTermTex(k, 0, 'x', false) + ' = 0$, so $' + eq2 + '$.'),
+    T('Divide the first equation by $' + nStr(r1) + '$ and the second by $' + nStr(r2) + '$:'),
+    T('$' + ftSignedSumTex([{ coef:r1, body:'a' }, { coef:1, body:'b' }]) + ' = ' + nStr(L1) + '$ and $' + ftSignedSumTex([{ coef:r2, body:'a' }, { coef:1, body:'b' }]) + ' = ' + nStr(L2) + '$.'),
+    T('Subtracting gives $' + ftParenDifferenceTex(r1, r2) + 'a = ' + ftDifferenceTex(L1, L2) + '$, so $a = ' + nStr(a) + '$.'),
+    T('Then $b = ' + nStr(L1) + ' ' + MINUS + ' \\left(' + nStr(r1) + '\\right)\\left(' + nStr(a) + '\\right) = ' + nStr(b) + '$.'),
+    T('(b) Now $f(x) = ' + pdivPolyTex(g.P) + '$. Divide by $' + ftRootFactorTex(g.r1) + '$:'),
+    T('The result is $f(x) = ' + ftRootFactorTex(g.r1) + ftFactorProductTex([g.r2,g.r3]) + '$, so the remaining factor is $' + ftRootFactorTex(g.r3) + '$.')
+  ];
+  return Q('facunkB|' + g.P.join(','), blocks, answers, solution);
+}
+function buildFactorUnknownsQuestion(){
+  return pick([buildFactorUnknownsA, buildFactorUnknownsB])();
+}
+const tFactorUnknowns = {
+  id:'factor-unknown-coefficients', strand:'P4', level:2, difficulty:2,
+  gen(){ return buildFactorUnknownsQuestion(); }
+};
+
+/* ---------- blue: a linear factor containing a parameter ---------- */
+function ftPerfectSquare(n){
+  if (n < 0) return -1;
+  const s = Math.round(Math.sqrt(n));
+  return s*s === n ? s : -1;
+}
+function ftLinKTex(a, b){
+  if (b === 0) return nStr(a);
+  const coef = (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'k';
+  if (a === 0) return (b < 0 ? MINUS : '') + coef;
+  return nStr(a) + (b > 0 ? ' + ' + coef : ' ' + MINUS + ' ' + coef);
+}
+function ftParamFactorTex(c){
+  if (c === 0) return '(x ' + MINUS + ' k)';
+  if (c > 0) return '(x ' + MINUS + ' k ' + MINUS + ' ' + c + ')';
+  return '(x ' + MINUS + ' k + ' + Math.abs(c) + ')';
+}
+function ftParamRootExprTex(c){
+  if (c === 0) return 'k';
+  return c > 0 ? 'k + ' + c : 'k ' + MINUS + ' ' + Math.abs(c);
+}
+function ftParamXTermTex(g){
+  if (g.B0 === 0 && g.B1 === 0) return '';
+  if (g.B0 === 0) return ftSignedTermTex(g.B1, 'kx', false);
+  if (g.B1 === 0) return ftSignedTermTex(g.B0, 'x', false);
+  return ' + \\left(' + ftLinKTex(g.B0, g.B1) + '\\right)x';
+}
+function ftParamConstTermTex(g){
+  if (g.C0 === 0 && g.C1 === 0) return '';
+  if (g.C0 === 0) return ftSignedTermTex(g.C1, 'k', false);
+  if (g.C1 === 0) return ftSignedTermTex(g.C0, '', false);
+  return ' + \\left(' + ftLinKTex(g.C0, g.C1) + '\\right)';
+}
+function ftParamPolyTex(g){
+  return 'x^{2}' + ftParamXTermTex(g) + ftParamConstTermTex(g);
+}
+function ftParamSubstitutionTex(g, rootExpr){
+  let s = '\\left(' + rootExpr + '\\right)^{2}';
+  if (g.B0 === 0 && g.B1 !== 0)
+    s += ftSignedTermTex(g.B1, 'k\\left(' + rootExpr + '\\right)', false);
+  else if (g.B1 === 0 && g.B0 !== 0)
+    s += ftSignedTermTex(g.B0, '\\left(' + rootExpr + '\\right)', false);
+  else if (g.B0 !== 0 || g.B1 !== 0)
+    s += ' + \\left(' + ftLinKTex(g.B0, g.B1) + '\\right)\\left(' + rootExpr + '\\right)';
+  s += ftParamConstTermTex(g);
+  return s;
+}
+function ftKFactorTex(r){
+  if (r.n === 0) return 'k';
+  if (r.d === 1){
+    return r.n > 0 ? '\\left(k ' + MINUS + ' ' + r.n + '\\right)'
+                   : '\\left(k + ' + Math.abs(r.n) + '\\right)';
+  }
+  return '\\left(k ' + (r.n > 0 ? MINUS : '+') + ' ' + ftRatTex({ n: Math.abs(r.n), d: r.d }) + '\\right)';
+}
+function ftMakeParamProblem(){
+  for (let t = 0; t < 5000; t++){
+    const B1 = pick([-2,-1,0,1,2]);
+    const B0 = ri(-8, 8);
+    const C1 = ri(-8, 8);
+    const C0 = ri(-8, 8);
+    const c = ri(-2, 2);
+    if (Math.abs(B0) + Math.abs(B1) + Math.abs(C0) + Math.abs(C1) < 3) continue;
+    const A = 1 + B1;
+    const B = 2*c + B0 + B1*c + C1;
+    const C = c*c + B0*c + C0;
+    if (A === 0 && B === 0) continue;
+    if (C === 0) continue;
+    let roots;
+    if (A === 0){
+      roots = [ftReduce(-C, B)];
+    } else {
+      const disc = B*B - 4*A*C;
+      if (disc <= 0) continue;
+      const s = ftPerfectSquare(disc);
+      if (s < 0) continue;
+      roots = [ftReduce(-B + s, 2*A), ftReduce(-B - s, 2*A)];
+      if (roots[0].n === roots[1].n && roots[0].d === roots[1].d) continue;
+    }
+    if (roots.some(function(r){ return Math.abs(r.n) > 20 || r.d > 6; })) continue;
+    return { B0:B0, B1:B1, C0:C0, C1:C1, c:c, A:A, B:B, C:C, roots:roots };
+  }
+  return { B0:0, B1:1, C0:8, C1:-8, c:0, A:2, B:-8, C:8, roots:[{n:1,d:1},{n:3,d:1}] };
+}
+function buildFactorParamQuestion(){
+  const g = ftMakeParamProblem();
+  const blocks = [
+    T('The polynomial $' + ftParamPolyTex(g) + '$ has $' + ftParamFactorTex(g.c) + '$ as a factor.'),
+    T('Find the possible values of $k$.')
+  ];
+  const answers = [
+    { text:'$k = ' + ftUniqueRoots(g.roots).map(ftRatTex).join('$ or $k = ') + '$' }
+  ];
+  const rootExpr = ftParamRootExprTex(g.c);
+  const solution = [
+    T('Substitute $x = ' + rootExpr + '$ into the polynomial. Since $x = ' + rootExpr + '$ makes the given factor zero, the factor theorem requires the polynomial to equal $0$ there.'),
+    T('$' + ftParamSubstitutionTex(g, rootExpr) + ' = 0$.'),
+    T('Expanding each bracket and collecting like terms gives $' + pdivPolyTex([g.C, g.B, g.A], 'k') + ' = 0$.')
+  ];
+  if (g.A === 0){
+    solution.push(T('This is linear in $k$, so $k = ' + ftRatTex(g.roots[0]) + '$.'));
+  } else {
+    const factorised = (g.A === 1 ? '' : (g.A === -1 ? MINUS : nStr(g.A))) +
+      ftKFactorTex(g.roots[0]) + ftKFactorTex(g.roots[1]);
+    solution.push(T('Factorising: $' + pdivPolyTex([g.C, g.B, g.A], 'k') + ' = ' + factorised + ' = 0$.'));
+    solution.push(T('Hence $k = ' + ftUniqueRoots(g.roots).map(ftRatTex).join('$ or $k = ') + '$.'));
+  }
+  return Q('facparam|' + [g.B0,g.B1,g.C0,g.C1,g.c].join(','), blocks, answers, solution);
+}
+const tFactorParam = {
+  id:'factor-parameter', strand:'P4', level:3, difficulty:3,
+  gen(){ return buildFactorParamQuestion(); }
+};
+
+/* ---------- red: a quadratic factor of a cubic ---------- */
+function ftMakeQuadCubic(){
+  for (let t = 0; t < 300; t++){
+    const roots = shuffle(ftIntegerRoots()).slice(0, 2);
+    const r1 = roots[0], r2 = roots[1];
+    const m = pick([1,2,3]);
+    const n = pdivNz(-6, 6);
+    const Q = [r1.n*r2.n, -(r1.n + r2.n), 1];
+    const C = pdivMul(Q, [n, m]);
+    if (C[3] !== m) continue;
+    if (C[2] === 0 || C[1] === 0 || C[0] === 0) continue;
+    if (pdivMaxCoef(C) > 80) continue;
+    return { r1: r1, r2: r2, Q: Q, m: m, n: n, C: C };
+  }
+  const Q = [6, -5, 1], m = 2, n = -5;
+  const C = pdivMul(Q, [n, m]);
+  return { r1:{n:2,d:1}, r2:{n:3,d:1}, Q:Q, m:m, n:n, C:C };
+}
+function buildFactorQuadCubicQuestion(){
+  const g = ftMakeQuadCubic();
+  const lead = g.m === 1 ? 'x^{3}' : (g.m === -1 ? MINUS + 'x^{3}' : nStr(g.m) + 'x^{3}');
+  const cubic = lead + pdivTermTex(g.C[2], 2, 'x', false) + ' + ax + b';
+  const blocks = [
+    T('$' + pdivPolyTex(g.Q) + '$ is a factor of $' + cubic + '$.'),
+    T('(a) Find the values of $a$ and $b$.'),
+    T('(b) Hence fully factorise the cubic.')
+  ];
+  const answers = [
+    { text:'(a) $a = ' + nStr(g.C[1]) + '$, $b = ' + nStr(g.C[0]) + '$' },
+    { text:'(b) $' + ftRootFactorTex(g.r1) + ftRootFactorTex(g.r2) + pdivLinearTex([g.n, g.m], true) + '$' }
+  ];
+  const p = g.Q[1], q = g.Q[0];
+  const nVal = g.C[2] - p*g.m;
+  const leadTex = g.m === 1 ? 'x^{3}' : (g.m === -1 ? MINUS + 'x^{3}' : nStr(g.m) + 'x^{3}');
+  const otherTex = g.m === 1 ? 'x + n' : (g.m === -1 ? MINUS + 'x + n' : nStr(g.m) + 'x + n');
+  const mBody = g.m === 1 ? '' : '\\left(' + nStr(g.m) + '\\right)';
+  const x2Offset = p*g.m;
+  const x2Expr = x2Offset === 0 ? 'n' : 'n' + ftSignedTermTex(x2Offset, '', false);
+  const aExpr = ftSignedSumTex([{ coef:p, body:'\\left(' + nStr(nVal) + '\\right)' }, { coef:q, body:mBody }]);
+  const bExpr = ftSignedTermTex(q, '\\left(' + nStr(nVal) + '\\right)', true);
+  const solution = [
+    T('(a) The quadratic factor has leading term $x^{2}$ and the cubic has leading term $' + leadTex + '$, so the other factor must be of the form $' + otherTex + '$.'),
+    T('Expand $\\left(' + pdivPolyTex(g.Q) + '\\right)\\left(' + otherTex + '\\right)$: the $x^{2}$ coefficient is $' + x2Expr + '$.'),
+    T('Comparing with the given $x^{2}$ coefficient: $' + x2Expr + ' = ' + nStr(g.C[2]) + '$, so $n = ' + nStr(nVal) + '$.'),
+    T('Now compare the remaining coefficients:'),
+    T('$a = ' + aExpr + ' = ' + nStr(g.C[1]) + '$, and $b = ' + bExpr + ' = ' + nStr(g.C[0]) + '$.'),
+    T('(b) The cubic is $\\left(' + pdivPolyTex(g.Q) + '\\right)' + pdivLinearTex([g.n, g.m], true) + '$ with $' + pdivPolyTex(g.Q) + ' = ' + ftRootFactorTex(g.r1) + ftRootFactorTex(g.r2) + '$.'),
+    T('Hence the cubic factorises as $' + ftRootFactorTex(g.r1) + ftRootFactorTex(g.r2) + pdivLinearTex([g.n, g.m], true) + '$.')
+  ];
+  return Q('facquadcub|' + g.C.join(','), blocks, answers, solution);
+}
+const tFactorQuadCubic = {
+  id:'factor-quadratic-in-cubic', strand:'P4', level:4, difficulty:4,
+  gen(){ return buildFactorQuadCubicQuestion(); }
+};
+
+/* ---------- blue original angle: rebuild a cubic from its graph ---------- */
+function ftCurveProductTex(roots){
+  if (roots.length === 3 && roots[0].n === roots[1].n && roots[0].d === roots[1].d){
+    return ftRootFactorTex(roots[0]) + '^{2}' + ftRootFactorTex(roots[2]);
+  }
+  return ftFactorProductTex(roots);
+}
+function ftDiffTex(x, r){
+  const rs = r < 0 ? '\\left(' + nStr(r) + '\\right)' : nStr(r);
+  return '\\left(' + nStr(x) + ' ' + MINUS + ' ' + rs + '\\right)';
+}
+function ftCurveEvalExpr(roots, x){
+  if (roots.length === 3 && roots[0].n === roots[1].n && roots[0].d === roots[1].d)
+    return ftDiffTex(x, roots[0].n) + '^{2}' + ftDiffTex(x, roots[2].n);
+  return roots.map(function(r){ return ftDiffTex(x, r.n); }).join('');
+}
+function ftCoefKTex(c){
+  if (c === 1) return 'k';
+  if (c === -1) return MINUS + 'k';
+  return nStr(c) + 'k';
+}
+function ftMakeGraphProblem(){
+  for (let t = 0; t < 300; t++){
+    const variant = pick(['three','touch']);
+    let roots, k;
+    if (variant === 'three'){
+      roots = shuffle(ftIntegerRoots()).slice(0, 3);
+      k = pick([1, -1, 2, -2]);
+    } else {
+      const pool = shuffle(ftIntegerRoots());
+      const a = pool[0], b = pool[1];
+      if (a.n === 0 || b.n === 0) continue;
+      roots = [a, a, b];
+      k = pick([1, -1, 2]);
+    }
+    if (roots.some(function(r){ return r.n === 0; })) continue;
+    const P = ftMulFactors(roots);
+    let x0 = null;
+    for (let u = 0; u < 60; u++){
+      const cand = ri(-4, 4);
+      if (cand === 0) continue;
+      if (roots.some(function(r){ return r.d === 1 && r.n === cand; })) continue;
+      x0 = cand; break;
+    }
+    if (x0 === null) continue;
+    const y0 = k * pdivEval(P, x0);
+    if (y0 === 0 || Math.abs(y0) > 220) continue;
+    return { variant: variant, roots: roots, k: k, P: P, x0: x0, y0: y0 };
+  }
+  const roots = [{n:1,d:1},{n:2,d:1},{n:4,d:1}];
+  return { variant:'three', roots:roots, k:2, P:ftMulFactors(roots), x0:0, y0:16 };
+}
+function buildFactorGraphQuestion(){
+  const g = ftMakeGraphProblem();
+  const distinct = ftUniqueRoots(g.roots);
+  const blocks = [];
+  const pointTex = '\\left(' + nStr(g.x0) + ', ' + nStr(g.y0) + '\\right)';
+  if (g.variant === 'three'){
+    blocks.push(T('The curve $y = f(x)$ is a cubic with $x$-intercepts at $x = ' + ftRatTex(distinct[0]) + '$, $x = ' + ftRatTex(distinct[1]) + '$ and $x = ' + ftRatTex(distinct[2]) + '$, and it passes through $' + pointTex + '$.'));
+  } else {
+    blocks.push(T('The curve $y = f(x)$ is a cubic that touches the $x$-axis at $x = ' + ftRatTex(distinct[0]) + '$ and crosses it at $x = ' + ftRatTex(distinct[1]) + '$. It passes through $' + pointTex + '$.'));
+  }
+  blocks.push(T('(a) Find $f(x)$ in factorised form.'));
+  blocks.push(T('(b) Find the $y$-intercept of the curve.'));
+  const scale = g.k === 1 ? '' : (g.k === -1 ? MINUS : nStr(g.k));
+  const yInt = g.k * pdivEval(g.P, 0);
+  const product = pdivEval(g.P, g.x0);
+  const answers = [
+    { text:'(a) $f(x) = ' + scale + ftCurveProductTex(g.roots) + '$' },
+    { text:'(b) $\\left(0, ' + nStr(yInt) + '\\right)$' }
+  ];
+  const solution = [];
+  if (g.variant === 'three'){
+    solution.push(T('A cubic with these three $x$-intercepts has equation $f(x) = k' + ftCurveProductTex(g.roots) + '$ for some constant $k$.'));
+  } else {
+    solution.push(T('A cubic that touches the $x$-axis at $x = ' + ftRatTex(distinct[0]) + '$ has a repeated factor, and it crosses at $x = ' + ftRatTex(distinct[1]) + '$. Hence $f(x) = k' + ftCurveProductTex(g.roots) + '$ for some constant $k$.'));
+  }
+  solution.push(T('Substitute the given point $' + pointTex + '$:'));
+  solution.push(T('$' + nStr(g.y0) + ' = k' + ftCurveEvalExpr(g.roots, g.x0) + ' = ' + ftCoefKTex(product) + '$.'));
+  solution.push(T('So $' + ftCoefKTex(product) + ' = ' + nStr(g.y0) + '$, giving $k = ' + nStr(g.k) + '$.'));
+  solution.push(T('Hence $f(x) = ' + scale + ftCurveProductTex(g.roots) + '$.'));
+  solution.push(T('(b) The $y$-intercept is found by setting $x = 0$: $f(0) = ' + scale + ftCurveEvalExpr(g.roots, 0) + ' = ' + nStr(yInt) + '$.'));
+  solution.push(T('So the $y$-intercept is $\\left(0, ' + nStr(yInt) + '\\right)$.'));
+  return Q('facgraph|' + g.roots.map(ftRootKey).join(',') + '|' + g.k + '|' + g.x0, blocks, answers, solution);
+}
+const tFactorGraph = {
+  id:'factor-graph-reconstruct', strand:'P4', level:3, difficulty:3,
+  gen(){ return buildFactorGraphQuestion(); }
+};
+
+/* ============================================================
+   SHOW A FACTOR, FACTORISE AND SKETCH; REVERSED-BRACKET SKETCHES;
+   GRAPH TO EXPANDED EQUATION; QUARTIC DIFFERENCE OF SQUARES;
+   REPEATED-ROOT CURVES AND SOLUTION COUNTS
+   (green and blue badges)
+   ------------------------------------------------------------
+   This block mirrors the standard AS exercise of showing a
+   linear factor of a cubic, factorising it completely and
+   sketching its curve, and then extends the same ideas. Every
+   curve is generated exactly from its factorised form, so the
+   sketch in the worked solution matches the equation and the
+   intercepts stated in the answer.
+   ============================================================ */
+
+function ftRootsToFactors(roots){
+  return roots.map(function(r){
+    return { b: r.d, c: -r.n, mult: r.mult || 1 };
+  });
+}
+function ftSketchPart(roots, a){
+  return partFromFactors(ftRootsToFactors(roots), a || 1);
+}
+
+/* ---------- green: show a factor, factorise fully, then sketch ---------- */
+function ftMakeShowSketchCubic(kind){
+  for (let t = 0; t < 800; t++){
+    let roots;
+    if (kind === 'monic'){
+      roots = shuffle(ftIntegerRoots()).slice(0, 3)
+        .map(function(r){ return { n:r.n, d:1 }; });
+    } else {
+      const ints = shuffle(ftIntegerRoots());
+      const half = pick([{ n:-3, d:2 }, { n:-1, d:2 }, { n:1, d:2 }, { n:3, d:2 }]);
+      roots = [{ n:ints[0].n, d:1 }, { n:ints[1].n, d:1 }, half];
+    }
+    const keys = roots.map(ftRootKey);
+    if (new Set(keys).size !== roots.length) continue;
+    const intRoots = roots.filter(function(r){ return r.d === 1; });
+    if (!intRoots.length) continue;
+    const show = intRoots[0];
+    if (show.n === 0) continue;
+    const lead = roots.reduce(function(m, r){ return m * r.d; }, 1);
+    if (kind === 'monic' && lead !== 1) continue;
+    if (kind !== 'monic' && (lead < 2 || lead > 6)) continue;
+    const P = ftMulFactors(roots);
+    if (pdivMaxCoef(P) > 90) continue;
+    if (Math.abs(P[0]) < 1) continue;
+    return { roots: roots, show: { n:show.n, d:1 }, P: P };
+  }
+  const roots = [{ n:2, d:1 }, { n:-1, d:2 }, { n:1, d:1 }];
+  return { roots: roots, show: { n:2, d:1 }, P: ftMulFactors(roots) };
+}
+function buildFactorShowSketchQuestion(){
+  const g = ftMakeShowSketchCubic(pick(['monic','nonmonic','nonmonic']));
+  const part = ftSketchPart(g.roots, 1);
+  const blocks = [
+    T('(a) Show that $' + ftRootFactorTex(g.show) + '$ is a factor of $f(x) = ' + pdivPolyTex(g.P) + '$.'),
+    T('(b) Hence factorise $f(x)$ fully.'),
+    T('(c) Sketch the graph of $y = f(x)$, labelling any points where the graph meets the axes.')
+  ];
+  const answers = [
+    { text:'(a) $f\\left(' + ftRatTex(g.show) + '\\right) = 0$, so by the factor theorem it is a factor' },
+    { text:'(b) $f(x) = ' + ftFactorProductTex(g.roots) + '$' },
+    { text:'(c) ' + sketchAnswerText(part) }
+  ];
+  const solution = [];
+  ftSubstitutionLines(g.P, g.show, '(a) ', 'f').lines.forEach(function(l){ solution.push(l); });
+  solution.push(T('Since $f\\left(' + ftRatTex(g.show) + '\\right) = 0$, the factor theorem shows that $' + ftRootFactorTex(g.show) + '$ is a factor of $f(x)$.'));
+  solution.push(T('(b) Divide $f(x)$ by $' + ftRootFactorTex(g.show) + '$ to find the quadratic factor.'));
+  ftDivisionLines({ P: g.P, intRoot: g.show, roots: g.roots }, 'f').lines.forEach(function(l){ solution.push(l); });
+  solution.push(T('So the complete factorisation is $f(x) = ' + ftFactorProductTex(g.roots) + '$.'));
+  sketchPartSolution(part, 'c').forEach(function(l){ solution.push(l); });
+  return Q('ftss|' + g.P.join(',') + '|' + ftRootKey(g.show), blocks, answers, solution);
+}
+const tFactorShowSketch = {
+  id:'factor-show-sketch', strand:'P4', level:2, difficulty:2,
+  gen(){ return buildFactorShowSketchQuestion(); }
+};
+
+/* ---------- green: sketch a cubic with a repeated and a reversed bracket ---------- */
+function reversedCubicPart(){
+  const q = ri(2, 4);
+  const p = ri(-3, 1);
+  const a = pick([1, 2, 3]);
+  const factors = [
+    { b: 1, c: -p, mult: 2 },
+    { b: -1, c: q, mult: 1, rev: true }
+  ];
+  const part = partFromFactors(factors, a);
+  return { part: part, p: p, q: q, a: a };
+}
+function buildSketchReversedCubicQuestion(){
+  const v = reversedCubicPart();
+  const part = v.part;
+  const blocks = [
+    T('Sketch the graph of $y = ' + part.eq + '$, labelling any points where the graph meets the axes.')
+  ];
+  const answers = [
+    { text: sketchAnswerText(part) }
+  ];
+  const solution = sketchPartSolution(part, '');
+  return Q('skrev|' + v.p + '|' + v.q + '|' + v.a, blocks, answers, solution);
+}
+const tSketchReversedCubic = {
+  id:'sketch-reversed-cubic', strand:'P4', level:2, difficulty:2,
+  gen(){ return buildSketchReversedCubicQuestion(); }
+};
+
+/* ---------- blue: read p, q, r, s from a pair of cubic graphs ---------- */
+function finishCoeffPart(factors, a, feat){
+  const co = factorsCo(factors, a);
+  const roots = rootsFromFactors(factors);
+  let ylab = (feat.ylab != null) ? feat.ylab : null;
+  let points = [];
+  if (feat.point){
+    const p = feat.point;
+    const lab = pointLabel(p.x, p.y);
+    const lw = textWidth(lab, 8, false);
+    points.push({ x:p.x, y:p.y, label: lab,
+      dx: p.x >= 0 ? -lw - 6 : 6, dy: p.y >= 0 ? -6 : 11 });
+  }
+  const spec = graphSpecFromPoly(co, { roots: roots, ylab: ylab, points: points, w:250, h:168 });
+  return { co: co, factors: factors, a: a, roots: roots, yint: co[0],
+    eq: factorsTex(factors, a), spec: spec, feat: feat };
+}
+function coeffGraphPart(kind){
+  for (let t = 0; t < 600; t++){
+    if (kind === 'touchYint'){
+      const rs = shuffle(ftIntegerRoots()).slice(0, 2);
+      const factors = [{ b:1, c:-rs[0].n, mult:2 }, { b:1, c:-rs[1].n, mult:1 }];
+      const a = pick([1, 2, -1, -2]);
+      const co = factorsCo(factors, a);
+      if (Math.abs(co[0]) < 6 || Math.abs(co[0]) > 120) continue;
+      if (pdivMaxCoef(co) > 90) continue;
+      return finishCoeffPart(factors, a, { ylab: co[0] });
+    }
+    if (kind === 'distinctYint'){
+      const rs = shuffle(ftIntegerRoots()).slice(0, 3);
+      const factors = rs.map(function(r){ return { b:1, c:-r.n, mult:1 }; });
+      const a = pick([1, 2, -1, -2]);
+      const co = factorsCo(factors, a);
+      if (Math.abs(co[0]) < 6 || Math.abs(co[0]) > 120) continue;
+      if (pdivMaxCoef(co) > 90) continue;
+      return finishCoeffPart(factors, a, { ylab: co[0] });
+    }
+    if (kind === 'originPoint'){
+      const r = pick([{ n:2, d:1 }, { n:3, d:1 }, { n:4, d:1 }]);
+      const factors = [{ b:1, c:0, mult:2 }, { b:1, c:-r.n, mult:1 }];
+      const a = pick([-1, -2, 1]);
+      const prod = factorsCo(factors, 1);
+      const cand = [-3, -2, -1, 1, 2, 3].filter(function(v){ return v !== r.n; });
+      const x0 = pick(cand);
+      const y0 = a * evalPoly(prod, x0);
+      if (Math.abs(y0) < 2 || Math.abs(y0) > 120) continue;
+      if (pdivMaxCoef(factorsCo(factors, a)) > 90) continue;
+      return finishCoeffPart(factors, a, { point: { x:x0, y:y0 } });
+    }
+    /* distinctPoint */
+    const rs = shuffle(ftIntegerRoots()).slice(0, 3);
+    const factors = rs.map(function(r){ return { b:1, c:-r.n, mult:1 }; });
+    const a = pick([1, 2, -1]);
+    const prod = factorsCo(factors, 1);
+    const cand = [-3, -2, -1, 1, 2, 3].filter(function(v){
+      return !rs.some(function(r){ return r.n === v; });
+    });
+    const x0 = pick(cand);
+    const y0 = a * evalPoly(prod, x0);
+    if (Math.abs(y0) < 3 || Math.abs(y0) > 130) continue;
+    if (pdivMaxCoef(factorsCo(factors, a)) > 90) continue;
+    return finishCoeffPart(factors, a, { point: { x:x0, y:y0 } });
+  }
+  const factors = [{ b:1, c:-3, mult:2 }, { b:1, c:2, mult:1 }];
+  return finishCoeffPart(factors, 2, { ylab: 36 });
+}
+function joinAnd(list){
+  if (list.length <= 1) return list.join('');
+  return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+}
+function coeffPartSolution(part, label){
+  const out = [];
+  const roots = part.roots;
+  const crosses = roots.filter(function(r){ return (r.mult % 2) !== 0; })
+    .map(function(r){ return '$x = ' + numLabel(r.x) + '$'; });
+  const touches = roots.filter(function(r){ return (r.mult % 2) === 0; })
+    .map(function(r){ return '$x = ' + numLabel(r.x) + '$'; });
+  const phrases = [];
+  if (crosses.length) phrases.push('crosses the axis at ' + joinAnd(crosses));
+  if (touches.length) phrases.push('touches the axis at ' + joinAnd(touches));
+  out.push(T('(' + label + ') From the graph the curve ' + joinAnd(phrases) + '.'));
+  out.push(T('So the equation has the form $y = a' + factorsTex(part.factors, 1) + '$.'));
+  const prodCo = factorsCo(part.factors, 1);
+  if (part.feat.ylab != null){
+    const prod0 = evalPoly(prodCo, 0);
+    out.push(T('The $y$-intercept is $' + numLabel(part.yint) + '$. Substitute $x = 0$: $' +
+      numLabel(part.yint) + ' = a \\times ' + numLabel(prod0) + '$, so $a = ' + numLabel(part.a) + '$.'));
+  } else {
+    const pt = part.feat.point;
+    const prodAt = evalPoly(prodCo, pt.x);
+    out.push(T('The curve passes through ' + pointLabel(pt.x, pt.y) + '. Substitute $x = ' + numLabel(pt.x) +
+      '$: $' + numLabel(pt.y) + ' = a \\times ' + numLabel(prodAt) + '$, so $a = ' + numLabel(part.a) + '$.'));
+  }
+  out.push(T('Hence $y = ' + part.eq + '$.'));
+  out.push(T('Expand the product: $' + factorsTex(part.factors, 1) + ' = ' + polyTex(prodCo) + '$.'));
+  if (part.a !== 1)
+    out.push(T('Multiply through by $' + numLabel(part.a) + '$: $y = ' + polyTex(part.co) + '$.'));
+  else
+    out.push(T('So $y = ' + polyTex(part.co) + '$.'));
+  out.push(T('Comparing with $y = px^{3} + qx^{2} + rx + s$ gives $p = ' + nStr(part.co[3]) +
+    '$, $q = ' + nStr(part.co[2]) + '$, $r = ' + nStr(part.co[1]) + '$, $s = ' + nStr(part.co[0]) + '$.'));
+  return out;
+}
+function buildGraphCoeffQuestion(){
+  const A = coeffGraphPart(pick(['touchYint','touchYint','distinctYint']));
+  const B = coeffGraphPart(pick(['originPoint','originPoint','distinctPoint']));
+  const blocks = [
+    T('These two graphs have equations of the form $y = px^{3} + qx^{2} + rx + s$. Find the values of $p$, $q$, $r$ and $s$ for each graph.'),
+    T('(a)'), { type:'graph', spec: A.spec },
+    T('(b)'), { type:'graph', spec: B.spec }
+  ];
+  const answers = [
+    { text:'(a) $p = ' + nStr(A.co[3]) + '$, $q = ' + nStr(A.co[2]) + '$, $r = ' + nStr(A.co[1]) + '$, $s = ' + nStr(A.co[0]) + '$' },
+    { text:'(b) $p = ' + nStr(B.co[3]) + '$, $q = ' + nStr(B.co[2]) + '$, $r = ' + nStr(B.co[1]) + '$, $s = ' + nStr(B.co[0]) + '$' }
+  ];
+  const solution = coeffPartSolution(A, 'a').concat(coeffPartSolution(B, 'b'));
+  return Q('gcoef|' + A.co.join(',') + '~' + B.co.join(','), blocks, answers, solution);
+}
+const tGraphCubicCoefficients = {
+  id:'graph-cubic-coefficients', strand:'P4', level:3, difficulty:3,
+  gen(){ return buildGraphCoeffQuestion(); }
+};
+
+/* ---------- blue: factorise a difference of squares of quartics and sketch ---------- */
+function buildQuarticDifferenceQuestion(){
+  const mode = pick(['sym','monic','scaled','reversed']);
+  const q = pick([2, 3, 4]);
+  const q2 = q * q, q4 = q2 * q2;
+  const sym = (mode === 'sym');
+  const reversed = (mode === 'reversed');
+  const k = (mode === 'scaled') ? pick([2, 3]) : 1;
+  const co = reversed ? [k * q4, 0, 0, 0, -k] : [-k * q4, 0, 0, 0, k];
+  const qT = sym ? 'q' : String(q);
+  const q2T = sym ? 'q^{2}' : String(q2);
+  const q4T = sym ? 'q^{4}' : String(q4);
+  let polyTxt;
+  if (sym){
+    polyTxt = reversed ? ('q^{4} ' + MINUS + ' x^{4}') : ('x^{4} ' + MINUS + ' q^{4}');
+  } else if (reversed){
+    polyTxt = q4 + ' ' + MINUS + ' x^{4}';
+  } else {
+    polyTxt = (k === 1 ? 'x^{4}' : k + 'x^{4}') + ' ' + MINUS + ' ' + (k * q4);
+  }
+  const promptA = sym
+    ? '(a) Factorise fully $' + polyTxt + '$, where $q$ is a positive constant.'
+    : '(a) Factorise fully $' + polyTxt + '$.';
+  const blocks = [
+    T(promptA),
+    T('(b) Hence, or otherwise, sketch the graph of $y = ' + polyTxt + '$, labelling any points where the graph meets an axis.')
+  ];
+
+  let factorAns;
+  if (reversed){
+    factorAns = sym
+      ? '(q ' + MINUS + ' x)(q + x)(q^{2} + x^{2})'
+      : '(' + q + ' ' + MINUS + ' x)(' + q + ' + x)(x^{2} + ' + q2 + ')';
+  } else {
+    const negTermSym = '(x ' + MINUS + ' q)(x + q)(x^{2} + q^{2})';
+    const negTermNum = '(x ' + MINUS + ' ' + q + ')(x + ' + q + ')(x^{2} + ' + q2 + ')';
+    factorAns = sym ? negTermSym : ((k === 1 ? '' : k) + negTermNum);
+  }
+  const answerPartB = reversed
+    ? (sym
+        ? 'crosses at $x = q$ and $x = ' + MINUS + 'q$; $y$-intercept and maximum $(0, q^{4})$'
+        : 'crosses at $x = ' + nStr(-q) + '$ and $x = ' + q + '$; $y$-intercept and maximum $(0, ' + q4 + ')$')
+    : (sym
+        ? 'crosses at $x = q$ and $x = ' + MINUS + 'q$; $y$-intercept and minimum $(0, ' + MINUS + 'q^{4})$'
+        : 'crosses at $x = ' + nStr(-q) + '$ and $x = ' + q + '$; $y$-intercept and minimum $(0, ' + nStr(-k * q4) + ')$');
+  const answers = [
+    { text:'(a) $' + factorAns + '$' },
+    { text:'(b) ' + answerPartB }
+  ];
+
+  const solution = [];
+  if (reversed){
+    solution.push(T('(a) Write the expression as a difference of two squares, taking care with the order:'));
+    solution.push(T('$' + (sym ? 'q^{4} ' + MINUS + ' x^{4}' : q4 + ' ' + MINUS + ' x^{4}') + ' = (' + q2T + ')^{2} ' + MINUS + ' (x^{2})^{2} = (' + q2T + ' ' + MINUS + ' x^{2})(' + q2T + ' + x^{2})$.'));
+    solution.push(T('The first bracket is again a difference of two squares: $' + q2T + ' ' + MINUS + ' x^{2} = (' + qT + ' ' + MINUS + ' x)(' + qT + ' + x)$.'));
+    solution.push(T('So the complete factorisation is $(' + qT + ' ' + MINUS + ' x)(' + qT + ' + x)(' + q2T + ' + x^{2})$.'));
+    solution.push(T('The factor $' + q2T + ' + x^{2}$ has no real roots, since it is always positive (its discriminant is negative).'));
+    solution.push(T('(b) Setting $y = 0$ gives $x = ' + qT + '$ and $x = ' + (sym ? MINUS + 'q' : nStr(-q)) + '$ (each a single root), so the curve crosses the axis at both points.'));
+    solution.push(T('Setting $x = 0$ gives the $y$-intercept $y = ' + q4T + '$, which is positive.'));
+    solution.push(T('The leading term is $' + MINUS + 'x^{4}$ with a negative coefficient, so both ends of the curve point downwards. Its highest point is the $y$-intercept $(0, ' + q4T + ')$.'));
+  } else if (sym){
+    solution.push(T('(a) Treat $x^{4} ' + MINUS + ' q^{4}$ as a difference of two squares:'));
+    solution.push(T('$x^{4} ' + MINUS + ' q^{4} = (x^{2})^{2} ' + MINUS + ' (q^{2})^{2} = (x^{2} ' + MINUS + ' q^{2})(x^{2} + q^{2})$.'));
+    solution.push(T('The first bracket is itself a difference of two squares: $x^{2} ' + MINUS + ' q^{2} = (x ' + MINUS + ' q)(x + q)$.'));
+    solution.push(T('So $x^{4} ' + MINUS + ' q^{4} = (x ' + MINUS + ' q)(x + q)(x^{2} + q^{2})$.'));
+    solution.push(T('The factor $x^{2} + q^{2}$ cannot be factorised further over the reals: $x^{2} + q^{2} \\ge q^{2} > 0$, and its discriminant is $' + MINUS + '4q^{2} < 0$.'));
+    solution.push(T('(b) Setting $y = 0$ gives $(x ' + MINUS + ' q)(x + q)(x^{2} + q^{2}) = 0$, so the only $x$-intercepts are $x = q$ and $x = ' + MINUS + 'q$; each is a single root, so the curve crosses the axis at both.'));
+    solution.push(T('Setting $x = 0$ gives the $y$-intercept: $y = (0 ' + MINUS + ' q)(0 + q)(0 + q^{2}) = ' + MINUS + 'q^{4}$.'));
+    solution.push(T('The leading term is $x^{4}$ with a positive coefficient, so both ends of the curve point upwards. The lowest point is the $y$-intercept $(0, ' + MINUS + 'q^{4})$.'));
+  } else {
+    solution.push(T(k === 1
+      ? '(a) Write the expression as a difference of two squares:'
+      : '(a) Take out the common factor $' + k + '$ first: $' + k + 'x^{4} ' + MINUS + ' ' + (k*q4) + ' = ' + k + '(x^{4} ' + MINUS + ' ' + q4 + ')$. Then write the bracket as a difference of two squares:'));
+    solution.push(T('$x^{4} ' + MINUS + ' ' + q4 + ' = (x^{2})^{2} ' + MINUS + ' ' + q2 + '^{2} = (x^{2} ' + MINUS + ' ' + q2 + ')(x^{2} + ' + q2 + ')$.'));
+    solution.push(T('The first bracket is again a difference of two squares: $x^{2} ' + MINUS + ' ' + q2 + ' = (x ' + MINUS + ' ' + q + ')(x + ' + q + ')$.'));
+    solution.push(T('So the complete factorisation is $' + (k === 1 ? '' : k) + '(x ' + MINUS + ' ' + q + ')(x + ' + q + ')(x^{2} + ' + q2 + ')$.'));
+    solution.push(T('The factor $x^{2} + ' + q2 + '$ has discriminant $' + MINUS + '4 \\times ' + q2 + ' < 0$, so it has no real roots.'));
+    solution.push(T('(b) Setting $y = 0$ gives $x = ' + q + '$ and $x = ' + nStr(-q) + '$ (each a single root), so the curve crosses the axis at both points.'));
+    solution.push(T('Setting $x = 0$ gives the $y$-intercept $y = ' + nStr(-k * q4) + '$.'));
+    solution.push(T('The leading term is $' + (k === 1 ? '' : k) + 'x^{4}$ with a positive coefficient, so both ends point upwards; the minimum is the $y$-intercept.'));
+  }
+  const labels = sym
+    ? [{ x:-q, mult:1, lab: MINUS + 'q' }, { x:q, mult:1, lab: 'q' }]
+    : [{ x:-q, mult:1 }, { x:q, mult:1 }];
+  const spec = graphSpecFromPoly(co, {
+    roots: labels, ylab: co[0],
+    ylabText: sym ? (reversed ? 'q\u2074' : (MINUS + 'q\u2074')) : null,
+    w: 250, h: 165
+  });
+  solution.push({ type:'graph', spec: spec });
+  return Q('qdiff|' + mode + '|' + k + '|' + q, blocks, answers, solution);
+}
+const tQuarticDifference = {
+  id:'factor-quartic-difference', strand:'P4', level:3, difficulty:3,
+  gen(){ return buildQuarticDifferenceQuestion(); }
+};
+
+/* ---------- blue: sketch a repeated-root cubic and count solutions ---------- */
+function buildSketchParamSolutionsQuestion(){
+  const sym = rng() < 0.5;
+  let p, q;
+  if (sym){ p = 1; q = 3; }
+  else { p = ri(1, 3); q = ri(p + 1, 6); }
+  const askZero = !sym && rng() < 0.4;
+  const co = factorsCo([{ b:1, c:-p, mult:2 }, { b:1, c:-q, mult:1 }], 1);
+  const roots = sym
+    ? [{ x:p, mult:2, lab:'p' }, { x:q, mult:1, lab:'q' }]
+    : [{ x:p, mult:2 }, { x:q, mult:1 }];
+  const spec = graphSpecFromPoly(co, { roots: roots, w: 250, h: 168 });
+  const pTxt = sym ? 'p' : String(p);
+  const qTxt = sym ? 'q' : String(q);
+  const eqTxt = '(x ' + MINUS + ' ' + pTxt + ')^{2}(x ' + MINUS + ' ' + qTxt + ')';
+  const blocks = [
+    T('(a) Sketch the graph of $y = ' + eqTxt + '$' + (sym ? ', where $0 < p < q$' : '') + '.'),
+    askZero
+      ? T('(b) State the number of solutions of the equation $' + eqTxt + ' = k$ when (i) $k > 0$, (ii) $k = 0$.')
+      : T('(b) How many solutions does the equation $' + eqTxt + ' = k$ have when $k > 0$?')
+  ];
+  const yintTxt = sym ? (MINUS + 'p^{2}q') : nStr(-p*p*q);
+  const answers = [
+    { text:'(a) touches at $x = ' + pTxt + '$, crosses at $x = ' + qTxt + '$; $y$-intercept $' + yintTxt + '$' },
+    askZero ? { text:'(b) (i) $1$ solution; (ii) $2$ solutions' } : { text:'(b) $1$ solution' }
+  ];
+  const solution = [];
+  solution.push(T('(a) Set $y = 0$: $' + eqTxt + ' = 0$, so $x = ' + pTxt + '$ (a repeated root) or $x = ' + qTxt + '$.'));
+  solution.push(T('At $x = ' + pTxt + '$ the curve touches the $x$-axis; at $x = ' + qTxt + '$ it crosses the axis.'));
+  solution.push(T('Since $(x ' + MINUS + ' ' + pTxt + ')^{2} \\ge 0$, the sign of $y$ is the sign of $x ' + MINUS + ' ' + qTxt + '$. Hence the curve is below the $x$-axis for $x < ' + qTxt + '$ (touching it at $x = ' + pTxt + '$) and above it for $x > ' + qTxt + '$.'));
+  solution.push(T('When $x = 0$, $y = (0 ' + MINUS + ' ' + pTxt + ')^{2}(0 ' + MINUS + ' ' + qTxt + ') = ' + yintTxt + '$, so the $y$-intercept is negative.'));
+  solution.push(T('The leading term is $x^{3}$ with a positive coefficient, so the curve goes down to the left and up to the right.'));
+  solution.push({ type:'graph', spec: spec });
+  solution.push(T('(b) For $k > 0$ the line $y = k$ lies above the $x$-axis. The curve is at or below the $x$-axis for all $x \\le ' + qTxt + '$, so any solution must have $x > ' + qTxt + '$.'));
+  solution.push(T('To the right of $x = ' + qTxt + '$ the curve rises steadily from $0$ without turning back, so it meets $y = k$ exactly once.'));
+  solution.push(T('Therefore the equation has exactly $1$ solution when $k > 0$.'));
+  if (askZero){
+    solution.push(T('(b)(ii) For $k = 0$ the equation is just $' + eqTxt + ' = 0$, whose solutions are $x = ' + pTxt + '$ (a repeated root) and $x = ' + qTxt + '$ (a single root).'));
+    solution.push(T('Counting distinct solutions, there are $2$ solutions when $k = 0$.'));
+  }
+  return Q('skps|' + (sym ? 'sym' : 'num') + '|' + p + '|' + q + '|' + (askZero ? 'z' : 'n'), blocks, answers, solution);
+}
+const tSketchParamSolutions = {
+  id:'sketch-param-solutions', strand:'P4', level:3, difficulty:3,
+  gen(){ return buildSketchParamSolutionsQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2149,7 +3718,25 @@ const TOPICS = [
   tEquationFromGraph,
   tEquationFromGraphChallenge,
   tGraphEquationMatch,
-  tSketchParameter
+  tSketchParameter,
+  tPdivFindFactor,
+  tPdivSimplify,
+  tPdivRemainder,
+  tPdivApplications,
+  tFactorTest,
+  tFactorFully,
+  tFactorSolve,
+  tFactorShowSolve,
+  tFactorOneRoot,
+  tFactorUnknowns,
+  tFactorParam,
+  tFactorQuadCubic,
+  tFactorGraph,
+  tFactorShowSketch,
+  tSketchReversedCubic,
+  tGraphCubicCoefficients,
+  tQuarticDifference,
+  tSketchParamSolutions
 ];
 
 
