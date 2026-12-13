@@ -144,8 +144,9 @@
 
 <p class="hint no-print">
   Generates a worksheet drawn from the AS polynomials topic bank: identifying
-  polynomials, expanding single, double and triple brackets, and rich
-  problem-solving variants. Every question number is a black badge. Answers appear
+  polynomials, expanding single, double and triple brackets, sketching factorised
+  cubics and quartics, finding equations from graphs, and rich problem-solving
+  variants. Every question number is a black badge. Answers appear
   on the right when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes
   full worked solutions. Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
@@ -447,6 +448,10 @@ function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
       for (let j=0;j<lines.length;j++)
         emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
       cursor += lines.length * lineH;
+    } else if (block.type === 'graph'){
+      const spec = block.spec;
+      graphPrimitives(spec, x, cursor).forEach(function(it){ items.push(it); });
+      cursor += spec.h || 168;
     }
     first = false;
   }
@@ -500,6 +505,8 @@ function measureQuestion(q, fs){
     if (b.type === 'text'){
       const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
       h += lines.length * lineH;
+    } else if (b.type === 'graph'){
+      h += b.spec.h || 168;
     }
     first = false;
   }
@@ -738,6 +745,7 @@ function cleanLatexForPdf(text){
 }
 function pdfEsc(s){
   s = cleanLatexForPdf(s);
+  s = s.replace(/\u2212/g, '-');
   let out='';
   for (let i=0;i<s.length;i++){
     const ch = s[i]; const code = ch.charCodeAt(0);
@@ -796,6 +804,35 @@ function contentStream(items){
       ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
         it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
         it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    } else if (it.t === 'curve'){
+      const col = it.color || [0,0,0];
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' RG');
+      ops.push(it.w.toFixed(2) + ' w 1 J 1 j');
+      const pts = it.pts;
+      ops.push(pts[0][0].toFixed(2) + ' ' + (PH-pts[0][1]).toFixed(2) + ' m');
+      for (let i = 1; i < pts.length; i++)
+        ops.push(pts[i][0].toFixed(2) + ' ' + (PH-pts[i][1]).toFixed(2) + ' l');
+      ops.push('S');
+    } else if (it.t === 'poly'){
+      const col = it.color || [0,0,0];
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      const pts = it.pts;
+      ops.push(pts[0][0].toFixed(2) + ' ' + (PH-pts[0][1]).toFixed(2) + ' m');
+      for (let i = 1; i < pts.length; i++)
+        ops.push(pts[i][0].toFixed(2) + ' ' + (PH-pts[i][1]).toFixed(2) + ' l');
+      ops.push('h f');
+    } else if (it.t === 'dot'){
+      const col = it.color || [0,0,0];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
     }
   }
   return ops.join('\n');
@@ -952,6 +989,284 @@ function evalPoly(co, x){
   let s = 0;
   for (let p = co.length - 1; p >= 0; p--) s = s * x + co[p];
   return s;
+}
+
+/* ------------------------------------------------------------
+   Factorised forms and graph drawing
+   ------------------------------------------------------------ */
+
+function aScaleTex(a){
+  if (a === 1) return '';
+  if (a === -1) return MINUS;
+  if (Number.isInteger(a)) return nStr(a);
+  const num = Math.round(a * 2);
+  if (Math.abs(a * 2 - num) < 1e-9)
+    return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{2}';
+  return nStr(Math.round(a * 100) / 100);
+}
+
+function factorInnerTex(f){
+  const b = f.b, c = f.c;
+  if (b === 0) return nStr(c);
+  if (b === 1 && c === 0) return 'x';
+  if (b === -1 && f.rev){
+    if (c === 0) return MINUS + 'x';
+    return nStr(c) + ' ' + MINUS + ' x';
+  }
+  let s;
+  if (b === 1) s = 'x';
+  else if (b === -1) s = MINUS + 'x';
+  else s = nStr(b) + 'x';
+  if (c !== 0) s += (c < 0 ? ' ' + MINUS + ' ' + Math.abs(c) : ' + ' + c);
+  return s;
+}
+
+function factorTex(f){
+  const exp = (f.mult && f.mult !== 1) ? '^{' + f.mult + '}' : '';
+  if (f.b === 1 && f.c === 0 && !f.rev) return 'x' + exp;
+  return '(' + factorInnerTex(f) + ')' + exp;
+}
+
+function factorsTex(factors, a){
+  let s = aScaleTex(a);
+  for (const f of factors) s += factorTex(f);
+  return s;
+}
+
+function factorsCo(factors, a){
+  let co = [1];
+  for (const f of factors){
+    const mult = f.mult || 1;
+    for (let k = 0; k < mult; k++) co = polyMul(co, [f.c, f.b]);
+  }
+  return co.map(function(v){ return v * a; });
+}
+
+function rootOfFactor(f){ return -f.c / f.b; }
+
+function rootsFromFactors(factors){
+  const map = new Map();
+  for (const f of factors){
+    if (!f.b) continue;
+    const x = rootOfFactor(f);
+    const key = Math.round(x * 1000) / 1000;
+    map.set(key, (map.get(key) || 0) + (f.mult || 1));
+  }
+  return Array.from(map, function(entry){ return { x: entry[0], mult: entry[1] }; })
+    .sort(function(p, q){ return p.x - q.x; });
+}
+
+function numLabel(v){
+  if (Number.isInteger(v)) return nStr(v);
+  const twice = Math.round(v * 2);
+  if (Math.abs(v * 2 - twice) < 1e-9)
+    return (twice < 0 ? MINUS : '') + Math.abs(twice) + '/2';
+  return nStr(Math.round(v * 100) / 100);
+}
+
+function pointLabel(x, y){
+  return '(' + numLabel(x) + ', ' + numLabel(y) + ')';
+}
+
+function derivCo(co){
+  const d = [];
+  for (let p = 1; p < co.length; p++) d.push(co[p] * p);
+  return d;
+}
+
+function polyRootsInRange(co, lo, hi){
+  const out = [];
+  const N = 900;
+  let prevX = lo, prevY = evalPoly(co, lo);
+  for (let i = 1; i <= N; i++){
+    const x = lo + (hi - lo) * i / N;
+    const y = evalPoly(co, x);
+    if (prevY === 0) out.push(prevX);
+    if (prevY * y < 0){
+      let a = prevX, b = x, fa = prevY;
+      for (let k = 0; k < 60; k++){
+        const m = (a + b) / 2, fm = evalPoly(co, m);
+        if (fa * fm <= 0) b = m; else { a = m; fa = fm; }
+      }
+      out.push((a + b) / 2);
+    }
+    prevX = x; prevY = y;
+  }
+  const clean = [];
+  for (const r of out){
+    if (!clean.some(function(v){ return Math.abs(v - r) < 1e-6; })) clean.push(r);
+  }
+  return clean.sort(function(a, b){ return a - b; });
+}
+
+function turningPointsOf(co, xmin, xmax){
+  const d = derivCo(co);
+  if (d.length < 2) return [];
+  return polyRootsInRange(d, xmin, xmax).map(function(x){
+    return { x: x, y: evalPoly(co, x) };
+  });
+}
+
+function leadingTermTex(co){
+  return termTex(co[co.length - 1], co.length - 1, 'x', true);
+}
+
+function endBehaviourText(co){
+  const d = co.length - 1, lc = co[d];
+  const right = lc > 0 ? '+\\infty' : '-\\infty';
+  const left = (d % 2 === 0)
+    ? (lc > 0 ? '+\\infty' : '-\\infty')
+    : (lc > 0 ? '-\\infty' : '+\\infty');
+  return 'as $x \\to \\infty$, $y \\to ' + right + '$; as $x \\to -\\infty$, $y \\to ' + left + '$';
+}
+
+function approxNum(v){
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : nStr(r);
+}
+
+function graphSpecFromPoly(co, opts){
+  opts = opts || {};
+  const roots = opts.roots || [];
+  const points = opts.points || [];
+  const xs = roots.map(function(r){ return r.x; })
+    .concat(points.map(function(p){ return p.x; }));
+  let xmin, xmax;
+  if (opts.xmin != null) xmin = opts.xmin;
+  else if (xs.length) xmin = Math.min.apply(null, xs.concat([0])) - 1.6;
+  else xmin = -3;
+  if (opts.xmax != null) xmax = opts.xmax;
+  else if (xs.length) xmax = Math.max.apply(null, xs.concat([0])) + 1.6;
+  else xmax = 3;
+  const keys = [0, evalPoly(co, 0)];
+  if (opts.ylab != null) keys.push(opts.ylab);
+  for (const p of points) keys.push(p.y);
+  for (const tp of turningPointsOf(co, xmin, xmax)) keys.push(tp.y);
+  let lo = Math.min.apply(null, keys);
+  let hi = Math.max.apply(null, keys);
+  if (hi - lo < 1) hi = lo + 2;
+  const pad = Math.max(1.5, (hi - lo) * 0.22);
+  let ymin = lo - pad, ymax = hi + pad;
+  if (ymin > -0.8) ymin = -1.5;
+  if (ymax < 0.8) ymax = 1.5;
+  return {
+    w: opts.w || 250, h: opts.h || 168,
+    xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    co: co.slice(), roots: roots, points: points, ylab: opts.ylab,
+    curveColor: opts.curveColor || [36, 122, 181]
+  };
+}
+
+function graphPrimitives(spec, x, y){
+  const items = [];
+  const left = x + 18, right = x + spec.w - 18;
+  const top = y + 15, bottom = y + spec.h - 20;
+  const X = function(v){ return left + (v - spec.xmin) / (spec.xmax - spec.xmin) * (right - left); };
+  const Y = function(v){ return top + (spec.ymax - v) / (spec.ymax - spec.ymin) * (bottom - top); };
+  const axisX = X(0), axisY = Y(0);
+
+  items.push({ t: 'line', x1: left, y1: axisY, x2: right - 1, y2: axisY, w: 1.1 });
+  items.push({ t: 'line', x1: axisX, y1: bottom, x2: axisX, y2: top + 1, w: 1.1 });
+  items.push({ t: 'poly', fill: true, color: [0,0,0],
+    pts: [[right, axisY], [right - 6, axisY - 3.4], [right - 6, axisY + 3.4]] });
+  items.push({ t: 'poly', fill: true, color: [0,0,0],
+    pts: [[axisX, top], [axisX - 3.4, top + 6], [axisX + 3.4, top + 6]] });
+  items.push({ t: 'text', x: right - 4, y: (axisY - top > 12 ? axisY - 7 : axisY + 14), size: 9, italic: true, s: 'x', noMerge: true });
+  items.push({ t: 'text', x: (axisX - left > 14 ? axisX - 10 : axisX + 6), y: top + 8, size: 9, italic: true, s: 'y', noMerge: true });
+  if (axisX > left + 12 && axisY < bottom - 8)
+    items.push({ t: 'text', x: axisX - 11, y: axisY + 12, size: 8, s: 'O', noMerge: true });
+
+  const N = 320;
+  let run = [];
+  for (let i = 0; i <= N; i++){
+    const xv = spec.xmin + (spec.xmax - spec.xmin) * i / N;
+    const yv = evalPoly(spec.co, xv);
+    if (yv >= spec.ymin && yv <= spec.ymax){
+      run.push([X(xv), Y(yv)]);
+    } else {
+      if (run.length > 1) items.push({ t: 'curve', pts: run, color: spec.curveColor, w: 1.8 });
+      run = [];
+    }
+  }
+  if (run.length > 1) items.push({ t: 'curve', pts: run, color: spec.curveColor, w: 1.8 });
+
+  const dco = derivCo(spec.co);
+  for (const r of (spec.roots || [])){
+    if (Math.abs(r.x) < 1e-9) continue;
+    const tx = X(r.x);
+    items.push({ t: 'line', x1: tx, y1: axisY - 3, x2: tx, y2: axisY + 3, w: 0.8 });
+    const lab = numLabel(r.x);
+    const lw = textWidth(lab, 8, false);
+    const slope = evalPoly(dco, r.x);
+    const shift = Math.abs(slope) < 1e-9 ? 0 : (slope > 0 ? 1 : -1) * Math.min(9, lw * 0.55);
+    items.push({ t: 'text', x: tx - lw / 2 + shift, y: axisY + 15, size: 8, s: lab, noMerge: true });
+  }
+
+  if (spec.ylab != null && Math.abs(spec.ylab) > 1e-9){
+    const yy = Y(spec.ylab);
+    items.push({ t: 'line', x1: axisX - 3, y1: yy, x2: axisX + 3, y2: yy, w: 0.8 });
+    const lab = numLabel(spec.ylab);
+    const lw = textWidth(lab, 8, false);
+    const lx = (axisX - left > lw + 12) ? axisX - lw - 7 : axisX + 7;
+    items.push({ t: 'text', x: lx, y: yy + 2.8, size: 8, s: lab, noMerge: true });
+  }
+
+  for (const p of (spec.points || [])){
+    const px = X(p.x), py = Y(p.y);
+    items.push({ t: 'dot', cx: px, cy: py, r: 2.6, color: [0,0,0] });
+    const lab = p.label || pointLabel(p.x, p.y);
+    const lw = textWidth(lab, 8, false);
+    let lx = (p.dx != null) ? px + p.dx : px - lw - 6;
+    let ly = (p.dy != null) ? py + p.dy : py + 11;
+    lx = Math.max(left + 1, Math.min(right - lw - 1, lx));
+    ly = Math.max(y + 9, Math.min(y + spec.h - 3, ly));
+    items.push({ t: 'text', x: lx, y: ly, size: 8, s: lab, noMerge: true });
+  }
+  return items;
+}
+
+function cssColor(c){
+  if (!c) return '#000';
+  return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+}
+
+function graphSvg(spec){
+  const prims = graphPrimitives(spec, 0, 0);
+  let inner = '';
+  for (const it of prims){
+    if (it.t === 'line'){
+      inner += '<line x1="' + it.x1.toFixed(2) + '" y1="' + it.y1.toFixed(2) +
+        '" x2="' + it.x2.toFixed(2) + '" y2="' + it.y2.toFixed(2) +
+        '" stroke="' + cssColor(it.color) + '" stroke-width="' + it.w.toFixed(2) + '"/>';
+    } else if (it.t === 'curve'){
+      const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+      inner += '<polyline points="' + pts + '" fill="none" stroke="' + cssColor(it.color) +
+        '" stroke-width="' + it.w.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if (it.t === 'poly'){
+      const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+      inner += '<polygon points="' + pts + '" fill="' + cssColor(it.color) + '" stroke="none"/>';
+    } else if (it.t === 'dot'){
+      inner += '<circle cx="' + it.cx.toFixed(2) + '" cy="' + it.cy.toFixed(2) +
+        '" r="' + it.r.toFixed(2) + '" fill="' + cssColor(it.color) + '"/>';
+    } else if (it.t === 'text'){
+      inner += '<text x="' + it.x.toFixed(2) + '" y="' + it.y.toFixed(2) +
+        '" font-family="Helvetica,Arial,sans-serif" font-size="' + it.size.toFixed(2) +
+        '" fill="#000"' + (it.italic ? ' font-style="italic"' : '') +
+        (it.bold ? ' font-weight="700"' : '') + '>' + esc(it.s) + '</text>';
+    }
+  }
+  return '<svg width="' + spec.w + '" height="' + spec.h + '" viewBox="0 0 ' +
+    spec.w + ' ' + spec.h + '" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+}
+
+function expansionSummary(factors, a){
+  const productCo = factorsCo(factors, 1);
+  const out = [];
+  out.push('Expand the product of the brackets: $' + factorsTex(factors, 1) + ' = ' + polyTex(productCo) + '$.');
+  if (a !== 1) out.push('Multiply every term by $' + numLabel(a) + '$, giving $y = ' + polyTex(factorsCo(factors, a)) + '$.');
+  else out.push('This is already the expanded polynomial: $y = ' + polyTex(productCo) + '$.');
+  out.push('The coefficient $a$ is the scale factor: it stretches the graph vertically but does not change the $x$-intercepts.');
+  return out;
 }
 
 /* ------------------------------------------------------------
@@ -1332,6 +1647,490 @@ const tSpotExpansionError = {
   }
 };
 
+/* ------------------------------------------------------------
+   10. Sketching factorised cubics and quartics.
+   ------------------------------------------------------------ */
+
+function distinctRoots(n, lo, hi, includeZero){
+  const pool = [];
+  for (let r = lo; r <= hi; r++) if (includeZero || r !== 0) pool.push(r);
+  return shuffle(pool).slice(0, n).sort(function(a, b){ return a - b; });
+}
+
+function partFromFactors(factors, a){
+  const co = factorsCo(factors, a);
+  const roots = rootsFromFactors(factors);
+  return { co: co, factors: factors, a: a, roots: roots, yint: co[0], eq: factorsTex(factors, a) };
+}
+
+function partFromQuadraticLinear(factor, quadCo, a){
+  let linCo = [1];
+  for (let k = 0; k < (factor.mult || 1); k++) linCo = polyMul(linCo, [factor.c, factor.b]);
+  const co = polyMul(linCo, quadCo).map(function(v){ return v * a; });
+  const roots = rootsFromFactors([factor]);
+  const eq = aScaleTex(a) + factorTex(factor) + '(' + polyTex(quadCo) + ')';
+  return { co: co, factors: [factor], a: a, roots: roots, yint: co[0], eq: eq,
+    quad: { co: quadCo, disc: quadCo[1] * quadCo[1] - 4 * quadCo[0] } };
+}
+
+function zeroExplanation(part){
+  const pieces = [];
+  for (const f of part.factors){
+    if (!f.b) continue;
+    const x = rootOfFactor(f);
+    const mult = f.mult || 1;
+    const rootTx = '$x = ' + numLabel(x) + '$';
+    if (mult === 1) pieces.push(factorTex(f) + ' gives ' + rootTx + ', so the curve crosses the axis there');
+    else if (mult % 2 === 0) pieces.push(factorTex(f) + ' gives a repeated root ' + rootTx + ', so the curve touches the axis there');
+    else pieces.push(factorTex(f) + ' gives a repeated root ' + rootTx + ', so the curve crosses with a point of inflection');
+  }
+  if (part.quad && part.quad.disc < 0)
+    pieces.push('the quadratic factor $' + polyTex(part.quad.co) + '$ has discriminant ' + numLabel(part.quad.disc) + ' < 0, so it gives no real roots');
+  return pieces.join('; ');
+}
+
+function sketchAnswerText(part){
+  const rootList = part.roots.length
+    ? '$x$-intercepts $' + part.roots.map(function(r){ return numLabel(r.x); }).join(', ') + '$'
+    : 'no $x$-intercepts';
+  const touch = part.roots.filter(function(r){ return (r.mult || 1) % 2 === 0; })
+    .map(function(r){ return numLabel(r.x); });
+  let s = rootList + '; $y$-intercept $' + numLabel(part.yint) + '$';
+  if (touch.length) s += '; touches at $' + touch.join(', ') + '$';
+  return s;
+}
+
+function sketchPartSolution(part, label){
+  const out = [];
+  out.push(T('(' + label + ') The equation is $y = ' + part.eq + '$.'));
+  const z = zeroExplanation(part);
+  if (part.roots.length){
+    out.push(T('Set $y = 0$: ' + z + '. So the $x$-intercepts are $' +
+      part.roots.map(function(r){ return numLabel(r.x); }).join(', ') + '$.'));
+  } else {
+    out.push(T('Set $y = 0$: ' + z + '. The graph has no $x$-intercepts.'));
+  }
+  if (Math.abs(part.yint) < 1e-9)
+    out.push(T('Set $x = 0$: $y = 0$, so the graph passes through the origin.'));
+  else
+    out.push(T('Set $x = 0$: $y = ' + numLabel(part.yint) + '$, so the $y$-intercept is $' + numLabel(part.yint) + '$.'));
+  out.push(T('The leading term is $' + leadingTermTex(part.co) + '$, so ' + endBehaviourText(part.co) + '.'));
+  const spec = graphSpecFromPoly(part.co, { roots: part.roots, ylab: part.yint || null, w: 250, h: 165 });
+  const tps = turningPointsOf(part.co, spec.xmin, spec.xmax);
+  if (tps.length){
+    const tpText = tps.map(function(tp){
+      return '$x \\approx ' + approxNum(tp.x) + '$, $y \\approx ' + approxNum(tp.y) + '$';
+    }).join(' and ');
+    out.push(T('The turning points are approximately at ' + tpText + '.'));
+  } else {
+    out.push(T('There are no turning points, so the curve is monotonic between the intercepts.'));
+  }
+  out.push(T('Sketch the curve through these intercepts with the end behaviour above. A correct sketch is shown below.'));
+  out.push({ type: 'graph', spec: spec });
+  return out;
+}
+
+function cubicSketchVariant(kind){
+  if (kind === 0){
+    const roots = distinctRoots(3, -5, 5, true);
+    const a = ri(1, 4);
+    return partFromFactors(roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; }), a);
+  }
+  if (kind === 1){
+    const roots = distinctRoots(3, -5, 5, true);
+    const a = -ri(1, 4);
+    return partFromFactors(roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; }), a);
+  }
+  if (kind === 2){
+    const r1 = nz(-5, 5), r2 = nz(-5, 5);
+    let r2b = r2;
+    while (r2b === r1) r2b = nz(-5, 5);
+    const a = pick([1, 2, -1, -2]);
+    return partFromFactors([{ b: 1, c: -r1, mult: 2 }, { b: 1, c: -r2b, mult: 1 }], a);
+  }
+  if (kind === 3){
+    const r1 = ri(2, 6), r2 = nz(-5, 5);
+    let r2b = r2;
+    while (r2b === r1) r2b = nz(-5, 5);
+    const a = ri(1, 3);
+    return partFromFactors([{ b: -1, c: r1, mult: 1, rev: true }, { b: 1, c: -r2b, mult: 2 }], a);
+  }
+  if (kind === 4){
+    const r = nz(-4, 4);
+    const quad = pick([[4, 0], [5, 2], [7, -3], [6, 4], [10, 3], [8, -2]]);
+    const a = pick([1, 2, -1]);
+    return partFromQuadraticLinear({ b: 1, c: -r, mult: 1 }, [quad[0], quad[1], 1], a);
+  }
+  const r = nz(-4, 4);
+  const a = pick([1, -1, 2]);
+  return partFromFactors([{ b: 1, c: -r, mult: 3 }], a);
+}
+
+function quarticSketchVariant(kind){
+  if (kind === 0){
+    const roots = distinctRoots(4, -4, 4, true);
+    const a = pick([1, -1]);
+    return partFromFactors(roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; }), a);
+  }
+  if (kind === 1){
+    const roots = distinctRoots(3, -4, 4, true);
+    const dbl = pick(roots);
+    const a = pick([1, -1, 2, -2]);
+    return partFromFactors(roots.map(function(r){
+      return { b: 1, c: -r, mult: r === dbl ? 2 : 1 };
+    }), a);
+  }
+  if (kind === 2){
+    const roots = distinctRoots(2, -4, 4, true);
+    const a = pick([1, -1, 2, -2]);
+    return partFromFactors(roots.map(function(r){ return { b: 1, c: -r, mult: 2 }; }), a);
+  }
+  if (kind === 3){
+    const r = nz(-4, 4);
+    const quad = pick([[4, 0], [5, 2], [7, -3], [6, 4], [10, 3], [8, -2]]);
+    const a = pick([1, -1, 2]);
+    return partFromQuadraticLinear({ b: 1, c: -r, mult: 2 }, [quad[0], quad[1], 1], a);
+  }
+  const r1 = nz(-4, 4), r2 = nz(-4, 4);
+  let r2b = r2;
+  while (r2b === r1) r2b = nz(-4, 4);
+  const a = pick([1, -1]);
+  return partFromFactors([{ b: 1, c: -r1, mult: 3 }, { b: 1, c: -r2b, mult: 1 }], a);
+}
+
+function buildSketchQuestion(variantFn, kinds, keyPrefix){
+  const parts = [];
+  const used = new Set();
+  let guard = 0;
+  while (parts.length < 3 && guard < 40){
+    guard++;
+    const p = variantFn(kinds[guard % kinds.length]);
+    if (used.has(p.eq)) continue;
+    used.add(p.eq);
+    parts.push(p);
+  }
+  while (parts.length < 3){
+    const p = variantFn(kinds[0]);
+    if (!used.has(p.eq)){ used.add(p.eq); parts.push(p); }
+  }
+  const blocks = [T('Sketch the following graphs, labelling all axis intercepts.')];
+  const answers = [];
+  const solution = [];
+  const labels = ['i', 'ii', 'iii'];
+  parts.forEach(function(p, i){
+    blocks.push(T('(' + labels[i] + ') $y = ' + p.eq + '$'));
+    answers.push({ text: '(' + labels[i] + ') ' + sketchAnswerText(p) });
+    solution.push.apply(solution, sketchPartSolution(p, labels[i]));
+  });
+  return Q(keyPrefix + '|' + parts.map(function(p){ return p.co.join(','); }).join('|'), blocks, answers, solution);
+}
+
+const tSketchCubic = {
+  id:'sketch-factorised-cubic', strand:'P4', difficulty:1,
+  gen(){
+    return buildSketchQuestion(cubicSketchVariant, [0,1,2,3,4,5], 'skc');
+  }
+};
+
+const tSketchQuartic = {
+  id:'sketch-factorised-quartic', strand:'P4', difficulty:2,
+  gen(){
+    return buildSketchQuestion(quarticSketchVariant, [0,1,2,3,4], 'skq');
+  }
+};
+
+/* ------------------------------------------------------------
+   11. Finding an equation from a graph.
+   ------------------------------------------------------------ */
+
+function makeGraphPart(factors, a, opts){
+  opts = opts || {};
+  const co = factorsCo(factors, a);
+  const roots = rootsFromFactors(factors);
+  const yint = co[0];
+  let ylab = null, points = [];
+  const forcePoint = opts.forcePoint || Math.abs(yint) < 1e-9 || opts.labelMode === 'point';
+  if (!forcePoint && (opts.labelMode === 'yint' || rng() < 0.55)){
+    ylab = yint;
+  } else {
+    let candidates = [-3, -2, -1, 1, 2, 3].filter(function(x){
+      return !roots.some(function(r){ return Math.abs(r.x - x) < 1e-9; });
+    });
+    if (!candidates.length) candidates = [1];
+    const x0 = pick(candidates);
+    const y0 = evalPoly(co, x0);
+    const lab = pointLabel(x0, y0);
+    const lw = textWidth(lab, 8, false);
+    const dx = x0 >= 0 ? -lw - 6 : 6;
+    const dy = y0 >= 0 ? -6 : 11;
+    points.push({ x: x0, y: y0, label: lab, dx: dx, dy: dy });
+  }
+  const spec = graphSpecFromPoly(co, {
+    roots: roots, ylab: ylab, points: points,
+    w: opts.w || 250, h: opts.h || 168
+  });
+  return { co: co, factors: factors, a: a, roots: roots, yint: yint,
+    eq: factorsTex(factors, a), spec: spec };
+}
+
+function graphEquationPart(kind){
+  let factors, a;
+  if (kind === 0){
+    const roots = distinctRoots(3, -4, 4, true);
+    factors = roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; });
+    a = pick([1, 2, -1]);
+  } else if (kind === 1){
+    const r1 = nz(-4, 4), r2 = nz(-4, 4);
+    let r2b = r2;
+    while (r2b === r1) r2b = nz(-4, 4);
+    const dbl = pick([r1, r2b]);
+    const single = (dbl === r1) ? r2b : r1;
+    factors = [{ b: 1, c: -dbl, mult: 2 }, { b: 1, c: -single, mult: 1 }];
+    a = pick([1, 2, -1, -2]);
+  } else if (kind === 2){
+    const roots = distinctRoots(4, -4, 4, true);
+    factors = roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; });
+    a = pick([1, -1]);
+  } else if (kind === 3){
+    const roots = distinctRoots(3, -4, 4, true);
+    const dbl = pick(roots);
+    factors = roots.map(function(r){
+      return { b: 1, c: -r, mult: r === dbl ? 2 : 1 };
+    });
+    a = pick([1, -1, 2]);
+  } else if (kind === 4){
+    const roots = distinctRoots(2, -4, 4, true);
+    factors = roots.map(function(r){ return { b: 1, c: -r, mult: 2 }; });
+    a = pick([1, -1, 2, -2]);
+  } else if (kind === 5){
+    const h = pick([0.5, -0.5, 1.5, -1.5]);
+    const half = { b: 2, c: -Math.round(2 * h), mult: 1 };
+    const candidates = [-4, -3, -2, -1, 0, 1, 2, 3, 4].filter(function(r){
+      return Math.abs(r - h) >= 1;
+    });
+    const r = pick(candidates);
+    factors = [half, { b: 1, c: -r, mult: 2 }];
+    a = pick([1, -1]);
+  } else {
+    const h = pick([0.5, -0.5]);
+    const half = { b: 2, c: -Math.round(2 * h), mult: 2 };
+    const candidates = [-4, -3, -2, -1, 0, 1, 2, 3, 4].filter(function(r){
+      return Math.abs(r - h) >= 1;
+    });
+    const roots = shuffle(candidates).slice(0, 2);
+    factors = [half].concat(roots.map(function(r){ return { b: 1, c: -r, mult: 1 }; }));
+    a = pick([1, -1]);
+  }
+  return makeGraphPart(factors, a);
+}
+
+function knownPointOf(part){
+  if (part.spec.ylab != null)
+    return { x: 0, y: part.spec.ylab, desc: 'the $y$-intercept $' + numLabel(part.spec.ylab) + '$' };
+  const p = part.spec.points[0];
+  return { x: p.x, y: p.y, desc: 'the marked point ' + pointLabel(p.x, p.y) };
+}
+
+function graphEquationSolution(part, label){
+  const out = [];
+  const roots = part.roots;
+  out.push(T('(' + label + ') Read the $x$-intercepts from the graph.'));
+  if (roots.length){
+    out.push(T('The curve ' + roots.map(function(r){
+      return (r.mult % 2 === 0 ? 'touches' : 'crosses') + ' the axis at $x = ' + numLabel(r.x) + '$';
+    }).join(', ') + '.'));
+    out.push(T('So the lowest order factorised form is $y = a' + factorsTex(part.factors, 1) + '$.'));
+  } else {
+    out.push(T('The graph has no $x$-intercepts.'));
+  }
+  const known = knownPointOf(part);
+  const prodCo = factorsCo(part.factors, 1);
+  const prodAt = evalPoly(prodCo, known.x);
+  out.push(T('Use ' + known.desc + ': substitute $x = ' + numLabel(known.x) + '$ and $y = ' + numLabel(known.y) +
+    '$. This gives $' + numLabel(known.y) + ' = a \\times ' + numLabel(prodAt) + '$, so $a = ' + numLabel(part.a) + '$.'));
+  out.push(T('Hence $y = ' + part.eq + '$.'));
+  out.push.apply(out, expansionSummary(part.factors, part.a).map(T));
+  out.push(T('The lowest order polynomial equation is $y = ' + polyTex(part.co) + '$.'));
+  return out;
+}
+
+function buildGraphEquationQuestion(kinds, keyPrefix){
+  const p1 = graphEquationPart(pick(kinds));
+  let p2 = null, guard = 0;
+  do {
+    p2 = graphEquationPart(pick(kinds));
+    guard++;
+  } while (p2.eq === p1.eq && guard < 20);
+  if (p2.eq === p1.eq) p2 = graphEquationPart(pick(kinds));
+  const blocks = [
+    T('Find the lowest order polynomial equation for each of the following graphs.'),
+    T('(i)'), { type: 'graph', spec: p1.spec },
+    T('(ii)'), { type: 'graph', spec: p2.spec }
+  ];
+  const answers = [
+    { text: '(i) $y = ' + polyTex(p1.co) + '$' },
+    { text: '(ii) $y = ' + polyTex(p2.co) + '$' }
+  ];
+  const solution = graphEquationSolution(p1, 'i').concat(graphEquationSolution(p2, 'ii'));
+  return Q(keyPrefix + '|' + p1.co.join(',') + '|' + p2.co.join(','), blocks, answers, solution);
+}
+
+const tEquationFromGraph = {
+  id:'equation-from-graph', strand:'P4', difficulty:1,
+  gen(){ return buildGraphEquationQuestion([0,1,2,3], 'efg'); }
+};
+
+const tEquationFromGraphChallenge = {
+  id:'equation-from-graph-challenge', strand:'P4', difficulty:2,
+  gen(){ return buildGraphEquationQuestion([1,3,4,5,6], 'egc'); }
+};
+
+/* ------------------------------------------------------------
+   12. Matching a graph to its equation.
+   ------------------------------------------------------------ */
+
+function graphMatchOptions(part){
+  const f = part.factors;
+  const flipped = f.map(function(x, i){
+    const g = Object.assign({}, x);
+    if (i === 0) g.c = -g.c;
+    return g;
+  });
+  const singles = f.map(function(x, i){
+    const g = Object.assign({}, x);
+    if (i === 0) g.mult = 1;
+    return g;
+  });
+  const otherScale = (part.a === 2) ? -2 : 2;
+  return [
+    { tex: factorsTex(f, part.a), correct: true },
+    { tex: factorsTex(flipped, part.a), correct: false,
+      why: 'has the wrong $x$-intercept: it uses $x = ' + numLabel(-rootOfFactor(f[0])) + '$ instead of $x = ' + numLabel(rootOfFactor(f[0])) + '$' },
+    { tex: factorsTex(singles, part.a), correct: false,
+      why: 'treats $x = ' + numLabel(rootOfFactor(f[0])) + '$ as a single root, but the graph touches the axis there' },
+    { tex: factorsTex(f, otherScale), correct: false,
+      why: 'has the wrong leading coefficient, so its $y$-intercept and scale do not match the graph' }
+  ];
+}
+
+const tGraphEquationMatch = {
+  id:'graph-equation-match', strand:'P4', difficulty:2,
+  gen(){
+    const r1 = nz(-4, 4), r2 = nz(-4, 4);
+    let r2b = r2;
+    while (r2b === r1) r2b = nz(-4, 4);
+    const part = makeGraphPart([
+      { b: 1, c: -r1, mult: 2 },
+      { b: 1, c: -r2b, mult: 1 }
+    ], pick([2, -2]), { labelMode: 'yint' });
+    const options = shuffle(graphMatchOptions(part));
+    const letters = ['a', 'b', 'c', 'd'];
+    let correctIdx = 0;
+    for (let i = 0; i < options.length; i++) if (options[i].correct) correctIdx = i;
+    const blocks = [
+      T('The graph shows a polynomial curve $y = f(x)$. Which one of the following could be the equation of the graph? Give a reason for your choice.'),
+      { type: 'graph', spec: part.spec }
+    ];
+    for (let i = 0; i < options.length; i++)
+      blocks.push(T('(' + letters[i] + ') $y = ' + options[i].tex + '$'));
+    const answers = [{ text: '(' + letters[correctIdx] + ') $y = ' + part.eq + '$' }];
+    const solution = [];
+    solution.push(T('The graph touches the $x$-axis at $x = ' + numLabel(r1) + '$, so $(x ' +
+      (r1 < 0 ? '+ ' + Math.abs(r1) : MINUS + ' ' + r1) + ')^{2}$ is a factor.'));
+    solution.push(T('It crosses the $x$-axis at $x = ' + numLabel(r2b) + '$, so $(x ' +
+      (r2b < 0 ? '+ ' + Math.abs(r2b) : MINUS + ' ' + r2b) + ')$ is also a factor.'));
+    solution.push(T('Write $y = a' + factorsTex([
+      { b: 1, c: -r1, mult: 2 },
+      { b: 1, c: -r2b, mult: 1 }
+    ], 1) + '$ and use ' + knownPointOf(part).desc + '.'));
+    const prodCo = factorsCo([
+      { b: 1, c: -r1, mult: 2 },
+      { b: 1, c: -r2b, mult: 1 }
+    ], 1);
+    const known = knownPointOf(part);
+    const prodAt = evalPoly(prodCo, known.x);
+    solution.push(T('This gives $' + numLabel(known.y) + ' = a \\times ' + numLabel(prodAt) +
+      '$, so $a = ' + numLabel(part.a) + '$. Hence $y = ' + part.eq + '$, which is option (' + letters[correctIdx] + ').'));
+    for (let i = 0; i < options.length; i++){
+      if (options[i].correct) continue;
+      solution.push(T('Option (' + letters[i] + ') ' + options[i].why + '.'));
+    }
+    return Q('gem|' + part.co.join(','), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   13. Finding an unknown scale factor, then sketching.
+   ------------------------------------------------------------ */
+
+const tSketchParameter = {
+  id:'sketch-with-parameter', strand:'P4', difficulty:2,
+  gen(){
+    const kind = ri(0, 3);
+    let factors;
+    if (kind === 0){
+      const r1 = nz(-4, 4), r2 = nz(-4, 4);
+      let r2b = r2;
+      while (r2b === r1) r2b = nz(-4, 4);
+      factors = [{ b: 1, c: -r1, mult: 2 }, { b: 1, c: -r2b, mult: 1 }];
+    } else if (kind === 1){
+      const roots = distinctRoots(2, -4, 4, true);
+      factors = roots.map(function(r){ return { b: 1, c: -r, mult: 2 }; });
+    } else if (kind === 2){
+      const r1 = ri(2, 6), r2 = nz(-4, 4);
+      let r2b = r2;
+      while (r2b === r1) r2b = nz(-4, 4);
+      factors = [{ b: -1, c: r1, mult: 1, rev: true }, { b: 1, c: -r2b, mult: 2 }];
+    } else {
+      const roots = distinctRoots(3, -4, 4, true);
+      const dbl = pick(roots);
+      factors = roots.map(function(r){
+        return { b: 1, c: -r, mult: r === dbl ? 2 : 1 };
+      });
+    }
+    const prodCo = factorsCo(factors, 1);
+    const roots = rootsFromFactors(factors);
+    const prod0 = evalPoly(prodCo, 0);
+    let k, condition;
+    if (prod0 !== 0 && rng() < 0.55){
+      k = pick([1, 2, -1, -2, 3]);
+      condition = { type: 'yint', value: k * prod0 };
+    } else {
+      let candidates = [-2, -1, 1, 2, 3].filter(function(x){
+        return !roots.some(function(r){ return Math.abs(r.x - x) < 1e-9; });
+      });
+      if (!candidates.length) candidates = [1];
+      const x0 = pick(candidates);
+      k = pick([1, 2, -1, -2]);
+      condition = { type: 'point', x: x0, value: k * evalPoly(prodCo, x0) };
+    }
+    const part = partFromFactors(factors, k);
+    const eqK = 'k' + factorsTex(factors, 1);
+    const blocks = [
+      condition.type === 'yint'
+        ? T('The graph of $y = ' + eqK + '$ has $y$-intercept $' + numLabel(condition.value) + '$.')
+        : T('The graph of $y = ' + eqK + '$ passes through the point ' + pointLabel(condition.x, condition.value) + '.'),
+      T('(i) Find the value of $k$.'),
+      T('(ii) Hence sketch the graph, labelling all axis intercepts.')
+    ];
+    const answers = [
+      { text: '(i) $k = ' + numLabel(k) + '$' },
+      { text: '(ii) ' + sketchAnswerText(part) }
+    ];
+    const solution = [];
+    if (condition.type === 'yint'){
+      solution.push(T('(i) Substitute $x = 0$ and $y = ' + numLabel(condition.value) + '$: $' +
+        numLabel(condition.value) + ' = k \\times ' + numLabel(prod0) + '$, so $k = ' + numLabel(k) + '$.'));
+    } else {
+      solution.push(T('(i) Substitute $x = ' + numLabel(condition.x) + '$ and $y = ' + numLabel(condition.value) +
+        '$: $' + numLabel(condition.value) + ' = k \\times ' + numLabel(evalPoly(prodCo, condition.x)) +
+        '$, so $k = ' + numLabel(k) + '$.'));
+    }
+    solution.push.apply(solution, sketchPartSolution(part, 'ii'));
+    return Q('skp|' + part.co.join(','), blocks, answers, solution);
+  }
+};
+
 /* ============================================================
    Registry
    ============================================================ */
@@ -1344,7 +2143,13 @@ const TOPICS = [
   tCoefficientHunt,
   tIdentityConstants,
   tContextVolume,
-  tSpotExpansionError
+  tSpotExpansionError,
+  tSketchCubic,
+  tSketchQuartic,
+  tEquationFromGraph,
+  tEquationFromGraphChallenge,
+  tGraphEquationMatch,
+  tSketchParameter
 ];
 
 
@@ -1629,6 +2434,29 @@ function drawHTML(pagesItems){
           '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
           '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
           '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      } else if (it.t === 'curve') {
+        const color = cssColor(it.color);
+        const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<polyline points="' + pts + '" fill="none" stroke="' + color +
+          '" stroke-width="' + it.w.toFixed(2) +
+          '" stroke-linejoin="round" stroke-linecap="round"/></svg>');
+      } else if (it.t === 'poly') {
+        const color = cssColor(it.color);
+        const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<polygon points="' + pts + '" fill="' + color + '" stroke="none"/></svg>');
+      } else if (it.t === 'dot') {
+        const color = cssColor(it.color);
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="' + it.cx.toFixed(2) + '" cy="' + it.cy.toFixed(2) +
+          '" r="' + it.r.toFixed(2) + '" fill="' + color + '"/></svg>');
       }
     }
     pg.innerHTML = parts.join('');
@@ -1823,6 +2651,9 @@ function printAnswersHTML(){
       for (const b of q.solution){
         if (b.type === 'text'){
           entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        } else if (b.type === 'graph'){
+          const gs = Object.assign({}, b.spec, { w: b.spec.w || 220, h: b.spec.h || 145 });
+          entry += '<div class="qa-graph">' + graphSvg(gs) + '</div>';
         }
       }
     }
@@ -1854,6 +2685,8 @@ function printAnswersHTML(){
     '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
     '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
     '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .qa-graph { margin: 4pt 0 2pt; }\n' +
+    '  .qa-graph svg { display: block; max-width: 100%; height: auto; }\n' +
     '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
     '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
     '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
