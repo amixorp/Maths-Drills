@@ -136,7 +136,10 @@
   optimisation, finding the tangent and normal at a point, tangents with a given
   gradient, where tangents and normals meet the coordinate axes, and blue/red
   challenge questions on parallel normals, recovering coefficients, repeated
-  intersections and constant areas.
+  intersections and constant areas. The bank also includes black-badge
+  polynomial long division: finding the other factor from a given factor,
+  simplifying algebraic fractions, quotient-and-remainder division, recovering
+  a hidden constant, two known factors of a quartic, and a cuboid volume.
   Answers appear on the right when you click <b>Reveal answers</b>; the
   <b>Answers PDF</b> includes full step-by-step worked solutions.
   Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
@@ -160,6 +163,9 @@ function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+
 function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
   while(b){ const t=a%b; a=b; b=t; } return a; }
 const MINUS = '\u2212';
+/* Private-use markers let the hand-rolled PDF writer raise a small
+   superscript (for degrees 4 and above, which WinAnsi cannot show). */
+const SUP_OPEN = '\uE100', SUP_CLOSE = '\uE101';
 function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
 function T(text){ return { type:'text', text: text }; }
 function Q(key, blocks, answers, solution, opts){
@@ -454,6 +460,7 @@ function textWidth(str, size, bold){
   for (let i=0;i<str.length;i++){
     const c=str.charCodeAt(i);
     if (c===96) continue;
+    if (c===0xE100 || c===0xE101) continue;
     if (c===0xE000){ w += t[0]*0.55; continue; }
     w += (c>=32 && c<=126) ? t[c-32] : 556;
   }
@@ -965,13 +972,14 @@ function cleanLatexForPdf(text){
     s = s.replace(/\^\{3\}/g, '³');
     s = s.replace(/\^2/g, '²');
     s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([4-9])\}/g, SUP_OPEN + '$1' + SUP_CLOSE);
+    s = s.replace(/\^([4-9])(?![0-9])/g, SUP_OPEN + '$1' + SUP_CLOSE);
     s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
     s = s.replace(/\u2212/g, '-');
     return s;
   });
 }
-function pdfEsc(s){
-  s = cleanLatexForPdf(s);
+function pdfEscRaw(s){
   let out='';
   for (let i=0;i<s.length;i++){
     const ch = s[i]; const code = ch.charCodeAt(0);
@@ -984,6 +992,41 @@ function pdfEsc(s){
     else out += '?';
   }
   return out;
+}
+function pdfEsc(s){ return pdfEscRaw(cleanLatexForPdf(s)); }
+function pdfTextOps(it, font){
+  const ops = [];
+  const raw = cleanLatexForPdf(it.s);
+  const size = it.size;
+  let x = it.x;
+  let buf = '';
+  function flush(){
+    if (!buf) return;
+    ops.push('BT /' + font + ' ' + size.toFixed(2) + ' Tf ' +
+      x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEscRaw(buf) + ') Tj ET');
+    x += textWidth(buf, size, it.bold);
+    buf = '';
+  }
+  let i = 0;
+  while (i < raw.length){
+    if (raw[i] === SUP_OPEN){
+      flush();
+      const close = raw.indexOf(SUP_CLOSE, i + 1);
+      const sup = close === -1 ? raw.slice(i + 1) : raw.slice(i + 1, close);
+      const supSize = size * 0.66;
+      ops.push('BT /' + font + ' ' + supSize.toFixed(2) + ' Tf ' +
+        x.toFixed(2) + ' ' + (PH-it.y + size*0.38).toFixed(2) +
+        ' Td (' + pdfEscRaw(sup) + ') Tj ET');
+      x += textWidth(sup, supSize, it.bold);
+      i = close === -1 ? raw.length : close + 1;
+    } else if (raw[i] === SUP_CLOSE){
+      i++;
+    } else {
+      buf += raw[i++];
+    }
+  }
+  flush();
+  return ops;
 }
 function pdfStrokeColourOp(it){
   if (it.color) {
@@ -1007,8 +1050,7 @@ function contentStream(items){
       } else {
         ops.push('0 g');
       }
-      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
-        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+      for (const op of pdfTextOps(it, font)) ops.push(op);
     } else if (it.t === 'badge'){
       const col = it.color || [0, 0, 0];
       const cx = it.cx, cy = PH - it.cy, r = it.r;
@@ -2858,6 +2900,448 @@ const tStationaryParameter = {
 };
 
 /* ============================================================
+   POLYNOMIAL DIVISION (black badge)
+   ------------------------------------------------------------
+   The core exercise gives one factor of a polynomial and asks
+   for the other factor by long division, or asks for an
+   algebraic fraction to be simplified by division. The creative
+   variants cover a genuine remainder, recovering an unknown
+   constant with the factor theorem, two known factors of a
+   quartic, and a cuboid whose volume is a polynomial. All
+   coefficients are small integers and every division is exact
+   unless a remainder is explicitly requested.
+   ============================================================ */
+
+function pdivNz(lo, hi){
+  let v = 0;
+  while (v === 0) v = ri(lo, hi);
+  return v;
+}
+function pdivTermTex(c, p, v, first){
+  const abs = Math.abs(c);
+  let body;
+  if (p === 0) body = String(abs);
+  else {
+    body = (abs === 1 ? '' : String(abs)) + v;
+    if (p !== 1) body += '^{' + p + '}';
+  }
+  if (first) return (c < 0 ? MINUS : '') + body;
+  return (c < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
+}
+function pdivPolyTex(coeffs, v){
+  v = v || 'x';
+  let out = '', first = true;
+  for (let p = coeffs.length - 1; p >= 0; p--){
+    if (!coeffs[p]) continue;
+    out += pdivTermTex(coeffs[p], p, v, first);
+    first = false;
+  }
+  return out || '0';
+}
+function pdivPolyParenTex(coeffs, v){
+  return '(' + pdivPolyTex(coeffs, v) + ')';
+}
+function pdivTailTex(coeffs, v){
+  const d = pdivDeg(coeffs);
+  if (d < 0) return '';
+  return (coeffs[d] < 0 ? ' ' : ' + ') + pdivPolyTex(coeffs, v);
+}
+function pdivLinearTex(coeffs, wrap){
+  const a = coeffs[1], b = coeffs[0];
+  let lead;
+  if (a === 1) lead = 'x';
+  else if (a === -1) lead = MINUS + 'x';
+  else lead = nStr(a) + 'x';
+  const body = lead + (b === 0 ? '' : (b > 0 ? ' + ' + b : ' ' + MINUS + ' ' + Math.abs(b)));
+  return wrap ? '(' + body + ')' : body;
+}
+function pdivRootFactorTex(r){
+  if (r === 0) return 'x';
+  return '(x' + (r > 0 ? ' ' + MINUS + ' ' + r : ' + ' + Math.abs(r)) + ')';
+}
+function pdivNumTermTex(coef, baseTex, first){
+  if (coef === 0) return '';
+  const abs = Math.abs(coef);
+  const body = (abs === 1 ? '' : String(abs)) + baseTex;
+  if (first) return (coef < 0 ? MINUS : '') + body;
+  return (coef < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
+}
+function pdivMul(A, B){
+  const C = new Array(A.length + B.length - 1).fill(0);
+  for (let i = 0; i < A.length; i++)
+    for (let j = 0; j < B.length; j++)
+      C[i + j] += A[i] * B[j];
+  return C;
+}
+function pdivTrim(A){
+  while (A.length > 1 && A[A.length - 1] === 0) A.pop();
+  return A;
+}
+function pdivIsZero(A){ return A.every(function(v){ return v === 0; }); }
+function pdivDeg(A){
+  let d = A.length - 1;
+  while (d > 0 && A[d] === 0) d--;
+  return A[d] === 0 ? -1 : d;
+}
+function pdivEval(P, x){
+  let s = 0;
+  for (let i = P.length - 1; i >= 0; i--) s = s * x + P[i];
+  return s;
+}
+function pdivMaxCoef(A){
+  return Math.max.apply(null, A.map(function(c){ return Math.abs(c); }));
+}
+function pdivDiv(A, B){
+  A = pdivTrim(A.slice());
+  B = pdivTrim(B.slice());
+  const degA = pdivDeg(A), degB = pdivDeg(B);
+  if (degA < degB) return { quotient:[0], remainder:A.slice() };
+  const quo = new Array(degA - degB + 1).fill(0);
+  let rem = A.slice();
+  let guard = 0;
+  while (!pdivIsZero(rem) && guard < 40){
+    const d = pdivDeg(rem);
+    if (d < degB) break;
+    const coef = Math.round(rem[d] / B[degB]);
+    quo[d - degB] = coef;
+    for (let j = 0; j <= degB; j++) rem[j + d - degB] -= coef * B[j];
+    for (let j = 0; j < rem.length; j++) rem[j] = Math.round(rem[j]);
+    pdivTrim(rem);
+    guard++;
+  }
+  let R = rem.slice(0, degB);
+  if (!R.length) R = [0];
+  pdivTrim(R);
+  pdivTrim(quo);
+  return { quotient:quo, remainder:R };
+}
+function pdivWorking(A, B){
+  const lines = [];
+  A = pdivTrim(A.slice());
+  B = pdivTrim(B.slice());
+  const degB = pdivDeg(B);
+  lines.push('Set up the long division of $' + pdivPolyTex(A) + '$ by $' + pdivPolyTex(B) + '$.');
+  let rem = A.slice();
+  let step = 1, guard = 0;
+  while (!pdivIsZero(rem) && guard < 40){
+    const d = pdivDeg(rem);
+    if (d < degB) break;
+    const coef = Math.round(rem[d] / B[degB]);
+    const qPow = d - degB;
+    const qTerm = pdivTermTex(coef, qPow, 'x', true);
+    const sub = new Array(qPow + B.length).fill(0);
+    for (let j = 0; j < B.length; j++) sub[j + qPow] += coef * B[j];
+    pdivTrim(sub);
+    const before = rem.slice();
+    const after = rem.slice();
+    const len = Math.max(after.length, sub.length);
+    while (after.length < len) after.push(0);
+    for (let j = 0; j < len; j++) after[j] -= (sub[j] || 0);
+    for (let j = 0; j < after.length; j++) after[j] = Math.round(after[j]);
+    pdivTrim(after);
+    const leadTerm = pdivTermTex(rem[d], d, 'x', true);
+    const divisorLead = pdivTermTex(B[degB], degB, 'x', true);
+    lines.push('Step ' + step + ': divide $' + leadTerm + '$ by $' + divisorLead + '$ to get $' + qTerm + '$.');
+    lines.push('Multiply: $' + qTerm + pdivPolyParenTex(B) + ' = ' + pdivPolyTex(sub) + '$.');
+    lines.push('Subtract: $' + pdivPolyParenTex(before) + ' ' + MINUS + ' ' + pdivPolyParenTex(sub) + ' = ' + pdivPolyTex(after) + '$.');
+    rem = after;
+    step++; guard++;
+  }
+  const res = pdivDiv(A, B);
+  lines.push('The remainder is $' + pdivPolyTex(res.remainder) + '$, so the quotient is $' + pdivPolyTex(res.quotient) + '$.');
+  return { lines:lines, result:res };
+}
+
+/* ---------- random building blocks ---------- */
+function pdivRandLinear(mode){
+  let a;
+  if (mode === 1) a = 1;
+  else if (mode === 2) a = pick([2,3]);
+  else a = pick([1,1,1,2,3]);
+  let b;
+  do { b = pdivNz(-9,9); } while (gcd(a,b) !== 1);
+  return [b,a];
+}
+function pdivRandQuadQuotient(){
+  return [pdivNz(-9,9), ri(-6,6), pick([1,1,1,2])];
+}
+function pdivRandCubicQuotient(){
+  return [pdivNz(-9,9), ri(-7,7), ri(-5,5), pick([1,1,2])];
+}
+
+/* ---------- core 1: given one factor, find the other ---------- */
+function pdivMakeFactorPart(kind){
+  for (let t = 0; t < 80; t++){
+    let D, Quo;
+    if (kind === 'cubicMonic'){
+      D = pdivRandLinear(1); Quo = pdivRandQuadQuotient();
+    } else if (kind === 'cubicNonMonic'){
+      D = pdivRandLinear(2); Quo = pdivRandQuadQuotient();
+    } else {
+      D = pdivRandLinear(1); Quo = pdivRandCubicQuotient();
+    }
+    const A = pdivMul(D, Quo);
+    if (pdivMaxCoef(A) > 80) continue;
+    if (pdivDeg(A) !== (kind === 'quartic' ? 4 : 3)) continue;
+    return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [4,1], Quo = [-3,-8,1], A = pdivMul(D, Quo);
+  return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivFindFactorQuestion(){
+  const p1 = pdivMakeFactorPart(pick(['cubicMonic','cubicMonic','cubicNonMonic']));
+  const p2 = pdivMakeFactorPart(pick(['cubicMonic','cubicNonMonic','quartic']));
+  const blocks = [
+    T('You are given one factor of each polynomial. Use polynomial division to find the other factor.'),
+    T('(i)  $' + pdivLinearTex(p1.D, true) + '$ is a factor of $' + pdivPolyTex(p1.A) + '.$'),
+    T('(ii)  $' + pdivLinearTex(p2.D, true) + '$ is a factor of $' + pdivPolyTex(p2.A) + '.$')
+  ];
+  const answers = [
+    { text:'(i) $' + pdivPolyTex(p1.Quo) + '$' },
+    { text:'(ii) $' + pdivPolyTex(p2.Quo) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('This quotient is the other factor, so the other factor is $' + pdivPolyTex(p.Quo) + '$.'));
+  });
+  return Q('pdivff|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- core 2: simplify an algebraic fraction ---------- */
+function pdivMakeSimplifyPart(kind){
+  for (let t = 0; t < 80; t++){
+    const D = [pdivNz(-7,7), ri(-6,6), 1];
+    let Quo;
+    if (kind === 'linear'){
+      Quo = [ri(-6,6), pick([1,2,3])];
+    } else if (kind === 'missing'){
+      const e = D[1];
+      Quo = [pdivNz(-9,9), -e, 1];
+    } else {
+      Quo = [pdivNz(-9,9), ri(-6,6), pick([1,1,2])];
+    }
+    const A = pdivMul(D, Quo);
+    if (pdivMaxCoef(A) > 90) continue;
+    if (pdivDeg(A) !== (kind === 'linear' ? 3 : 4)) continue;
+    return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [5,3,1], Quo = [-6,1], A = pdivMul(D, Quo);
+  return { D:D, Quo:Quo, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivSimplifyQuestion(){
+  const p1 = pdivMakeSimplifyPart('linear');
+  const p2 = pdivMakeSimplifyPart(pick(['quadratic','missing']));
+  const blocks = [
+    T('Use polynomial division to simplify the following expressions.'),
+    T('(i)  $\\frac{' + pdivPolyTex(p1.A) + '}{' + pdivPolyTex(p1.D) + '}$'),
+    T('(ii)  $\\frac{' + pdivPolyTex(p2.A) + '}{' + pdivPolyTex(p2.D) + '}$')
+  ];
+  const answers = [
+    { text:'(i) $' + pdivPolyTex(p1.Quo) + '$' },
+    { text:'(ii) $' + pdivPolyTex(p2.Quo) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('Therefore the fraction simplifies to $' + pdivPolyTex(p.Quo) + '$.'));
+  });
+  return Q('pdivsim|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- creative: quotient and remainder ---------- */
+function pdivMakeRemainderPart(kind){
+  for (let t = 0; t < 120; t++){
+    const D = [pdivNz(-6,6), ri(-5,5), 1];
+    let Quo;
+    if (kind === 'linear') Quo = [ri(-6,6), pick([1,2,3])];
+    else Quo = [pdivNz(-7,7), ri(-5,5), pick([1,1,2])];
+    let A = pdivMul(D, Quo);
+    const R = [pdivNz(-5,5), pick([0,0,1,-1,2,-2,3,-3])];
+    const len = Math.max(A.length, R.length);
+    while (A.length < len) A.push(0);
+    for (let i = 0; i < R.length; i++) A[i] += R[i];
+    if (pdivMaxCoef(A) > 90) continue;
+    const check = pdivDiv(A, D);
+    if (check.quotient.join(',') !== Quo.join(',')) continue;
+    return { D:D, Quo:Quo, R:R, A:A, tag:A.join(',') + '|' + D.join(',') };
+  }
+  const D = [3,1,1], Quo = [-2,1], R = [4,1], A = pdivMul(D, Quo);
+  A[0] += R[0]; A[1] += R[1];
+  return { D:D, Quo:Quo, R:R, A:A, tag:A.join(',') + '|' + D.join(',') };
+}
+function buildPdivRemainderQuestion(){
+  const p1 = pdivMakeRemainderPart('linear');
+  const p2 = pdivMakeRemainderPart('quadratic');
+  const blocks = [
+    T('Use polynomial division to find the quotient and the remainder in each case.'),
+    T('(i)  Divide $' + pdivPolyTex(p1.A) + '$ by $' + pdivPolyTex(p1.D) + '.$'),
+    T('(ii)  Divide $' + pdivPolyTex(p2.A) + '$ by $' + pdivPolyTex(p2.D) + '.$')
+  ];
+  const answers = [
+    { text:'(i) Quotient $' + pdivPolyTex(p1.Quo) + '$, remainder $' + pdivPolyTex(p1.R) + '$' },
+    { text:'(ii) Quotient $' + pdivPolyTex(p2.Quo) + '$, remainder $' + pdivPolyTex(p2.R) + '$' }
+  ];
+  const solution = [];
+  [p1,p2].forEach(function(p,i){
+    const lab = ['(i)','(ii)'][i];
+    pdivWorking(p.A, p.D).lines.forEach(function(line,j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + line));
+    });
+    solution.push(T('Therefore $' + pdivPolyTex(p.A) + ' = ' + pdivPolyParenTex(p.D) + pdivPolyParenTex(p.Quo) + pdivTailTex(p.R) + '$.'));
+  });
+  return Q('pdivrem|' + p1.tag + '~' + p2.tag, blocks, answers, solution);
+}
+
+/* ---------- creative: recover a hidden constant ---------- */
+function pdivMakeRecoverPart(){
+  for (let t = 0; t < 200; t++){
+    const a = pdivNz(-5,5);
+    const r1 = pdivNz(-6,6);
+    const r2 = pdivNz(-6,6);
+    if (r1 === r2) continue;
+    if (a === r1 || a === r2) continue;
+    const Quo = [r1*r2, -(r1+r2), 1];
+    const f = pdivMul([-a,1], Quo);
+    if (pdivMaxCoef(f) > 90) continue;
+    if (pdivDeg(f) !== 3) continue;
+    return { a:a, r1:r1, r2:r2, Quo:Quo, f:f };
+  }
+  const a = 2, r1 = -1, r2 = 3;
+  const Quo = [r1*r2, -(r1+r2), 1];
+  return { a:a, r1:r1, r2:r2, Quo:Quo, f:pdivMul([-a,1], Quo) };
+}
+function buildPdivRecoverQuestion(){
+  const p = pdivMakeRecoverPart();
+  const p1 = p.f[1], p2 = p.f[2], k = p.f[0];
+  const fTex = pdivPolyTex([0, p1, p2, 1]) + ' + k';
+  const fa = p.a*p.a*p.a + p2*p.a*p.a + p1*p.a;
+  const subst = nStr(p.a*p.a*p.a) +
+    pdivNumTermTex(p2, '(' + nStr(p.a) + ')^{2}', false) +
+    pdivNumTermTex(p1, '(' + nStr(p.a) + ')', false) + ' + k';
+  const factorProduct = pdivRootFactorTex(p.a) + pdivRootFactorTex(p.r1) + pdivRootFactorTex(p.r2);
+  const blocks = [
+    T('The polynomial $f(x) = ' + fTex + '$ has $' + pdivRootFactorTex(p.a) + '$ as a factor, where $k$ is a constant.'),
+    T('(i) Find the value of $k$.'),
+    T('(ii) Hence use polynomial division to fully factorise $f(x)$.')
+  ];
+  const answers = [
+    { text:'(i) $k = ' + nStr(k) + '$' },
+    { text:'(ii) $f(x) = ' + factorProduct + '$' }
+  ];
+  const solution = [
+    T('(i) By the factor theorem, if $' + pdivRootFactorTex(p.a) + '$ is a factor then $f(' + nStr(p.a) + ') = 0$.'),
+    T('Substitute $x = ' + nStr(p.a) + '$: $f(' + nStr(p.a) + ') = ' + subst + ' = 0$.'),
+    T('The non-constant part is $' + nStr(fa) + '$, so $' + nStr(fa) + ' + k = 0$ and $k = ' + nStr(k) + '$.')
+  ];
+  pdivWorking(p.f, [-p.a, 1]).lines.forEach(function(line){
+    solution.push(T(line));
+  });
+  solution.push(T('Factorise the quadratic quotient. We need two numbers with product $' + nStr(p.Quo[0]) + '$ and sum $' + nStr(p.Quo[1]) + '$: these are $' + nStr(-p.r1) + '$ and $' + nStr(-p.r2) + '$.'));
+  solution.push(T('So $' + pdivPolyTex(p.Quo) + ' = ' + pdivRootFactorTex(p.r1) + pdivRootFactorTex(p.r2) + '$.'));
+  solution.push(T('Therefore $f(x) = ' + factorProduct + '$.'));
+  return Q('pdivrec|' + [p.a,p.r1,p.r2].join(','), blocks, answers, solution);
+}
+
+/* ---------- creative: two known factors of a quartic ---------- */
+function pdivMakeTwoFactorsPart(){
+  for (let t = 0; t < 200; t++){
+    const p = pdivNz(-6,6);
+    const q = pdivNz(-6,6);
+    if (p === q) continue;
+    const Quo = [pdivNz(-7,7), ri(-6,6), pick([1,1,2])];
+    if (pdivEval(Quo, p) === 0 || pdivEval(Quo, q) === 0) continue;
+    const f = pdivMul(pdivMul([-p,1],[-q,1]), Quo);
+    if (pdivMaxCoef(f) > 90) continue;
+    if (pdivDeg(f) !== 4) continue;
+    return { p:p, q:q, Quo:Quo, f:f };
+  }
+  const p = 1, q = -2, Quo = [3,2,1];
+  return { p:p, q:q, Quo:Quo, f:pdivMul(pdivMul([-p,1],[-q,1]), Quo) };
+}
+function buildPdivTwoFactorsQuestion(){
+  const g = pdivMakeTwoFactorsPart();
+  const first = pdivWorking(g.f, [-g.p, 1]);
+  const second = pdivWorking(first.result.quotient, [-g.q, 1]);
+  const blocks = [
+    T('Two factors of the quartic polynomial $f(x) = ' + pdivPolyTex(g.f) + '$ are $' + pdivRootFactorTex(g.p) + '$ and $' + pdivRootFactorTex(g.q) + '.$'),
+    T('Use polynomial division to find the remaining quadratic factor.')
+  ];
+  const answers = [
+    { text:'$' + pdivPolyTex(g.Quo) + '$' }
+  ];
+  const solution = [];
+  solution.push(T('Divide $f(x)$ by $' + pdivRootFactorTex(g.p) + '$.'));
+  first.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is a cubic. Now divide it by $' + pdivRootFactorTex(g.q) + '$.'));
+  second.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The remaining quadratic factor is therefore $' + pdivPolyTex(g.Quo) + '$.'));
+  return Q('pdivtf|' + [g.p,g.q].join(',') + '|' + g.Quo.join(','), blocks, answers, solution);
+}
+
+/* ---------- original angle: the third side of a cuboid ---------- */
+function pdivMakeCuboidPart(){
+  for (let t = 0; t < 120; t++){
+    const a = ri(1,5), b = ri(1,5);
+    if (a === b) continue;
+    const c = pick([1,2]);
+    const d = ri(1,6);
+    const E1 = [a,1], E2 = [b,1], E3 = [d,c];
+    const V = pdivMul(pdivMul(E1,E2), E3);
+    if (pdivMaxCoef(V) > 120) continue;
+    return { a:a, b:b, c:c, d:d, E1:E1, E2:E2, E3:E3, V:V };
+  }
+  const E1 = [2,1], E2 = [3,1], E3 = [1,2], V = pdivMul(pdivMul(E1,E2), E3);
+  return { a:2, b:3, c:2, d:1, E1:E1, E2:E2, E3:E3, V:V };
+}
+function buildPdivCuboidQuestion(){
+  const g = pdivMakeCuboidPart();
+  const first = pdivWorking(g.V, g.E1);
+  const second = pdivWorking(first.result.quotient, g.E2);
+  const blocks = [
+    T('The volume of a cuboid is $V(x) = ' + pdivPolyTex(g.V) + '$ cm$^{3}$. Two of its side lengths are $' + pdivLinearTex(g.E1) + '$ cm and $' + pdivLinearTex(g.E2) + '$ cm.'),
+    T('Use polynomial division to find the third side length.')
+  ];
+  const answers = [
+    { text:'$' + pdivLinearTex(g.E3) + '$ cm' }
+  ];
+  const solution = [];
+  solution.push(T('Divide the volume by the first known side, $' + pdivLinearTex(g.E1) + '$ cm.'));
+  first.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is the product of the other two sides. Now divide it by the second known side, $' + pdivLinearTex(g.E2) + '$ cm.'));
+  second.lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The third side length is $' + pdivLinearTex(g.E3) + '$ cm.'));
+  return Q('pdivcub|' + [g.a,g.b,g.c,g.d].join(','), blocks, answers, solution);
+}
+
+function buildPdivApplicationsQuestion(){
+  return pick([buildPdivRecoverQuestion, buildPdivTwoFactorsQuestion, buildPdivCuboidQuestion])();
+}
+
+const tPdivFindFactor = {
+  id:'pdiv-find-factor', strand:'S14', difficulty:1, badge:'black',
+  gen(){ return buildPdivFindFactorQuestion(); }
+};
+const tPdivSimplify = {
+  id:'pdiv-simplify', strand:'S14', difficulty:1, badge:'black',
+  gen(){ return buildPdivSimplifyQuestion(); }
+};
+const tPdivRemainder = {
+  id:'pdiv-remainder', strand:'S14', difficulty:2, badge:'black',
+  gen(){ return buildPdivRemainderQuestion(); }
+};
+const tPdivApplications = {
+  id:'pdiv-applications', strand:'S14', difficulty:2, badge:'black',
+  gen(){ return buildPdivApplicationsQuestion(); }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -2876,11 +3360,16 @@ const TOPICS = [
   tTangentNormalIntersect,
   tTangentArea,
   tTangentMeetsAgain,
-  tOpenTopBoxOptimisation
+  tOpenTopBoxOptimisation,
+  tPdivFindFactor,
+  tPdivSimplify,
+  tPdivRemainder,
+  tPdivApplications
 ];
 
 const STRAND_LABEL = {
-  S13: 'Applications of Differentiation'
+  S13: 'Applications of Differentiation',
+  S14: 'Polynomial Division'
 };
 
 /* ============================================================
