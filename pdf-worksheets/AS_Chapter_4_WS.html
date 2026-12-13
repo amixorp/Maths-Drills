@@ -148,7 +148,11 @@
 <p class="hint no-print">
   Generates a worksheet drawn from the AS polynomials topic bank: identifying
   polynomials, expanding single, double and triple brackets, sketching factorised
-  cubics and quartics, finding equations from graphs, polynomial long division and the factor theorem, and rich problem-solving variants. Questions carry black, green, blue and red badges by difficulty. Answers appear
+  cubics and quartics, finding equations (including quartics) from graphs, polynomial
+  long division and the factor theorem, two cubics with common factors, exact surd
+  roots, symbolic sketches from the order of roots, and rich problem-solving variants.
+  Questions carry black, green, blue and red badges by difficulty, and the hardest
+  questions also carry a <b>CHALLENGING</b> badge. Answers appear
   on the right when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes
   full worked solutions. Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
 </p>
@@ -324,7 +328,8 @@ function approxMathWidth(inner, size, bold){
 
 let pdfLayout = false;
 function pdfMathWidth(inner, size){
-  const cleaned = cleanLatexForPdf('$' + inner + '$');
+  let cleaned = cleanLatexForPdf('$' + inner + '$');
+  cleaned = cleaned.replace(/\^([0-9]+)/g, '$1');
   return textWidth(cleaned, size, false) + 1;
 }
 function mathWidth(inner, size, bold){
@@ -500,7 +505,8 @@ function measureQuestion(q, fs){
   if (q[cacheKey] !== undefined) return q[cacheKey];
   const maxW = promptWidth(fs);
   const lineH = fs*1.42;
-  let h = 0;
+  const shift = q.challenging ? fs*1.1 + 4 : 0;
+  let h = shift;
   let first = true;
   for (const b of q.blocks){
     if (!first) h += fs*0.35;
@@ -515,7 +521,7 @@ function measureQuestion(q, fs){
   const ansLayout = answerBlockMetrics(q, fs);
   if (ansLayout.lines.length){
     const ansH = fs*0.78 + ansLayout.lines.length * lineH;
-    if (ansH > h) h = ansH;
+    if (ansH + shift > h) h = ansH + shift;
   }
   q[cacheKey] = h;
   return h;
@@ -529,6 +535,23 @@ function drawQuestion(q, index, fs, qTop, items, revealState){
   const maxW = ruleX - textX - 10;
 
   let contentY = qTop + fs*0.78;
+
+  /* CHALLENGING flag — a red box above the question, on the right of the prompt column */
+  if (q.challenging) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+    const badgeColor = [198, 40, 40];
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText, color: badgeColor});
+    contentY += fs * 1.1 + 4;
+  }
 
   const level = q.level || 1;
   {
@@ -783,8 +806,32 @@ function contentStream(items){
       } else {
         ops.push('0 g');
       }
-      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
-        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+      const cleaned = cleanLatexForPdf(it.s);
+      if (/\^[0-9]/.test(cleaned)){
+        let x = it.x, last = 0, m;
+        const re = /\^([0-9]+)/g;
+        while ((m = re.exec(cleaned)) !== null){
+          const base = cleaned.slice(last, m.index);
+          if (base){
+            ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+              x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(base) + ') Tj ET');
+            x += textWidth(base, it.size, it.bold);
+          }
+          const supSize = it.size * 0.64;
+          const supY = it.y - it.size * 0.34;
+          ops.push('BT /' + font + ' ' + supSize.toFixed(2) + ' Tf ' +
+            x.toFixed(2) + ' ' + (PH-supY).toFixed(2) + ' Td (' + pdfEsc(m[1]) + ') Tj ET');
+          x += textWidth(m[1], it.size, it.bold);
+          last = re.lastIndex;
+        }
+        const rest = cleaned.slice(last);
+        if (rest)
+          ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+            x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(rest) + ') Tj ET');
+      } else {
+        ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+          it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+      }
     } else if (it.t === 'badge'){
       const col = it.color || LEVEL_COLORS[2];
       const cx = it.cx, cy = PH - it.cy, r = it.r;
@@ -1176,8 +1223,11 @@ function graphPrimitives(spec, x, y){
     pts: [[axisX, top], [axisX - 3.4, top + 6], [axisX + 3.4, top + 6]] });
   items.push({ t: 'text', x: right - 4, y: (axisY - top > 12 ? axisY - 7 : axisY + 14), size: 9, italic: true, s: 'x', noMerge: true });
   items.push({ t: 'text', x: (axisX - left > 14 ? axisX - 10 : axisX + 6), y: top + 8, size: 9, italic: true, s: 'y', noMerge: true });
+  const rootNearAxis = (spec.roots || []).some(function(r){
+    return Math.abs(r.x) > 1e-9 && Math.abs(X(r.x) - axisX) < 20;
+  });
   if (axisX > left + 12 && axisY < bottom - 8)
-    items.push({ t: 'text', x: axisX - 11, y: axisY + 12, size: 8, s: 'O', noMerge: true });
+    items.push({ t: 'text', x: axisX - 11, y: axisY + (rootNearAxis ? 28 : 12), size: 8, s: 'O', noMerge: true });
 
   const N = 320;
   let run = [];
@@ -1201,7 +1251,8 @@ function graphPrimitives(spec, x, y){
     const lab = (r.lab != null) ? String(r.lab) : numLabel(r.x);
     const lw = textWidth(lab, 8, false);
     const slope = evalPoly(dco, r.x);
-    const shift = Math.abs(slope) < 1e-9 ? 0 : (slope > 0 ? 1 : -1) * Math.min(9, lw * 0.55);
+    const nearAxisRoot = Math.abs(tx - axisX) < 20;
+    const shift = nearAxisRoot ? 0 : (Math.abs(slope) < 1e-9 ? 0 : (slope > 0 ? 1 : -1) * Math.min(9, lw * 0.55));
     items.push({ t: 'text', x: tx - lw / 2 + shift, y: axisY + 15, size: 8, s: lab, noMerge: true });
   }
 
@@ -3701,6 +3752,435 @@ const tSketchParamSolutions = {
 };
 
 /* ============================================================
+   NEW: quartic coefficients from a graph
+   ------------------------------------------------------------
+   A quartic is built exactly from its factors, so the drawn
+   curve, the labelled intercepts and the worked expansion all
+   agree. Variants include four simple crossings, a repeated
+   (touching) root, two double roots, a triple root, a symmetric
+   quartic and a quartic with a half-integer intercept.
+   ============================================================ */
+function quarticGraphFactors(kind){
+  if (kind === 0){
+    const roots = distinctRoots(4, -3, 3, true);
+    return { factors: roots.map(function(r){ return { b:1, c:-r, mult:1 }; }),
+      a: pick([1,2,-1]), symmetric:false };
+  }
+  if (kind === 1){
+    const roots = distinctRoots(3, -3, 3, true);
+    const dbl = pick(roots);
+    return { factors: roots.map(function(r){ return { b:1, c:-r, mult: r === dbl ? 2 : 1 }; }),
+      a: pick([1,2,-1]), symmetric:false };
+  }
+  if (kind === 2){
+    const roots = distinctRoots(2, -3, 3, true);
+    return { factors: roots.map(function(r){ return { b:1, c:-r, mult:2 }; }),
+      a: pick([1,-1,2]), symmetric:false };
+  }
+  if (kind === 3){
+    const roots = distinctRoots(2, -3, 3, true);
+    return { factors: [{ b:1, c:-roots[0], mult:3 }, { b:1, c:-roots[1], mult:1 }],
+      a: pick([1,-1,2]), symmetric:false };
+  }
+  if (kind === 4){
+    const p = ri(1, 2), q = ri(p + 1, 3);
+    return { factors: [
+      { b:1, c:p, mult:1 }, { b:1, c:-p, mult:1 },
+      { b:1, c:q, mult:1 }, { b:1, c:-q, mult:1 }
+    ], a: pick([1,2,-1]), symmetric:true };
+  }
+  const half = pick([-3,-1,1,3]);
+  const hv = half / 2;
+  const pool = shuffle([-3,-2,-1,0,1,2,3].filter(function(v){ return Math.abs(v - hv) >= 1.0001; }));
+  return { factors: [
+    { b:2, c:-half, mult:1 },
+    { b:1, c:-pool[0], mult:1 },
+    { b:1, c:-pool[1], mult:1 },
+    { b:1, c:-pool[2], mult:1 }
+  ], a: pick([1,2,-1]), symmetric:false };
+}
+
+function quarticInterceptPhrase(part){
+  const bits = [];
+  for (const r of part.roots){
+    const x = numLabel(r.x), m = r.mult || 1;
+    if (m === 1) bits.push('$x = ' + x + '$ (a crossing)');
+    else if (m === 2) bits.push('$x = ' + x + '$ (a touch)');
+    else bits.push('$x = ' + x + '$ (a repeated root, crossing with a point of inflection)');
+  }
+  return bits.join(', ');
+}
+
+function buildQuarticGraphQuestion(kinds, keyPrefix){
+  const v = quarticGraphFactors(pick(kinds));
+  const part = makeGraphPart(v.factors, v.a, { w:250, h:190 });
+  part.symmetric = v.symmetric;
+  const co = part.co;
+  const blocks = [
+    T('The diagram shows the graph with equation $y = a x^{4} + b x^{3} + c x^{2} + d x + e$. ' +
+      (v.symmetric ? 'The graph is symmetric about the $y$-axis. ' : '') +
+      'Find the values of $a$, $b$, $c$, $d$ and $e$.'),
+    { type: 'graph', spec: part.spec }
+  ];
+  const answers = [{ text:
+    '$a = ' + nStr(co[4]) + '$, $b = ' + nStr(co[3]) + '$, $c = ' + nStr(co[2]) +
+    '$, $d = ' + nStr(co[1]) + '$, $e = ' + nStr(co[0]) + '$' }];
+  const solution = [];
+  solution.push(T('The graph meets the $x$-axis as follows: ' + quarticInterceptPhrase(part) + '.'));
+  solution.push(T('So the factorised form is $y = k' + factorsTex(v.factors, 1) + '$.'));
+  if (v.symmetric)
+    solution.push(T('The symmetry about the $y$-axis means the curve is an even function, so the coefficients of $x^{3}$ and $x$ are zero; the working below confirms this.'));
+  const known = knownPointOf(part);
+  const prodCo = factorsCo(v.factors, 1);
+  const prodAt = evalPoly(prodCo, known.x);
+  solution.push(T('Use ' + known.desc + '. Substitute $x = ' + numLabel(known.x) + '$ and $y = ' + numLabel(known.y) + '$:'));
+  solution.push(T('$' + numLabel(known.y) + ' = k \\times ' + numLabel(prodAt) + '$, so $k = ' + numLabel(v.a) + '$.'));
+  solution.push(T('Hence $y = ' + part.eq + '$.'));
+  solution.push(T('Expand the product of the brackets: $' + factorsTex(v.factors, 1) + ' = ' + polyTex(prodCo) + '$.'));
+  if (v.a === 1)
+    solution.push(T('The scale factor is $1$, so $y = ' + polyTex(co) + '$.'));
+  else
+    solution.push(T('Multiply every term by the scale factor $' + nStr(v.a) + '$: $y = ' + polyTex(co) + '$.'));
+  solution.push(T('Comparing with $y = ax^{4} + bx^{3} + cx^{2} + dx + e$ gives $a = ' + nStr(co[4]) +
+    '$, $b = ' + nStr(co[3]) + '$, $c = ' + nStr(co[2]) + '$, $d = ' + nStr(co[1]) + '$, $e = ' + nStr(co[0]) + '$.'));
+  return Q(keyPrefix + '|' + co.join(',') + '|' + (v.symmetric ? 'sym' : 'gen'), blocks, answers, solution);
+}
+
+const tQuarticFromGraph = {
+  id:'quartic-from-graph', strand:'P4', level:3, difficulty:3, isNew:true,
+  gen(){ return buildQuarticGraphQuestion([0,1,2], 'qfg'); }
+};
+const tQuarticFromGraphChallenge = {
+  id:'quartic-from-graph-challenge', strand:'P4', level:4, difficulty:4, isNew:true,
+  gen(){ const q = buildQuarticGraphQuestion([3,4,5,5], 'qfc'); q.challenging = true; return q; }
+};
+
+/* ============================================================
+   NEW: two cubics sharing a linear factor (then two factors)
+   ------------------------------------------------------------
+   f and g are built from a common quadratic factor, and the
+   unknown constants a and b appear in matching positions, so
+   two applications of the factor theorem give simultaneous
+   linear equations for a and b.
+   ============================================================ */
+function sharedCoefSym(c, sym){
+  if (c === 1) return sym;
+  if (c === -1) return MINUS + sym;
+  return nStr(c) + sym;
+}
+function sharedABTerm(A, sym){
+  if (A === 0) return sym;
+  return sym + (A < 0 ? ' ' + MINUS + ' ' + Math.abs(A) : ' + ' + A);
+}
+function sharedCubicPairSearch(){
+  const As = [-3,-2,2,3], Bs = [2,3], us = [2,3];
+  const G2s = [1,-1,2], G1s = [3,4,5,6], G0s = [2,3,4,6];
+  for (let t = 0; t < 9000; t++){
+    const A = pick(As), B = pick(Bs), u = pick(us);
+    const G2 = pick(G2s), G1 = pick(G1s), G0 = pick(G0s);
+    const denom = u*B - G0;
+    if (denom === 0) continue;
+    const Pnum = G2*B;
+    if (Pnum % denom !== 0) continue;
+    const P = Pnum/denom;
+    if (P === 0 || Math.abs(P) > 6) continue;
+    if (u === G1) continue;
+    const w = G2 - u*P;
+    const Rnum = -G1*P*P - G1*A - w*P;
+    if (Rnum % (u - G1) !== 0) continue;
+    const R = Rnum/(u - G1);
+    if (R === 0 || Math.abs(R) > 18) continue;
+    const disc = P*P - 4*R;
+    if (disc <= 0) continue;
+    const sq = Math.round(Math.sqrt(disc));
+    if (sq*sq !== disc) continue;
+    if ((P*R) % B !== 0) continue;
+    const a = R - P*P - A;
+    const b = -(P*R)/B;
+    if (a === 0 || b === 0) continue;
+    if (Math.abs(a) > 40 || Math.abs(b) > 40) continue;
+    const r1 = (-P + sq)/2, r2 = (-P - sq)/2;
+    if (!Number.isInteger(r1) || !Number.isInteger(r2)) continue;
+    if (r1 === r2) continue;
+    if (P === r1 || P === r2) continue;
+    if (G0 - B*G1 === 0) continue;
+    return { A:A, B:B, u:u, G2:G2, G1:G1, G0:G0, P:P, R:R, w:w, a:a, b:b, roots:[r1,r2], third:P };
+  }
+  return { A:-3, B:2, u:3, G2:1, G1:5, G0:4, P:1, R:-6, w:-2, a:-4, b:3, roots:[2,-3], third:1 };
+}
+function buildSharedFactorQuestion(){
+  const g = sharedCubicPairSearch();
+  const r = pick(g.roots);
+  const s = (g.roots[0] === r) ? g.roots[1] : g.roots[0];
+  const A = g.A, B = g.B, u = g.u, G2 = g.G2, G1 = g.G1, G0 = g.G0;
+  let fTex = 'x^{3}';
+  fTex += (A === 0 ? ' + a x' : ' + (' + sharedABTerm(A, 'a') + ')x');
+  fTex += ' + ' + sharedCoefSym(B, 'b');
+  let gTex = (u === 1 ? 'x^{3}' : nStr(u) + 'x^{3}');
+  if (G2 === 1) gTex += ' + x^{2}';
+  else if (G2 === -1) gTex += ' ' + MINUS + ' x^{2}';
+  else gTex += (G2 > 0 ? ' + ' : ' ' + MINUS + ' ') + Math.abs(G2) + 'x^{2}';
+  gTex += ' + ' + sharedCoefSym(G1, 'a') + 'x';
+  gTex += ' + ' + sharedCoefSym(G0, 'b');
+
+  const K1 = -(r*r*r + A*r);
+  const K2 = -(u*r*r*r + G2*r*r);
+  const Cdet = G0*r - B*G1*r;
+  const aVal = Math.round((G0*K1 - B*K2)/Cdet);
+  const bVal = Math.round((K1 - r*aVal)/B);
+
+  const blocks = [
+    T('Two cubic polynomials are defined by $f(x) = ' + fTex + '$ and $g(x) = ' + gTex + '$, where $a$ and $b$ are constants.'),
+    T('(a) Given that $f(x)$ and $g(x)$ have a common factor $' + pdivRootFactorTex(r) + '$, show that $a = ' + nStr(aVal) + '$ and find the value of $b$.'),
+    T('(b) Using these values of $a$ and $b$, factorise $f(x)$ fully. Hence show that $f(x)$ and $g(x)$ have two common factors.')
+  ];
+  const fFactorsTex = pdivRootFactorTex(r) + pdivRootFactorTex(s) + pdivRootFactorTex(g.third);
+  const gFactorsTex = pdivRootFactorTex(r) + pdivRootFactorTex(s) + pdivLinearTex([g.w, u], true);
+  const answers = [
+    { text:'(a) $a = ' + nStr(aVal) + '$, $b = ' + nStr(bVal) + '$' },
+    { text:'(b) $f(x) = ' + fFactorsTex + '$; the common factors are $' + pdivRootFactorTex(r) + '$ and $' + pdivRootFactorTex(s) + '$' }
+  ];
+
+  const eq1 = ftSignedSumTex([{coef:r, body:'a'}, {coef:B, body:'b'}]) + ' = ' + nStr(K1);
+  const eq2 = ftSignedSumTex([{coef:G1*r, body:'a'}, {coef:G0, body:'b'}]) + ' = ' + nStr(K2);
+  const fco = [B*bVal, aVal + A, 0, 1];
+  const gco = [G0*bVal, G1*aVal, G2, u];
+  const solution = [];
+  solution.push(T('(a) By the factor theorem, $f(' + nStr(r) + ') = 0$ and $g(' + nStr(r) + ') = 0$.'));
+  solution.push(T('Substituting $x = ' + nStr(r) + '$ into $f$ gives $' + nStr(r*r*r) + ' + (' + sharedABTerm(A, 'a') + ')\\left(' + nStr(r) + '\\right) + ' + sharedCoefSym(B, 'b') + ' = 0$, so $' + eq1 + '$. (1)'));
+  solution.push(T('Substituting $x = ' + nStr(r) + '$ into $g$ gives $' + nStr(u) + '\\left(' + nStr(r) + '\\right)^{3}' + ftSignedTermTex(G2, '\\left(' + nStr(r) + '\\right)^{2}', false) + ftSignedTermTex(G1, 'a\\left(' + nStr(r) + '\\right)', false) + ftSignedTermTex(G0, 'b', false) + ' = 0$, so $' + eq2 + '$. (2)'));
+  solution.push(T('Multiply (1) by $' + nStr(G0) + '$ and (2) by $' + nStr(B) + '$, then subtract to eliminate $b$:'));
+  solution.push(T('$' + ftSignedTermTex(Cdet, 'a', true) + ' = ' + nStr(G0*K1 - B*K2) + '$, so $a = ' + nStr(aVal) + '$.'));
+  solution.push(T('Substitute $a = ' + nStr(aVal) + '$ into (1): $' + nStr(r*aVal) + ' + ' + sharedCoefSym(B, 'b') + ' = ' + nStr(K1) + '$, so $' + sharedCoefSym(B, 'b') + ' = ' + nStr(K1 - r*aVal) + '$ and $b = ' + nStr(bVal) + '$.'));
+  solution.push(T('(b) With $a = ' + nStr(aVal) + '$ and $b = ' + nStr(bVal) + '$, $f(x) = ' + pdivPolyTex(fco) + '$.'));
+  solution.push(T('Since $f(' + nStr(r) + ') = 0$, divide by $' + pdivRootFactorTex(r) + '$.'));
+  pdivWorking(fco, [-r, 1]).lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is a quadratic with roots $x = ' + nStr(s) + '$ and $x = ' + nStr(g.third) + '$, so it factorises as $' + pdivRootFactorTex(s) + pdivRootFactorTex(g.third) + '$.'));
+  solution.push(T('Therefore $f(x) = ' + fFactorsTex + '$.'));
+  solution.push(T('Now $g(x) = ' + pdivPolyTex(gco) + '$. Divide by $' + pdivRootFactorTex(r) + '$.'));
+  pdivWorking(gco, [-r, 1]).lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('The quotient is $' + pdivLinearTex([g.w, u], true) + pdivRootFactorTex(s) + '$, which contains the factor $' + pdivRootFactorTex(s) + '$.'));
+  solution.push(T('So $g(x) = ' + gFactorsTex + '$.'));
+  solution.push(T('Both $f(x)$ and $g(x)$ contain the factors $' + pdivRootFactorTex(r) + '$ and $' + pdivRootFactorTex(s) + '$, so they have two common factors.'));
+  return Q('sharedfac|' + [r, s, g.third, aVal, bVal].join(','), blocks, answers, solution);
+}
+const tSharedFactorCubics = {
+  id:'two-cubics-common-factor', strand:'P4', level:4, difficulty:4, isNew:true,
+  gen(){ const q = buildSharedFactorQuestion(); q.challenging = true; return q; }
+};
+
+/* ============================================================
+   NEW: two given factors (one non-monic), find a and b, sketch
+   ============================================================ */
+function factorPairSketchPart(){
+  for (let t = 0; t < 600; t++){
+    const q = pick([-3,-1,1,3]);
+    const r = nz(-4, 4);
+    const e = nz(-4, 4);
+    const sgn = pick([1,1,-1]);
+    let factors;
+    if (r === e){
+      factors = [{ b:2, c:-q, mult:1 }, { b:1, c:r, mult:2 }];
+    } else {
+      factors = [{ b:2, c:-q, mult:1 }, { b:1, c:r, mult:1 }, { b:1, c:e, mult:1 }];
+    }
+    const co = factorsCo(factors, 1).map(function(v){ return v * sgn; });
+    if (Math.abs(co[3]) !== 2) continue;
+    if (Math.abs(co[2]) > 60 || Math.abs(co[1]) > 60 || Math.abs(co[0]) > 60) continue;
+    if (co[1] === 0 || co[0] === 0) continue;
+    return { factors: factors, sgn: sgn, co: co, q: q, r: r, e: e };
+  }
+  const factors = [{ b:2, c:-1, mult:1 }, { b:1, c:2, mult:2 }];
+  return { factors: factors, sgn:1, co: factorsCo(factors, 1), q:1, r:2, e:2 };
+}
+function halfTex(q){
+  return (q < 0 ? MINUS : '') + '\\frac{' + Math.abs(q) + '}{2}';
+}
+function buildFactorPairSketchQuestion(){
+  const g = factorPairSketchPart();
+  const co = g.co, L = co[3], A = co[2], Cx = co[1], Bc = co[0];
+  const part = partFromFactors(g.factors, g.sgn);
+  const blocks = [
+    T('(a) Given that $' + pdivLinearTex([-g.q, 2], true) + '$ and $' + pdivLinearTex([g.r, 1], true) +
+      '$ are factors of $' + nStr(L) + 'x^{3} + a x^{2} + ' + nStr(Cx) + 'x + b$, find the values of $a$ and $b$.'),
+    T('(b) Hence sketch the graph of $y = ' + nStr(L) + 'x^{3} + a x^{2} + ' + nStr(Cx) + 'x + b$, labelling any points where the graph meets the axes.')
+  ];
+  const answers = [
+    { text:'(a) $a = ' + nStr(A) + '$, $b = ' + nStr(Bc) + '$' },
+    { text:'(b) ' + sketchAnswerText(part) }
+  ];
+  const K1 = -L*g.q*g.q*g.q - 4*Cx*g.q;
+  const K2 = L*g.r*g.r*g.r + Cx*g.r;
+  const eq1 = ftSignedSumTex([{coef:2*g.q*g.q, body:'a'}, {coef:8, body:'b'}]) + ' = ' + nStr(K1);
+  const eq2 = ftSignedSumTex([{coef:g.r*g.r, body:'a'}, {coef:1, body:'b'}]) + ' = ' + nStr(K2);
+  const solution = [];
+  solution.push(T('(a) The factor $' + pdivLinearTex([-g.q, 2], true) + '$ gives $x = ' + halfTex(g.q) + '$. By the factor theorem, $f\\left(' + halfTex(g.q) + '\\right) = 0$. Substituting and multiplying by $8$:'));
+  solution.push(T('$' + nStr(L) + '\\left(' + nStr(g.q) + '\\right)^{3} + 2\\left(' + nStr(g.q) + '\\right)^{2}a + 4\\left(' + nStr(Cx) + '\\right)\\left(' + nStr(g.q) + '\\right) + 8b = 0$.'));
+  solution.push(T('So $' + eq1 + '$. (1)'));
+  solution.push(T('The factor $' + pdivLinearTex([g.r, 1], true) + '$ gives $x = ' + nStr(-g.r) + '$. Substituting $x = ' + nStr(-g.r) + '$ into the cubic gives $' + eq2 + '$. (2)'));
+  solution.push(T('Multiply (2) by $8$ and subtract (1) to eliminate $b$:'));
+  solution.push(T('$' + ftSignedTermTex(8*g.r*g.r - 2*g.q*g.q, 'a', true) + ' = ' + nStr(8*K2 - K1) + '$, so $a = ' + nStr(A) + '$.'));
+  solution.push(T('Substitute $a = ' + nStr(A) + '$ into (2): $' + nStr(g.r*g.r*A) + ' + b = ' + nStr(K2) + '$, so $b = ' + nStr(Bc) + '$.'));
+  sketchPartSolution(part, 'b').forEach(function(l){ solution.push(l); });
+  return Q('facpair|' + [g.q, g.r, g.e, g.sgn].join(',') + '|' + co.join(','), blocks, answers, solution);
+}
+const tFactorPairSketch = {
+  id:'factor-pair-find-and-sketch', strand:'P4', level:3, difficulty:3, isNew:true,
+  gen(){ return buildFactorPairSketchQuestion(); }
+};
+
+/* ============================================================
+   NEW: sketch y = (x-a)^2 (x-b)(x-c) from the order of a, b, c
+   ============================================================ */
+function orderedQuarticExample(idx){
+  const ex = [
+    { ord:'b < 0 < a < c', a:1, b:-2, c:3 },
+    { ord:'a < 0 < b < c', a:-3, b:1, c:2 },
+    { ord:'0 < a < b < c', a:1, b:2, c:3 },
+    { ord:'b < c < 0 < a', a:2, b:-3, c:-1 },
+    { ord:'a < b < 0 < c', a:-3, b:-1, c:2 },
+    { ord:'b < a < 0 < c', a:-1, b:-3, c:2 },
+    { ord:'a < 0 < c < b', a:-3, c:1, b:2 },
+    { ord:'b < 0 < c < a', a:3, b:-2, c:1 },
+    { ord:'0 < a < c < b', a:1, c:2, b:3 }
+  ];
+  return ex[idx % ex.length];
+}
+function orderedInterceptOrder(ex){
+  const arr = [{v:ex.a, lab:'a'}, {v:ex.b, lab:'b'}, {v:ex.c, lab:'c'}, {v:0, lab:'0'}];
+  arr.sort(function(p, q){ return p.v - q.v; });
+  return arr.map(function(z){ return z.lab; }).join(',\\; ');
+}
+function buildOrderedQuarticQuestion(){
+  const ex = orderedQuarticExample(ri(0, 8));
+  const factors = [
+    { b:1, c:-ex.a, mult:2 },
+    { b:1, c:-ex.b, mult:1 },
+    { b:1, c:-ex.c, mult:1 }
+  ];
+  const co = factorsCo(factors, 1);
+  const roots = [
+    { x:ex.a, mult:2, lab:'a' },
+    { x:ex.b, mult:1, lab:'b' },
+    { x:ex.c, mult:1, lab:'c' }
+  ].sort(function(p, q){ return p.x - q.x; });
+  const spec = graphSpecFromPoly(co, {
+    roots: roots, ylab: co[0], ylabText: 'a\u00B2bc', w: 250, h: 170
+  });
+  const below = (ex.a - ex.b) * (ex.a - ex.c) < 0;
+  const ySign = co[0] < 0 ? 'negative' : 'positive';
+  const blocks = [
+    T('Sketch the graph of $y = (x ' + MINUS + ' a)^{2}(x ' + MINUS + ' b)(x ' + MINUS + ' c)$, where $' + ex.ord + '$.')
+  ];
+  const answers = [{ text:
+    'touches the $x$-axis at $x = a$ (from ' + (below ? 'below' : 'above') + '); crosses at $x = b$ and $x = c$; ' +
+    '$y$-intercept $a^{2}bc$, which is ' + ySign + '; both ends point upwards' }];
+  const solution = [];
+  solution.push(T('The repeated factor $(x ' + MINUS + ' a)^{2}$ gives a repeated root at $x = a$, so the curve touches the $x$-axis there. The single factors give crossings at $x = b$ and $x = c$.'));
+  solution.push(T('Since $' + ex.ord + '$, the intercepts and the origin occur in the order $' + orderedInterceptOrder(ex) + '$ along the $x$-axis.'));
+  solution.push(T('Because $(x ' + MINUS + ' a)^{2} \\ge 0$, the sign of $y$ is the sign of $(x ' + MINUS + ' b)(x ' + MINUS + ' c)$: the curve is below the $x$-axis between $b$ and $c$, and above it outside this interval.'));
+  solution.push(T('The $y$-intercept is found by setting $x = 0$: $y = (0 ' + MINUS + ' a)^{2}(0 ' + MINUS + ' b)(0 ' + MINUS + ' c) = a^{2}bc$. Here $a^{2} > 0$ and $bc ' + (co[0] < 0 ? '<' : '>') + ' 0$, so the $y$-intercept is ' + ySign + '.'));
+  solution.push(T('The leading term is $x^{4}$ with a positive coefficient, so as $x \\to \\pm\\infty$, $y \\to +\\infty$; both ends of the curve point upwards.'));
+  solution.push(T('At $x = a$ the curve touches the axis from ' + (below ? 'below' : 'above') + '. A representative sketch is shown below.'));
+  solution.push({ type:'graph', spec: spec });
+  return Q('oq|' + ex.ord.replace(/\s/g, '') + '|' + co.join(','), blocks, answers, solution);
+}
+const tOrderedQuarticSketch = {
+  id:'sketch-ordered-quartic', strand:'P4', level:3, difficulty:3, isNew:true,
+  gen(){ return buildOrderedQuarticQuestion(); }
+};
+
+/* ============================================================
+   NEW: cubic with a rational root and exact surd roots
+   ------------------------------------------------------------
+   The quadratic factor is built as (x + m)^2 - N (or a scaled
+   version), so completing the square gives roots of the form
+   -m +/- c sqrt(N) directly, with every sign and surd exact.
+   ============================================================ */
+function surdTermTex(c, N){
+  if (c === 1) return '\\sqrt{' + N + '}';
+  return nStr(c) + '\\sqrt{' + N + '}';
+}
+function linSurdTex(base, sign, c, N){
+  const term = surdTermTex(c, N);
+  if (base === 0) return (sign < 0 ? MINUS : '') + term;
+  return nStr(base) + (sign < 0 ? ' ' + MINUS + ' ' : ' + ') + term;
+}
+function makeSurdCubic(hard){
+  for (let t = 0; t < 500; t++){
+    const r = hard ? pick([3,-3]) : pick([1,-1,2,-2]);
+    const m = ri(-3, 3);
+    const N = hard ? pick([2,3,5,6,7]) : pick([2,3,5,6,7,10,11,13,14,15]);
+    const c = hard ? pick([2,3]) : 1;
+    const C0 = m*m - c*c*N;
+    if (Math.abs(C0) < 1) continue;
+    const quad = [C0, 2*m, 1];
+    const P = pdivMul([-r, 1], quad);
+    if (pdivMaxCoef(P) > (hard ? 200 : 80)) continue;
+    if (pdivDeg(P) !== 3) continue;
+    if (P[0] === 0) continue;
+    return { r:r, m:m, N:N, c:c, quad:quad, P:P };
+  }
+  const r = 2, m = -1, N = 5, c = 1, quad = [m*m - N, 2*m, 1];
+  return { r:r, m:m, N:N, c:c, quad:quad, P: pdivMul([-r, 1], quad) };
+}
+function buildSurdCubicQuestion(hard){
+  const g = makeSurdCubic(hard);
+  const r = g.r, m = g.m, N = g.N, c = g.c;
+  const rootA = linSurdTex(-m, 1, c, N);
+  const rootB = linSurdTex(-m, -1, c, N);
+  const squareShift = (m === 0) ? 'x' : '(x ' + (m > 0 ? '+ ' + nStr(m) : MINUS + ' ' + Math.abs(m)) + ')';
+  const blocks = [
+    T('The cubic polynomial $f(x)$ is defined by $f(x) = ' + pdivPolyTex(g.P) + '$.'),
+    T('(a) Use the factor theorem to find a factor of $f(x)$.'),
+    T('(b) Hence solve the equation $f(x) = 0$, giving each root in an exact form.')
+  ];
+  if (hard)
+    blocks.push(T('(c) Explain why $x = ' + nStr(r) + '$ is the only rational root of $f(x) = 0$.'));
+  const answers = [
+    { text:'(a) $' + pdivRootFactorTex(r) + '$ is a factor' },
+    { text:'(b) $x = ' + nStr(r) + '$, $x = ' + rootA + '$, $x = ' + rootB + '$' }
+  ];
+  if (hard)
+    answers.push({ text:'(c) The quadratic factor has discriminant $' + (4*c*c*N) + '$, which is not a perfect square, so its roots are irrational' });
+  const solution = [];
+  const cands = [1,-1,2,-2,3,-3];
+  const tests = [];
+  for (const v of cands){
+    tests.push('$f(' + nStr(v) + ') = ' + nStr(evalPoly(g.P, v)) + '$');
+    if (v === r) break;
+  }
+  solution.push(T('(a) By the factor theorem, any integer root divides the constant term. Testing small integer values: ' + tests.join('; ') + '.'));
+  solution.push(T('Since $f(' + nStr(r) + ') = 0$, the factor theorem shows that $' + pdivRootFactorTex(r) + '$ is a factor of $f(x)$.'));
+  solution.push(T('(b) Divide $f(x)$ by $' + pdivRootFactorTex(r) + '$.'));
+  pdivWorking(g.P, [-r, 1]).lines.forEach(function(line){ solution.push(T(line)); });
+  solution.push(T('So $f(x) = ' + pdivRootFactorTex(r) + '\\left(' + pdivPolyTex(g.quad) + '\\right)$.'));
+  solution.push(T('Set $f(x) = 0$: either $' + pdivRootFactorTex(r) + ' = 0$, giving $x = ' + nStr(r) + '$, or $' + pdivPolyTex(g.quad) + ' = 0$.'));
+  if (m === 0){
+    solution.push(T('$' + pdivPolyTex(g.quad) + ' = 0$ gives $x^{2} = ' + (c*c*N) + '$, so $x = \\pm ' + surdTermTex(c, N) + '$.'));
+  } else {
+    solution.push(T('Complete the square: $' + pdivPolyTex(g.quad) + ' = ' + squareShift + '^{2} ' + MINUS + ' ' + (c*c*N) + ' = 0$.'));
+    solution.push(T('So $' + squareShift + '^{2} = ' + (c*c*N) + '$, giving $' + squareShift + ' = \\pm ' + surdTermTex(c, N) + '$.'));
+  }
+  solution.push(T('Hence $x = ' + rootA + '$ or $x = ' + rootB + '$.'));
+  solution.push(T('The three exact roots are therefore $x = ' + nStr(r) + '$, $x = ' + rootA + '$ and $x = ' + rootB + '$.'));
+  if (hard){
+    solution.push(T('(c) The quadratic factor $' + pdivPolyTex(g.quad) + '$ has discriminant $\\Delta = \\left(' + nStr(2*m) + '\\right)^{2} ' + MINUS + ' 4(1)\\left(' + nStr(g.quad[0]) + '\\right) = ' + (4*c*c*N) + '$.'));
+    solution.push(T('Now $' + (4*c*c*N) + ' = ' + (2*c) + '^{2} \\times ' + N + '$. Since $' + N + '$ is not a perfect square, this discriminant is not a perfect square, so the quadratic has no rational roots.'));
+    solution.push(T('Therefore $x = ' + nStr(r) + '$ is the only rational root of $f(x) = 0$.'));
+  }
+  return Q('surd|' + (hard ? 'h' : 's') + '|' + [r, m, N, c].join(','), blocks, answers, solution);
+}
+const tSurdCubic = {
+  id:'cubic-exact-surd-roots', strand:'P4', level:3, difficulty:3, isNew:true,
+  gen(){ return buildSurdCubicQuestion(false); }
+};
+const tSurdCubicChallenge = {
+  id:'cubic-exact-surd-roots-challenge', strand:'P4', level:4, difficulty:4, isNew:true,
+  gen(){ const q = buildSurdCubicQuestion(true); q.challenging = true; return q; }
+};
+
+/* ============================================================
    Registry
    ============================================================ */
 const TOPICS = [
@@ -3736,7 +4216,14 @@ const TOPICS = [
   tSketchReversedCubic,
   tGraphCubicCoefficients,
   tQuarticDifference,
-  tSketchParamSolutions
+  tSketchParamSolutions,
+  tQuarticFromGraph,
+  tQuarticFromGraphChallenge,
+  tSharedFactorCubics,
+  tFactorPairSketch,
+  tOrderedQuarticSketch,
+  tSurdCubic,
+  tSurdCubicChallenge
 ];
 
 
@@ -4231,6 +4718,7 @@ function printAnswersHTML(){
     const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
     entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
     entry += '<div class="qa-body">';
+    if (q.challenging) entry += '<div class="qa-flag">CHALLENGING</div>';
     if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
 
     if (showSolution){
@@ -4269,6 +4757,7 @@ function printAnswersHTML(){
     '  .qa-num.lv3 { color: #1565c0; }\n' +
     '  .qa-num.lv4 { color: #c62828; }\n' +
     '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-flag { display: inline-block; font-size: 7.5pt; font-weight: 800; letter-spacing: 0.6px; color: #fff; background: #c62828; border-radius: 4px; padding: 1pt 6pt; margin-bottom: 2pt; }\n' +
     '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
     '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
     '  .qa-sol-step { margin: 1pt 0; }\n' +
