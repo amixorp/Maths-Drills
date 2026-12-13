@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 4 Polynomials Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:var(--accent); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text],.toolbar select{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar select{min-width:150px; cursor:pointer;}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .tx .katex{line-height:1;font-size:1em;vertical-align:baseline;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; color:#fff; background:var(--accent); border-radius:20px;
+    padding:2px 7px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 4 Polynomials</span>
+  <span class="tb-new">New questions</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="Polynomials" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <label>Level
+    <select id="levelSelect">
+      <option value="all">All levels</option>
+      <option value="1">Level 1 — black</option>
+    </select>
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a worksheet drawn from the AS polynomials topic bank: identifying
+  polynomials, expanding single, double and triple brackets, and rich
+  problem-solving variants. Every question number is a black badge. Answers appear
+  on the right when you click <b>Reveal answers</b>; the <b>Answers PDF</b> includes
+  full worked solutions. Add <kbd>?seed=12345</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function Q(key, blocks, answers, solution, opts){
+  const q = { key, blocks, answers: answers||[], solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+
+/* ============================================================
+   Polynomial formatting helpers live with the question bank.
+   ============================================================ */
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    if (c===0xB2 || c===0xB3){ w += 333; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\log_\{([^{}]*)\}/g, 'log_$1')
+    .replace(/\\log_([A-Za-z0-9])/g, 'log_$1')
+    .replace(/\\log/g, 'log')
+    .replace(/\\ln/g, 'ln')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+let pdfLayout = false;
+function pdfMathWidth(inner, size){
+  const cleaned = cleanLatexForPdf('$' + inner + '$');
+  return textWidth(cleaned, size, false) + 1;
+}
+function mathWidth(inner, size, bold){
+  return pdfLayout ? pdfMathWidth(inner, size) : approxMathWidth(inner, size, bold);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return mathWidth(tok.inner, size, bold) * 1.12 + 2;
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: (pdfLayout ? '' : prefix) + run.text });
+      rx += mathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix && !pdfLayout) items.push({ t: textType, x: rx - textWidth(' ', size, false), y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix && !pdfLayout) items.push({ t: textType, x: rx - textWidth(' ', size, false), y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
+const LEVEL_NAMES = {1:'Level 1 — Black', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.8) - 10; }
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  const lineH = fs*1.42;
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++)
+        emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
+      cursor += lines.length * lineH;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function answerBlockMetrics(q, fs){
+  const cacheKey = pdfLayout ? '_ansMetricsPdf' : '_ansMetrics';
+  if (q[cacheKey]) return q[cacheKey];
+  if (!q.answers || !q.answers.length){ q[cacheKey] = { ansFs: fs, lines: [] }; return q[cacheKey]; }
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX - 16;
+  const partWidth = function(str, size){
+    const toks = textToTokens(str);
+    let w = 0;
+    for (let k = 0; k < toks.length; k++){
+      if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
+      w += tokenWidth(toks[k], size, false);
+    }
+    return w;
+  };
+  let ansFs = fs;
+  while (ansFs > fs*0.82 &&
+         q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
+    ansFs -= 0.5;
+  }
+  let lines;
+  if (q.answers.length >= 3){
+    lines = [];
+    for (const a of q.answers){
+      lines = lines.concat(wrapTokens(textToTokens(a.text), ansFs, false, rightW));
+    }
+  } else {
+    const ansStr = q.answers.map(a => a.text).join('   ');
+    lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
+  }
+  q[cacheKey] = { ansFs: ansFs, lines: lines };
+  return q[cacheKey];
+}
+
+function measureQuestion(q, fs){
+  const cacheKey = pdfLayout ? '_measureHPdf' : '_measureH';
+  if (q[cacheKey] !== undefined) return q[cacheKey];
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  let h = 0;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    }
+    first = false;
+  }
+  const ansLayout = answerBlockMetrics(q, fs);
+  if (ansLayout.lines.length){
+    const ansH = fs*0.78 + ansLayout.lines.length * lineH;
+    if (ansH > h) h = ansH;
+  }
+  q[cacheKey] = h;
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.8;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  const level = q.level || 1;
+  {
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius,
+      color: LEVEL_COLORS[level] || LEVEL_COLORS[2],
+      text: String(index+1), size: fs*0.9 });
+  }
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const ansLayout = answerBlockMetrics(q, fs);
+      for (let j=0; j<ansLayout.lines.length; j++) {
+          emitRuns(lineToRuns(ansLayout.lines[j]), rightX, contentY + j*lineH, ansLayout.ansFs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  pdfLayout = !!opts.forPdf;
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  pdfLayout = false;
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function latexBraceGroup(s, open){
+  let depth = 0;
+  for (let i = open; i < s.length; i++){
+    if (s[i] === '{') depth++;
+    else if (s[i] === '}'){
+      depth--;
+      if (depth === 0) return { start: open + 1, end: i, next: i + 1 };
+    }
+  }
+  return null;
+}
+function replaceLatexFracs(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\frac', i)){
+      const o1 = s.indexOf('{', i + 5);
+      if (o1 !== -1){
+        const g1 = latexBraceGroup(s, o1);
+        if (g1){
+          const o2 = s.indexOf('{', g1.next);
+          if (o2 !== -1){
+            const g2 = latexBraceGroup(s, o2);
+            if (g2){
+              const num = replaceLatexFracs(s.slice(g1.start, g1.end));
+              const den = replaceLatexFracs(s.slice(g2.start, g2.end));
+              out += '(' + num + ')/(' + den + ')';
+              i = g2.next;
+              continue;
+            }
+          }
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function replaceLatexSqrts(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\sqrt', i)){
+      let j = i + 5;
+      let index = null;
+      if (s[j] === '['){
+        const close = s.indexOf(']', j);
+        if (close !== -1){ index = s.slice(j + 1, close); j = close + 1; }
+      }
+      if (s[j] === '{'){
+        const g = latexBraceGroup(s, j);
+        if (g){
+          const inner = replaceLatexSqrts(s.slice(g.start, g.end));
+          out += (index === null ? 'sqrt(' + inner + ')' : 'root(' + index + ', ' + inner + ')');
+          i = g.next;
+          continue;
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    s = replaceLatexFracs(s);
+    s = replaceLatexSqrts(s);
+
+    s = s.replace(/\\log_\{([^{}]*)\}/g, 'log_$1');
+    s = s.replace(/\\log_([A-Za-z0-9])/g, 'log_$1');
+    s = s.replace(/\\log/g, 'log');
+    s = s.replace(/\\ln/g, 'ln');
+    s = s.replace(/\\[,;:!]/g, ' ');
+    do {
+      prev = s;
+      s = s.replace(/_\{([^{}]*)\}/g, '_($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\iff/g, '<=>');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([0-9]+)\}/g, '^$1');
+    s = s.replace(/\^\{-([0-9]+)\}/g, '^-$1');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+        it.x.toFixed(2) + ' ' + (PH-it.y).toFixed(2) + ' Td (' + pdfEsc(it.s) + ') Tj ET');
+    } else if (it.t === 'badge'){
+      const col = it.color || LEVEL_COLORS[2];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 6 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((8 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 7 + 2*i;
+    const pageObj = 8 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   POLYNOMIAL QUESTION BANK
+   ============================================================ */
+
+function nz(lo, hi){
+  let v = 0;
+  while (v === 0) v = ri(lo, hi);
+  return v;
+}
+
+function termTex(c, p, v, first){
+  if (c === 0) return '';
+  let s = '';
+  if (c < 0) s = first ? MINUS : ' ' + MINUS + ' ';
+  else s = first ? '' : ' + ';
+  const m = Math.abs(c);
+  if (p === 0) return s + m;
+  if (m !== 1) s += m;
+  s += v;
+  if (p !== 1) s += '^{' + p + '}';
+  return s;
+}
+
+function polyTex(coeffs, v){
+  v = v || 'x';
+  let out = '', first = true;
+  for (let p = coeffs.length - 1; p >= 0; p--){
+    if (coeffs[p] === 0) continue;
+    out += termTex(coeffs[p], p, v, first);
+    first = false;
+  }
+  return out || '0';
+}
+
+function polyTexOrdered(coeffs, ascending){
+  const powers = [];
+  for (let p = 0; p < coeffs.length; p++) if (coeffs[p] !== 0) powers.push(p);
+  if (!ascending) powers.reverse();
+  let out = '', first = true;
+  for (const p of powers){
+    out += termTex(coeffs[p], p, 'x', first);
+    first = false;
+  }
+  return out || '0';
+}
+
+function monoFactorTex(c, p){
+  if (p === 0) return nStr(c);
+  let s = (c < 0 ? MINUS : '') + (Math.abs(c) === 1 ? '' : Math.abs(c)) + 'x';
+  if (p !== 1) s += '^{' + p + '}';
+  return s;
+}
+
+function posTerm(c, p){
+  let s = (c === 1 ? '' : String(c)) + 'x';
+  if (p !== 1) s += '^{' + p + '}';
+  return s;
+}
+
+function polyMul(A, B){
+  const C = new Array(A.length + B.length - 1).fill(0);
+  for (let i = 0; i < A.length; i++)
+    for (let j = 0; j < B.length; j++)
+      C[i + j] += A[i] * B[j];
+  return C;
+}
+
+function polyScaleShift(A, c, p){
+  const C = new Array(A.length + p).fill(0);
+  for (let i = 0; i < A.length; i++) C[i + p] = A[i] * c;
+  return C;
+}
+
+function distributeLines(A, B){
+  const lines = [];
+  for (let p = A.length - 1; p >= 0; p--){
+    if (A[p] === 0) continue;
+    const partial = polyScaleShift(B, A[p], p);
+    lines.push('$(' + monoFactorTex(A[p], p) + ')(' + polyTex(B) + ') = ' + polyTex(partial) + '$');
+  }
+  return lines;
+}
+
+function expandWorked(A, B, label){
+  const out = [];
+  out.push('(' + label + ') Expand $(' + polyTex(A) + ')(' + polyTex(B) + ')$ term by term.');
+  distributeLines(A, B).forEach(function(s){ out.push(s); });
+  out.push('Add the partial products and collect like terms: $' + polyTex(polyMul(A, B)) + '$.');
+  return out;
+}
+
+function tripleWorked(E1, E2, E3, label){
+  const P = polyMul(E1, E2);
+  const same = E1.length === E2.length && E1.every(function(v, i){ return v === E2[i]; });
+  const out = [];
+  out.push('(' + label + ') First multiply the first two brackets: ' +
+    (same ? '$(' + polyTex(E1) + ')^{2} = ' + polyTex(P) + '$.'
+          : '$(' + polyTex(E1) + ')(' + polyTex(E2) + ') = ' + polyTex(P) + '$.'));
+  out.push('Now multiply this result by the third bracket, $(' + polyTex(E3) + ')$:');
+  distributeLines(P, E3).forEach(function(s){ out.push(s); });
+  out.push('Add the partial products and collect like terms: $' + polyTex(polyMul(P, E3)) + '$.');
+  return out;
+}
+
+function evalPoly(co, x){
+  let s = 0;
+  for (let p = co.length - 1; p >= 0; p--) s = s * x + co[p];
+  return s;
+}
+
+/* ------------------------------------------------------------
+   1. Polynomial or not? Degree and leading coefficient.
+   ------------------------------------------------------------ */
+
+function classificationPolynomials(){
+  return [
+    function(){
+      const a = ri(2, 5), b = ri(-6, 6), c = ri(-6, 6), d = ri(-6, 6);
+      const co = [d, c, b, a];
+      return { expr: polyTex(co), isPoly: true, degree: 3, lc: a,
+        reason: 'Every power of $x$ is a non-negative integer. The highest power is $3$, and the coefficient of $x^{3}$ is $' + a + '$.',
+        tag: 'cub' + co.join(',') };
+    },
+    function(){
+      const a = pick([-1, 1, 2]);
+      const b = nz(-5, 5);
+      const k = nz(-6, 6);
+      const co = [k, b, 0, 0, 0, a];
+      return { expr: polyTexOrdered(co, true), isPoly: true, degree: 5, lc: a,
+        reason: 'Every power of $x$ is a non-negative integer, even though the terms are not written in descending order. The highest power is $5$, and the coefficient of $x^{5}$ is $' + a + '$.',
+        tag: 'qui' + co.join(',') };
+    },
+    function(){
+      const a = pick([-2, -1, 1, 2, 3]);
+      const b = nz(-4, 4), c = nz(-4, 4), d = nz(-7, 7);
+      const co = [d, 0, 0, c, 0, b, 0, a];
+      return { expr: polyTex(co), isPoly: true, degree: 7, lc: a,
+        reason: 'Missing powers are allowed: a polynomial may have zero coefficients. Every power present is a non-negative integer. The highest power is $7$, and the coefficient of $x^{7}$ is $' + a + '$.',
+        tag: 'sep' + co.join(',') };
+    },
+    function(){
+      const k = nz(-9, 9);
+      return { expr: String(k), isPoly: true, degree: 0, lc: k,
+        reason: 'A non-zero constant is a polynomial of degree $0$; its leading coefficient is the constant itself.',
+        tag: 'con' + k };
+    },
+    function(){
+      const a = pick([-4, -3, -2, 2, 3, 4]), c = nz(-9, 9);
+      const co = [c, 0, a];
+      return { expr: polyTex(co), isPoly: true, degree: 2, lc: a,
+        reason: 'The $x$ term is missing, but a missing term counts as $0x$. The highest power is $2$, and the coefficient of $x^{2}$ is $' + a + '$.',
+        tag: 'qua' + co.join(',') };
+    },
+    function(){
+      const a = pick([-4, -3, -2, 2, 3, 4]);
+      const c = ri(-6, 6), d = nz(-7, 7);
+      const co = [d, 0, c, 0, a];
+      return { expr: polyTex(co), isPoly: true, degree: 4, lc: a,
+        reason: 'Only even powers appear, but they are all non-negative integers, so it is a polynomial. The highest power is $4$, and the coefficient of $x^{4}$ is $' + a + '$.',
+        tag: 'qut' + co.join(',') };
+    },
+    function(){
+      const a = nz(2, 9), b = nz(-9, 9);
+      const co = [b, a];
+      return { expr: polyTex(co), isPoly: true, degree: 1, lc: a,
+        reason: 'This is a linear expression, which is a polynomial of degree $1$. The coefficient of $x$ is $' + a + '$.',
+        tag: 'lin' + co.join(',') };
+    }
+  ];
+}
+
+function classificationNonPolynomials(){
+  return [
+    function(){
+      const a = ri(2, 6), b = ri(1, 5), n = ri(1, 3);
+      return { expr: posTerm(a, 2) + ' - ' + posTerm(b, -n), isPoly: false,
+        reason: 'The term $x^{-' + n + '}$ has a negative power, so the expression is not a polynomial.',
+        tag: 'neg' + a + ',' + b + ',' + n };
+    },
+    function(){
+      const a = nz(2, 9), b = nz(2, 9);
+      return { expr: posTerm(a, 4) + ' - \\frac{' + b + '}{x}', isPoly: false,
+        reason: '$\\frac{' + b + '}{x} = ' + b + 'x^{-1}$, which has a negative power, so this is not a polynomial.',
+        tag: 'rec' + a + ',' + b };
+    },
+    function(){
+      const a = ri(2, 5), b = ri(2, 5);
+      return { expr: a + 'e^{x} + ' + b + 'e^{2x}', isPoly: false,
+        reason: 'The terms $e^{x}$ and $e^{2x}$ are exponential: the variable is in the exponent, so this is not a polynomial.',
+        tag: 'exp' + a + ',' + b };
+    },
+    function(){
+      const a = nz(2, 5), b = ri(2, 5), c = ri(2, 5);
+      return { expr: posTerm(a, 4) + ' + ' + posTerm(b, 2) + ' - ' + c + 'x^{1/2}', isPoly: false,
+        reason: 'The term $x^{1/2}$ (the square root of $x$) has a fractional power, so this is not a polynomial.',
+        tag: 'fra' + a + ',' + b + ',' + c };
+    },
+    function(){
+      const a = ri(2, 5), b = ri(2, 5);
+      return { expr: posTerm(a, 2) + ' + ' + b + '\\sqrt{x}', isPoly: false,
+        reason: '$\\sqrt{x} = x^{1/2}$ has a fractional power, so this is not a polynomial.',
+        tag: 'sqt' + a + ',' + b };
+    },
+    function(){
+      const a = ri(2, 5), b = pick([2, 3]);
+      return { expr: posTerm(a, 2) + ' + ' + b + '^{x}', isPoly: false,
+        reason: '$' + b + '^{x}$ is exponential: the variable is in the exponent, so this is not a polynomial.',
+        tag: 'vex' + a + ',' + b };
+    },
+    function(){
+      const a = ri(2, 6), b = nz(2, 5), c = nz(-6, 6);
+      const expr = '\\frac{' + a + '}{x^{2}} + ' + posTerm(b, 1) + (c < 0 ? ' - ' + Math.abs(c) : ' + ' + c);
+      return { expr: expr, isPoly: false,
+        reason: '$\\frac{' + a + '}{x^{2}} = ' + a + 'x^{-2}$, which has a negative power, so this is not a polynomial.',
+        tag: 'fx2' + a + ',' + b + ',' + c };
+    },
+    function(){
+      const a = ri(2, 5);
+      return { expr: posTerm(a, 3) + ' + x^{-1/2}', isPoly: false,
+        reason: '$x^{-1/2}$ has a negative fractional power, so this is not a polynomial.',
+        tag: 'nhf' + a };
+    }
+  ];
+}
+
+const tClassifyPolynomials = {
+  id:'classify-polynomials', strand:'P4', difficulty:1,
+  gen(){
+    const polys = shuffle(classificationPolynomials()).slice(0, 3).map(function(f){ return f(); });
+    const nonPolys = shuffle(classificationNonPolynomials()).slice(0, 3).map(function(f){ return f(); });
+    const all = shuffle(polys.concat(nonPolys));
+    const labels = ['a','b','c','d','e','f'];
+    const blocks = [ T('Decide whether each expression is a polynomial. For those that are polynomials, give the degree and the leading coefficient.') ];
+    const answers = [];
+    const solution = [ T('A polynomial in $x$ is a finite sum of terms of the form $ax^{n}$, where $n$ is a non-negative integer and $a$ is a number. Negative powers, fractional powers, the variable in a denominator, and terms such as $e^{x}$ or $2^{x}$ all mean the expression is not a polynomial.') ];
+    all.forEach(function(c, i){
+      const lab = labels[i];
+      blocks.push(T('(' + lab + ') $' + c.expr + '$'));
+      if (c.isPoly){
+        answers.push({ text:'(' + lab + ') Yes: degree $' + c.degree + '$, leading coefficient $' + c.lc + '$' });
+        solution.push(T('(' + lab + ') Yes. ' + c.reason + ' Degree $' + c.degree + '$, leading coefficient $' + c.lc + '$.'));
+      } else {
+        answers.push({ text:'(' + lab + ') No' });
+        solution.push(T('(' + lab + ') No. ' + c.reason));
+      }
+    });
+    return Q('cls|' + all.map(function(c){ return c.tag; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   2. Linear x quadratic.
+   ------------------------------------------------------------ */
+
+const tExpandLinearQuadratic = {
+  id:'expand-linear-quadratic', strand:'P4', difficulty:1,
+  gen(){
+    const A1 = [nz(-5, 5), ri(1, 5)];
+    const B1 = [nz(-8, 8), ri(-7, 7), ri(1, 4)];
+    const A2 = [nz(-5, 5), ri(1, 5)];
+    const B2 = [nz(-8, 8), ri(-7, 7), ri(1, 4)];
+    const blocks = [ T('Expand and simplify:'),
+      T('(i) $(' + polyTex(A1) + ')(' + polyTex(B1) + ')$'),
+      T('(ii) $(' + polyTex(A2) + ')(' + polyTex(B2) + ')$') ];
+    const answers = [
+      { text:'(i) $' + polyTex(polyMul(A1, B1)) + '$' },
+      { text:'(ii) $' + polyTex(polyMul(A2, B2)) + '$' } ];
+    const solution = expandWorked(A1, B1, 'i').concat(expandWorked(A2, B2, 'ii')).map(T);
+    return Q('elq|' + A1 + '|' + B1 + '|' + A2 + '|' + B2, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   3. Linear x cubic.
+   ------------------------------------------------------------ */
+
+const tExpandLinearCubic = {
+  id:'expand-linear-cubic', strand:'P4', difficulty:2,
+  gen(){
+    const A1 = [nz(-5, 5), ri(1, 5)];
+    const B1 = [nz(-8, 8), ri(-7, 7), ri(-7, 7), ri(1, 4)];
+    const A2 = [nz(-5, 5), ri(1, 5)];
+    const B2 = [nz(-8, 8), ri(-7, 7), ri(-7, 7), ri(1, 4)];
+    const blocks = [ T('Expand and simplify:'),
+      T('(i) $(' + polyTex(A1) + ')(' + polyTex(B1) + ')$'),
+      T('(ii) $(' + polyTex(A2) + ')(' + polyTex(B2) + ')$') ];
+    const answers = [
+      { text:'(i) $' + polyTex(polyMul(A1, B1)) + '$' },
+      { text:'(ii) $' + polyTex(polyMul(A2, B2)) + '$' } ];
+    const solution = expandWorked(A1, B1, 'i').concat(expandWorked(A2, B2, 'ii')).map(T);
+    return Q('elc|' + A1 + '|' + B1 + '|' + A2 + '|' + B2, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   4. Quadratic x quadratic.
+   ------------------------------------------------------------ */
+
+const tExpandQuadraticQuadratic = {
+  id:'expand-quadratic-quadratic', strand:'P4', difficulty:2,
+  gen(){
+    const A1 = [nz(-6, 6), ri(-5, 5), ri(1, 4)];
+    const B1 = [nz(-6, 6), ri(-5, 5), ri(1, 4)];
+    const A2 = [nz(-6, 6), ri(-5, 5), ri(1, 4)];
+    const B2 = [nz(-6, 6), ri(-5, 5), ri(1, 4)];
+    const blocks = [ T('Expand and simplify:'),
+      T('(i) $(' + polyTex(A1) + ')(' + polyTex(B1) + ')$'),
+      T('(ii) $(' + polyTex(A2) + ')(' + polyTex(B2) + ')$') ];
+    const answers = [
+      { text:'(i) $' + polyTex(polyMul(A1, B1)) + '$' },
+      { text:'(ii) $' + polyTex(polyMul(A2, B2)) + '$' } ];
+    const solution = expandWorked(A1, B1, 'i').concat(expandWorked(A2, B2, 'ii')).map(T);
+    return Q('eqq|' + A1 + '|' + B1 + '|' + A2 + '|' + B2, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   5. Three brackets at once.
+   ------------------------------------------------------------ */
+
+const tExpandTriple = {
+  id:'expand-triple-brackets', strand:'P4', difficulty:2,
+  gen(){
+    const a = nz(-5, 5), b = nz(-5, 5), c = nz(-5, 5);
+    const d = nz(-5, 5), e = nz(-5, 5);
+    const E1 = [a, 1], E2 = [b, 1], E3 = [c, 1];
+    const F1 = [d, 1], F3 = [e, 1];
+    const blocks = [ T('Expand and simplify:'),
+      T('(i) $(' + polyTex(E1) + ')(' + polyTex(E2) + ')(' + polyTex(E3) + ')$'),
+      T('(ii) $(' + polyTex(F1) + ')^{2}(' + polyTex(F3) + ')$') ];
+    const answers = [
+      { text:'(i) $' + polyTex(polyMul(polyMul(E1, E2), E3)) + '$' },
+      { text:'(ii) $' + polyTex(polyMul(polyMul(F1, F1), F3)) + '$' } ];
+    const solution = tripleWorked(E1, E2, E3, 'i').concat(tripleWorked(F1, F1, F3, 'ii')).map(T);
+    return Q('etb|' + E1 + '|' + E2 + '|' + E3 + '|' + F1 + '|' + F3, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   6. Coefficient hunt, then a full expansion.
+   ------------------------------------------------------------ */
+
+const tCoefficientHunt = {
+  id:'coefficient-hunt', strand:'P4', difficulty:3,
+  gen(){
+    const a = pick([2, 3]);
+    const b = nz(-5, 5);
+    const c = nz(-5, 5);
+    const d = nz(-6, 6);
+    const target = a * c + b;
+    const lin = [b, a];
+    const quad = [d, c, 1];
+    const quadUnknown = 'x^{2} + kx' + (d < 0 ? ' - ' + Math.abs(d) : ' + ' + d);
+    const blocks = [
+      T('(i) The coefficient of $x^{2}$ in the expansion of $(' + polyTex(lin) + ')(' + quadUnknown + ')$ is $' + target + '$. Find the value of $k$.'),
+      T('(ii) Hence expand and simplify $(' + polyTex(lin) + ')(' + polyTex(quad) + ')$.')
+    ];
+    const answers = [
+      { text:'(i) $k = ' + c + '$' },
+      { text:'(ii) $' + polyTex(polyMul(lin, quad)) + '$' }
+    ];
+    const solution = [
+      '(i) The $x^{2}$ terms come from $(' + a + 'x)(kx) = ' + a + 'kx^{2}$ and from $(' + b + ')(x^{2}) = ' + b + 'x^{2}$. So the coefficient of $x^{2}$ is $' + a + 'k + ' + b + '$.',
+      'Set $' + a + 'k + ' + b + ' = ' + target + '$. Then $' + a + 'k = ' + (target - b) + '$, so $k = ' + c + '$.'
+    ].concat(expandWorked(lin, quad, 'ii')).map(T);
+    return Q('chh|' + a + '|' + b + '|' + c + '|' + d, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   7. Finding unknown constants in an identity.
+   ------------------------------------------------------------ */
+
+const tIdentityConstants = {
+  id:'identity-constants', strand:'P4', difficulty:3,
+  gen(){
+    const a = ri(1, 3);
+    let b, c;
+    do {
+      b = nz(-4, 4);
+      c = nz(-5, 5);
+    } while (b === -a || c === -a * b);
+    const co = polyMul([a, 1], [c, b, 1]);
+    const Pcoef = co[3], Qcoef = co[2], Rcoef = co[1], Scoef = co[0];
+
+    const A = ri(2, 4), B = nz(-6, 6), cc = pick([2, 3]);
+    const RH = polyMul([B, A], [cc, 1]);
+
+    const blocks = [
+      T('(i) Given that $(x + ' + a + ')(x^{2} + mx + n) = ' + polyTex(co) + '$ for all $x$, find the values of $m$ and $n$.'),
+      T('(ii) Given that $(px + q)(' + polyTex([cc, 1]) + ') = ' + polyTex(RH) + '$ for all $x$, find the values of $p$ and $q$.')
+    ];
+    const answers = [
+      { text:'(i) $m = ' + b + '$, $n = ' + c + '$' },
+      { text:'(ii) $p = ' + A + '$, $q = ' + B + '$' }
+    ];
+    const solution = [
+      T('(i) Expand the left-hand side: $(x + ' + a + ')(x^{2} + mx + n) = x^{3} + (' + a + ' + m)x^{2} + (' + a + 'm + n)x + ' + a + 'n$.'),
+      T('Compare coefficients with $' + polyTex(co) + '$. The constant term gives $' + a + 'n = ' + Scoef + '$, so $n = ' + c + '$.'),
+      T('The $x^{2}$ coefficient gives $' + a + ' + m = ' + Qcoef + '$, so $m = ' + b + '$.'),
+      T('Check the $x$ coefficient: $' + a + 'm + n = ' + a + ' \\times ' + b + ' + ' + c + ' = ' + Rcoef + '$, which matches.'),
+      T('(ii) Expand the left-hand side: $(px + q)(' + polyTex([cc, 1]) + ') = px^{2} + (' + cc + 'p + q)x + ' + cc + 'q$.'),
+      T('Compare the $x^{2}$ coefficient: $p = ' + A + '$.'),
+      T('Compare the constant term: $' + cc + 'q = ' + RH[0] + '$, so $q = ' + B + '$.'),
+      T('Check the $x$ coefficient: $' + cc + 'p + q = ' + cc + ' \\times ' + A + ' + ' + B + ' = ' + RH[1] + '$, which matches.')
+    ];
+    return Q('idc|' + co.join(',') + '|' + a + '|' + RH.join(',') + '|' + cc, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   8. A cuboid volume with polynomial side lengths.
+   ------------------------------------------------------------ */
+
+const tContextVolume = {
+  id:'expand-context-volume', strand:'P4', difficulty:3,
+  gen(){
+    let a, b, c;
+    const x0 = 4;
+    do {
+      a = ri(1, 5);
+      b = pick([1, 2]);
+      c = nz(-3, 6);
+    } while (b * x0 + c <= 0);
+    const E1 = [0, 1], E2 = [a, 1], E3 = [c, b];
+    const V = polyMul(polyMul(E1, E2), E3);
+    const volAt = evalPoly(V, x0);
+    const blocks = [
+      T('A cuboid has side lengths $x$ cm, $' + polyTex(E2) + '$ cm and $' + polyTex(E3) + '$ cm.'),
+      T('(i) Expand and simplify the expression for its volume, $V$ cm$^{3}$.'),
+      T('(ii) Find the volume when $x = ' + x0 + '$.')
+    ];
+    const answers = [
+      { text:'(i) $V = ' + polyTex(V) + '$' },
+      { text:'(ii) $' + volAt + '$ cm$^{3}$' }
+    ];
+    const solution = tripleWorked(E1, E2, E3, 'i').concat([
+      '(ii) Substitute $x = ' + x0 + '$ into the expanded polynomial: $V = ' + volAt + '$.'
+    ]).map(T);
+    return Q('ctxv|' + a + '|' + b + '|' + c, blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   9. Spot the error in a student's expansion.
+   ------------------------------------------------------------ */
+
+const tSpotExpansionError = {
+  id:'spot-expansion-error', strand:'P4', difficulty:3,
+  gen(){
+    let a = ri(2, 4), b = nz(-5, 5);
+    while (a * b === a + b) b = nz(-5, 5);
+    const c = nz(-6, 6);
+    const lin = [a, 1];
+    const quad = [c, b, 1];
+    const correct = polyMul(lin, quad);
+    const kind = ri(0, 2);
+    let student, err;
+    if (kind === 0){
+      student = [0, correct[1], correct[2], correct[3]];
+      err = 'The constant term is missing. The constant terms must be multiplied: $' + a + ' \\times ' + c + ' = ' + (a * c) + '$, so the constant term should be $' + (a * c) + '$, not $0$.';
+    } else if (kind === 1){
+      student = [correct[0], correct[1], a * b, correct[3]];
+      err = 'The coefficient of $x^{2}$ is wrong. The $x^{2}$ terms are $x \\times ' + b + 'x = ' + b + 'x^{2}$ and $' + a + ' \\times x^{2} = ' + a + 'x^{2}$, which add to $' + (a + b) + 'x^{2}$, not $' + (a * b) + 'x^{2}$.';
+    } else {
+      student = [correct[0], c - a * b, correct[2], correct[3]];
+      err = 'The sign of the $x$ coefficient is wrong. The $x$ terms are $x \\times ' + c + ' = ' + c + 'x$ and $' + a + ' \\times ' + b + 'x = ' + (a * b) + 'x$, which add to $' + (c + a * b) + 'x$, not $' + (c - a * b) + 'x$.';
+    }
+    const blocks = [
+      T('A student expands $(' + polyTex(lin) + ')(' + polyTex(quad) + ')$ and obtains $' + polyTex(student) + '$.'),
+      T('(i) Explain what the student has done wrong.'),
+      T('(ii) Write the correct expansion.')
+    ];
+    const answers = [
+      { text:'(i) ' + err },
+      { text:'(ii) $' + polyTex(correct) + '$' }
+    ];
+    const solution = [
+      '(i) Expand carefully term by term:'
+    ].concat(distributeLines(lin, quad)).concat([
+      'Collect like terms: $' + polyTex(correct) + '$.',
+      err,
+      '(ii) The correct expansion is $' + polyTex(correct) + '$.'
+    ]).map(T);
+    return Q('spe|' + a + '|' + b + '|' + c + '|' + kind, blocks, answers, solution);
+  }
+};
+
+/* ============================================================
+   Registry
+   ============================================================ */
+const TOPICS = [
+  tClassifyPolynomials,
+  tExpandLinearQuadratic,
+  tExpandLinearCubic,
+  tExpandQuadraticQuadratic,
+  tExpandTriple,
+  tCoefficientHunt,
+  tIdentityConstants,
+  tContextVolume,
+  tSpotExpansionError
+];
+
+
+/* ============================================================
+   Composition — fill two pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-4-polynomials-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function topicLevel(t){ return t.level || 1; }
+function selectedLevel(){
+  const el = document.getElementById('levelSelect');
+  const v = el ? el.value : 'all';
+  return (v === '1' || v === '2' || v === '3' || v === '4') ? parseInt(v,10) : 'all';
+}
+function getLevelFromURL(){
+  const p = new URLSearchParams(window.location.search).get('level');
+  return (p === '1' || p === '2' || p === '3' || p === '4') ? parseInt(p,10) : 'all';
+}
+function setLevelInURL(level){
+  try { const url = new URL(window.location.href); url.searchParams.set('level', level);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+
+function activeTopics(){
+  const off = loadDisabled();
+  const lvl = selectedLevel();
+  return TOPICS.filter(t => !off.has(t.id) && (lvl === 'all' || topicLevel(t) === lvl));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const pool = [];
+  for (const topic of strandOrder(activeTopics())){
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+    cand.difficulty = topic.difficulty || 1;
+    cand.level = topicLevel(topic);
+    cand.topicId = topic.id;
+    pool.push(cand);
+    usedKeys.add(cand.key);
+  }
+
+  pool.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+
+  const levelSel = selectedLevel();
+  let selected;
+  if (levelSel !== 'all'){
+    selected = pool.slice(0, 40);
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
+      selected.pop();
+    }
+    if (pool.length < 10){
+      const topicsForLevel = activeTopics();
+      let extraTries = 0, extraMisses = 0;
+      while (selected.length < 20 && topicsForLevel.length &&
+             extraTries < 30 && extraMisses < 8){
+        extraTries++;
+        const topic = pick(topicsForLevel);
+        let c = null;
+        for (let t = 0; t < 12; t++){
+          let cand;
+          try { cand = topic.gen(); } catch(e){ cand = null; }
+          if (cand && !usedKeys.has(cand.key) && cand.blocks.length > 0){ c = cand; break; }
+        }
+        if (!c){ extraMisses++; continue; }
+        c.difficulty = topic.difficulty || 1;
+        c.level = topicLevel(topic);
+        c.topicId = topic.id;
+        const trial = selected.concat([c]);
+        trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+        if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
+          selected = trial;
+          usedKeys.add(c.key);
+          extraMisses = 0;
+        } else {
+          extraMisses++;
+        }
+      }
+    }
+  } else {
+    const caps = {1:12, 2:0, 3:0, 4:0};
+    selected = [];
+    for (const lv of [1,2,3,4]){
+      const group = shuffle(pool.filter(q => q.level === lv)).slice(0, caps[lv] || 99);
+      selected = selected.concat(group);
+    }
+    selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    while (selected.length > 0 &&
+           layoutSheet({ title:'Test', questions: selected, revealState: false }).length > 2){
+      let removed = false;
+      for (const lv of [1,2,3,4]){
+        const group = selected.filter(q => q.level === lv);
+        const minKeep = (lv === 1 || lv === 2) ? 2 : 1;
+        if (group.length > minKeep){
+          const target = group[group.length - 1];
+          selected.splice(selected.lastIndexOf(target), 1);
+          removed = true;
+          break;
+        }
+      }
+      if (!removed) selected.pop();
+    }
+
+    const selectedKeys = new Set(selected.map(q => q.key));
+    const extras = pool.filter(q => !selectedKeys.has(q.key));
+    extras.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    let fillTries = 0, fillMisses = 0;
+    for (const q of extras){
+      if (selected.length >= 20 || fillTries >= 12 || fillMisses >= 4) break;
+      fillTries++;
+      const trial = selected.concat([q]);
+      trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+      if (layoutSheet({ title:'Test', questions: trial, revealState: false }).length <= 2){
+        selected = trial;
+        fillMisses = 0;
+      } else {
+        fillMisses++;
+      }
+    }
+  }
+
+  if (selected.length === 0){
+    const fb = Q('fallback', [T('No questions could be generated for this level. Try another level or check the Topics panel.')],
+      [{ text: 'N/A' }], null);
+    fb.level = 1; fb.difficulty = 1;
+    selected.push(fb);
+  }
+
+  return selected;
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge') {
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"/></svg>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const levelSelect = document.getElementById('levelSelect');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'Polynomials'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false, forPdf: true });
+  downloadPDF(pages, 'as-chapter-4-polynomials-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+levelSelect.addEventListener('change', () => { setLevelInURL(levelSelect.value); regenerate(); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byLevel = {};
+  for (const t of TOPICS){
+    const lv = topicLevel(t);
+    (byLevel[lv] = byLevel[lv] || []).push(t);
+  }
+  Object.keys(byLevel).sort((a,b) => parseInt(a,10) - parseInt(b,10)).forEach(function(key){
+    const lv = parseInt(key, 10);
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (LEVEL_NAMES[lv] || ('Level ' + lv)) + ' (' + byLevel[lv].length + ')';
+    if (lv === 2) head.style.color = '#2f9e44';
+    if (lv === 3) head.style.color = '#1565c0';
+    if (lv === 4) head.style.color = '#c62828';
+    body.appendChild(head);
+    byLevel[lv].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name);
+      if (t.isNew){
+        const chip = document.createElement('span');
+        chip.className = 'tp-new'; chip.textContent = 'New';
+        row.appendChild(chip);
+      }
+      body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    const qLevel = q.level || 1;
+    const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
+    entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-num.lv2 { color: #2f9e44; }\n' +
+    '  .qa-num.lv3 { color: #1565c0; }\n' +
+    '  .qa-num.lv4 { color: #c62828; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  const urlLevel = getLevelFromURL();
+  levelSelect.value = (urlLevel === 'all') ? 'all' : String(urlLevel);
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  setLevelInURL(levelSelect.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
