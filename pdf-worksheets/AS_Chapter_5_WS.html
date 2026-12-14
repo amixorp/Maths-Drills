@@ -148,7 +148,9 @@
 <p class="hint no-print">
   Generates a <b>two-page worksheet</b> drawn from the AS using-graphs topic bank:
   transformations of graphs (sketching translations, stretches, reflections and
-  combinations with turning points; finding equations and describing stretches),
+  combinations with turning points; finding equations and describing translations,
+  stretches and reflections; reflections in other lines and half-turns),
+
   intersections of curves and lines, simultaneous equations with quadratics,
   reciprocal, circle and exponential systems, sum-and-product quadratics, solution
   counts, tangency to circles, parabolas and ellipses, discriminant inequalities
@@ -4933,6 +4935,822 @@ const tTransformRecoverOriginal = {
   }
 };
 
+/* ============================================================
+   REFLECTIONS OF GRAPHS — helpers
+   ============================================================ */
+function reflectXCoeffs(coeffs){ return coeffs.map(function(c){ return -c; }); }
+function reflectYCoeffs(coeffs){ return coeffs.map(function(c, k){ return (k % 2) ? -c : c; }); }
+function affinePolyCoeffs(coeffs, B, C){
+  const n = coeffs.length - 1;
+  const out = new Array(n + 1).fill(0);
+  for (let k = 0; k <= n; k++){
+    if (!coeffs[k]) continue;
+    for (let j = 0; j <= k; j++){
+      out[j] += coeffs[k] * binomCoeff(k, j) * Math.pow(B, j) * Math.pow(C, k - j);
+    }
+  }
+  return out.map(function(v){ return Math.round(v * 1e9) / 1e9; });
+}
+function cMinusXTex(c){
+  if (c === 0) return MINUS + 'x';
+  if (c > 0) return fmtNum(c) + ' ' + MINUS + ' x';
+  return MINUS + 'x ' + MINUS + ' ' + fmtNum(-c);
+}
+function coordsListTex(points){
+  return points.map(function(p){ return '$' + coordNum(p.x, p.y) + '$'; }).join(', ');
+}
+function sortedCoordPoints(points){
+  return points.slice().sort(function(a, b){ return a.x - b.x; });
+}
+
+/* ============================================================
+   Black badge: equation after a reflection (question 6 style)
+   ============================================================ */
+function makeReflectEquationPart(kind){
+  const isX = kind.slice(-1) === 'X';
+  const fam = kind.slice(0, -1);
+  const desc = isX ? 'reflection in the $x\\text{-axis}$' : 'reflection in the $y\\text{-axis}$';
+  if (fam === 'quad' || fam === 'cubic'){
+    let coeffs;
+    if (fam === 'quad'){
+      coeffs = [
+        pick([-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]),
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([1,2,3,4,5,7,8,9])
+      ];
+    } else {
+      coeffs = [
+        pick([-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]),
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([-5,-4,-3,-2,-1,1,2,3,4,5]),
+        pick([1,2,3,4,5,7,9])
+      ];
+    }
+    const origTex = polyTexAsc(coeffs);
+    const resCoeffs = isX ? reflectXCoeffs(coeffs) : reflectYCoeffs(coeffs);
+    const resTex = polyTexAsc(resCoeffs);
+    let steps;
+    if (isX){
+      steps = [
+        'A reflection in the $x$-axis maps every point $(x, y)$ to $(x, -y)$, so the whole right-hand side is negated: $y = -f(x)$.',
+        'Start with $y = ' + origTex + '$. Keep the right-hand side together in brackets and put a minus sign in front: $y = -(' + origTex + ')$.',
+        'Multiply each term inside the brackets by $-1$, reversing the sign of every term: $y = ' + resTex + '$.'
+      ];
+    } else {
+      const raw = substPolyInnerTex(coeffs, MINUS + 'x');
+      const simplify = fam === 'quad'
+        ? 'Since $(-x)^{2} = x^{2}$, the $x^{2}$ term and the constant term keep their signs, while the $x$ term changes sign.'
+        : 'Since $(-x)^{2} = x^{2}$ and $(-x)^{3} = -x^{3}$, the $x^{3}$ term and the $x$ term change sign, while the $x^{2}$ term and the constant term keep their signs.';
+      steps = [
+        'A reflection in the $y$-axis maps every point $(x, y)$ to $(-x, y)$, so every $x$ is replaced by $-x$: $y = f(-x)$.',
+        'Substitute $-x$ for every $x$ in $y = ' + origTex + '$: $y = ' + raw + '$.',
+        simplify + ' Simplifying gives $y = ' + resTex + '$.'
+      ];
+    }
+    return {
+      key: 'req' + kind + '|' + coeffs.join(','),
+      prompt: '$y = ' + origTex + '$ after ' + desc + '.',
+      ans: '$y = ' + resTex + '$',
+      steps: steps
+    };
+  }
+  if (fam === 'pure'){
+    const n = pick([2,3,4,5]);
+    const a = pick([2,3,4,5,7,9]);
+    const coeffs = new Array(n + 1).fill(0);
+    coeffs[n] = a;
+    const origTex = polyTexAsc(coeffs);
+    const resCoeffs = new Array(n + 1).fill(0);
+    resCoeffs[n] = (isX || (n % 2)) ? -a : a;
+    const resTex = polyTexAsc(resCoeffs);
+    let steps;
+    if (isX){
+      steps = [
+        'A reflection in the $x$-axis maps every point $(x, y)$ to $(x, -y)$, so the whole right-hand side is negated: $y = -f(x)$.',
+        'Start with $y = ' + origTex + '$: place a minus sign in front of the whole expression: $y = -(' + origTex + ')$.',
+        'Remove the brackets: $y = ' + resTex + '$.'
+      ];
+    } else {
+      steps = [
+        'A reflection in the $y$-axis maps every point $(x, y)$ to $(-x, y)$, so every $x$ is replaced by $-x$: $y = f(-x)$.',
+        'Apply this to $y = ' + origTex + '$: $y = ' + fmtNum(a) + '(-x)^{' + n + '}$.',
+        (n % 2 === 0
+          ? 'Because the power ' + n + ' is even, $(-x)^{' + n + '} = x^{' + n + '}$. Hence $y = ' + resTex + '$, which is the original equation. The graph is symmetric about the $y$-axis, so this reflection maps the graph onto itself.'
+          : 'Because the power ' + n + ' is odd, $(-x)^{' + n + '} = -x^{' + n + '}$. Hence $y = ' + resTex + '$.')
+      ];
+    }
+    return {
+      key: 'req' + kind + '|' + n + '|' + a,
+      prompt: '$y = ' + origTex + '$ after ' + desc + '.',
+      ans: '$y = ' + resTex + '$',
+      steps: steps
+    };
+  }
+  if (fam === 'surd'){
+    const a = pick([1,2,3,4,5]);
+    const b = pick([-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7]);
+    const rad = radicandTex(a, b);
+    const origTex = '\\sqrt{' + rad + '}';
+    let resTex, steps;
+    if (isX){
+      resTex = MINUS + origTex;
+      steps = [
+        'A reflection in the $x$-axis maps every point $(x, y)$ to $(x, -y)$, so the whole right-hand side is negated: $y = -f(x)$.',
+        'Apply this to $y = ' + origTex + '$: place a minus sign in front of the whole square root (not inside it): $y = -' + origTex + '$.',
+        'The equation is already simplified: $y = ' + resTex + '$.'
+      ];
+    } else {
+      resTex = '\\sqrt{' + radicandTex(-a, b) + '}';
+      const subInside = (a === 1 ? '' : fmtNum(a)) + '(-x)' + signedTerm(b);
+      steps = [
+        'A reflection in the $y$-axis maps every point $(x, y)$ to $(-x, y)$, so every $x$ is replaced by $-x$: $y = f(-x)$.',
+        'Substitute $-x$ for $x$ inside the square root: $f(-x) = \\sqrt{' + subInside + '} = \\sqrt{' + radicandTex(-a, b) + '}$.',
+        'Hence $y = ' + resTex + '$. The reflection also reverses the domain of the graph.'
+      ];
+    }
+    return {
+      key: 'req' + kind + '|' + a + '|' + b,
+      prompt: '$y = ' + origTex + '$ after ' + desc + '.',
+      ans: '$y = ' + resTex + '$',
+      steps: steps
+    };
+  }
+  if (fam === 'recip'){
+    const k = pick([1,2,3]);
+    const p = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const den = shiftedXInnerTex(p);
+    const origTex = '\\frac{' + k + '}{' + den + '}';
+    let resTex, steps;
+    if (isX){
+      resTex = MINUS + '\\frac{' + k + '}{' + den + '}';
+      steps = [
+        'A reflection in the $x$-axis maps every point $(x, y)$ to $(x, -y)$, so the whole right-hand side is negated: $y = -f(x)$.',
+        'Apply this to $y = ' + origTex + '$: $y = -' + origTex + '$.',
+        'This is already simplified: $y = ' + resTex + '$.'
+      ];
+    } else {
+      const rawDen = linTex(-1, -p);
+      const newDen = shiftedXInnerTex(-p);
+      resTex = MINUS + '\\frac{' + k + '}{' + newDen + '}';
+      steps = [
+        'A reflection in the $y$-axis maps every point $(x, y)$ to $(-x, y)$, so every $x$ is replaced by $-x$: $y = f(-x)$.',
+        'Replace $x$ by $-x$ in the denominator: $f(-x) = \\frac{' + k + '}{' + rawDen + '}$.',
+        'Factor a minus sign out of the denominator: $' + rawDen + ' = -(' + newDen + ')$. Hence $f(-x) = -\\frac{' + k + '}{' + newDen + '}$, so $y = ' + resTex + '$.'
+      ];
+    }
+    return {
+      key: 'req' + kind + '|' + k + '|' + p,
+      prompt: '$y = ' + origTex + '$ after ' + desc + '.',
+      ans: '$y = ' + resTex + '$',
+      steps: steps
+    };
+  }
+  const b = pick([2,3,4,5]);
+  const origTex = b + '^{x}';
+  let resTex, steps;
+  if (isX){
+    resTex = MINUS + b + '^{x}';
+    steps = [
+      'A reflection in the $x$-axis maps every point $(x, y)$ to $(x, -y)$, so the whole right-hand side is negated: $y = -f(x)$.',
+      'Apply this to $y = ' + origTex + '$: $y = -' + origTex + '$.',
+      'This is already simplified: $y = ' + resTex + '$.'
+    ];
+  } else {
+    resTex = '\\left(\\frac{1}{' + b + '}\\right)^{x}';
+    steps = [
+      'A reflection in the $y$-axis maps every point $(x, y)$ to $(-x, y)$, so every $x$ is replaced by $-x$: $y = f(-x)$.',
+      'Apply this to $y = ' + origTex + '$: the exponent changes sign, so $y = ' + b + '^{-x}$.',
+      'Using the index law $a^{-n} = \\frac{1}{a^{n}}$, we have $' + b + '^{-x} = ' + resTex + '$. Hence $y = ' + resTex + '$.'
+    ];
+  }
+  return {
+    key: 'req' + kind + '|' + b,
+    prompt: '$y = ' + origTex + '$ after ' + desc + '.',
+    ans: '$y = ' + resTex + '$',
+    steps: steps
+  };
+}
+
+const tTransformEquationReflect = {
+  id:'transform-equation-reflect', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    function fam(k){ return k.slice(0, -1); }
+    const xKinds = ['quadX','cubicX','pureX','surdX','recipX','expX'];
+    const yKinds = ['quadY','cubicY','pureY','surdY','recipY','expY'];
+    const xk = pick(xKinds);
+    let yk = pick(yKinds), guard = 0;
+    while (fam(yk) === fam(xk) && guard++ < 100) yk = pick(yKinds);
+    const used = [fam(xk), fam(yk)];
+    const thirdPool = xKinds.concat(yKinds).filter(function(k){ return used.indexOf(fam(k)) === -1; });
+    const tk = pick(thirdPool);
+    const types = shuffle([xk, yk, tk]);
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = types.map(makeReflectEquationPart);
+    const blocks = [T('Find the equation of the graph after the given transformation is applied.')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  ' + p.prompt));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('teqr|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ============================================================
+   Black badge: describe a reflection (question 7 style)
+   ============================================================ */
+function makeReflectDescriptionPart(family, axis){
+  const isX = axis === 'x';
+  let origTex, targetTex, otherTex, ans, steps, keyData;
+  if (family === 'quad' || family === 'cubic'){
+    let coeffs;
+    if (family === 'quad'){
+      coeffs = [
+        pick([-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]),
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([1,2,3,4,5])
+      ];
+    } else {
+      coeffs = [
+        pick([-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]),
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([-4,-3,-2,-1,1,2,3,4]),
+        pick([1,2,3])
+      ];
+    }
+    origTex = polyTexAsc(coeffs);
+    const targetCoeffs = isX ? reflectXCoeffs(coeffs) : reflectYCoeffs(coeffs);
+    const otherCoeffs = isX ? reflectYCoeffs(coeffs) : reflectXCoeffs(coeffs);
+    targetTex = polyTexAsc(targetCoeffs);
+    otherTex = polyTexAsc(otherCoeffs);
+    if (isX){
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $x$-axis: it maps $(x, y)$ to $(x, -y)$, so the image equation would be $y = -f(x)$.',
+        'Negate the whole right-hand side: $-f(x) = -(' + origTex + ') = ' + targetTex + '$. This is exactly $g(x)$.',
+        'A reflection in the $y$-axis would give $f(-x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $x$-axis.'
+      ];
+      ans = 'reflection in the $x$-axis';
+    } else {
+      const raw = substPolyInnerTex(coeffs, MINUS + 'x');
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $y$-axis: it maps $(x, y)$ to $(-x, y)$, so the image equation would be $y = f(-x)$: replace every $x$ by $-x$.',
+        'Substitute: $f(-x) = ' + raw + '$.',
+        'Simplify using $(-x)^{2} = x^{2}$' + (family === 'cubic' ? ' and $(-x)^{3} = -x^{3}$' : '') + '. The terms with odd powers of $x$ change sign and the terms with even powers keep their signs, giving $f(-x) = ' + targetTex + '$. This is exactly $g(x)$.',
+        'A reflection in the $x$-axis would give $-f(x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $y$-axis.'
+      ];
+      ans = 'reflection in the $y$-axis';
+    }
+    keyData = coeffs.join(',');
+  } else if (family === 'surd'){
+    const a = pick([1,2,3,4,5]);
+    const b = pick([-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7]);
+    const rad = radicandTex(a, b);
+    origTex = '\\sqrt{' + rad + '}';
+    if (isX){
+      targetTex = MINUS + origTex;
+      otherTex = '\\sqrt{' + radicandTex(-a, b) + '}';
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $x$-axis: it maps $(x, y)$ to $(x, -y)$, so the image equation would be $y = -f(x)$. The minus sign multiplies the whole square root, not the radicand.',
+        'Indeed, $-f(x) = -' + origTex + ' = ' + targetTex + '$, which is exactly $g(x)$.',
+        'A reflection in the $y$-axis would give $f(-x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $x$-axis.'
+      ];
+      ans = 'reflection in the $x$-axis';
+    } else {
+      const refRad = radicandTex(-a, b);
+      targetTex = '\\sqrt{' + refRad + '}';
+      otherTex = MINUS + origTex;
+      const sub = (a === 1 ? '' : fmtNum(a)) + '(-x)' + signedTerm(b);
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $y$-axis: it maps $(x, y)$ to $(-x, y)$, so the image equation would be $y = f(-x)$: replace every $x$ by $-x$.',
+        'Substitute: $f(-x) = \\sqrt{' + sub + '} = \\sqrt{' + refRad + '}$. This is exactly $g(x)$.',
+        'A reflection in the $x$-axis would give $-f(x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $y$-axis.'
+      ];
+      ans = 'reflection in the $y$-axis';
+    }
+    keyData = a + '|' + b;
+  } else if (family === 'recip'){
+    const k = pick([1,2,3]);
+    const p = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const den = shiftedXInnerTex(p);
+    origTex = '\\frac{' + k + '}{' + den + '}';
+    if (isX){
+      targetTex = MINUS + '\\frac{' + k + '}{' + den + '}';
+      const newDen = shiftedXInnerTex(-p);
+      otherTex = MINUS + '\\frac{' + k + '}{' + newDen + '}';
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $x$-axis: it maps $(x, y)$ to $(x, -y)$, so the image equation would be $y = -f(x)$: negate the whole fraction.',
+        'Negating the right-hand side of $y = ' + origTex + '$ gives $y = ' + targetTex + '$, which is exactly $g(x)$.',
+        'A reflection in the $y$-axis would give $f(-x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $x$-axis.'
+      ];
+      ans = 'reflection in the $x$-axis';
+    } else {
+      const rawDen = linTex(-1, -p);
+      const newDen = shiftedXInnerTex(-p);
+      targetTex = MINUS + '\\frac{' + k + '}{' + newDen + '}';
+      otherTex = MINUS + '\\frac{' + k + '}{' + den + '}';
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $y$-axis: it maps $(x, y)$ to $(-x, y)$, so the image equation would be $y = f(-x)$: replace every $x$ by $-x$.',
+        'Substitute: $f(-x) = \\frac{' + k + '}{' + rawDen + '}$. Factor a minus sign from the denominator: $' + rawDen + ' = -(' + newDen + ')$, so $f(-x) = -\\frac{' + k + '}{' + newDen + '} = ' + targetTex + '$. This is exactly $g(x)$.',
+        'A reflection in the $x$-axis would give $-f(x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $y$-axis.'
+      ];
+      ans = 'reflection in the $y$-axis';
+    }
+    keyData = k + '|' + p;
+  } else {
+    const b = pick([2,3,4,5]);
+    origTex = b + '^{x}';
+    if (isX){
+      targetTex = MINUS + b + '^{x}';
+      otherTex = '\\left(\\frac{1}{' + b + '}\\right)^{x}';
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $x$-axis: it maps $(x, y)$ to $(x, -y)$, so the image equation would be $y = -f(x)$.',
+        'Negating the right-hand side of $y = ' + origTex + '$ gives $y = ' + targetTex + '$, which is exactly $g(x)$.',
+        'A reflection in the $y$-axis would give $f(-x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $x$-axis.'
+      ];
+      ans = 'reflection in the $x$-axis';
+    } else {
+      targetTex = '\\left(\\frac{1}{' + b + '}\\right)^{x}';
+      otherTex = MINUS + b + '^{x}';
+      steps = [
+        'Write $f(x) = ' + origTex + '$ and $g(x) = ' + targetTex + '$.',
+        'Test a reflection in the $y$-axis: it maps $(x, y)$ to $(-x, y)$, so the image equation would be $y = f(-x)$: replace every $x$ by $-x$.',
+        'Substitute: $f(-x) = ' + b + '^{-x}$. By the index law $a^{-n} = \\frac{1}{a^{n}}$, $' + b + '^{-x} = ' + targetTex + '$. This is exactly $g(x)$.',
+        'A reflection in the $x$-axis would give $-f(x) = ' + otherTex + '$, which is different from $g(x)$. Therefore the transformation is a reflection in the $y$-axis.'
+      ];
+      ans = 'reflection in the $y$-axis';
+    }
+    keyData = b;
+  }
+  return {
+    key: 'dsc|' + family + '|' + axis + '|' + keyData,
+    origTex: origTex, targetTex: targetTex, ans: ans, steps: steps
+  };
+}
+
+const tTransformDescribeReflect = {
+  id:'transform-describe-reflect', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const families = shuffle(['quad','cubic','surd','recip','exp']).slice(0, 3);
+    const axes = families.map(function(){ return rng() < 0.5 ? 'x' : 'y'; });
+    if (axes.every(function(a){ return a === 'x'; })) axes[2] = 'y';
+    if (axes.every(function(a){ return a === 'y'; })) axes[2] = 'x';
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = families.map(function(f, i){ return makeReflectDescriptionPart(f, axes[i]); });
+    const blocks = [T('Describe the following transformations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  transforming the graph $y = ' + p.origTex + '$ to the graph $y = ' + p.targetTex + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('tdr|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ============================================================
+   Red: describe harder reflections (half-turns and other lines)
+   ============================================================ */
+function makeHardReflectDescribePart(type){
+  let coeffs, h = 0, kLine = 0, gCoeffs, gTex, origTex, ans, steps, keyTag;
+  if (type === 'rot180'){
+    const useCubic = rng() < 0.5;
+    if (useCubic){
+      coeffs = [
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([-5,-4,-3,-2,-1,1,2,3,4,5]),
+        pick([-4,-3,-2,-1,1,2,3,4]),
+        pick([1,2,3])
+      ];
+    } else {
+      coeffs = [
+        pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+        pick([-5,-4,-3,-2,-1,1,2,3,4,5]),
+        pick([1,2,3,4])
+      ];
+    }
+    origTex = polyTexAsc(coeffs);
+    gCoeffs = coeffs.map(function(v, k){ return (k % 2 === 0) ? -v : v; });
+    gTex = polyTexAsc(gCoeffs);
+    const fNegXCoeffs = reflectYCoeffs(coeffs);
+    const fNegXTex = polyTexAsc(fNegXCoeffs);
+    const negFTex = polyTexAsc(reflectXCoeffs(coeffs));
+    const rawFNegX = substPolyInnerTex(coeffs, MINUS + 'x');
+    ans = 'rotation of $180^\\circ$ about the origin';
+    steps = [
+      'Write $f(x) = ' + origTex + '$ and $g(x) = ' + gTex + '$.',
+      'First replace $x$ by $-x$: $f(-x) = ' + rawFNegX + ' = ' + fNegXTex + '$. Then negate the whole expression: $-f(-x) = -(' + fNegXTex + ') = ' + gTex + '$, which equals $g(x)$.',
+      'The combined mapping is $(x, y) \\to (-x, -y)$: every point is reflected in the $x$-axis and then in the $y$-axis. Two perpendicular reflections give a rotation of $180^\\circ$ about the origin.',
+      'It is not a single reflection in either coordinate axis: $-f(x) = ' + negFTex + ' \\ne ' + gTex + '$, and $f(-x) = ' + fNegXTex + ' \\ne ' + gTex + '$.'
+    ];
+    keyTag = 'rot180|' + coeffs.join(',');
+  } else if (type === 'vline'){
+    let a, b, c;
+    h = pick([-3,-2,-1,1,2,3]);
+    for (let guard = 0; guard < 200; guard++){
+      a = pick([1,2,3]);
+      b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+      c = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+      coeffs = [c, b, a];
+      gCoeffs = affinePolyCoeffs(coeffs, -1, 2 * h);
+      if (gCoeffs.some(function(v, i){ return v !== coeffs[i]; })) break;
+    }
+    origTex = polyTexAsc(coeffs);
+    gTex = polyTexAsc(gCoeffs);
+    const arg = cMinusXTex(2 * h);
+    const raw = substPolyInnerTex(coeffs, arg);
+    ans = 'reflection in the vertical line $x = ' + fmtNum(h) + '$';
+    steps = [
+      'Write $f(x) = ' + origTex + '$ and $g(x) = ' + gTex + '$.',
+      'A reflection in the vertical line $x = ' + fmtNum(h) + '$ sends $(x, y)$ to $(' + fmtNum(2 * h) + ' - x, y)$. So test the image equation $y = f(' + arg + ')$.',
+      'Substitute $' + arg + '$ for $x$ in $f(x) = ' + origTex + '$: $f(' + arg + ') = ' + raw + '$.',
+      'Expand the brackets and collect like terms: $f(' + arg + ') = ' + gTex + '$, which matches $g(x)$. Hence the transformation is a reflection in the vertical line $x = ' + fmtNum(h) + '$.',
+      'Check: a point on the line $x = ' + fmtNum(h) + '$ has $x = ' + fmtNum(2 * h) + ' - x$, so it stays fixed. The line $x = ' + fmtNum(h) + '$ is the perpendicular bisector of the segment joining any point to its image.'
+    ];
+    keyTag = 'vline|' + coeffs.join(',') + '|' + h;
+  } else if (type === 'hline'){
+    kLine = pick([-3,-2,-1,1,2,3]);
+    coeffs = [
+      pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+      pick([-5,-4,-3,-2,-1,1,2,3,4,5]),
+      pick([1,2,3])
+    ];
+    origTex = polyTexAsc(coeffs);
+    gCoeffs = reflectXCoeffs(coeffs);
+    gCoeffs[0] += 2 * kLine;
+    gTex = polyTexAsc(gCoeffs);
+    ans = 'reflection in the horizontal line $y = ' + fmtNum(kLine) + '$';
+    steps = [
+      'Write $f(x) = ' + origTex + '$ and $g(x) = ' + gTex + '$.',
+      'A reflection in the horizontal line $y = ' + fmtNum(kLine) + '$ sends $(x, y)$ to $(x, ' + fmtNum(2 * kLine) + ' - y)$. So test the image equation $y = ' + fmtNum(2 * kLine) + ' - f(x)$.',
+      'Compute with $k = ' + fmtNum(kLine) + '$: $2k - f(x) = 2(' + fmtNum(kLine) + ') - (' + origTex + ') = ' + gTex + '$, which matches $g(x)$.',
+      'Hence the transformation is a reflection in the horizontal line $y = ' + fmtNum(kLine) + '$: every point is mapped to its mirror image with the line $y = ' + fmtNum(kLine) + '$ as the perpendicular bisector. Points on $y = ' + fmtNum(kLine) + '$ stay fixed.'
+    ];
+    keyTag = 'hline|' + coeffs.join(',') + '|' + kLine;
+  } else {
+    h = pick([-2,-1,1,2]);
+    kLine = pick([-3,-2,-1,1,2,3]);
+    coeffs = [
+      pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),
+      pick([-5,-4,-3,-2,-1,1,2,3,4,5]),
+      pick([1,2,3])
+    ];
+    origTex = polyTexAsc(coeffs);
+    const hCoeffs = affinePolyCoeffs(coeffs, -1, 2 * h);
+    const hTex = polyTexAsc(hCoeffs);
+    gCoeffs = reflectXCoeffs(hCoeffs);
+    gCoeffs[0] += 2 * kLine;
+    gTex = polyTexAsc(gCoeffs);
+    const arg = cMinusXTex(2 * h);
+    const raw = substPolyInnerTex(coeffs, arg);
+    ans = 'rotation of $180^\\circ$ about the point $' + coordNum(h, kLine) + '$';
+    steps = [
+      'Write $f(x) = ' + origTex + '$ and $g(x) = ' + gTex + '$.',
+      'A rotation of $180^\\circ$ about the point $' + coordNum(h, kLine) + '$ sends $(x, y)$ to $(' + fmtNum(2 * h) + ' - x, ' + fmtNum(2 * kLine) + ' - y)$. So test the image equation $y = ' + fmtNum(2 * kLine) + ' - f(' + arg + ')$.',
+      'First replace $x$ by $' + arg + '$: $f(' + arg + ') = ' + raw + ' = ' + hTex + '$.',
+      'Then compute $2k - f(' + arg + ')$ with $2k = ' + fmtNum(2 * kLine) + '$: $' + fmtNum(2 * kLine) + ' - (' + hTex + ') = ' + gTex + '$, which matches $g(x)$.',
+      'Hence the transformation is a rotation of $180^\\circ$ about the point $' + coordNum(h, kLine) + '$. Equivalently, it is a reflection in the vertical line $x = ' + fmtNum(h) + '$ followed by a reflection in the horizontal line $y = ' + fmtNum(kLine) + '$.'
+    ];
+    keyTag = 'rotpoint|' + coeffs.join(',') + '|' + h + '|' + kLine;
+  }
+  return { key: keyTag, origTex: origTex, targetTex: gTex, ans: ans, steps: steps };
+}
+
+const tTransformDescribeReflectionsHard = {
+  id:'transform-describe-reflections-hard', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const types = shuffle(['rot180','vline','hline','rotpoint']).slice(0, 3);
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = types.map(makeHardReflectDescribePart);
+    const blocks = [T('Describe fully the following transformations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  transforming the graph $y = ' + p.origTex + '$ to the graph $y = ' + p.targetTex + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    const q = Q('tdrh|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+    if (types.indexOf('rotpoint') !== -1) q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
+   Red/challenging: equation after reflected combined transformations
+   ============================================================ */
+function makeComboQuadReflectTranslate(){
+  let a, b, c, r, coeffs, refCoeffs, finalCoeffs;
+  for (let guard = 0; guard < 300; guard++){
+    a = pick([1,2,3]);
+    b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    c = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+    r = pick([-3,-2,-1,1,2,3]);
+    coeffs = [c, b, a];
+    refCoeffs = reflectYCoeffs(coeffs);
+    finalCoeffs = shiftPolyCoeffs(refCoeffs, -r);
+    if (finalCoeffs.some(function(v, i){ return v !== coeffs[i]; })) break;
+  }
+  const origTex = polyTexAsc(coeffs);
+  const refTex = polyTexAsc(refCoeffs);
+  const inner = shiftedXInnerTex(r);
+  const raw = substPolyInnerTex(refCoeffs, inner);
+  const finalTex = polyTexAsc(finalCoeffs);
+  const dir = r > 0 ? 'to the right' : 'to the left';
+  const dist = r > 0 ? r : -r;
+  const steps = [
+    'Reflect in the $y$-axis: replace every $x$ by $-x$. The $x^{2}$ term and the constant term keep their signs and the $x$ term changes sign, so $y = ' + origTex + '$ becomes $y = ' + refTex + '$.',
+    'Translate ' + unitStr(dist) + ' ' + dir + ': replace every $x$ by $' + inner + '$. This gives $y = ' + raw + '$.',
+    'Expand the brackets and collect like terms: $y = ' + finalTex + '$.'
+  ];
+  return {
+    key: 'crqt|' + [c,b,a,r].join(','),
+    prompt: '$y = ' + origTex + '$ after reflection in the $y\\text{-axis}$ followed by a translation of ' + unitStr(dist) + ' ' + dir + '.',
+    ans: '$y = ' + finalTex + '$',
+    steps: steps
+  };
+}
+function makeComboCubicStretchReflectTranslate(){
+  const a = pick([1,2,3]);
+  const b = pick([-4,-3,-2,-1,1,2,3,4]);
+  const c = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  const d = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+  const coeffs = [d, c, b, a];
+  const origTex = polyTexAsc(coeffs);
+  const s = pick([2,3]);
+  const stretchCoeffs = coeffs.map(function(v){ return v * s; });
+  const stretchTex = polyTexAsc(stretchCoeffs);
+  const reflCoeffs = reflectXCoeffs(stretchCoeffs);
+  const reflTex = polyTexAsc(reflCoeffs);
+  const u = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  const finalCoeffs = reflCoeffs.slice();
+  finalCoeffs[0] += u;
+  const finalTex = polyTexAsc(finalCoeffs);
+  const dir = u > 0 ? 'vertically up' : 'vertically down';
+  const dist = u > 0 ? u : -u;
+  const steps = [
+    'A vertical stretch with factor $' + s + '$ relative to the $x$-axis multiplies the whole right-hand side by $' + s + '$: $y = ' + s + '(' + origTex + ') = ' + stretchTex + '$.',
+    'A reflection in the $x$-axis negates the whole right-hand side: $y = -(' + stretchTex + ') = ' + reflTex + '$.',
+    'A translation of ' + unitStr(dist) + ' ' + dir + ' adds $' + fmtNum(u) + '$ to the right-hand side: $y = ' + reflTex + signedTerm(u) + ' = ' + finalTex + '$.'
+  ];
+  return {
+    key: 'ccsr|' + coeffs.join(',') + '|' + s + '|' + u,
+    prompt: '$y = ' + origTex + '$ after a vertical stretch with factor $' + s + '$ relative to the $x\\text{-axis}$, followed by reflection in the $x\\text{-axis}$, followed by a translation of ' + unitStr(dist) + ' ' + dir + '.',
+    ans: '$y = ' + finalTex + '$',
+    steps: steps
+  };
+}
+function makeComboSurdReflectTranslate(){
+  const a = pick([2,3,4,5]);
+  const b = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+  const r = pick([1,2,3,4]);
+  const origRad = radicandTex(a, b);
+  const origTex = '\\sqrt{' + origRad + '}';
+  const refRad = radicandTex(-a, b);
+  const subY = fmtNum(a) + '(-x)' + signedTerm(b);
+  const inner = shiftedXInnerTex(r);
+  const rawInside = MINUS + fmtNum(a) + '(' + inner + ')' + signedTerm(b);
+  const finalRad = linTex(-a, b + a * r);
+  const finalTex = '\\sqrt{' + finalRad + '}';
+  const steps = [
+    'Reflect in the $y$-axis: replace every $x$ by $-x$. This gives $y = \\sqrt{' + subY + '} = \\sqrt{' + refRad + '}$.',
+    'Translate ' + unitStr(r) + ' to the right: replace every $x$ by $' + inner + '$. This gives $y = \\sqrt{' + rawInside + '}$.',
+    'Simplify inside the square root: $' + rawInside + ' = ' + finalRad + '$. Hence $y = ' + finalTex + '$.'
+  ];
+  return {
+    key: 'csrt|' + a + '|' + b + '|' + r,
+    prompt: '$y = ' + origTex + '$ after reflection in the $y\\text{-axis}$ followed by a translation of ' + unitStr(r) + ' to the right.',
+    ans: '$y = ' + finalTex + '$',
+    steps: steps
+  };
+}
+const tTransformEquationReflectHard = {
+  id:'transform-equation-reflect-hard', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = shuffle([makeComboQuadReflectTranslate(), makeComboCubicStretchReflectTranslate(), makeComboSurdReflectTranslate()]);
+    const blocks = [T('Find the equation of the graph after the given sequence of transformations is applied.')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  ' + p.prompt));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    const q = Q('teqrh|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
+   Red/challenging: original angle on reflections, fixed points
+   and intersections of a curve with its images
+   ============================================================ */
+const tTransformReflectionSymmetry = {
+  id:'transform-reflection-symmetry', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const m = pick([2,3]);
+    const m2 = m * m;
+    const aChoices = [-3,-2,-1,1,2,3].filter(function(v){ return Math.abs(v) !== m; });
+    const a = pick(aChoices);
+    const L = pick([1,2]);
+    const coeffs = [-L * a * m2, -L * m2, L * a, L];
+    const fTex = polyTexAsc(coeffs);
+    const fNegXTex = polyTexAsc(reflectYCoeffs(coeffs));
+    const fNegXCoeffs = affinePolyCoeffs(coeffs, -1, 0);
+    const gCoeffs = reflectXCoeffs(fNegXCoeffs);
+    const gTex = polyTexAsc(gCoeffs);
+    const pre = L === 1 ? '' : fmtNum(L);
+    const linA = factorLinTex(-a);
+    const linM = factorLinTex(m);
+    const linNegM = factorLinTex(-m);
+    const pointsA = sortedCoordPoints([{ x: -m, y: 0 }, { x: 0, y: coeffs[0] }, { x: m, y: 0 }]);
+    const pointsB = sortedCoordPoints([{ x: -m, y: 0 }, { x: -a, y: 0 }, { x: m, y: 0 }]);
+    const diffCoeff = fmtNum(2 * L);
+    const diffTex = diffCoeff + 'x^{3} ' + MINUS + ' ' + fmtNum(2 * L * m2) + 'x = ' + diffCoeff + 'x(x^{2} ' + MINUS + ' ' + fmtNum(m2) + ') = ' + diffCoeff + 'x' + linM + linNegM;
+    const group1 = pre + 'x^{2}' + linA + ' ' + MINUS + ' ' + fmtNum(L * m2) + linA;
+    const group2 = pre + linA + '(x^{2} ' + MINUS + ' ' + fmtNum(m2) + ')';
+    const factTex = pre + linA + linM + linNegM;
+    const blocks = [
+      T('The curve $C$ has equation $y = f(x)$, where $f(x) = ' + fTex + '$.'),
+      T('(a) The curve $C_1$ is the reflection of $C$ in the $y$-axis. Find the coordinates of the three points where $C$ and $C_1$ intersect.'),
+      T('(b) The curve $C_2$ is the reflection of $C$ in the $x$-axis. Find the coordinates of the three points where $C$ and $C_2$ intersect.'),
+      T('(c) The curve $C_3$ is obtained from $C$ by a reflection in the $x$-axis followed by a reflection in the $y$-axis. Describe fully the single transformation that maps $C$ onto $C_3$, and find the equation of $C_3$ in expanded form.')
+    ];
+    const answers = [
+      { text: '(a) ' + coordsListTex(pointsA) },
+      { text: '(b) ' + coordsListTex(pointsB) },
+      { text: '(c) rotation of $180^\\circ$ about the origin; $y = ' + gTex + '$' }
+    ];
+    const sol = [
+      T('(a) Step 1: Write $f(x) = ' + fTex + '$. The reflection $C_1$ in the $y$-axis has equation $y = f(-x)$, where $f(-x) = ' + fNegXTex + '$.'),
+      T('(a) Step 2: At an intersection $f(x) = f(-x)$. The even-power terms and the constant terms cancel, leaving $f(x) - f(-x) = ' + diffTex + '$.'),
+      T('(a) Step 3: Therefore $x = 0$, $x = ' + fmtNum(m) + '$ or $x = ' + fmtNum(-m) + '$.'),
+      T('(a) Step 4: Find the $y$-coordinates using $f$: $f(0) = ' + fmtNum(coeffs[0]) + '$. Also $x = ' + fmtNum(m) + '$ and $x = ' + fmtNum(-m) + '$ are roots of the factored form below, so $f(' + fmtNum(m) + ') = f(' + fmtNum(-m) + ') = 0$.'),
+      T('(a) Answer: the intersection points are ' + coordsListTex(pointsA) + '.'),
+      T('(b) Step 1: The reflection $C_2$ in the $x$-axis has equation $y = -f(x)$. At an intersection $f(x) = -f(x)$, so $2f(x) = 0$ and therefore $f(x) = 0$. The intersections are exactly the $x$-intercepts of $C$.'),
+      T('(b) Step 2: Factorise $f(x)$ by grouping: $f(x) = ' + group1 + ' = ' + group2 + ' = ' + factTex + '$.'),
+      T('(b) Step 3: Setting each factor equal to zero gives $x = ' + fmtNum(-a) + '$, $x = ' + fmtNum(m) + '$ and $x = ' + fmtNum(-m) + '$. At each of these points $y = 0$.'),
+      T('(b) Answer: the intersection points are ' + coordsListTex(pointsB) + '.'),
+      T('(c) Step 1: The composition sends a general point $(x, y)$ first to $(x, -y)$ (reflection in the $x$-axis), then to $(-x, -y)$ (reflection in the $y$-axis). Every point is mapped to $(-x, -y)$, so the single equivalent transformation is a rotation of $180^\\circ$ about the origin.'),
+      T('(c) Step 2: The equation of the image is $y = -f(-x)$. We already have $f(-x) = ' + fNegXTex + '$.'),
+      T('(c) Step 3: Negate this expression: $-f(-x) = -(' + fNegXTex + ') = ' + gTex + '$.'),
+      T('(c) Answer: the transformation is a rotation of $180^\\circ$ about the origin, and $C_3$ has equation $y = ' + gTex + '$.')
+    ];
+    const q = Q('trsy|' + [m,a,L].join(','), blocks, answers, sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
+   Red/challenging: original angle on reflections in the line y = x
+   ============================================================ */
+const tTransformReflectInverse = {
+  id:'transform-reflect-inverse', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const p = pick([1,2,3]);
+    const k = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const origTex = '(x + ' + fmtNum(p) + ')^{2}' + signedTerm(k);
+    const xMinusK = 'x' + signedTerm(-k);
+    const cTex = MINUS + fmtNum(p) + ' + \\sqrt{' + xMinusK + '}';
+    const dTex = fmtNum(p) + ' ' + MINUS + ' \\sqrt{' + xMinusK + '}';
+    const eTex = quadTex(1, -2 * p, p * p + k);
+    const meet = { x: k + p * p, y: 0 };
+    const blocks = [
+      T('The graph of $y = f(x)$, where $f(x) = ' + origTex + '$ and $x \\ge ' + fmtNum(-p) + '$, is reflected in the line $y = x$ to give the curve $C$.'),
+      T('(a) Find the equation of $C$ and state its domain and range.'),
+      T('(b) The curve $D$ is the reflection of $C$ in the $x$-axis. Find the equation of $D$ and the coordinates of the point where $C$ and $D$ intersect.'),
+      T('(c) The curve $E$ is the reflection of $D$ in the line $y = x$. Find the equation of $E$ and state its domain.')
+    ];
+    const answers = [
+      { text:'(a) $y = ' + cTex + '$; domain $x \\ge ' + fmtNum(k) + '$, range $y \\ge ' + fmtNum(-p) + '$' },
+      { text:'(b) $y = ' + dTex + '$; intersection $' + coordNum(meet.x, meet.y) + '$' },
+      { text:'(c) $y = ' + eTex + '$; domain $x \\le ' + fmtNum(p) + '$' }
+    ];
+    const sol = [
+      T('(a) Step 1: A reflection in the line $y = x$ swaps the coordinates: $(x, y) \\mapsto (y, x)$. A point on the original graph has the form $(x, (x + ' + fmtNum(p) + ')^{2}' + signedTerm(k) + ')$ with $x \\ge ' + fmtNum(-p) + '$. Its image is $(X, Y) = ((x + ' + fmtNum(p) + ')^{2}' + signedTerm(k) + ', x)$.'),
+      T('(a) Step 2: From the second coordinate $x = Y$, so $X = (Y + ' + fmtNum(p) + ')^{2}' + signedTerm(k) + '$. Also $Y = x \\ge ' + fmtNum(-p) + '$ and $X = f(x) \\ge ' + fmtNum(k) + '$.'),
+      T('(a) Step 3: Writing the new coordinates as $(X, Y)$, rearrange $(Y + ' + fmtNum(p) + ')^{2} = X' + signedTerm(-k) + '$, so $Y + ' + fmtNum(p) + ' = \\pm\\sqrt{X' + signedTerm(-k) + '}$. Since $Y \\ge ' + fmtNum(-p) + '$, the positive square root is required: $Y = ' + MINUS + fmtNum(p) + ' + \\sqrt{X' + signedTerm(-k) + '}$. Replacing $(X, Y)$ by $(x, y)$ gives $y = ' + cTex + '$.'),
+      T('(a) Answer: $C$ has equation $y = ' + cTex + '$. Its domain is $x \\ge ' + fmtNum(k) + '$ and its range is $y \\ge ' + fmtNum(-p) + '$.'),
+      T('(b) Step 1: Reflecting $C$ in the $x$-axis negates the $y$-coordinate: $D$ has equation $y = -(' + cTex + ') = ' + dTex + '$. Its domain is still $x \\ge ' + fmtNum(k) + '$.'),
+      T('(b) Step 2: At an intersection of $C$ and $D$: $' + cTex + ' = ' + dTex + '$. Hence $2\\sqrt{' + xMinusK + '} = ' + fmtNum(2 * p) + '$, so $\\sqrt{' + xMinusK + '} = ' + fmtNum(p) + '$.'),
+      T('(b) Step 3: Squaring gives $' + xMinusK + ' = ' + fmtNum(p * p) + '$, so $x = ' + fmtNum(meet.x) + '$. This satisfies $x \\ge ' + fmtNum(k) + '$. The $y$-coordinate is $' + cTex.replace(/ \+ \\sqrt\{[^}]*\}$/, '') + ' + ' + fmtNum(p) + ' = 0$.'),
+      T('(b) Answer: $D$ has equation $y = ' + dTex + '$, and $C$ and $D$ intersect at $' + coordNum(meet.x, meet.y) + '$.'),
+      T('(c) Step 1: Reflect $D$ in the line $y = x$ by swapping $x$ and $y$: a point $(x, y)$ on $D$ gives $(y, x)$ on $E$, so the equation of $E$ is $x = ' + fmtNum(p) + ' ' + MINUS + ' \\sqrt{y' + signedTerm(-k) + '}$ with $y \\ge ' + fmtNum(k) + '$.'),
+      T('(c) Step 2: Rearrange: $\\sqrt{y' + signedTerm(-k) + '} = ' + fmtNum(p) + ' - x$. A square root is non-negative, so this requires $' + fmtNum(p) + ' - x \\ge 0$, that is $x \\le ' + fmtNum(p) + '$.'),
+      T('(c) Step 3: Squaring both sides: $y' + signedTerm(-k) + ' = (' + fmtNum(p) + ' - x)^{2} = (x ' + MINUS + ' ' + fmtNum(p) + ')^{2}$. Hence $y = ' + eTex + '$.'),
+      T('(c) Answer: $E$ has equation $y = ' + eTex + '$, with domain $x \\le ' + fmtNum(p) + '$.')
+    ];
+    const q = Q('tri|' + p + '|' + k, blocks, answers, sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
+   Red/challenging: identify a reflection in another line or a
+   half-turn from two accurate graphs
+   ============================================================ */
+function makeReflectLineGraphTr(cfg, baseFn, type){
+  const probes = [-8, -5, -2, 0, 2, 5, 8];
+  for (let guard = 0; guard < 900; guard++){
+    let tr;
+    if (type === 'vline'){
+      const h = pick([-3,-2,-1,1,2,3]);
+      const arg = cMinusXTex(2 * h);
+      tr = { A:1, B:-1, C:2 * h, D:0, kind:'vline', h:h, k:0,
+        tex:fCallTex(arg), desc:'reflection in the vertical line $x = ' + fmtNum(h) + '$' };
+    } else if (type === 'hline'){
+      const k = pick([-3,-2,-1,1,2,3]);
+      tr = { A:-1, B:1, C:0, D:2 * k, kind:'hline', h:0, k:k,
+        tex:fmtNum(2 * k) + ' ' + MINUS + ' f(x)', desc:'reflection in the horizontal line $y = ' + fmtNum(k) + '$' };
+    } else {
+      tr = { A:-1, B:-1, C:0, D:0, kind:'rot180', h:0, k:0,
+        tex:MINUS + 'f(' + MINUS + 'x)', desc:'rotation of $180^\\circ$ about the origin' };
+    }
+    const pts = imagePointsFromTr(cfg, tr);
+    const imgFn = transformImageFn(baseFn, tr);
+    const keyPts = [pts.minPoint, pts.maxPoint];
+    const okHalf = keyPts.every(function(p){ return isHalfGrid(p.x) && isHalfGrid(p.y); });
+    const okRange = keyPts.every(function(p){ return p.x >= -7 && p.x <= 7 && p.y >= -7 && p.y <= 7; });
+    const testXs = probes.concat([pts.minPoint.x, pts.maxPoint.x]);
+    const okCurve = testXs.every(function(x){
+      const y = imgFn(x);
+      return isFinite(y) && y >= -7.8 && y <= 7.8;
+    });
+    const differs = probes.some(function(x){ return Math.abs(imgFn(x) - baseFn(x)) > 0.25; });
+    if (okHalf && okRange && okCurve && differs) return tr;
+  }
+  return { A:-1, B:-1, C:0, D:0, kind:'rot180', h:0, k:0,
+    tex:MINUS + 'f(' + MINUS + 'x)', desc:'rotation of $180^\\circ$ about the origin' };
+}
+const tTransformGraphReflectLine = {
+  id:'transform-graph-reflect-line', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const baseFn = makePeakDipFn(cfg);
+    const type = pick(['vline','hline','rot180']);
+    const tr = makeReflectLineGraphTr(cfg, baseFn, type);
+    const imgFn = transformImageFn(baseFn, tr);
+    const spec = transformQuestionGraphSpec([
+      { fn: baseFn, color: CURVE_BLUE, w: 1.8, samples: 900 },
+      { fn: imgFn, color: CURVE_PURPLE, w: 1.8, samples: 900 }
+    ]);
+    const pts = imagePointsFromTr(cfg, tr);
+    const useMin = rng() < 0.5;
+    const P = useMin ? { x: cfg.p, y: cfg.ymin } : { x: cfg.q, y: cfg.ymax };
+    const Pimg = { x: (P.x - tr.C) / tr.B, y: tr.A * P.y + tr.D };
+    const sol = [];
+    sol.push(T('Step 1: Read the turning points from the blue graph. The minimum point of $y = f(x)$ is $' + coordNum(cfg.p, cfg.ymin) + '$ and the maximum point is $' + coordNum(cfg.q, cfg.ymax) + '$.'));
+    sol.push(T('Step 2: Read the turning points from the purple graph. Its minimum point is $' + coordNum(pts.minPoint.x, pts.minPoint.y) + '$ and its maximum point is $' + coordNum(pts.maxPoint.x, pts.maxPoint.y) + '$.'));
+    if (tr.kind === 'vline'){
+      sol.push(T('Step 3: Both turning points keep their $y$-coordinates; their $x$-coordinates are mapped by $x \\mapsto ' + fmtNum(2 * tr.h) + ' - x$. For instance, the midpoint of the original maximum and its image has $x$-coordinate $' + fmtNum((cfg.q + (2 * tr.h - cfg.q)) / 2) + '$. Every segment joining a point $(x, y)$ to its image $(' + fmtNum(2 * tr.h) + ' - x, y)$ is horizontal and has midpoint on the vertical line $x = ' + fmtNum(tr.h) + '$, so the line $x = ' + fmtNum(tr.h) + '$ is the perpendicular bisector.'));
+      sol.push(T('Step 4: Hence the transformation is a reflection in the vertical line $x = ' + fmtNum(tr.h) + '$. Its equation is found by substituting $' + cMinusXTex(2 * tr.h) + '$ for $x$: $g(x) = ' + tr.tex + '$.'));
+      sol.push(T('Step 5: Map $P' + coordNum(P.x, P.y) + '$: the $y$-coordinate stays the same and the $x$-coordinate becomes $' + fmtNum(2 * tr.h) + ' - (' + fmtNum(P.x) + ') = ' + fmtNum(Pimg.x) + '$. Hence $P\' = ' + coordNum(Pimg.x, Pimg.y) + '$.'));
+    } else if (tr.kind === 'hline'){
+      sol.push(T('Step 3: Both turning points keep their $x$-coordinates; their $y$-coordinates are mapped by $y \\mapsto ' + fmtNum(2 * tr.k) + ' - y$. For instance, the midpoint of the original maximum and its image has $y$-coordinate $' + fmtNum((cfg.ymax + (2 * tr.k - cfg.ymax)) / 2) + '$. Every segment joining a point $(x, y)$ to its image $(x, ' + fmtNum(2 * tr.k) + ' - y)$ is vertical and has midpoint on the horizontal line $y = ' + fmtNum(tr.k) + '$, so $y = ' + fmtNum(tr.k) + '$ is the perpendicular bisector.'));
+      sol.push(T('Step 4: Hence the transformation is a reflection in the horizontal line $y = ' + fmtNum(tr.k) + '$. Its equation is $g(x) = ' + tr.tex + '$.'));
+      sol.push(T('Step 5: Map $P' + coordNum(P.x, P.y) + '$: the $x$-coordinate stays the same and the $y$-coordinate becomes $' + fmtNum(2 * tr.k) + ' - (' + fmtNum(P.y) + ') = ' + fmtNum(Pimg.y) + '$. Hence $P\' = ' + coordNum(Pimg.x, Pimg.y) + '$.'));
+    } else {
+      sol.push(T('Step 3: Comparing the turning points, every coordinate changes sign: the original minimum $' + coordNum(cfg.p, cfg.ymin) + '$ maps to $' + coordNum(-cfg.p, -cfg.ymin) + '$, the purple maximum, and the original maximum $' + coordNum(cfg.q, cfg.ymax) + '$ maps to $' + coordNum(-cfg.q, -cfg.ymax) + '$, the purple minimum. The mapping is $(x, y) \\mapsto (-x, -y)$, which is a rotation of $180^\\circ$ about the origin (equivalently a reflection in the $x$-axis followed by a reflection in the $y$-axis).'));
+      sol.push(T('Step 4: Hence $g(x) = ' + tr.tex + '$.'));
+      sol.push(T('Step 5: Map $P' + coordNum(P.x, P.y) + '$: both coordinates change sign, so $P\' = ' + coordNum(Pimg.x, Pimg.y) + '$.'));
+    }
+    const ansDesc = tr.desc.charAt(0).toUpperCase() + tr.desc.slice(1);
+    const q = Q('tgrl|' + [cfg.a,cfg.p,cfg.q,cfg.b,cfg.L,cfg.ymin,cfg.ymax,cfg.R].join(',') + '|' + [tr.A,tr.B,tr.C,tr.D,tr.kind,tr.h,tr.k].join(','),
+      [ T('The diagram shows the graphs of $y = f(x)$ (blue) and $y = g(x)$ (purple). The graph of $g$ is the image of the graph of $f$ under a single transformation.'),
+        { type:'graph', spec:spec },
+        T('(a) Describe fully the single transformation that maps the graph of $f$ onto the graph of $g$.'),
+        T('(b) Write down $g(x)$ in terms of $f$.'),
+        T('(c) The point $P' + coordNum(P.x, P.y) + '$ lies on the graph of $y = f(x)$. State the coordinates of its image on the graph of $y = g(x)$.') ],
+      [ { text:'(a) ' + ansDesc },
+        { text:'(b) $g(x) = ' + tr.tex + '$' },
+        { text:'(c) $' + coordNum(Pimg.x, Pimg.y) + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
 const TOPICS = [
   tQuadLine,
   tQuadLineRearranged,
@@ -4986,7 +5804,14 @@ const TOPICS = [
   tTransformDescribeCombined,
   tTransformSelfSymmetry,
   tTransformGraphMatchCombined,
-  tTransformRecoverOriginal
+  tTransformRecoverOriginal,
+  tTransformEquationReflect,
+  tTransformDescribeReflect,
+  tTransformDescribeReflectionsHard,
+  tTransformEquationReflectHard,
+  tTransformReflectionSymmetry,
+  tTransformReflectInverse,
+  tTransformGraphReflectLine
 ];
 
 
