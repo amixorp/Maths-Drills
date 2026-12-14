@@ -147,6 +147,8 @@
 
 <p class="hint no-print">
   Generates a <b>two-page worksheet</b> drawn from the AS using-graphs topic bank:
+  transformations of graphs (sketching translations, stretches, reflections and
+  combinations with turning points; finding equations and describing stretches),
   intersections of curves and lines, simultaneous equations with quadratics,
   reciprocal, circle and exponential systems, sum-and-product quadratics, solution
   counts, tangency to circles, parabolas and ellipses, discriminant inequalities
@@ -746,7 +748,7 @@ function replaceLatexSqrts(s){
   return out;
 }
 function cleanLatexForPdf(text){
-  if (!text.includes('$')) return text;
+  if (!text.includes('$')) return text.replace(/\u2212/g, '-');
   return text.replace(/\$([^$]*)\$/g, function(match, inner) {
     let s = inner;
     let prev;
@@ -1039,6 +1041,7 @@ function graphPrimitives(spec, x, y){
   const xspan = spec.xmax - spec.xmin, yspan = spec.ymax - spec.ymin;
   const xStep = spec.xTick || niceStep(xspan, 12);
   const yStep = spec.yTick || niceStep(yspan, 8);
+  const gcol = spec.gridColor || GRID_COLOR;
 
   if (spec.grid){
     const k0 = Math.ceil(spec.xmin / xStep);
@@ -1046,14 +1049,14 @@ function graphPrimitives(spec, x, y){
       const xv = k * xStep;
       if (Math.abs(xv) < 1e-9) continue;
       const px = X(xv);
-      items.push({ t:'line', x1:px, y1:top, x2:px, y2:bottom, w:0.35, color:GRID_COLOR });
+      items.push({ t:'line', x1:px, y1:top, x2:px, y2:bottom, w:0.35, color:gcol });
     }
     const m0 = Math.ceil(spec.ymin / yStep);
     for (let m = m0; m * yStep <= spec.ymax + 1e-9; m++){
       const yv = m * yStep;
       if (Math.abs(yv) < 1e-9) continue;
       const py = Y(yv);
-      items.push({ t:'line', x1:left, y1:py, x2:right, y2:py, w:0.35, color:GRID_COLOR });
+      items.push({ t:'line', x1:left, y1:py, x2:right, y2:py, w:0.35, color:gcol });
     }
   }
 
@@ -3630,6 +3633,1306 @@ const tCommonTangentTwoParabolas = {
   }
 };
 
+/* ============================================================
+   TRANSFORMATIONS OF GRAPHS — helpers
+   ============================================================ */
+const TRANSFORM_GRID_COLOR = [176, 214, 236];
+const TRANSFORM_GRAPH_PRESETS = [
+  { a:-4, p:-1, q:3, b:7, L:1,   ymin:-0.5, ymax:3,   R:1 },
+  { a:-5, p:-2, q:2, b:7, L:1.5, ymin:-1,   ymax:3,   R:1 },
+  { a:-6, p:-3, q:1, b:5, L:2,   ymin:0,    ymax:4,   R:2 },
+  { a:-5, p:-1, q:2, b:6, L:1,   ymin:-1.5, ymax:2.5, R:1 },
+  { a:-6, p:-2, q:3, b:7, L:0.5, ymin:-0.5, ymax:2.5, R:0.5 },
+  { a:-5, p:-1, q:3, b:7, L:1,   ymin:-1,   ymax:2.5, R:1 }
+];
+const TRANSFORM_CUBIC_BASES = [
+  { co:[2,0,-3,1],  xMax:0,  yMax:2,  xMin:2, yMin:-2 },
+  { co:[0,-3,0,1],  xMax:-1, yMax:2,  xMin:1, yMin:-2 },
+  { co:[-3,9,-6,1], xMax:1,  yMax:1,  xMin:3, yMin:-3 }
+];
+
+function smoothstep(t){
+  t = Math.max(0, Math.min(1, t));
+  return t*t*(3 - 2*t);
+}
+function makePeakDipFn(cfg){
+  return function(x){
+    if (x <= cfg.a) return cfg.L;
+    if (x < cfg.p) return cfg.L + (cfg.ymin - cfg.L) * smoothstep((x - cfg.a) / (cfg.p - cfg.a));
+    if (x < cfg.q) return cfg.ymin + (cfg.ymax - cfg.ymin) * smoothstep((x - cfg.p) / (cfg.q - cfg.p));
+    if (x < cfg.b) return cfg.ymax + (cfg.R - cfg.ymax) * smoothstep((x - cfg.q) / (cfg.b - cfg.q));
+    return cfg.R;
+  };
+}
+function transformQuestionGraphSpec(curves, points, labels){
+  return {
+    w: 268, h: 250,
+    xmin: -8, xmax: 8, ymin: -8, ymax: 8,
+    grid: true, xTick: 1, yTick: 1, gridColor: TRANSFORM_GRID_COLOR,
+    curves: curves,
+    points: points || [],
+    labels: labels || []
+  };
+}
+function imagePointsFromTr(cfg, tr){
+  const xForOrigMin = (cfg.p - tr.C) / tr.B;
+  const xForOrigMax = (cfg.q - tr.C) / tr.B;
+  const yForOrigMin = tr.A * cfg.ymin + tr.D;
+  const yForOrigMax = tr.A * cfg.ymax + tr.D;
+  const minFirst = yForOrigMin <= yForOrigMax;
+  return {
+    minPoint: { x: minFirst ? xForOrigMin : xForOrigMax, y: Math.min(yForOrigMin, yForOrigMax) },
+    maxPoint: { x: minFirst ? xForOrigMax : xForOrigMin, y: Math.max(yForOrigMin, yForOrigMax) },
+    origMinImage: { x: xForOrigMin, y: yForOrigMin },
+    origMaxImage: { x: xForOrigMax, y: yForOrigMax }
+  };
+}
+function transformImageFn(baseFn, tr){
+  return function(x){ return tr.A * baseFn(tr.B * x + tr.C) + tr.D; };
+}
+function transformedSolutionSpec(cfg, baseFn, tr, opts){
+  opts = opts || {};
+  const imgFn = transformImageFn(baseFn, tr);
+  const pts = imagePointsFromTr(cfg, tr);
+  const ys = [0, cfg.L, cfg.R, cfg.ymin, cfg.ymax, pts.minPoint.y, pts.maxPoint.y];
+  const probes = [-8, -5, -2, 0, 2, 5, 8, pts.minPoint.x, pts.maxPoint.x];
+  for (const x of probes){
+    const y = imgFn(x);
+    if (isFinite(y)) ys.push(y);
+  }
+  let ymin = Math.min.apply(null, ys) - 1.2;
+  let ymax = Math.max.apply(null, ys) + 1.2;
+  if (ymax - ymin < 6){
+    const mid = (ymin + ymax) / 2;
+    ymin = mid - 3;
+    ymax = mid + 3;
+  }
+  ymin = Math.max(-32, ymin);
+  ymax = Math.min(32, ymax);
+  const yStep = niceStep(ymax - ymin, 8);
+  const minLab = coordNum(pts.minPoint.x, pts.minPoint.y);
+  const maxLab = coordNum(pts.maxPoint.x, pts.maxPoint.y);
+  return {
+    w: opts.w || 248, h: opts.h || 188,
+    xmin: -8, xmax: 8, ymin: ymin, ymax: ymax,
+    grid: true, xTick: 2, yTick: yStep, gridColor: TRANSFORM_GRID_COLOR,
+    curves: [
+      { fn: baseFn, color: CURVE_BLUE, w: 1.3, samples: 700, from: -8, to: 8 },
+      { fn: imgFn, color: CURVE_PURPLE, w: 1.9, samples: 900, from: -8, to: 8 }
+    ],
+    points: [
+      { x: pts.minPoint.x, y: pts.minPoint.y, label: minLab,
+        dx: (pts.minPoint.x <= 1 ? 6 : -36), dy: (pts.minPoint.y >= ymax - 2 ? 12 : -5), color: CURVE_PURPLE },
+      { x: pts.maxPoint.x, y: pts.maxPoint.y, label: maxLab,
+        dx: (pts.maxPoint.x <= 1 ? 6 : -36), dy: (pts.maxPoint.y >= ymax - 2 ? 12 : -5), color: CURVE_PURPLE }
+    ]
+  };
+}
+function signedTerm(d){
+  if (d > 0) return ' + ' + fmtNum(d);
+  if (d < 0) return ' ' + MINUS + ' ' + fmtNum(-d);
+  return '';
+}
+function signedAddExpr(base, d){ return base + signedTerm(d); }
+function unitStr(n){
+  const a = Math.abs(n);
+  return fmtNum(a) + (a === 1 ? ' unit' : ' units');
+}
+function fCallTex(inner){ return inner === 'x' ? 'f(x)' : 'f(' + inner + ')'; }
+function shiftedXInnerTex(shiftRight){
+  if (shiftRight > 0) return 'x ' + MINUS + ' ' + fmtNum(shiftRight);
+  if (shiftRight < 0) return 'x + ' + fmtNum(-shiftRight);
+  return 'x';
+}
+function shiftedXCallTex(shiftRight){ return fCallTex(shiftedXInnerTex(shiftRight)); }
+function horizPhrase(shiftRight){
+  if (shiftRight > 0) return 'translation of ' + unitStr(shiftRight) + ' to the right';
+  if (shiftRight < 0) return 'translation of ' + unitStr(-shiftRight) + ' to the left';
+  return 'no horizontal translation';
+}
+function vertPhrase(upShift){
+  if (upShift > 0) return 'translation of ' + unitStr(upShift) + ' vertically up';
+  if (upShift < 0) return 'translation of ' + unitStr(-upShift) + ' vertically down';
+  return 'no vertical translation';
+}
+
+/* rational-number helpers (for exact stretch coefficients) */
+function rat(n, d){
+  if (d === undefined) d = 1;
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+  return { n: n / g, d: d / g };
+}
+function ratMul(a, b){ return rat(a.n * b.n, a.d * b.d); }
+function ratDiv(a, b){ return rat(a.n * b.d, a.d * b.n); }
+function ratPow(a, k){
+  let out = rat(1, 1);
+  for (let i = 0; i < k; i++) out = ratMul(out, a);
+  return out;
+}
+function ratTex(r){
+  if (r.d === 1) return fmtNum(r.n);
+  return (r.n < 0 ? MINUS : '') + '\\frac{' + Math.abs(r.n) + '}{' + r.d + '}';
+}
+function ratPolyTex(rats, v){
+  v = v || 'x';
+  let out = '';
+  for (let k = rats.length - 1; k >= 0; k--){
+    const r = rats[k];
+    if (!r || r.n === 0) continue;
+    const neg = r.n < 0;
+    const mag = rat(Math.abs(r.n), r.d);
+    const body = (k === 0) ? '' : (k === 1 ? v : v + '^{' + k + '}');
+    if (out !== '') out += neg ? ' ' + MINUS + ' ' : ' + ';
+    else if (neg) out += MINUS;
+    if (!(mag.n === 1 && mag.d === 1 && body !== '')) out += ratTex(mag);
+    out += body;
+  }
+  return out || '0';
+}
+function intRats(arr){ return arr.map(function(c){ return rat(c, 1); }); }
+function polyTexAsc(coeffs){ return ratPolyTex(intRats(coeffs)); }
+function binomCoeff(n, k){
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return Math.round(r);
+}
+function shiftPolyCoeffs(coeffs, s){
+  const n = coeffs.length - 1;
+  const out = new Array(n + 1).fill(0);
+  for (let k = 0; k <= n; k++){
+    if (!coeffs[k]) continue;
+    for (let j = 0; j <= k; j++){
+      out[j] += coeffs[k] * binomCoeff(k, j) * Math.pow(s, k - j);
+    }
+  }
+  return out.map(function(v){ return Math.round(v * 1e9) / 1e9; });
+}
+function substPolyInnerTex(coeffs, inner){
+  let out = '';
+  for (let k = coeffs.length - 1; k >= 0; k--){
+    const c = coeffs[k];
+    if (!c) continue;
+    let body = '';
+    if (k === 1) body = '(' + inner + ')';
+    else if (k > 1) body = '(' + inner + ')^{' + k + '}';
+    out = appTerm(out, c, body);
+  }
+  return out || '0';
+}
+function substRatPolyInnerTex(rats, inner){
+  let out = '';
+  for (let k = rats.length - 1; k >= 0; k--){
+    const r = rats[k];
+    if (!r || r.n === 0) continue;
+    const neg = r.n < 0;
+    const mag = rat(Math.abs(r.n), r.d);
+    let body = '';
+    if (k === 1) body = '(' + inner + ')';
+    else if (k > 1) body = '(' + inner + ')^{' + k + '}';
+    if (out !== '') out += neg ? ' ' + MINUS + ' ' : ' + ';
+    else if (neg) out += MINUS;
+    if (!(mag.n === 1 && mag.d === 1 && body !== '')) out += ratTex(mag);
+    out += body;
+  }
+  return out || '0';
+}
+function radicandTex(coef, c){
+  let s = (coef === 1) ? 'x' : (fmtNum(coef) + 'x');
+  s += signedTerm(c);
+  return s;
+}
+function xOverStretchFactorInner(sRat){
+  const r = ratDiv(rat(1, 1), sRat);
+  if (r.d === 1){
+    if (r.n === 1) return 'x';
+    return fmtNum(r.n) + 'x';
+  }
+  return '\\frac{' + (r.n === 1 ? '' : Math.abs(r.n)) + 'x}{' + r.d + '}';
+}
+
+/* ---------- sketch-transformation helpers ---------- */
+function finishSketchTr(cfg, tr){
+  const pts = imagePointsFromTr(cfg, tr);
+  const origMin = coordNum(cfg.p, cfg.ymin);
+  const origMax = coordNum(cfg.q, cfg.ymax);
+  const newMin = coordNum(pts.minPoint.x, pts.minPoint.y);
+  const newMax = coordNum(pts.maxPoint.x, pts.maxPoint.y);
+  const steps = [];
+  if (tr.kind === 'vshift'){
+    const k = tr.D;
+    steps.push('The transformation $y = ' + tr.tex + '$ adds $' + fmtNum(k) + '$ to every $y$-coordinate and leaves every $x$-coordinate unchanged: it is a ' + vertPhrase(k) + '.');
+    steps.push('In general, a point $(x, y)$ on $y = f(x)$ is mapped to $(x, y' + signedTerm(k) + ')$. The shape and all horizontal positions stay the same.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p) + ', ' + fmtNum(cfg.ymin) + signedTerm(k) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q) + ', ' + fmtNum(cfg.ymax) + signedTerm(k) + ')$.');
+  } else if (tr.kind === 'hshift'){
+    const r = tr.r;
+    steps.push('The transformation $y = ' + tr.tex + '$ replaces $x$ by $' + shiftedXInnerTex(r) + '$, so it is a ' + horizPhrase(r) + '.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(x' + signedTerm(r) + ', y)$. The $y$-coordinates and the shape stay the same.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p + r) + ', ' + fmtNum(cfg.ymin) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q + r) + ', ' + fmtNum(cfg.ymax) + ')$.');
+  } else if (tr.kind === 'vstretch'){
+    const a = tr.a;
+    const aT = ratTex(a);
+    steps.push('The transformation $y = ' + tr.tex + '$ multiplies every $y$-coordinate by $' + aT + '$: it is a vertical stretch with factor $' + aT + '$ relative to the $x$-axis.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(x, ' + aT + 'y)$. Since $' + aT + ' > 0$, the minimum point stays a minimum and the maximum point stays a maximum; their $x$-coordinates are unchanged.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p) + ', ' + fmtNum(tr.A * cfg.ymin) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q) + ', ' + fmtNum(tr.A * cfg.ymax) + ')$.');
+  } else if (tr.kind === 'hstretch'){
+    const b = tr.B;
+    const bRat = tr.Brat || (b === 0.5 ? rat(1, 2) : rat(b, 1));
+    const fac = ratDiv(rat(1, 1), bRat);
+    const facT = ratTex(fac);
+    const innerT = hStretchInnerTex(bRat);
+    const action = (fac.d === 1)
+      ? 'it multiplies every $x$-coordinate by $' + facT + '$'
+      : 'it divides every $x$-coordinate by $' + fmtNum(fac.d) + '$';
+    steps.push('The transformation $y = ' + tr.tex + '$ replaces $x$ by $' + innerT + '$, so ' + action + '. This is a horizontal stretch with factor $' + facT + '$ relative to the $y$-axis.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(' + ratCoeffVarTex(fac, 'x') + ', y)$. The $y$-coordinates and the roles of the minimum and maximum do not change.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p * (fac.n / fac.d)) + ', ' + fmtNum(cfg.ymin) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q * (fac.n / fac.d)) + ', ' + fmtNum(cfg.ymax) + ')$.');
+  } else if (tr.kind === 'reflx'){
+    steps.push('The transformation $y = -f(x)$ changes the sign of every $y$-coordinate and leaves every $x$-coordinate unchanged: it is a reflection in the $x$-axis.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(x, -y)$. The local minimum becomes the local maximum and the local maximum becomes the local minimum.');
+    steps.push('The original minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p) + ', ' + fmtNum(-cfg.ymin) + ')$, which is the new maximum. The original maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q) + ', ' + fmtNum(-cfg.ymax) + ')$, which is the new minimum.');
+  } else if (tr.kind === 'refly'){
+    steps.push('The transformation $y = f(-x)$ changes the sign of every $x$-coordinate and leaves every $y$-coordinate unchanged: it is a reflection in the $y$-axis.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(-x, y)$. The $y$-coordinates are unchanged, so a minimum stays a minimum and a maximum stays a maximum.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(-cfg.p) + ', ' + fmtNum(cfg.ymin) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(-cfg.q) + ', ' + fmtNum(cfg.ymax) + ')$.');
+  } else if (tr.kind === 'rot180'){
+    steps.push('The transformation $y = -f(-x)$ is a reflection in the $x$-axis followed by a reflection in the $y$-axis, which together give a rotation of $180^\\circ$ about the origin.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(-x, -y)$. Both coordinates change sign, and the local minimum and maximum swap roles.');
+    steps.push('The original minimum $' + origMin + '$ maps to $(' + fmtNum(-cfg.p) + ', ' + fmtNum(-cfg.ymin) + ')$ and the original maximum $' + origMax + '$ maps to $(' + fmtNum(-cfg.q) + ', ' + fmtNum(-cfg.ymax) + ')$. The lower of these two images is the new minimum and the higher is the new maximum.');
+  } else if (tr.kind === 'dminusf'){
+    const d = tr.D;
+    steps.push('The transformation $y = ' + tr.tex + '$ can be built in two stages: reflect the graph in the $x$-axis to get $y = -f(x)$, then translate ' + unitStr(d) + ' vertically up.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(x, ' + fmtNum(d) + ' - y)$. The shape is turned upside down, so the original minimum becomes the local maximum and the original maximum becomes the local minimum.');
+    steps.push('Using the point mapping: the original minimum $' + origMin + '$ maps to $(' + fmtNum(cfg.p) + ', ' + fmtNum(d - cfg.ymin) + ')$, and the original maximum $' + origMax + '$ maps to $(' + fmtNum(cfg.q) + ', ' + fmtNum(d - cfg.ymax) + ')$. The lower image is the new minimum and the upper image is the new maximum.');
+  } else if (tr.kind === 'f(c-x)'){
+    const c = tr.C;
+    steps.push('Rewrite the inside of $y = ' + tr.tex + '$ as $' + tr.tex.slice(2, -1) + ' = -(' + shiftedXInnerTex(c) + ')$: the graph is reflected in the $y$-axis, then translated ' + unitStr(c) + ' ' + (c >= 0 ? 'to the right' : 'to the left') + '.');
+    steps.push('A point $(x, y)$ on $y = f(x)$ is mapped to $(' + fmtNum(c) + ' - x, y)$. The $y$-coordinates are unchanged, so the minimum remains a minimum and the maximum remains a maximum.');
+    steps.push('Apply this to the turning points: the minimum $' + origMin + '$ maps to $(' + fmtNum(c - cfg.p) + ', ' + fmtNum(cfg.ymin) + ')$, and the maximum $' + origMax + '$ maps to $(' + fmtNum(c - cfg.q) + ', ' + fmtNum(cfg.ymax) + ')$.');
+  }
+  steps.push('The required sketch therefore has minimum $' + newMin + '$ and maximum $' + newMax + '$. In the worked graph below, the blue curve is $y = f(x)$ and the purple curve is the required image, with its two turning points marked.');
+  tr.steps = steps;
+  return tr;
+}
+function sketchTrKey(tr){
+  return [tr.A, tr.B, tr.C, tr.D].join(',');
+}
+function buildSketchQuestion(cfg, trs, prefix, opts){
+  opts = opts || {};
+  const baseFn = makePeakDipFn(cfg);
+  const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+  const blocks = [
+    T('The graph of $y = f(x)$ is shown. Sketch the graph of the following functions, including the position of the minimum and maximum points.'),
+    { type: 'graph', spec: transformQuestionGraphSpec([{ fn: baseFn, color: CURVE_BLUE, w: 1.8, samples: 900 }]) }
+  ];
+  const answers = [];
+  const solution = [];
+  trs.forEach(function(tr, i){
+    const lab = labels[i];
+    finishSketchTr(cfg, tr);
+    const pts = imagePointsFromTr(cfg, tr);
+    blocks.push(T(lab + '  $y = ' + tr.tex + '$'));
+    answers.push({ text: lab + ' min $' + coordNum(pts.minPoint.x, pts.minPoint.y) + '$, max $' + coordNum(pts.maxPoint.x, pts.maxPoint.y) + '$' });
+    solution.push(T(lab + ' Original graph: minimum $' + coordNum(cfg.p, cfg.ymin) + '$, maximum $' + coordNum(cfg.q, cfg.ymax) + '$.'));
+    tr.steps.forEach(function(s, j){
+      solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+    });
+    solution.push(T(lab + ' Answer: minimum point $' + coordNum(pts.minPoint.x, pts.minPoint.y) + '$; maximum point $' + coordNum(pts.maxPoint.x, pts.maxPoint.y) + '$.'));
+    if (!opts.noSolutionGraph){
+      solution.push(T(lab + ' Worked graph (blue: $y = f(x)$; purple: image; turning points marked):'));
+      solution.push({ type: 'graph', spec: transformedSolutionSpec(cfg, baseFn, tr) });
+    }
+  });
+  const cfgKey = [cfg.a, cfg.p, cfg.q, cfg.b, cfg.L, cfg.ymin, cfg.ymax, cfg.R].join(',');
+  const trKey = trs.map(sketchTrKey).join('~');
+  const q = Q(prefix + '|' + cfgKey + '|' + trKey, blocks, answers, solution);
+  if (opts.challenging) q.challenging = true;
+  return q;
+}
+
+/* ------------------------------------------------------------
+   Transformation Q1 style: sketch translations from a given graph
+   ------------------------------------------------------------ */
+const tTransformSketchTranslate = {
+  id:'transform-sketch-translate', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const upChoices = [2, 3, 4, 5].filter(function(u){ return cfg.ymax + u <= 7.5; });
+    const up = pick(upChoices.length ? upChoices : [2]);
+    const downChoices = [0.5, 1, 2, 3, 4, 5].filter(function(d){ return cfg.ymin - d >= -7.5; });
+    const down = pick(downChoices.length ? downChoices : [1]);
+    const rChoices = [-4, -3, -2, -1.5, -1, 1, 1.5, 2, 3, 4].filter(function(r){
+      return cfg.p + r >= -7 && cfg.q + r <= 7;
+    });
+    const r = pick(rChoices.length ? rChoices : [2]);
+    const trs = [
+      { kind:'vshift', A:1, B:1, C:0, D:up, tex:signedAddExpr('f(x)', up) },
+      { kind:'vshift', A:1, B:1, C:0, D:-down, tex:'f(x) ' + MINUS + ' ' + fmtNum(down) },
+      { kind:'hshift', A:1, B:1, C:-r, D:0, r:r, tex:shiftedXCallTex(r) }
+    ];
+    return buildSketchQuestion(cfg, trs, 'tstr');
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q1 style: sketch stretches from a given graph
+   ------------------------------------------------------------ */
+const tTransformSketchStretch = {
+  id:'transform-sketch-stretch', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const a = pick([2, 3]);
+    const div = pick([2, 4]);
+    const Bchoices = [2, 0.5].filter(function(b){
+      return b !== 0.5 || (cfg.p * 2 >= -7 && cfg.q * 2 <= 7);
+    });
+    const B = pick(Bchoices.length ? Bchoices : [2]);
+    const Brat = B === 0.5 ? rat(1, 2) : rat(B, 1);
+    const trs = [
+      { kind:'vstretch', A:a, B:1, C:0, D:0, a:rat(a, 1), tex:fmtNum(a) + 'f(x)' },
+      { kind:'vstretch', A:1 / div, B:1, C:0, D:0, a:rat(1, div), tex:'\\frac{f(x)}{' + div + '}' },
+      { kind:'hstretch', A:1, B:B, Brat:Brat, C:0, D:0, tex:fCallTex(hStretchInnerTex(Brat)) }
+    ];
+    return buildSketchQuestion(cfg, trs, 'tsts');
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q1 style: sketch reflections and a combined variant
+   ------------------------------------------------------------ */
+function hStretchInnerTex(r){
+  if (r.d === 1){
+    if (r.n === 1) return 'x';
+    return fmtNum(r.n) + 'x';
+  }
+  return '\\frac{' + (r.n === 1 ? '' : Math.abs(r.n)) + 'x}{' + r.d + '}';
+}
+const tTransformSketchReflect = {
+  id:'transform-sketch-reflect', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const types = ['rot180', 'dminusf', 'f(c-x)'];
+    const combo = pick(types);
+    let tr3;
+    if (combo === 'rot180'){
+      tr3 = { kind:'rot180', A:-1, B:-1, C:0, D:0, tex:MINUS + 'f(' + MINUS + 'x)' };
+    } else if (combo === 'dminusf'){
+      const c = pick([2, 3, 4, 5]);
+      tr3 = { kind:'dminusf', A:-1, B:1, C:0, D:c, tex:fmtNum(c) + ' ' + MINUS + ' f(x)' };
+    } else {
+      const cChoices = [2, 3, 4, 5].filter(function(c){ return c - cfg.p <= 7 && c - cfg.q >= -7; });
+      const c = pick(cChoices.length ? cChoices : [3]);
+      tr3 = { kind:'f(c-x)', A:1, B:-1, C:c, D:0, tex:'f(' + fmtNum(c) + ' ' + MINUS + ' x)' };
+    }
+    const trs = [
+      { kind:'reflx', A:-1, B:1, C:0, D:0, tex:MINUS + 'f(x)' },
+      { kind:'refly', A:1, B:-1, C:0, D:0, tex:'f(' + MINUS + 'x)' },
+      tr3
+    ];
+    return buildSketchQuestion(cfg, trs, 'tsrf');
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation: match two graphs drawn on the same grid
+   ------------------------------------------------------------ */
+function isHalfGrid(v){ return Math.abs(2 * v - Math.round(2 * v)) < 1e-7; }
+function transformMatchSingleTr(cfg, baseFn, allowFamilies){
+  const families = allowFamilies || ['vshift','hshift','vstretch','hstretch','reflx','refly'];
+  for (let guard = 0; guard < 500; guard++){
+    const fam = pick(families);
+    let tr, desc;
+    if (fam === 'vshift'){
+      const k = pick([-4,-3,-2,2,3,4]);
+      tr = { A:1, B:1, C:0, D:k, kind:'vshift', k:k, tex:signedAddExpr('f(x)', k), desc:vertPhrase(k) };
+    } else if (fam === 'hshift'){
+      const r = pick([-4,-3,-2,2,3,4]);
+      tr = { A:1, B:1, C:-r, D:0, kind:'hshift', r:r, tex:shiftedXCallTex(r), desc:horizPhrase(r) };
+    } else if (fam === 'vstretch'){
+      const a = pick([2, 3]);
+      tr = { A:a, B:1, C:0, D:0, kind:'vstretch', a:rat(a,1), tex:fmtNum(a) + 'f(x)', desc:'vertical stretch factor $' + a + '$ relative to the $x$-axis' };
+    } else if (fam === 'hstretch'){
+      const B = pick([2, 0.5]);
+      const facT = B === 2 ? '\\frac{1}{2}' : '2';
+      tr = { A:1, B:B, C:0, D:0, kind:'hstretch', tex:fCallTex(hStretchInnerTex(rat(B === 2 ? 2 : 1, B === 2 ? 1 : 2))), desc:'horizontal stretch factor $' + facT + '$ relative to the $y$-axis' };
+    } else if (fam === 'reflx'){
+      tr = { A:-1, B:1, C:0, D:0, kind:'reflx', tex:MINUS + 'f(x)', desc:'reflection in the $x$-axis' };
+    } else {
+      tr = { A:1, B:-1, C:0, D:0, kind:'refly', tex:'f(' + MINUS + 'x)', desc:'reflection in the $y$-axis' };
+    }
+    const pts = imagePointsFromTr(cfg, tr);
+    const imgFn = transformImageFn(baseFn, tr);
+    const keyPts = [pts.minPoint, pts.maxPoint];
+    const okHalf = keyPts.every(function(p){ return isHalfGrid(p.x) && isHalfGrid(p.y); });
+    const okRange = keyPts.every(function(p){ return p.x >= -7 && p.x <= 7 && p.y >= -7 && p.y <= 7; });
+    const probes = [-8, -4, 0, 4, 8];
+    const okCurve = probes.every(function(x){
+      const y = imgFn(x);
+      return isFinite(y) && y >= -7.7 && y <= 7.7;
+    });
+    if (okHalf && okRange && okCurve) return tr;
+  }
+  return { A:1, B:1, C:0, D:2, kind:'vshift', k:2, tex:'f(x) + 2', desc:'translation of 2 units vertically up' };
+}
+const tTransformGraphMatch = {
+  id:'transform-graph-match', strand:'G5', level:1, difficulty:2, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const baseFn = makePeakDipFn(cfg);
+    const tr = transformMatchSingleTr(cfg, baseFn);
+    const imgFn = transformImageFn(baseFn, tr);
+    const spec = transformQuestionGraphSpec([
+      { fn: baseFn, color: CURVE_BLUE, w: 1.8, samples: 900 },
+      { fn: imgFn, color: CURVE_PURPLE, w: 1.8, samples: 900 }
+    ]);
+    const pts = imagePointsFromTr(cfg, tr);
+    const useMin = rng() < 0.5;
+    const P = useMin ? { x: cfg.p, y: cfg.ymin } : { x: cfg.q, y: cfg.ymax };
+    const Pimg = { x: (P.x - tr.C) / tr.B, y: tr.A * P.y + tr.D };
+    const sol = [];
+    sol.push(T('Step 1: Read the turning points from the blue graph. The minimum point of $y = f(x)$ is $' + coordNum(cfg.p, cfg.ymin) + '$ and the maximum point is $' + coordNum(cfg.q, cfg.ymax) + '$.'));
+    sol.push(T('Step 2: Read the turning points from the purple graph. Its minimum point is $' + coordNum(pts.minPoint.x, pts.minPoint.y) + '$ and its maximum point is $' + coordNum(pts.maxPoint.x, pts.maxPoint.y) + '$.'));
+    sol.push(T('Step 3: Comparing the coordinates of the turning points shows the transformation: ' + tr.desc + '.'));
+    if (tr.kind === 'vshift'){
+      sol.push(T('Every $x$-coordinate is unchanged while every $y$-coordinate has ' + fmtNum(tr.D) + ' added to it. Therefore the graph has been translated ' + unitStr(tr.D) + ' ' + (tr.D > 0 ? 'up' : 'down') + '. Hence $g(x) = ' + tr.tex + '$.'));
+    } else if (tr.kind === 'hshift'){
+      sol.push(T('Every $y$-coordinate is unchanged while every $x$-coordinate has ' + signedTerm(tr.r).trim() + ' added to it (that is, ' + unitStr(tr.r) + ' ' + (tr.r > 0 ? 'to the right' : 'to the left') + '). Hence $g(x) = ' + tr.tex + '$.'));
+    } else if (tr.kind === 'vstretch'){
+      sol.push(T('The $x$-coordinates are unchanged and every $y$-coordinate is multiplied by $' + fmtNum(tr.A) + '$: for example $' + fmtNum(cfg.ymax) + ' \\mapsto ' + fmtNum(tr.A * cfg.ymax) + '$. This is a vertical stretch with factor $' + fmtNum(tr.A) + '$ relative to the $x$-axis, so $g(x) = ' + tr.tex + '$.'));
+    } else if (tr.kind === 'hstretch'){
+      const b = tr.B;
+      const fac = ratDiv(rat(1,1), rat(b === 0.5 ? 1 : 2, b === 0.5 ? 2 : 1));
+      sol.push(T('The $y$-coordinates are unchanged and every $x$-coordinate is multiplied by $' + ratTex(fac) + '$ (for example $' + fmtNum(cfg.q) + ' \\mapsto ' + fmtNum(cfg.q / b) + '$). This is a horizontal stretch with factor $' + ratTex(fac) + '$ relative to the $y$-axis, so $g(x) = ' + tr.tex + '$.'));
+    } else if (tr.kind === 'reflx'){
+      sol.push(T('The $x$-coordinates are unchanged and every $y$-coordinate has its sign changed. This is a reflection in the $x$-axis, so $g(x) = -f(x)$.'));
+    } else if (tr.kind === 'refly'){
+      sol.push(T('The $y$-coordinates are unchanged and every $x$-coordinate has its sign changed. This is a reflection in the $y$-axis, so $g(x) = f(-x)$.'));
+    }
+    let mapX, mapY;
+    if (tr.kind === 'vshift'){ mapX = 'x'; mapY = 'y' + signedTerm(tr.D); }
+    else if (tr.kind === 'hshift'){ mapX = 'x' + signedTerm(tr.r); mapY = 'y'; }
+    else if (tr.kind === 'vstretch'){ mapX = 'x'; mapY = (tr.A === 1 ? '' : fmtNum(tr.A)) + 'y'; }
+    else if (tr.kind === 'hstretch'){ const fmap = 1 / tr.B; mapX = (fmap === 1 ? '' : fmtNum(fmap)) + 'x'; mapY = 'y'; }
+    else if (tr.kind === 'reflx'){ mapX = 'x'; mapY = MINUS + 'y'; }
+    else { mapX = MINUS + 'x'; mapY = 'y'; }
+    sol.push(T('Step 4: Apply the coordinate mapping to $P' + coordNum(P.x, P.y) + '$. A point $(x, y)$ maps to $(' + mapX + ', ' + mapY + ')$. Substituting $x = ' + fmtNum(P.x) + '$ and $y = ' + fmtNum(P.y) + '$ gives $P\' = ' + coordNum(Pimg.x, Pimg.y) + '$.'));
+    if (tr.kind === 'vshift'){
+      sol.push(T('Check: adding $' + fmtNum(tr.D) + '$ to the $y$-coordinate of $P$ gives $' + fmtNum(P.y) + signedTerm(tr.D) + ' = ' + fmtNum(Pimg.y) + '$.'));
+    } else if (tr.kind === 'hshift'){
+      sol.push(T('Check: adding $' + fmtNum(tr.r) + '$ to the $x$-coordinate of $P$ gives $' + fmtNum(P.x) + signedTerm(tr.r) + ' = ' + fmtNum(Pimg.x) + '$.'));
+    } else if (tr.kind === 'vstretch'){
+      sol.push(T('Check: multiplying the $y$-coordinate of $P$ by $' + fmtNum(tr.A) + '$ gives $' + fmtNum(tr.A * P.y) + '$.'));
+    } else if (tr.kind === 'hstretch'){
+      sol.push(T('Check: multiplying the $x$-coordinate of $P$ by $' + fmtNum(1 / tr.B) + '$ gives $' + fmtNum(P.x / tr.B) + '$, as required.'));
+    } else if (tr.kind === 'reflx'){
+      sol.push(T('Check: changing the sign of the $y$-coordinate of $P$ gives $' + coordNum(P.x, -P.y) + '$.'));
+    } else {
+      sol.push(T('Check: changing the sign of the $x$-coordinate of $P$ gives $' + coordNum(-P.x, P.y) + '$.'));
+    }
+    const ansDesc = tr.desc.charAt(0).toUpperCase() + tr.desc.slice(1);
+    return Q('tgm|' + [cfg.a,cfg.p,cfg.q,cfg.b,cfg.L,cfg.ymin,cfg.ymax,cfg.R].join(',') + '|' + sketchTrKey(tr),
+      [ T('The diagram shows the graphs of $y = f(x)$ (blue) and $y = g(x)$ (purple).'),
+        { type:'graph', spec:spec },
+        T('(a) Describe fully the transformation that maps the graph of $f$ onto the graph of $g$.'),
+        T('(b) Write down $g(x)$ in terms of $f$.'),
+        T('(c) The point $P' + coordNum(P.x, P.y) + '$ lies on the graph of $y = f(x)$. State the coordinates of its image on the graph of $y = g(x)$.') ],
+      [ { text:'(a) ' + ansDesc },
+        { text:'(b) $g(x) = ' + tr.tex + '$' },
+        { text:'(c) $' + coordNum(Pimg.x, Pimg.y) + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q2 style: equation after a translation
+   ------------------------------------------------------------ */
+function makeTranslationEquationPart(kind){
+  if (kind === 'vquad' || kind === 'vcubic'){
+    const cubic = kind === 'vcubic';
+    const a = pick(cubic ? [2,3,5,7,9] : [2,3,4,5,7,8,9]);
+    const b = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+    const c = ri(-6, 7);
+    const coeffs = cubic ? [c, b, 0, a] : [c, b, a];
+    const d = pick([-7,-6,-5,-4,-3,3,4,5,6,7]);
+    const result = coeffs.slice();
+    result[0] += d;
+    const origTex = polyTexAsc(coeffs);
+    const resTex = polyTexAsc(result);
+    const desc = d > 0 ? 'translation of ' + unitStr(d) + ' vertically up' : 'translation of ' + unitStr(-d) + ' vertically down';
+    const steps = [
+      'A ' + desc + ' adds $' + fmtNum(d) + '$ to the whole function: $y = f(x)' + signedTerm(d) + '$.',
+      'Start with $y = ' + origTex + '$ and add $' + fmtNum(d) + '$ to the right-hand side: $y = ' + origTex + signedTerm(d) + '$.',
+      'Combine the constant terms: $y = ' + resTex + '$.'
+    ];
+    return {
+      key: 'tv|' + coeffs.join(',') + '|' + d,
+      prompt: '$y = ' + origTex + '$ after a ' + desc + '.',
+      ans: '$y = ' + resTex + '$',
+      steps: steps
+    };
+  }
+  const cubic = kind === 'hcubic';
+  let coeffs;
+  if (cubic){
+    const a = pick([1,2,3,4]);
+    const b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const c = ri(-5, 6);
+    coeffs = [c, b, 0, a];
+  } else {
+    const a = pick([2,3,4,5,7]);
+    const b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const c = ri(-5, 6);
+    coeffs = [c, b, a];
+  }
+  const r = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  const s = -r;
+  const inner = shiftedXInnerTex(r);
+  const raw = substPolyInnerTex(coeffs, inner);
+  const expanded = polyTexAsc(shiftPolyCoeffs(coeffs, s));
+  const origTex = polyTexAsc(coeffs);
+  const desc = horizPhrase(r);
+  const steps = [
+    'A ' + desc + ' replaces every $x$ by $' + inner + '$.',
+    'Start with $y = ' + origTex + '$ and substitute $' + inner + '$ for $x$: $y = ' + raw + '$.',
+    'Expand the powers and collect like terms: $y = ' + expanded + '$.'
+  ];
+  return {
+    key: 'th|' + coeffs.join(',') + '|' + r,
+    prompt: '$y = ' + origTex + '$ after a ' + desc + '.',
+    ans: '$y = ' + expanded + '$',
+    steps: steps
+  };
+}
+const tTransformEquationTranslate = {
+  id:'transform-equation-translate', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const kinds = shuffle(['vquad','vcubic','hquad','hcubic']).slice(0, 3);
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = kinds.map(makeTranslationEquationPart);
+    const blocks = [T('Find the equation of each of these graphs after the given transformation is applied:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  ' + p.prompt));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('teqt|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q3 style: find the required translation
+   ------------------------------------------------------------ */
+function linearArgTerm(coeff, arg){
+  if (coeff === 0) return '';
+  const mag = Math.abs(coeff);
+  const body = (mag === 1 ? '' : fmtNum(mag)) + '(' + arg + ')';
+  return (coeff > 0 ? ' + ' : ' ' + MINUS + ' ') + body;
+}
+function makeFindTranslationPart(type){
+  if (type === 'vertical'){
+    const cubic = rng() < 0.4;
+    let coeffs;
+    if (cubic){
+      const a = pick([1,2,3]);
+      const b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+      coeffs = [ri(-6, 6), b, 0, a];
+    } else {
+      coeffs = [ri(-6, 8), pick([-5,-4,-3,-2,-1,1,2,3,4,5]), 1];
+    }
+    const d = pick([-6,-5,-4,-3,-2,2,3,4,5,6]);
+    const target = coeffs.slice();
+    target[0] += d;
+    const origTex = polyTexAsc(coeffs);
+    const targetTex = polyTexAsc(target);
+    const ans = d > 0 ? 'translation of ' + unitStr(d) + ' vertically up' : 'translation of ' + unitStr(-d) + ' vertically down';
+    const steps = [
+      'Compare the two equations term by term. All terms involving $x$ are identical; only the constant term has changed.',
+      'The constant changes by $' + fmtNum(d) + '$, since $' + fmtNum(coeffs[0]) + signedTerm(d) + ' = ' + fmtNum(target[0]) + '$. Thus the new equation is $y = f(x)' + signedTerm(d) + '$.',
+      'Adding $' + fmtNum(d) + '$ to the whole function moves every point vertically by $' + fmtNum(d) + '$: the required transformation is a ' + ans + '.'
+    ];
+    return { key:'ftv|' + coeffs.join(',') + '|' + d, origTex:origTex, targetTex:targetTex, ans:ans, steps:steps };
+  }
+  if (type === 'horizontal'){
+    const b = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const c = ri(-6, 8);
+    const coeffs = [c, b, 1];
+    const r = pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+    const arg = shiftedXInnerTex(r);
+    const origTex = quadTex(1, b, c);
+    const targetTex = '(' + arg + ')^{2}' + linearArgTerm(b, arg) + signedTerm(c);
+    const ans = horizPhrase(r);
+    const steps = [
+      'Write $f(x) = ' + origTex + '$. In the target, every occurrence of $x$ has been replaced by $' + arg + '$: the target is $f(' + arg + ')$.',
+      'Indeed, $f(' + arg + ') = (' + arg + ')^{2}' + linearArgTerm(b, arg) + signedTerm(c) + '$, which is exactly the target equation.',
+      'Replacing $x$ by $' + arg + '$ is a ' + ans + '.'
+    ];
+    return { key:'fth|' + [b,c,r].join(','), origTex:origTex, targetTex:targetTex, ans:ans, steps:steps };
+  }
+  const r = pick([-3,-2,-1,1,2,3]);
+  const c0 = pick([-4,-3,-2,-1,0,1,2,3,4]);
+  const c1 = c0 - 2 * r;
+  const origTex = '\\sqrt{' + radicandTex(2, c0) + '}';
+  const targetTex = '\\sqrt{' + radicandTex(2, c1) + '}';
+  const arg = shiftedXInnerTex(r);
+  const ans = horizPhrase(r);
+  const steps = [
+    'Test the horizontal translation: replacing $x$ by $' + arg + '$ gives $f(' + arg + ') = \\sqrt{2(' + arg + ')' + signedTerm(c0) + '}$.',
+    'Simplify inside the square root: $2(' + arg + ')' + signedTerm(c0) + ' = ' + radicandTex(2, c1) + '$, so $f(' + arg + ') = ' + targetTex + '$, the required equation.',
+    'Therefore the required transformation is a ' + ans + '.'
+  ];
+  return { key:'fts|' + [r,c0].join(','), origTex:origTex, targetTex:targetTex, ans:ans, steps:steps };
+}
+const tTransformFindTranslation = {
+  id:'transform-find-translation', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const order = shuffle(['vertical', 'horizontal', 'sqrt']);
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = order.map(makeFindTranslationPart);
+    const blocks = [T('Find the required translations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  transforming the graph $y = ' + p.origTex + '$ to the graph $y = ' + p.targetTex + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('tft|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q4 style: equation after a stretch
+   ------------------------------------------------------------ */
+function makeStretchEquationPart(kind){
+  if (kind === 'vpoly'){
+    const cubic = rng() < 0.45;
+    let coeffs;
+    if (cubic){
+      coeffs = [ri(-6, 6), pick([-5,-4,-3,-2,-1,1,2,3,4,5]), 0, pick([2,3,5,7])];
+    } else {
+      coeffs = [ri(-6, 7), pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]), pick([2,3,4,5,7,8,9])];
+    }
+    const fac = pick([rat(2,1),rat(3,1),rat(4,1),rat(5,1),rat(7,1),rat(1,2),rat(1,3),rat(4,5)]);
+    const origTex = polyTexAsc(coeffs);
+    const resultRats = coeffs.map(function(c){ return ratMul(rat(c, 1), fac); });
+    const resultTex = ratPolyTex(resultRats);
+    const facTex = ratTex(fac);
+    const steps = [
+      'A vertical stretch with factor $' + facTex + '$ relative to the $x$-axis multiplies every $y$-coordinate by $' + facTex + '$, i.e. it multiplies the whole right-hand side by $' + facTex + '$.',
+      'Apply this to $y = ' + origTex + '$. Put brackets around the whole expression: $y = ' + facTex + '(' + origTex + ')$.',
+      'Multiply each term by $' + facTex + '$ and simplify: $y = ' + resultTex + '$.'
+    ];
+    return {
+      key:'sev|' + coeffs.join(',') + '|' + fac.n + '/' + fac.d,
+      prompt:'$y = ' + origTex + '$ after a vertical stretch factor $' + facTex + '$ relative to the $x$-axis.',
+      ans:'$y = ' + resultTex + '$',
+      steps:steps
+    };
+  }
+  if (kind === 'hquad'){
+    const coeffs = [pick([0,0,1,2,3]), 0, pick([3,4,5,7,8])];
+    const sRat = pick([rat(2,1), rat(3,1), rat(5,1), rat(1,2)]);
+    const origTex = polyTexAsc(coeffs);
+    const inner = xOverStretchFactorInner(sRat);
+    const resultRats = coeffs.map(function(c, k){ return ratDiv(rat(c, 1), ratPow(sRat, k)); });
+    const resultTex = ratPolyTex(resultRats);
+    const raw = substRatPolyInnerTex(intRats(coeffs), inner);
+    const sTex = ratTex(sRat);
+    const steps = [
+      'A horizontal stretch with factor $' + sTex + '$ relative to the $y$-axis replaces every $x$ by $\\frac{x}{' + sTex + '}$, which simplifies to $' + inner + '$.',
+      'Apply this to $y = ' + origTex + '$: $y = ' + raw + '$.',
+      'Simplify the powers and fractions: $y = ' + resultTex + '$.'
+    ];
+    return {
+      key:'sehq|' + coeffs.join(',') + '|' + sRat.n + '/' + sRat.d,
+      prompt:'$y = ' + origTex + '$ after a horizontal stretch factor $' + sTex + '$ relative to the $y$-axis.',
+      ans:'$y = ' + resultTex + '$',
+      steps:steps
+    };
+  }
+  const coeffs = [ri(-5, 6), pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]), pick([0,0,-4,-3,-2,-1,1,2,3,4]), pick([1,2,3])];
+  const sRat = pick([rat(2,1), rat(1,2), rat(2,3), rat(3,2), rat(3,1)]);
+  const origTex = polyTexAsc(coeffs);
+  const inner = xOverStretchFactorInner(sRat);
+  const resultRats = coeffs.map(function(c, k){ return ratDiv(rat(c, 1), ratPow(sRat, k)); });
+  const resultTex = ratPolyTex(resultRats);
+  const raw = substRatPolyInnerTex(intRats(coeffs), inner);
+  const sTex = ratTex(sRat);
+  const steps = [
+    'A horizontal stretch with factor $' + sTex + '$ relative to the $y$-axis replaces every $x$ by $\\frac{x}{' + sTex + '}$, which simplifies to $' + inner + '$.',
+    'Apply this to $y = ' + origTex + '$: $y = ' + raw + '$.',
+    'Expand the powers and simplify the fractions: $y = ' + resultTex + '$.'
+  ];
+  return {
+    key:'sehc|' + coeffs.join(',') + '|' + sRat.n + '/' + sRat.d,
+    prompt:'$y = ' + origTex + '$ after a horizontal stretch factor $' + sTex + '$ relative to the $y$-axis.',
+    ans:'$y = ' + resultTex + '$',
+    steps:steps
+  };
+}
+const tTransformEquationStretch = {
+  id:'transform-equation-stretch', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const kinds = ['vpoly', 'hquad', 'hcubic'];
+    const parts = kinds.map(makeStretchEquationPart);
+    const blocks = [T('Find the equation of the graph after the given transformation is applied.')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  ' + p.prompt));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('teqs|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   Transformation Q5 style: describe the stretch
+   ------------------------------------------------------------ */
+function makeDescribeStretchPart(type){
+  if (type === 'vertical'){
+    const cubic = rng() < 0.4;
+    let coeffs;
+    if (cubic){
+      coeffs = [0, pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]), 0, 1];
+    } else {
+      coeffs = [pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]), pick([-4,-3,-2,-1,1,2,3,4,5]), 1];
+    }
+    const k = pick([2,3,4,5,6]);
+    const origTex = polyTexAsc(coeffs);
+    const targetTex = ratPolyTex(coeffs.map(function(c){ return rat(c * k, 1); }));
+    const ans = 'vertical stretch factor $' + k + '$ relative to the $x$-axis';
+    const steps = [
+      'Compare the coefficients. The target is obtained by multiplying every term of $y = ' + origTex + '$ by $' + k + '$: $y = ' + k + '(' + origTex + ') = ' + targetTex + '$.',
+      'Multiplying the whole right-hand side by $' + k + '$ multiplies every $y$-coordinate by $' + k + '$ while leaving every $x$-coordinate unchanged.',
+      'A transformation that multiplies $y$-coordinates by a factor greater than $1$ is a vertical stretch relative to the $x$-axis. The stretch factor is $' + k + '$.'
+    ];
+    return {
+      key:'dsv|' + coeffs.join(',') + '|' + k,
+      origTex:origTex, targetTex:targetTex, ans:ans, steps:steps
+    };
+  }
+  if (type === 'horizontal'){
+    const b = pick([-4,-3,-2,-1,1,2,3,4,5]);
+    const c = ri(-6, 8);
+    const coeffs = [c, b, 1];
+    const m = pick([2,3,4,5]);
+    const inner = fmtNum(m) + 'x';
+    const origTex = quadTex(1, b, c);
+    const targetTex = substPolyInnerTex(coeffs, inner);
+    const fac = rat(1, m);
+    const ans = 'horizontal stretch factor $' + ratTex(fac) + '$ relative to the $y$-axis';
+    const steps = [
+      'Compare the two expressions. In the target, every occurrence of $x$ in $y = ' + origTex + '$ has been replaced by $' + inner + '$. Thus the target is $y = f(' + inner + ')$.',
+      'Explicitly, $f(' + inner + ') = ' + targetTex + '$.',
+      'Replacing $x$ by $' + inner + '$ means $f(' + inner + ') = f\\left(\\frac{x}{' + m + '}\\right)$. Each $x$-coordinate is divided by $' + m + '$, so the horizontal stretch factor relative to the $y$-axis is $' + ratTex(fac) + '$.'
+    ];
+    return {
+      key:'dsh|' + [b,c,m].join(','),
+      origTex:origTex, targetTex:targetTex, ans:ans, steps:steps
+    };
+  }
+  const mode = rng() < 0.5 ? 'in' : 'out';
+  let a, c0, m, origTex, targetTex, ans, steps;
+  if (mode === 'in'){
+    a = pick([2,4,3]);
+    m = pick([2,3,4]);
+    c0 = pick([-2,-1,0,1,2,3,4]);
+    const origRad = radicandTex(a, c0);
+    const targetRad = radicandTex(a * m, c0);
+    origTex = '\\sqrt{' + origRad + '}';
+    targetTex = '\\sqrt{' + targetRad + '}';
+    ans = 'horizontal stretch factor $' + ratTex(rat(1, m)) + '$ relative to the $y$-axis';
+    steps = [
+      'Compare the radicands. In the target, every $x$ in the radicand $' + origRad + '$ has been replaced by $' + m + 'x$: $' + a + '(' + m + 'x)' + signedTerm(c0) + ' = ' + targetRad + '$.',
+      'Thus the target is $y = f(' + m + 'x) = f\\left(\\frac{x}{' + ratTex(rat(1, m)) + '}\\right)$, so each $x$-coordinate is divided by $' + m + '$.',
+      'Hence the transformation is a horizontal stretch with factor $' + ratTex(rat(1, m)) + '$ relative to the $y$-axis.'
+    ];
+  } else {
+    const s = pick([2,3]);
+    const a2 = pick([1,2,3]);
+    a = s * a2;
+    c0 = pick([-2,-1,0,1,2,3,4]);
+    const origRad = radicandTex(a, c0);
+    const targetRad = radicandTex(a2, c0);
+    origTex = '\\sqrt{' + origRad + '}';
+    targetTex = '\\sqrt{' + targetRad + '}';
+    ans = 'horizontal stretch factor $' + s + '$ relative to the $y$-axis';
+    steps = [
+      'The target radicand $' + targetRad + '$ is the original radicand with $x$ replaced by $\\frac{x}{' + s + '}$: $' + a + '\\left(\\frac{x}{' + s + '}\\right)' + signedTerm(c0) + ' = ' + targetRad + '$.',
+      'Thus the target is $y = f\\left(\\frac{x}{' + s + '}\\right)$: every $x$-coordinate is multiplied by $' + s + '$.',
+      'A transformation that multiplies $x$-coordinates by $' + s + '$ is a horizontal stretch with factor $' + s + '$ relative to the $y$-axis.'
+    ];
+  }
+  return {
+    key:'dss|' + mode + '|' + [a,c0,m].join(','),
+    origTex:origTex, targetTex:targetTex, ans:ans, steps:steps
+  };
+}
+const tTransformDescribeStretch = {
+  id:'transform-describe-stretch', strand:'G5', level:1, difficulty:1, isNew:true,
+  gen(){
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const types = ['vertical', 'horizontal', 'sqrt'];
+    const parts = types.map(makeDescribeStretchPart);
+    const blocks = [T('Describe the following stretches:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  transforming the graph $y = ' + p.origTex + '$ to the graph $y = ' + p.targetTex + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    return Q('tds|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   Red/challenging: order of combined transformations
+   ------------------------------------------------------------ */
+function vertexParabolaTex(a, h, k){
+  let inner;
+  if (h > 0) inner = 'x ' + MINUS + ' ' + fmtNum(h);
+  else if (h < 0) inner = 'x + ' + fmtNum(-h);
+  else inner = 'x';
+  const pre = (a === 1) ? '' : fmtNum(a);
+  return pre + '(' + inner + ')^{2}' + signedTerm(k);
+}
+const tTransformCombinedOrder = {
+  id:'transform-combined-order', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const h0 = pick([-3,-2,-1,1,2,3]);
+    const k0 = pick([-4,-3,-2,-1,1,2,3,4]);
+    const r = pick([-3,-2,-1,1,2,3]);
+    const s = pick([2,3]);
+    const v = pick([-4,-3,-2,-1,1,2,3,4]);
+    const b0 = -2 * h0;
+    const c0 = h0 * h0 + k0;
+    const fTex = quadTex(1, b0, c0);
+    const hF = h0 + r;
+    const k1 = s * k0 + v;
+    const k2 = s * k0 + s * v;
+    const c1Tex = vertexParabolaTex(s, hF, k1);
+    const c2Tex = vertexParabolaTex(s, hF, k2);
+    const dAns = s * v;
+    const blocks = [
+      T('A curve has equation $y = f(x)$, where $f(x) = ' + fTex + '$.'),
+      T('Sequence A: translate the graph by ' + unitStr(r) + ' ' + (r > 0 ? 'to the right' : 'to the left') + ', then stretch it vertically with factor $' + s + '$ relative to the $x$-axis, then translate it ' + unitStr(v) + ' vertically ' + (v > 0 ? 'up' : 'down') + '.'),
+      T('Sequence B: apply the same three transformations in reverse order: translate ' + unitStr(v) + ' vertically ' + (v > 0 ? 'up' : 'down') + ', then stretch vertically with factor $' + s + '$ relative to the $x$-axis, then translate ' + unitStr(r) + ' ' + (r > 0 ? 'to the right' : 'to the left') + '.'),
+      T('(a) Find the equation of $C_1$, the image of $y = f(x)$ under Sequence A, in the form $y = a(x ' + MINUS + ' h)^{2} + k$.'),
+      T('(b) Find the equation of $C_2$, the image of $y = f(x)$ under Sequence B, in the same form.'),
+      T('(c) Sequence A is modified by replacing its final vertical translation with a vertical translation of $d$ units (positive values mean upwards, negative values mean downwards). The other two transformations stay the same. Find the value of $d$ for which the modified Sequence A and Sequence B give the same final curve.')
+    ];
+    const answers = [
+      { text:'(a) $y = ' + c1Tex + '$' },
+      { text:'(b) $y = ' + c2Tex + '$' },
+      { text:'(c) $d = ' + fmtNum(dAns) + '$' }
+    ];
+    const sol = [
+      T('Step 1: Complete the square to write $f$ in vertex form. $f(x) = ' + fTex + ' = ' + vertexParabolaTex(1, h0, k0) + '$. Thus the graph of $f$ is the parabola $y = x^{2}$ translated to vertex $' + coordNum(h0, k0) + '$.'),
+      T('(a) Step 2: Apply Sequence A in order.'),
+      T('(a) Step 2a (horizontal translation): ' + horizPhrase(r).charAt(0).toUpperCase() + horizPhrase(r).slice(1) + ' replaces $x$ by $' + shiftedXInnerTex(r) + '$: the graph $y = ' + vertexParabolaTex(1, h0, k0) + '$ becomes $y = ' + vertexParabolaTex(1, h0 + r, k0) + '$.'),
+      T('(a) Step 2b (vertical stretch): multiply the whole right-hand side by $' + s + '$: $y = ' + s + '(' + vertexParabolaTex(1, h0 + r, k0) + ') = ' + vertexParabolaTex(s, h0 + r, s * k0) + '$.'),
+      T('(a) Step 2c (vertical translation): ' + vertPhrase(v) + ' adds $' + fmtNum(v) + '$ to the right-hand side: $y = ' + vertexParabolaTex(s, h0 + r, s * k0) + signedTerm(v) + '$.'),
+      T('(a) Answer: $y = ' + c1Tex + '$. The vertex of $C_1$ is $' + coordNum(hF, k1) + '$.'),
+      T('(b) Step 3: Now apply Sequence B in its stated order (the reverse of Sequence A).'),
+      T('(b) Step 3a (vertical translation): add $' + fmtNum(v) + '$ to $f(x)$: $y = ' + vertexParabolaTex(1, h0, k0) + signedTerm(v) + '$.'),
+      T('(b) Step 3b (vertical stretch): multiply the entire expression by $' + s + '$. The vertical translation is multiplied as well: $y = ' + s + '\\big(' + vertexParabolaTex(1, h0, k0) + signedTerm(v) + '\\big) = ' + vertexParabolaTex(s, h0, s * k0 + s * v) + '$.'),
+      T('(b) Step 3c (horizontal translation): replace $x$ by $' + shiftedXInnerTex(r) + '$. This shifts the vertex horizontally to $x = ' + fmtNum(hF) + '$: $y = ' + c2Tex + '$.'),
+      T('(b) Answer: $y = ' + c2Tex + '$. The vertex of $C_2$ is $' + coordNum(hF, k2) + '$.'),
+      T('(c) Step 4: Compare the equations of $C_1$ and $C_2$. They have the same leading coefficient $' + s + '$ and the same vertex $x$-coordinate $' + fmtNum(hF) + '$, so they differ only by a vertical translation.'),
+      T('(c) Step 5: In $C_1$, the constant term is $' + fmtNum(s * k0) + signedTerm(v) + '$; in $C_2$, the constant term is $' + fmtNum(s * k0) + signedTerm(s * v) + '$. For the modified Sequence A the constant term is $' + fmtNum(s * k0) + ' + d$.'),
+      T('(c) Step 6: Equate the constant terms: $' + fmtNum(s * k0) + ' + d = ' + fmtNum(s * k0) + signedTerm(s * v) + '$, so $d = ' + fmtNum(dAns) + '$' + (dAns < 0 ? ' (a translation of ' + unitStr(dAns) + ' down)' : (dAns > 0 ? ' (a translation of ' + unitStr(dAns) + ' up)' : '')) + '.'),
+      T('Summary: reversing the order of the vertical stretch and the vertical translation does not change the stretch or the horizontal position; it changes the final vertical position because, in Sequence B, the vertical translation is itself stretched by the factor $' + s + '$.')
+    ];
+    const q = Q('tco|' + [h0,k0,r,s,v].join(','), blocks, answers, sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Red: recover the parameters of a transformed cubic from its turning points
+   ------------------------------------------------------------ */
+function evalAscPoly(coeffs, x){
+  let out = 0;
+  for (let k = coeffs.length - 1; k >= 0; k--) out = out * x + coeffs[k];
+  return out;
+}
+const tTransformTurningParameters = {
+  id:'transform-turning-parameters', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const base = pick(TRANSFORM_CUBIC_BASES);
+    const fTex = polyTexAsc(base.co);
+    const Bcoef = pick([1, 2]);
+    const h1 = pick([-4,-3,-2,-1,0,1,2,3]);
+    const h2 = h1 + 2 / Bcoef;
+    const Cshift = base.xMax - Bcoef * h1;
+    const Achoices = [rat(1,1), rat(2,1), rat(3,1), rat(1,2), rat(3,2)];
+    let Acoef = null, Dshift = 0, k1 = 0, k2 = 0;
+    for (let guard = 0; guard < 300; guard++){
+      const candA = pick(Achoices);
+      const aNum = candA.n / candA.d;
+      const candD = ri(-5, 5);
+      const ck1 = aNum * base.yMax + candD;
+      const ck2 = aNum * base.yMin + candD;
+      if (ck1 <= 7 && ck1 >= -6 && ck2 <= 6 && ck2 >= -7 && ck1 - ck2 >= 1 && Math.abs(ck1) < 8 && Math.abs(ck2) < 8){
+        Acoef = candA; Dshift = candD; k1 = ck1; k2 = ck2; break;
+      }
+    }
+    if (!Acoef){ Acoef = rat(1,1); Dshift = 0; k1 = base.yMax; k2 = base.yMin; }
+    const aNum = Acoef.n / Acoef.d;
+    const g0 = aNum * evalAscPoly(base.co, Cshift) + Dshift;
+    const blocks = [
+      T('The curve $C$ has equation $y = f(x)$, where $f(x) = ' + fTex + '$. Its local maximum point is $' + coordNum(base.xMax, base.yMax) + '$ and its local minimum point is $' + coordNum(base.xMin, base.yMin) + '$.'),
+      T('The curve with equation $y = g(x)$, where $g(x) = a f(bx + c) + d$ and $a, b > 0$, has a local maximum point at $' + coordNum(h1, k1) + '$ and a local minimum point at $' + coordNum(h2, k2) + '$.'),
+      T('(a) Find the values of $a$, $b$, $c$ and $d$.'),
+      T('(b) Hence find the coordinates of the point where the graph of $y = g(x)$ crosses the $y$-axis.'),
+      T('(c) Find the range of values of $k$ for which the equation $g(x) = k$ has three distinct real roots.')
+    ];
+    const answers = [
+      { text:'(a) $a = ' + ratTex(Acoef) + '$, $b = ' + fmtNum(Bcoef) + '$, $c = ' + fmtNum(Cshift) + '$, $d = ' + fmtNum(Dshift) + '$' },
+      { text:'(b) $' + coordNum(0, g0) + '$' },
+      { text:'(c) $' + fmtNum(k2) + ' < k < ' + fmtNum(k1) + '$' }
+    ];
+    const sol = [
+      T('(a) Step 1: Track a general point. If $(u, f(u))$ lies on $C$, then on $y = g(x)$ the input $x$ must satisfy $bx + c = u$, so $x = \\frac{u - c}{b}$ and the image point is $(\\frac{u - c}{b}, a f(u) + d)$.'),
+      T('(a) Step 2: Use the $x$-coordinates of the turning points. The local maximum of $f$ at $u = ' + fmtNum(base.xMax) + '$ maps to the local maximum of $g$ at $x = ' + fmtNum(h1) + '$, so $' + fmtNum(Bcoef) + '(' + fmtNum(h1) + ') + c = ' + fmtNum(base.xMax) + '$.'),
+      T('(a) Step 3: The local minimum of $f$ at $u = ' + fmtNum(base.xMin) + '$ maps to the local minimum of $g$ at $x = ' + fmtNum(h2) + '$, so $' + fmtNum(Bcoef) + '(' + fmtNum(h2) + ') + c = ' + fmtNum(base.xMin) + '$.'),
+      T('(a) Step 4: Subtract the two $x$-equations: $b(' + fmtNum(h2 - h1) + ') = ' + fmtNum(base.xMin - base.xMax) + '$. Hence $b = ' + fmtNum(Bcoef) + '$. Substituting back gives $c = ' + fmtNum(Cshift) + '$.'),
+      T('(a) Step 5: Use the $y$-coordinates. The local maximum value $' + fmtNum(base.yMax) + '$ maps to $' + fmtNum(k1) + '$, and the local minimum value $' + fmtNum(base.yMin) + '$ maps to $' + fmtNum(k2) + '$. Thus $a(' + fmtNum(base.yMax) + ') + d = ' + fmtNum(k1) + '$ and $a(' + fmtNum(base.yMin) + ') + d = ' + fmtNum(k2) + '$.'),
+      T('(a) Step 6: Subtract the $y$-equations: $a(' + fmtNum(base.yMax - base.yMin) + ') = ' + fmtNum(k1 - k2) + '$, so $a = ' + ratTex(Acoef) + '$. Then $d = ' + fmtNum(k1) + ' ' + MINUS + ' ' + ratTex(Acoef) + '(' + fmtNum(base.yMax) + ') = ' + fmtNum(Dshift) + '$.'),
+      T('(a) Answer: $a = ' + ratTex(Acoef) + '$, $b = ' + fmtNum(Bcoef) + '$, $c = ' + fmtNum(Cshift) + '$, $d = ' + fmtNum(Dshift) + '$.'),
+      T('(b) Step 1: The $y$-intercept occurs when $x = 0$. Then $g(0) = a f(c) + d = ' + ratTex(Acoef) + 'f(' + fmtNum(Cshift) + ')' + signedTerm(Dshift) + '$.'),
+      T('(b) Step 2: Evaluate $f(' + fmtNum(Cshift) + ') = ' + fmtNum(evalAscPoly(base.co, Cshift)) + '$. Hence $g(0) = ' + ratTex(Acoef) + '(' + fmtNum(evalAscPoly(base.co, Cshift)) + ')' + signedTerm(Dshift) + ' = ' + fmtNum(g0) + '$.'),
+      T('(b) Answer: the graph crosses the $y$-axis at $' + coordNum(0, g0) + '$.'),
+      T('(c) Step 1: Because $a > 0$ and $b > 0$, the leading coefficient of $g$ is positive, so $y = g(x)$ is a cubic curve of the same shape orientation as $y = f(x)$: it rises to its local maximum at $(' + fmtNum(h1) + ', ' + fmtNum(k1) + ')$, falls to its local minimum at $(' + fmtNum(h2) + ', ' + fmtNum(k2) + ')$, and then rises again.'),
+      T('(c) Step 2: A horizontal line $y = k$ meets the cubic three times exactly when it lies strictly between the local minimum value and the local maximum value. At $k = ' + fmtNum(k2) + '$ or $k = ' + fmtNum(k1) + '$ the line is tangent to the curve, giving a repeated root, so the inequality is strict.'),
+      T('(c) Answer: $' + fmtNum(k2) + ' < k < ' + fmtNum(k1) + '$.')
+    ];
+    const q = Q('ttp|' + base.co.join(',') + '|' + [Bcoef,h1,Acoef.n,Acoef.d,Dshift].join(','), blocks, answers, sol);
+    if (Acoef.d !== 1) q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Red: describe combined transformations and track a point
+   ------------------------------------------------------------ */
+function scalePrefix(aRat){
+  if (aRat.n === 1 && aRat.d === 1) return '';
+  return ratTex(aRat);
+}
+function ratCoeffVarTex(r, v){
+  if (r.n === 1 && r.d === 1) return v;
+  if (r.n === -1 && r.d === 1) return MINUS + v;
+  return ratTex(r) + v;
+}
+function makeDescribeCombinedPart(type, P){
+  let Acoef, Bcoef, Cshift, Dshift, gExpr, desc, innerNote, orderLines;
+  if (type === 'A'){
+    const b = pick([2, 3]);
+    const h = pick([-3,-2,-1,1,2,3]);
+    const c = -b * h;
+    const aRat = pick([rat(2,1), rat(3,1), rat(1,2)]);
+    const aNum = aRat.n / aRat.d;
+    const d = pick([-4,-3,-2,-1,1,2,3,4]);
+    Acoef = aRat; Bcoef = b; Cshift = c; Dshift = d;
+    const inner = fmtNum(b) + 'x' + signedTerm(c);
+    gExpr = scalePrefix(aRat) + 'f(' + inner + ')' + signedTerm(d);
+    desc = 'horizontal stretch factor $' + ratTex(rat(1, b)) + '$ relative to the $y$-axis; ' + horizPhrase(h) + '; vertical stretch factor $' + ratTex(aRat) + '$ relative to the $x$-axis; ' + vertPhrase(d);
+    innerNote = 'Factor the inside: $' + inner + ' = ' + fmtNum(b) + '(' + shiftedXInnerTex(h) + ')$.';
+    orderLines = [
+      'Horizontal stretch: replace $x$ by $' + fmtNum(b) + 'x$ in $f(x)$ (factor $' + ratTex(rat(1, b)) + '$ relative to the $y$-axis).',
+      'Horizontal translation: ' + horizPhrase(h) + ', i.e. replace $x$ by $' + shiftedXInnerTex(h) + '$. This gives $f(' + inner + ')$.',
+      'Vertical stretch: multiply the whole function by $' + ratTex(aRat) + '$.',
+      'Vertical translation: ' + vertPhrase(d) + '.'
+    ];
+  } else if (type === 'B'){
+    const b = pick([2, 3]);
+    const h = pick([-3,-2,-1,1,2,3]);
+    const c = b * h;
+    const aRat = pick([rat(2,1), rat(3,1), rat(1,2)]);
+    const aNum = aRat.n / aRat.d;
+    const d = pick([-4,-3,-2,-1,1,2,3,4]);
+    Acoef = aRat; Bcoef = -b; Cshift = c; Dshift = d;
+    const inner = fmtNum(c) + ' ' + MINUS + ' ' + fmtNum(b) + 'x';
+    gExpr = scalePrefix(aRat) + 'f(' + inner + ')' + signedTerm(d);
+    desc = 'reflection in the $y$-axis; horizontal stretch factor $' + ratTex(rat(1, b)) + '$ relative to the $y$-axis; ' + horizPhrase(h) + '; vertical stretch factor $' + ratTex(aRat) + '$ relative to the $x$-axis; ' + vertPhrase(d);
+    innerNote = 'Factor the inside: $' + inner + ' = ' + MINUS + fmtNum(b) + '(' + shiftedXInnerTex(h) + ')$.';
+    orderLines = [
+      'Reflection in the $y$-axis: replace $x$ by $-x$.',
+      'Horizontal stretch: replace $x$ by $' + fmtNum(b) + 'x$ (factor $' + ratTex(rat(1, b)) + '$ relative to the $y$-axis). The inside is now $' + MINUS + fmtNum(b) + 'x$.',
+      'Horizontal translation: ' + horizPhrase(h) + ', i.e. replace $x$ by $' + shiftedXInnerTex(h) + '$. This gives $f(' + inner + ')$.',
+      'Vertical stretch: multiply the whole function by $' + ratTex(aRat) + '$.',
+      'Vertical translation: ' + vertPhrase(d) + '.'
+    ];
+  } else {
+    const a = pick([2, 3]);
+    const r = pick([-3,-2,-1,1,2,3]);
+    const d = pick([2,3,4,5]);
+    Acoef = rat(-a, 1); Bcoef = 1; Cshift = -r; Dshift = d;
+    const fCall = shiftedXCallTex(r);
+    gExpr = fmtNum(d) + ' ' + MINUS + ' ' + fmtNum(a) + fCall;
+    desc = horizPhrase(r) + '; vertical stretch factor $' + a + '$ relative to the $x$-axis; reflection in the $x$-axis; ' + vertPhrase(d);
+    innerNote = 'The inside of the function is $' + shiftedXInnerTex(r) + '$.';
+    orderLines = [
+      'Horizontal translation: ' + horizPhrase(r) + ', giving $' + fCall + '$.',
+      'Vertical stretch: multiply the whole function by $' + a + '$.',
+      'Reflection in the $x$-axis: replace the whole function by its negative.',
+      'Vertical translation: ' + vertPhrase(d) + '.'
+    ];
+  }
+  const A = Acoef.n / Acoef.d;
+  const xImg = (P.u - Cshift) / Bcoef;
+  const yImg = A * P.v + Dshift;
+  const linEq = (Bcoef === 1 ? 'x' : (Bcoef === -1 ? MINUS + 'x' : (Bcoef < 0 ? MINUS + fmtNum(-Bcoef) + 'x' : fmtNum(Bcoef) + 'x'))) + signedTerm(Cshift);
+  const steps = [
+    innerNote,
+    'Write $g(x) = A f(Bx + C) + D$ with $A = ' + ratTex(Acoef) + '$, $B = ' + fmtNum(Bcoef) + '$, $C = ' + fmtNum(Cshift) + '$, $D = ' + fmtNum(Dshift) + '$. The four numbers encode the stretches/reflections and the translations.',
+    'One valid sequence of transformations, in order, is: ' + orderLines.map(function(s, i){ return '(' + (i + 1) + ') ' + s; }).join(' '),
+    'Image of the point: a point $(u, v)$ on $y = f(x)$ corresponds to the input $x$ on $y = g(x)$ satisfying $Bx + C = u$, and its new $y$-coordinate is $Av + D$.',
+    'Here $Bx + C = u$ becomes $' + linEq + ' = ' + fmtNum(P.u) + '$, so $x = ' + fmtNum(xImg) + '$. Also $y = ' + ratCoeffVarTex(Acoef, 'v') + signedTerm(Dshift) + '$. Substituting $v = ' + fmtNum(P.v) + '$ gives $y = ' + fmtNum(yImg) + '$.',
+    'The image of $P' + coordNum(P.u, P.v) + '$ is therefore $' + coordNum(xImg, yImg) + '$.'
+  ];
+  return { key:[Acoef.n,Acoef.d,Bcoef,Cshift,Dshift].join(','), gExpr:gExpr, desc:desc, steps:steps, xImg:xImg, yImg:yImg };
+}
+const tTransformDescribeCombined = {
+  id:'transform-describe-combined', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const P = { u: pick([-6,-3,3,6]), v: pick([-4,-3,-2,-1,1,2,3,4,5]) };
+    const types = shuffle(['A','B','C']);
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const parts = types.map(function(t){ return makeDescribeCombinedPart(t, P); });
+    const blocks = [
+      T('The point $P' + coordNum(P.u, P.v) + '$ lies on the graph of $y = f(x)$.'),
+      T('For each function $g$, describe fully a sequence of transformations that maps the graph of $y = f(x)$ onto the graph of $y = g(x)$, and state the image of $P$ under this sequence.')
+    ];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $g(x) = ' + p.gExpr + '$'));
+      answers.push({ text: lab + ' ' + p.desc + '; image of $P$: $' + coordNum(p.xImg, p.yImg) + '$' });
+      solution.push(T(lab + ' Function: $g(x) = ' + p.gExpr + '$.'));
+      p.steps.forEach(function(s, j){
+        solution.push(T(lab + ' Step ' + (j + 1) + ': ' + s));
+      });
+    });
+    const q = Q('tdc|' + P.u + '|' + P.v + '|' + parts.map(function(p){ return p.key; }).join('~'), blocks, answers, solution);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Red/challenging: symmetry of a quadratic and self-mapping transformation
+   ------------------------------------------------------------ */
+const tTransformSelfSymmetry = {
+  id:'transform-self-symmetry', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const S = pick([-8,-6,-4,-2,2,4,6,8]);
+    const P = pick([-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8]);
+    const fTex = quadTex(1, -S, P);
+    const vx = S / 2;
+    const vy = P - S * S / 4;
+    const blocks = [
+      T('The curve $C$ has equation $y = f(x)$, where $f(x) = ' + fTex + '$.'),
+      T('(a) Show that the transformation $y = f(k - x)$ corresponds to a reflection of the graph of $y = f(x)$ in the vertical line $x = \\frac{k}{2}$.'),
+      T('(b) Find the value of $k$ for which the graph of $y = f(x)$ is mapped onto itself by this transformation.'),
+      T('(c) For this value of $k$, find the coordinates of the point on the graph that is unchanged by the transformation, and state what this point is.')
+    ];
+    const answers = [
+      { text:'(a) Proof: $(x, y) \\rightarrow (k - x, y)$, which is reflection in the vertical line $x = \\frac{k}{2}$' },
+      { text:'(b) $k = ' + fmtNum(S) + '$' },
+      { text:'(c) $' + coordNum(vx, vy) + '$; this is the vertex (minimum point) of the curve.' }
+    ];
+    const sol = [
+      T('(a) Step 1: Take a general point $(u, f(u))$ on the graph of $y = f(x)$. For the transformed graph $y = f(k - x)$ to have the same $y$-value $f(u)$, the input must satisfy $k - x = u$, so $x = k - u$.'),
+      T('(a) Step 2: Thus $(u, f(u)) \\mapsto (k - u, f(u))$. The midpoint of a point and its image is $(\\frac{u + (k - u)}{2}, f(u)) = (\\frac{k}{2}, f(u))$. The segment joining the point to its image is horizontal, so the vertical line $x = \\frac{k}{2}$ is its perpendicular bisector.'),
+      T('(a) Step 3: This is exactly the definition of a reflection in the vertical line $x = \\frac{k}{2}$.'),
+      T('(b) Step 1: For the graph to be mapped onto itself, $f(k - x)$ must equal $f(x)$ for every $x$.'),
+      T('(b) Step 2: Expand $f(k - x) = (k - x)^{2}' + signedTerm(-S) + '(k - x)' + signedTerm(P) + '$.'),
+      T('(b) Step 3: Expanding: $(k - x)^{2} = k^{2} ' + MINUS + ' 2kx + x^{2}$. Also $(' + fmtNum(-S) + ')(k - x) = ' + fmtNum(-S) + 'k' + signedTerm(S) + 'x$. Hence $f(k - x) = x^{2} + (' + fmtNum(S) + ' ' + MINUS + ' 2k)x + k^{2}' + signedTerm(-S) + 'k' + signedTerm(P) + '$.'),
+      T('(b) Step 4: Compare with $f(x) = ' + fTex + '$. The coefficients of $x$ must be equal: $' + fmtNum(S) + ' ' + MINUS + ' 2k = ' + fmtNum(-S) + '$, so $2k = ' + fmtNum(2 * S) + '$ and $k = ' + fmtNum(S) + '$.'),
+      T('(b) Step 5: Check the constant term when $k = ' + fmtNum(S) + '$: it becomes $' + fmtNum(S * S) + ' ' + MINUS + ' ' + fmtNum(S * S) + ' + (' + fmtNum(P) + ') = ' + fmtNum(P) + '$. All terms agree, so $f(k - x) = f(x)$ identically.'),
+      T('(c) Step 1: A point fixed by the reflection in the line $x = \\frac{k}{2}$ must lie on that line, so its $x$-coordinate is $x = \\frac{' + fmtNum(S) + '}{2} = ' + fmtNum(vx) + '$.'),
+      T('(c) Step 2: Its $y$-coordinate is $f(' + fmtNum(vx) + ') = (' + fmtNum(vx) + ')^{2} + (' + fmtNum(-S) + ')(' + fmtNum(vx) + ') + (' + fmtNum(P) + ') = ' + fmtNum(vy) + '$.'),
+      T('(c) Step 3: Completing the square gives $f(x) = ' + vertexParabolaTex(1, vx, vy) + '$, so this fixed point is the vertex; because the coefficient of $x^{2}$ is positive, it is the minimum point of the curve.')
+    ];
+    const q = Q('tss|' + S + '|' + P, blocks, answers, sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Red/challenging: identify a combined transformation from two graphs
+   ------------------------------------------------------------ */
+function makeCombinedGraphTr(cfg, baseFn){
+  for (let guard = 0; guard < 1600; guard++){
+    const family = pick(['shift-stretch-shift', 'stretch-translate', 'reflect-combo']);
+    let aRat, A, B, C, D, expr, desc, fam;
+    if (family === 'shift-stretch-shift'){
+      aRat = pick([rat(2,1), rat(1,2)]);
+      const aNum = aRat.n / aRat.d;
+      const r = pick([-3,-2,-1,1,2,3]);
+      const d = pick([-3,-2,-1,1,2,3]);
+      A = aNum; B = 1; C = -r; D = d;
+      expr = scalePrefix(aRat) + 'f(' + shiftedXInnerTex(r) + ')' + signedTerm(d);
+      desc = horizPhrase(r) + '; vertical stretch factor $' + ratTex(aRat) + '$ relative to the $x$-axis; ' + vertPhrase(d);
+      fam = { name:'shift-stretch-shift', r:r, d:d, aRat:aRat };
+    } else if (family === 'stretch-translate'){
+      aRat = pick([rat(2,1), rat(1,2)]);
+      const aNum = aRat.n / aRat.d;
+      const bMult = pick([2, 0.5]);
+      const bRat = bMult === 2 ? rat(2,1) : rat(1,2);
+      const d = pick([-3,-2,-1,1,2,3]);
+      const fac = ratDiv(rat(1,1), bRat);
+      A = aNum; B = bMult; C = 0; D = d;
+      expr = scalePrefix(aRat) + 'f(' + hStretchInnerTex(bRat) + ')' + signedTerm(d);
+      desc = 'horizontal stretch factor $' + ratTex(fac) + '$ relative to the $y$-axis; vertical stretch factor $' + ratTex(aRat) + '$ relative to the $x$-axis; ' + vertPhrase(d);
+      fam = { name:'stretch-translate', aRat:aRat, bMult:bMult, bRat:bRat, fac:fac, d:d };
+    } else {
+      const a = 2;
+      const r = pick([-2,-1,1,2]);
+      const d = pick([2,3,4,5]);
+      aRat = rat(-a, 1);
+      A = -a; B = 1; C = -r; D = d;
+      expr = fmtNum(d) + ' ' + MINUS + ' ' + fmtNum(a) + shiftedXCallTex(r);
+      desc = horizPhrase(r) + '; vertical stretch factor $' + a + '$ relative to the $x$-axis; reflection in the $x$-axis; ' + vertPhrase(d);
+      fam = { name:'reflect-combo', a:a, r:r, d:d };
+    }
+    const tr = { A:A, B:B, C:C, D:D, Acoef:aRat, tex:expr, desc:desc, fam:fam };
+    const pts = imagePointsFromTr(cfg, tr);
+    const imgFn = transformImageFn(baseFn, tr);
+    const okHalf = [pts.minPoint, pts.maxPoint].every(function(p){ return isHalfGrid(p.x) && isHalfGrid(p.y); });
+    const okRange = [pts.minPoint, pts.maxPoint].every(function(p){ return p.x >= -7 && p.x <= 7 && p.y >= -7 && p.y <= 7; });
+    const probes = [-8, -5, -2, 0, 2, 5, 8].concat([pts.minPoint.x, pts.maxPoint.x]);
+    const okCurve = probes.every(function(x){
+      const y = imgFn(x);
+      return isFinite(y) && y >= -7.8 && y <= 7.8;
+    });
+    if (okHalf && okRange && okCurve) return tr;
+  }
+  const fallback = { A:1, B:1, C:-2, D:1, Acoef:rat(1,1), tex:'f(x ' + MINUS + ' 2) + 1', desc:horizPhrase(2) + '; vertical stretch factor $1$ relative to the $x$-axis; ' + vertPhrase(1), fam:{ name:'shift-stretch-shift', r:2, d:1, aRat:rat(1,1) } };
+  return fallback;
+}
+const tTransformGraphMatchCombined = {
+  id:'transform-graph-match-combined', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const cfg = pick(TRANSFORM_GRAPH_PRESETS);
+    const baseFn = makePeakDipFn(cfg);
+    const tr = makeCombinedGraphTr(cfg, baseFn);
+    const imgFn = transformImageFn(baseFn, tr);
+    const spec = transformQuestionGraphSpec([
+      { fn: baseFn, color: CURVE_BLUE, w: 1.8, samples: 900 },
+      { fn: imgFn, color: CURVE_PURPLE, w: 1.8, samples: 900 }
+    ]);
+    const pts = imagePointsFromTr(cfg, tr);
+    const useMin = rng() < 0.5;
+    const P = useMin ? { x: cfg.p, y: cfg.ymin } : { x: cfg.q, y: cfg.ymax };
+    const Pimg = { x: (P.x - tr.C) / tr.B, y: tr.A * P.y + tr.D };
+    const origH = cfg.ymax - cfg.ymin;
+    const imgH = pts.maxPoint.y - pts.minPoint.y;
+    const sol = [];
+    sol.push(T('Step 1: Read the turning points. For the blue curve $y = f(x)$, the minimum is $' + coordNum(cfg.p, cfg.ymin) + '$ and the maximum is $' + coordNum(cfg.q, cfg.ymax) + '$. For the purple curve $y = g(x)$, the minimum is $' + coordNum(pts.minPoint.x, pts.minPoint.y) + '$ and the maximum is $' + coordNum(pts.maxPoint.x, pts.maxPoint.y) + '$.'));
+    if (tr.fam.name === 'shift-stretch-shift'){
+      sol.push(T('Step 2: The horizontal distance between the two turning points is the same on both graphs ($' + fmtNum(cfg.q - cfg.p) + '$ units), so there is no horizontal stretch or reflection. Both turning points have moved ' + unitStr(tr.fam.r) + ' ' + (tr.fam.r > 0 ? 'to the right' : 'to the left') + ', giving a ' + horizPhrase(tr.fam.r) + '.'));
+      sol.push(T('Step 3: The vertical distance between the turning points changes from $' + fmtNum(origH) + '$ to $' + fmtNum(imgH) + '$, so the vertical stretch factor is $\\frac{' + fmtNum(imgH) + '}{' + fmtNum(origH) + '} = ' + ratTex(tr.fam.aRat) + '$ relative to the $x$-axis.'));
+      sol.push(T('Step 4: Compare the image of the maximum. Stretching the maximum $y$-coordinate $' + fmtNum(cfg.ymax) + '$ by $' + ratTex(tr.fam.aRat) + '$ gives $' + fmtNum((tr.fam.aRat.n / tr.fam.aRat.d) * cfg.ymax) + '$; the purple maximum has $y = ' + fmtNum(pts.maxPoint.y) + '$, so the final vertical shift is $' + fmtNum(tr.fam.d) + '$: ' + vertPhrase(tr.fam.d) + '.'));
+      sol.push(T('Step 5: Hence a sequence is: ' + tr.desc + ', and $g(x) = ' + tr.tex + '$.'));
+    } else if (tr.fam.name === 'stretch-translate'){
+      const invB = 1 / tr.fam.bMult;
+      sol.push(T('Step 2: Compare the $x$-coordinates of the turning points. Each $x$-coordinate of a turning point of $f$ is multiplied by $' + fmtNum(invB) + '$ (for example $' + fmtNum(cfg.q) + ' \\mapsto ' + fmtNum(cfg.q * invB) + '$). This is a horizontal stretch with factor $' + ratTex(tr.fam.fac) + '$ relative to the $y$-axis.'));
+      sol.push(T('Step 3: The vertical distance between the turning points changes from $' + fmtNum(origH) + '$ to $' + fmtNum(imgH) + '$, so the vertical stretch factor is $\\frac{' + fmtNum(imgH) + '}{' + fmtNum(origH) + '} = ' + ratTex(tr.fam.aRat) + '$ relative to the $x$-axis.'));
+      sol.push(T('Step 4: After stretching, the maximum $y$-coordinate is $' + fmtNum((tr.fam.aRat.n / tr.fam.aRat.d) * cfg.ymax) + '$, while the purple maximum is at $y = ' + fmtNum(pts.maxPoint.y) + '$. The difference gives the final ' + vertPhrase(tr.fam.d) + '.'));
+      sol.push(T('Step 5: Hence a sequence is: ' + tr.desc + ', and $g(x) = ' + tr.tex + '$.'));
+    } else {
+      sol.push(T('Step 2: The $x$-coordinates of the turning points have been ' + (tr.fam.r > 0 ? 'increased' : 'decreased') + ' by $' + fmtNum(Math.abs(tr.fam.r)) + '$: a ' + horizPhrase(tr.fam.r) + '.'));
+      sol.push(T('Step 3: The vertical distance between the turning points is multiplied by $' + tr.fam.a + '$, since $' + fmtNum(origH) + ' \\times ' + tr.fam.a + ' = ' + fmtNum(imgH) + '$. Also the roles of maximum and minimum are reversed (the original maximum becomes the lowest image point), so there is a vertical stretch factor $' + tr.fam.a + '$ together with a reflection in the $x$-axis.'));
+      sol.push(T('Step 4: For example the original maximum $y = ' + fmtNum(cfg.ymax) + '$ first becomes $' + fmtNum(tr.fam.a * cfg.ymax) + '$, then reflection gives $' + fmtNum(-tr.fam.a * cfg.ymax) + '$, and adding $' + fmtNum(tr.fam.d) + '$ gives $' + fmtNum(pts.minPoint.y) + '$, the $y$-coordinate of the purple minimum. Hence the final translation is ' + vertPhrase(tr.fam.d) + '.'));
+      sol.push(T('Step 5: Hence a sequence is: ' + tr.desc + ', and $g(x) = ' + tr.tex + '$.'));
+    }
+    sol.push(T('Step 6: In the form $g(x) = A f(Bx + C) + D$ we have $A = ' + fmtNum(tr.A) + '$, $B = ' + fmtNum(tr.B) + '$, $C = ' + fmtNum(tr.C) + '$, $D = ' + fmtNum(tr.D) + '$. A point $(u, v)$ on $y = f(x)$ maps to $(\\frac{u - C}{B}, Av + D)$.'));
+    sol.push(T('Step 7: For $P' + coordNum(P.x, P.y) + '$: $x = \\frac{' + fmtNum(P.x) + ' ' + MINUS + ' (' + fmtNum(tr.C) + ')}{' + fmtNum(tr.B) + '} = ' + fmtNum(Pimg.x) + '$ and $y = ' + fmtNum(tr.A) + '(' + fmtNum(P.y) + ')' + signedTerm(tr.D) + ' = ' + fmtNum(Pimg.y) + '$. Hence the image is $' + coordNum(Pimg.x, Pimg.y) + '$.'));
+    const ansDesc = tr.desc.charAt(0).toUpperCase() + tr.desc.slice(1);
+    const q = Q('tgmc|' + [cfg.a,cfg.p,cfg.q,cfg.b,cfg.L,cfg.ymin,cfg.ymax,cfg.R].join(',') + '|' + sketchTrKey(tr),
+      [ T('The diagram shows the graphs of $y = f(x)$ (blue) and $y = g(x)$ (purple). The graph of $g$ is obtained from the graph of $f$ by a combination of transformations.'),
+        { type:'graph', spec:spec },
+        T('(a) Describe fully a sequence of transformations that maps the graph of $f$ onto the graph of $g$.'),
+        T('(b) Write down $g(x)$ in terms of $f$.'),
+        T('(c) The point $P' + coordNum(P.x, P.y) + '$ lies on the graph of $y = f(x)$. State the coordinates of its image on the graph of $y = g(x)$.') ],
+      [ { text:'(a) ' + ansDesc },
+        { text:'(b) $g(x) = ' + tr.tex + '$' },
+        { text:'(c) $' + coordNum(Pimg.x, Pimg.y) + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Red: recover the original graph from a transformed equation
+   ------------------------------------------------------------ */
+const tTransformRecoverOriginal = {
+  id:'transform-recover-original', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const h0 = pick([-3,-2,-1,1,2,3]);
+    const k0 = pick([-4,-3,-2,-1,1,2,3,4]);
+    const r = pick([-3,-2,-1,1,2,3]);
+    const s = pick([2,3]);
+    const d = pick([1,2,3,4]);
+    const fCoeffs = [h0 * h0 + k0, -2 * h0, 1];
+    const fTex = quadTex(1, -2 * h0, h0 * h0 + k0);
+    const hG = h0 + r;
+    const gCoeffs = [s * (hG * hG + k0) - d, -2 * s * hG, s];
+    const gTex = quadTex(s, -2 * s * hG, s * (hG * hG + k0) - d);
+    const hDir = r > 0 ? 'to the right' : 'to the left';
+    const blocks = [
+      T('The graph of $y = f(x)$ is transformed to the graph of $y = g(x)$ by the following sequence:'),
+      T('(1) a translation of ' + unitStr(r) + ' ' + hDir + ';   (2) a vertical stretch with factor $' + s + '$ relative to the $x$-axis;   (3) a translation of ' + unitStr(d) + ' vertically down.'),
+      T('The resulting graph has equation $y = g(x) = ' + gTex + '$.'),
+      T('(a) Find $f(x)$ in expanded form.'),
+      T('(b) State the coordinates of the minimum point of $y = f(x)$.'),
+      T('(c) Describe fully a sequence of transformations that maps the graph of $y = g(x)$ back onto the graph of $y = f(x)$.')
+    ];
+    const answers = [
+      { text:'(a) $f(x) = ' + fTex + '$' },
+      { text:'(b) $' + coordNum(h0, k0) + '$' },
+      { text:'(c) translation of ' + unitStr(d) + ' vertically up; vertical stretch factor $\\frac{1}{' + s + '}$ relative to the $x$-axis; ' + horizPhrase(-r) + '.' }
+    ];
+    const sol = [
+      T('(a) Step 1: Undo the transformations in the reverse order. The forward sequence is $y = ' + s + 'f(x ' + (r > 0 ? MINUS + ' ' + fmtNum(r) : '+ ' + fmtNum(-r)) + ') ' + MINUS + ' ' + fmtNum(d) + '$, so start by undoing the final downward translation.'),
+      T('(a) Step 2: Add $' + d + '$: $g(x) + ' + d + ' = ' + s + 'f(x ' + (r > 0 ? MINUS + ' ' + fmtNum(r) : '+ ' + fmtNum(-r)) + ')$.'),
+      T('(a) Step 3: Undo the vertical stretch by dividing by $' + s + '$: $f(x ' + (r > 0 ? MINUS + ' ' + fmtNum(r) : '+ ' + fmtNum(-r)) + ') = \\frac{g(x) + ' + d + '}{' + s + '}$.'),
+      T('(a) Step 4: Undo the horizontal translation by replacing $x$ by $x ' + (r > 0 ? '+ ' + fmtNum(r) : MINUS + ' ' + fmtNum(-r)) + '$: $f(x) = \\frac{g(x ' + (r > 0 ? '+ ' + fmtNum(r) : MINUS + ' ' + fmtNum(-r)) + ') + ' + d + '}{' + s + '}$.'),
+      T('(a) Step 5: Complete the square on $g$: $g(x) = ' + gTex + ' = ' + vertexParabolaTex(s, hG, s * k0 - d) + '$. Therefore $g(x ' + (r > 0 ? '+ ' + fmtNum(r) : MINUS + ' ' + fmtNum(-r)) + ') + ' + d + ' = ' + vertexParabolaTex(s, h0, s * k0) + '$.'),
+      T('(a) Step 6: Divide the whole expression by $' + s + '$: $f(x) = ' + vertexParabolaTex(1, h0, k0) + '$. Expanding gives $f(x) = ' + fTex + '$.'),
+      T('(b) Step 1: From the vertex form $f(x) = ' + vertexParabolaTex(1, h0, k0) + '$, the minimum point is $' + coordNum(h0, k0) + '$.'),
+      T('(b) Step 2: As a check, the vertex of $g$ is $' + coordNum(hG, s * k0 - d) + '$. Undoing the downward translation and the stretch gives $y = ' + fmtNum(s * k0) + '$, then undoing the horizontal translation gives $x = ' + fmtNum(h0) + '$, confirming the minimum point $' + coordNum(h0, k0) + '$.'),
+      T('(c) Step 1: To return from $g$ to $f$, undo each transformation in reverse order. The last forward step was a translation of ' + unitStr(d) + ' down, so first translate ' + unitStr(d) + ' vertically up.'),
+      T('(c) Step 2: The middle forward step was a vertical stretch with factor $' + s + '$, so undo it with a vertical stretch with factor $\\frac{1}{' + s + '}$ relative to the $x$-axis.'),
+      T('(c) Step 3: The first forward step was a translation of ' + unitStr(r) + ' ' + hDir + ', so undo it with a ' + horizPhrase(-r) + '.'),
+      T('(c) Answer: ' + answers[2].text.replace(/^\(c\) /, '') + ' The order of these three inverse transformations matters.')
+    ];
+    const q = Q('tro|' + [h0,k0,r,s,d].join(','), blocks, answers, sol);
+    if (s === 3) q.challenging = true;
+    return q;
+  }
+};
+
 const TOPICS = [
   tQuadLine,
   tQuadLineRearranged,
@@ -3669,7 +4972,21 @@ const TOPICS = [
   tParabolasParameterNeverTouch,
   tLineParabolaAlwaysTwo,
   tTangentsFromPointParabola,
-  tCommonTangentTwoParabolas
+  tCommonTangentTwoParabolas,
+  tTransformSketchTranslate,
+  tTransformSketchStretch,
+  tTransformSketchReflect,
+  tTransformEquationTranslate,
+  tTransformFindTranslation,
+  tTransformEquationStretch,
+  tTransformDescribeStretch,
+  tTransformGraphMatch,
+  tTransformCombinedOrder,
+  tTransformTurningParameters,
+  tTransformDescribeCombined,
+  tTransformSelfSymmetry,
+  tTransformGraphMatchCombined,
+  tTransformRecoverOriginal
 ];
 
 
