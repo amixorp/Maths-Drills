@@ -1,0 +1,3565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS Chapter 5 Using Graphs Worksheet Generator</title>
+<!-- KaTeX (local copy, sibling folder) -->
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-dark:#1d4ed8; --page-bg:#eef2f7; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg); color:var(--ink); font-size:16px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .toolbar{position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px; padding:12px 20px;
+    background:#0f172a; color:#f8fafc; box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;}
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .tb-new{background:var(--accent); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.7px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.18); white-space:nowrap;}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],.toolbar input[type=text],.toolbar select{padding:7px 9px; border-radius:8px;
+    border:1px solid #334155; background:#1e293b; color:#f8fafc; font:inherit;}
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:250px}
+  .toolbar select{min-width:150px; cursor:pointer;}
+  .toolbar button{padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+  .viewport{padding:28px 0 6px;}
+  .pages{display:flex; flex-direction:column; align-items:center; gap:24px;}
+  .page-wrap{position:relative; overflow:hidden;}
+  .page{position:absolute; top:0; left:0; width:210mm; height:297mm;
+    background:#fff; box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left; font-family:Helvetica,Arial,sans-serif; color:#000;}
+  .page .tx{position:absolute; white-space:pre; line-height:1; font-family:Helvetica,Arial,sans-serif;}
+  .page .tx .katex{line-height:1;font-size:1em;vertical-align:baseline;}
+  .page .pnum{position:absolute; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;}
+  .page .ans{visibility:hidden; color:#2563eb;}
+  .pages.revealed .ans{visibility:visible;}
+  .hint{text-align:center; color:var(--muted); font-size:13px; line-height:1.5; padding:4px 16px 34px;}
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+  .topics-panel{position:fixed; top:0; right:0; bottom:0; width:420px; max-width:92vw;
+    background:#fff; color:var(--ink); box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%); transition:transform .22s ease; z-index:100;
+    display:flex; flex-direction:column; font-size:14px;}
+  .topics-panel.open{transform:translateX(0);}
+  .tp-head{padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .tp-head h2{margin:0; font-size:15px;}
+  .tp-head .count{color:var(--muted); font-size:13px; margin-top:2px;}
+  .tp-head button{background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;}
+  .tp-body{overflow-y:auto; padding:4px 0 24px; flex:1;}
+  .tp-strand{padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .tp-item{display:flex; align-items:center; gap:10px; padding:7px 18px;
+    cursor:pointer; user-select:none;}
+  .tp-item:hover{background:#f1f5f9;}
+  .tp-item input{flex:none; margin:0; width:16px; height:16px; cursor:pointer;}
+  .tp-item .name{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;}
+  .tp-item .tp-new{flex:none; font-size:9px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; color:#fff; background:var(--accent); border-radius:20px;
+    padding:2px 7px;}
+  .tp-foot{padding:12px 18px; border-top:1px solid #e2e8f0; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+  .tp-foot button{padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+  .tp-foot button:hover{background:#e2e8f0;}
+  .backdrop{position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;}
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{width:auto !important; height:auto !important; overflow:visible !important;
+      page-break-after:always; break-after:page;}
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{position:relative !important; transform:none !important;
+      width:210mm !important; height:296.9mm !important; box-shadow:none !important;}
+    .pages .ans { visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">AS Chapter 5 Using Graphs</span>
+  <span class="tb-new">New questions</span>
+  <label>Sheet title
+    <input id="titleInput" type="text" value="Using Graphs" spellcheck="false">
+  </label>
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+  <label>Level
+    <select id="levelSelect">
+      <option value="all">All levels</option>
+      <option value="1">Level 1</option>
+      <option value="2">Level 2 — green</option>
+      <option value="3">Level 3 — blue</option>
+      <option value="4">Level 4 — red</option>
+    </select>
+  </label>
+  <button id="revealBtn">Reveal answers</button>
+  <button id="regenBtn" class="primary">Generate New</button>
+  <button id="topicsBtn">Topics</button>
+  <button id="dlBtn">Worksheet PDF</button>
+  <button id="dlAnsBtn">Answers PDF</button>
+  <button id="printBtn">Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  Generates a <b>two-page worksheet</b> drawn from the AS using-graphs topic bank:
+  intersections of curves and lines, simultaneous equations with quadratics,
+  reciprocal, circle and exponential systems, sum-and-product quadratics, solution
+  counts and parameter problems, with accurate on-the-fly graphs. Question numbers
+  are black, green, blue and red for levels 1, 2, 3 and 4, and the hardest questions
+  also carry a <b>CHALLENGING</b> badge. Answers appear on the right when you click
+  <b>Reveal answers</b>; the <b>Answers PDF</b> includes full worked solutions.
+  Add <kbd>?seed=12345&amp;level=2</kbd> to the URL to reproduce a sheet.
+</p>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   RNG + helpers
+   ============================================================ */
+let rng = Math.random;
+function mulberry32(a){ return function(){ a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const ri   = (a,b) => a + Math.floor(rng()*(b-a+1));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+  const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b);
+  while(b){ const t=a%b; a=b; b=t; } return a; }
+const MINUS = '\u2212';
+function nStr(x){ return x<0 ? MINUS + Math.abs(x) : String(x); }
+function T(text){ return { type:'text', text: text }; }
+function normMathMinus(text){
+  if (typeof text !== 'string') return text;
+  return text.replace(/\$([^$]*)\$/g, function(m, inner){
+    return '$' + inner.replace(/-/g, MINUS) + '$';
+  });
+}
+function Q(key, blocks, answers, solution, opts){
+  blocks = (blocks||[]).map(function(b){
+    if (b && b.type === 'text') b.text = normMathMinus(b.text);
+    return b;
+  });
+  answers = (answers||[]).map(function(a){
+    return { text: normMathMinus(a.text) };
+  });
+  if (solution) solution = solution.map(function(b){
+    if (b && b.type === 'text') b.text = normMathMinus(b.text);
+    return b;
+  });
+  const q = { key, blocks, answers: answers, solution: solution||null };
+  if (opts) for (const k in opts) if (opts[k]!==undefined) q[k]=opts[k];
+  return q;
+}
+
+/* ============================================================
+   Logarithm formatting helpers
+   ============================================================ */
+function logTex(base, arg){ return '\\log_{' + base + '} ' + arg; }
+function logValTex(base, arg, rhs){ return logTex(base, arg) + ' = ' + rhs; }
+function fracTex(num, den){
+  if (den < 0){ num = -num; den = -den; }
+  const g = gcd(num, den) || 1;
+  num /= g; den /= g;
+  if (den === 1) return String(num);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
+
+/* ============================================================
+   Text measurement (Helvetica widths × 1000)
+   ============================================================ */
+const W_REG = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+  334,260,334,584
+];
+const W_BOLD = [
+  278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,
+  333,333,584,584,584,611,975,
+  722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+  333,278,333,584,556,333,
+  556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+  389,280,389,584
+];
+function textWidth(str, size, bold){
+  const t = bold ? W_BOLD : W_REG;
+  let w=0;
+  for (let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    if (c===96) continue;
+    if (c===0xE000){ w += t[0]*0.55; continue; }
+    w += (c>=32 && c<=126) ? t[c-32] : 556;
+  }
+  return w * size / 1000;
+}
+
+/* ============================================================
+   Run parsing + emission
+   ============================================================ */
+function parseRuns(text){
+  const runs=[]; let i=0;
+  while(i<text.length){
+    const tick = text.indexOf('`', i);
+    const frac = text.indexOf('\\frac{', i);
+    const sqrt = text.indexOf('\\sqrt{', i);
+    const dollar = text.indexOf('$', i);
+
+    let next = -1, kind = null;
+    if (dollar !== -1 && (next===-1 || dollar<next)) { next=dollar; kind='math'; }
+    if (tick !== -1 && (next===-1 || tick<next)) { next=tick; kind='tick'; }
+    if (frac !== -1 && (next===-1 || frac<next)) { next=frac; kind='frac'; }
+    if (sqrt !== -1 && (next===-1 || sqrt<next)) { next=sqrt; kind='sqrt'; }
+
+    if (next === -1){ if (i<text.length) runs.push({kind:'text',text:text.slice(i),italic:false}); break; }
+    if (next > i) runs.push({kind:'text', text:text.slice(i,next), italic:false});
+
+    if (kind==='math'){
+      const close = text.indexOf('$', next+1);
+      if (close !== -1) {
+        let inner = text.slice(next+1, close);
+        inner = inner.replace(/\u2212/g, '-');
+        runs.push({kind:'math', text: '$'+inner+'$', inner: inner});
+        i = close+1;
+      } else {
+        runs.push({kind:'text', text: text.slice(next), italic:false});
+        break;
+      }
+    } else if (kind==='tick'){
+      const close = text.indexOf('`', next+1);
+      if (close===-1){ runs.push({kind:'text',text:text.slice(next),italic:false}); break; }
+      runs.push({kind:'text', text:text.slice(next+1,close), italic:true});
+      i = close+1;
+    } else if (kind==='sqrt'){
+      const open = text.indexOf('{', next);
+      let close = open + 1, depth = 1;
+      while (close < text.length && depth > 0) {
+          if (text[close] === '{') depth++;
+          else if (text[close] === '}') depth--;
+          close++;
+      }
+      runs.push({kind:'sqrt', inner: text.slice(open+1, close-1)});
+      i = close;
+    } else {
+      const o1=text.indexOf('{',next); const c1=o1===-1?-1:text.indexOf('}',o1);
+      const o2=c1===-1?-1:text.indexOf('{',c1); const c2=o2===-1?-1:text.indexOf('}',o2);
+      if (o1===-1||c1===-1||o2===-1||c2===-1){
+        runs.push({kind:'text',text:text.slice(next),italic:false}); break;
+      }
+      runs.push({kind:'frac', num:text.slice(o1+1,c1), den:text.slice(o2+1,c2)});
+      i = c2+1;
+    }
+  }
+  const merged=[];
+  for (const r of runs){
+    const last = merged[merged.length-1];
+    if (r.kind==='text' && last && last.kind==='text' && last.italic===r.italic){
+      last.text += r.text;
+    } else merged.push(r);
+  }
+  return merged.filter(r => r.kind!=='text' || r.text.length>0);
+}
+
+function textToTokens(text){
+  const runs = parseRuns(text);
+  const tokens=[]; let pendingSpace=false;
+  for (const r of runs){
+    if (r.kind==='math'){ tokens.push({kind:'math', text:r.text, inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='frac'){ tokens.push({kind:'frac', num:r.num, den:r.den, space:pendingSpace}); pendingSpace=false; continue; }
+    if (r.kind==='sqrt'){ tokens.push({kind:'sqrt', inner:r.inner, space:pendingSpace}); pendingSpace=false; continue; }
+    const parts = r.text.split(/(\s+)/);
+    for (const p of parts){
+      if (p==='') continue;
+      if (/^\s+$/.test(p)){ pendingSpace=true; continue; }
+      tokens.push({kind:'word', word:p, italic:r.italic, space:pendingSpace});
+      pendingSpace=false;
+    }
+  }
+  return tokens;
+}
+
+function approxMathWidth(inner, size, bold){
+  let s = inner
+    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\log_\{([^{}]*)\}/g, 'log_$1')
+    .replace(/\\log_([A-Za-z0-9])/g, 'log_$1')
+    .replace(/\\log/g, 'log')
+    .replace(/\\ln/g, 'ln')
+    .replace(/\\[a-zA-Z]+/g, 'x')
+    .replace(/[\{\}]/g, '')
+    .replace(/\s+/g, ' ');
+  const supCount = (inner.match(/\^|_/g) || []).length;
+  s = s.replace(/\^[A-Za-z0-9()+\-]+/g, '');
+  let baseW = textWidth(s, size, bold);
+  let opCount = (inner.match(/[+\-=<>]/g) || []).length;
+  const fracFactor = /\\frac|\\binom|\\sqrt/.test(inner) ? 0.8 : 1;
+  return Math.max(8, (baseW + supCount * size * 1.1 + opCount * size * 0.08) * fracFactor + 3);
+}
+
+let pdfLayout = false;
+function pdfMathWidth(inner, size){
+  let cleaned = cleanLatexForPdf('$' + inner + '$');
+  cleaned = cleaned.replace(/\^([0-9]+)/g, '$1');
+  return textWidth(cleaned, size, false) + 1;
+}
+function mathWidth(inner, size, bold){
+  return pdfLayout ? pdfMathWidth(inner, size) : approxMathWidth(inner, size, bold);
+}
+
+function tokenWidth(tok, size, bold){
+  if (tok.kind==='math') return mathWidth(tok.inner, size, bold) * 1.12 + 2;
+  if (tok.kind==='frac'){
+    const sub=size*0.7;
+    const nw=textWidth(tok.num,sub,bold);
+    const dw=textWidth(tok.den,sub,bold);
+    return Math.max(nw,dw)+0.20*size;
+  }
+  if (tok.kind==='sqrt') return textWidth(tok.inner, size, bold) + 0.4*size;
+  return textWidth(tok.word,size,bold);
+}
+
+function wrapTokens(tokens, size, bold, maxW){
+  const lines=[]; let cur=[]; let curW=0;
+  for (const tok of tokens){
+    const spaceW = (tok.space && cur.length) ? textWidth(' ',size,bold) : 0;
+    const w = spaceW + tokenWidth(tok,size,bold);
+    if (cur.length && tok.kind === 'word' && /^[.,;:!?%)\]]+$/.test(tok.word) && !tok.space){
+      cur.push(tok); curW += tokenWidth(tok,size,bold); continue;
+    }
+    if (cur.length && curW + w > maxW){
+      lines.push(cur);
+      cur = [{ kind:tok.kind, num:tok.num, den:tok.den, inner:tok.inner,
+               text:tok.text, word:tok.word, italic:tok.italic, space:false }];
+      curW = tokenWidth(tok,size,bold);
+    } else { cur.push(tok); curW += w; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function lineToRuns(lineTokens){
+  const runs=[];
+  for (let i=0;i<lineTokens.length;i++){
+    const tok = lineTokens[i];
+    const prefix = (i===0) ? '' : (tok.space ? ' ' : '');
+    if (tok.kind==='math') runs.push({kind:'math', text:tok.text, inner:tok.inner, prefix});
+    else if (tok.kind==='frac') runs.push({kind:'frac', num:tok.num, den:tok.den, prefix});
+    else if (tok.kind==='sqrt') runs.push({kind:'sqrt', inner:tok.inner, prefix});
+    else {
+      const last = runs[runs.length-1];
+      if (last && last.kind==='text' && last.italic===tok.italic) last.text += prefix + tok.word;
+      else runs.push({kind:'text', text:prefix + tok.word, italic:tok.italic});
+    }
+  }
+  return runs;
+}
+
+function emitRuns(runs, x0, y, size, items, variant){
+  let textType, barType;
+  if (variant==='answer'){ textType='answer'; barType='answer-line'; }
+  else { textType='run'; barType='line'; }
+  let rx = x0;
+  for (let i = 0; i < runs.length; i++){
+    const run = runs[i];
+    let prefix = '';
+    if (i > 0 && run.prefix) {
+      prefix = ' ';
+      rx += textWidth(' ', size, false);
+    }
+
+    if (run.kind==='math'){
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:false, s: (pdfLayout ? '' : prefix) + run.text });
+      rx += mathWidth(run.inner, size, false);
+    } else if (run.kind==='frac'){
+      if (prefix && !pdfLayout) items.push({ t: textType, x: rx - textWidth(' ', size, false), y, size, bold:false, italic:false, s: prefix });
+      const sub = size*0.7;
+      const nw = textWidth(run.num, sub, false);
+      const dw = textWidth(run.den, sub, false);
+      const innerW = Math.max(nw, dw);
+      const totalW = innerW + 0.20*size;
+      const barW = innerW + 0.08*size;
+      items.push({ t: textType, x: rx + (totalW-nw)/2, y: y - 0.32*size,
+        size: sub, bold:false, italic:false, s: run.num });
+      items.push({ t: barType,
+        x1: rx + (totalW-barW)/2, y1: y - 0.12*size,
+        x2: rx + (totalW+barW)/2, y2: y - 0.12*size, w: 0.5 });
+      items.push({ t: textType, x: rx + (totalW-dw)/2, y: y + 0.44*size,
+        size: sub, bold:false, italic:false, s: run.den });
+      rx += totalW;
+    } else if (run.kind==='sqrt'){
+      if (prefix && !pdfLayout) items.push({ t: textType, x: rx - textWidth(' ', size, false), y, size, bold:false, italic:false, s: prefix });
+      const innerW = textWidth(run.inner, size, false);
+      const totalW = innerW + size * 0.4;
+      items.push({ t: barType, x1: rx, y1: y, x2: rx + size*0.15, y2: y - size*0.5, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.15, y1: y - size*0.5, x2: rx + size*0.3, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: barType, x1: rx + size*0.3, y1: y + size*0.1, x2: rx + totalW, y2: y + size*0.1, w: 0.7 });
+      items.push({ t: textType, x: rx + size*0.35, y: y, size: size, bold: false, italic: false, s: run.inner });
+      rx += totalW;
+    } else {
+      items.push({ t: textType, x: rx, y, size, bold:false, italic:run.italic, s: prefix + run.text });
+      rx += textWidth(run.text, size, false);
+    }
+  }
+  return rx;
+}
+
+/* ============================================================
+   LAYOUT — question layout
+   ============================================================ */
+const PW = 595.276, PH = 841.890, MG = 42.52, FIXED_FS = 11;
+const LEVEL_COLORS = {1:[0,0,0], 2:[47,158,68], 3:[21,101,192], 4:[198,40,40]};
+const LEVEL_NAMES = {1:'Level 1 — Black', 2:'Level 2 — Green', 3:'Level 3 — Blue', 4:'Level 4 — Red'};
+const HEADER_H = 19*0.78 + 19*0.32 + 6 + 17 + 10.5*0.78 + 26;
+const CONT_HEADER_H = 9*1.4 + 8 + 14;
+const QUESTION_GAP = 14;
+const BLOCK_GAP = FIXED_FS*0.35;
+
+function columnRuleX(){ return MG + (PW - 2*MG) * 0.60; }
+function promptWidth(fs){ return columnRuleX() - (MG + fs*1.8) - 10; }
+
+function drawQuestionBlocks(blocks, x, y, fs, maxW, items){
+  const lineH = fs*1.42;
+  let cursor = y;
+  let first = true;
+  for (const block of blocks){
+    if (!first) cursor += fs*0.35;
+    if (block.type === 'text'){
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j=0;j<lines.length;j++)
+        emitRuns(lineToRuns(lines[j]), x, cursor + j*lineH, fs, items, 'normal');
+      cursor += lines.length * lineH;
+    } else if (block.type === 'graph'){
+      const spec = block.spec;
+      graphPrimitives(spec, x, cursor).forEach(function(it){ items.push(it); });
+      cursor += spec.h || 168;
+    }
+    first = false;
+  }
+  return cursor;
+}
+
+function answerBlockMetrics(q, fs){
+  const cacheKey = pdfLayout ? '_ansMetricsPdf' : '_ansMetrics';
+  if (q[cacheKey]) return q[cacheKey];
+  if (!q.answers || !q.answers.length){ q[cacheKey] = { ansFs: fs, lines: [] }; return q[cacheKey]; }
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX - 16;
+  const partWidth = function(str, size){
+    const toks = textToTokens(str);
+    let w = 0;
+    for (let k = 0; k < toks.length; k++){
+      if (k > 0 && toks[k].space) w += textWidth(' ', size, false);
+      w += tokenWidth(toks[k], size, false);
+    }
+    return w;
+  };
+  let ansFs = fs;
+  while (ansFs > fs*0.82 &&
+         q.answers.some(function(a){ return partWidth(a.text, ansFs) > rightW; })){
+    ansFs -= 0.5;
+  }
+  let lines;
+  if (q.answers.length >= 3){
+    lines = [];
+    for (const a of q.answers){
+      lines = lines.concat(wrapTokens(textToTokens(a.text), ansFs, false, rightW));
+    }
+  } else {
+    const ansStr = q.answers.map(a => a.text).join('   ');
+    lines = wrapTokens(textToTokens(ansStr), ansFs, false, rightW);
+  }
+  q[cacheKey] = { ansFs: ansFs, lines: lines };
+  return q[cacheKey];
+}
+
+function measureQuestion(q, fs){
+  const cacheKey = pdfLayout ? '_measureHPdf' : '_measureH';
+  if (q[cacheKey] !== undefined) return q[cacheKey];
+  const maxW = promptWidth(fs);
+  const lineH = fs*1.42;
+  const shift = q.challenging ? fs*1.1 + 4 : 0;
+  let h = shift;
+  let first = true;
+  for (const b of q.blocks){
+    if (!first) h += fs*0.35;
+    if (b.type === 'text'){
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    } else if (b.type === 'graph'){
+      h += b.spec.h || 168;
+    }
+    first = false;
+  }
+  const ansLayout = answerBlockMetrics(q, fs);
+  if (ansLayout.lines.length){
+    const ansH = fs*0.78 + ansLayout.lines.length * lineH;
+    if (ansH + shift > h) h = ansH + shift;
+  }
+  q[cacheKey] = h;
+  return h;
+}
+
+function drawQuestion(q, index, fs, qTop, items, revealState){
+  const lineH = fs*1.42;
+  const numColW = fs*1.8;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const maxW = ruleX - textX - 10;
+
+  let contentY = qTop + fs*0.78;
+
+  if (q.challenging) {
+    const badgeText = 'CHALLENGING';
+    const badgeFs = fs * 0.55;
+    const badgeW = textWidth(badgeText, badgeFs, true) + 8;
+    const boxH = fs * 1.1;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop - 6;
+    const badgeColor = [198, 40, 40];
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX+badgeW, y2:badgeY, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX, y1:badgeY+boxH, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX, y1:badgeY, x2:badgeX, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'line', x1:badgeX+badgeW, y1:badgeY, x2:badgeX+badgeW, y2:badgeY+boxH, w:0.8, color:badgeColor});
+    items.push({t:'text', x: badgeX + 4, y: badgeY + boxH*0.72, size: badgeFs, bold: true, s: badgeText, color: badgeColor});
+    contentY += fs * 1.1 + 4;
+  }
+
+  const level = q.level || 1;
+  {
+    const radius = fs*0.72;
+    const cx = MG + numColW/2;
+    const cy = contentY - fs*0.35;
+    items.push({ t:'badge', cx:cx, cy:cy, r:radius,
+      color: LEVEL_COLORS[level] || LEVEL_COLORS[2],
+      text: String(index+1), size: fs*0.9 });
+  }
+  drawQuestionBlocks(q.blocks, textX, contentY, fs, maxW, items);
+
+  const qH = measureQuestion(q, fs);
+  items.push({t:'line', x1:ruleX, y1:qTop+2, x2:ruleX, y2:qTop+qH-2, w:0.4, grey:true});
+
+  if (revealState && q.answers && q.answers.length) {
+      const rightX = ruleX + 8;
+      const ansLayout = answerBlockMetrics(q, fs);
+      for (let j=0; j<ansLayout.lines.length; j++) {
+          emitRuns(lineToRuns(ansLayout.lines[j]), rightX, contentY + j*lineH, ansLayout.ansFs, items, 'answer');
+      }
+  }
+  return qTop + qH;
+}
+
+function drawHeader(items, title){
+  const innerW = PW - 2*MG;
+  const ts = 19;
+  const tw = textWidth(title, ts, true);
+  let bl = MG + ts*0.78;
+  items.push({t:'text', x: MG + Math.max(0, (innerW-tw)/2), y: bl, size: ts, bold: true, s: title});
+  let top = bl + ts*0.32 + 6;
+  items.push({t:'line', x1:MG, y1:top, x2:PW-MG, y2:top, w:1.1});
+  top += 17;
+  const ns = 10.5;
+  bl = top + ns*0.78;
+  items.push({t:'text', x:MG, y:bl, size:ns, bold:false, s:'Name:'});
+  const nlw = textWidth('Name:', ns, false);
+  items.push({t:'line', x1:MG+nlw+6, y1:bl+2.2, x2:MG+innerW*0.46, y2:bl+2.2, w:0.6});
+  items.push({t:'text', x:MG+innerW*0.60, y:bl, size:ns, bold:false, s:'Date:'});
+  const dlw = textWidth('Date:', ns, false);
+  items.push({t:'line', x1:MG+innerW*0.60+dlw+6, y1:bl+2.2, x2:PW-MG, y2:bl+2.2, w:0.6});
+}
+function drawContinuationHeader(items, title){
+  items.push({t:'text', x:MG, y:MG+9*0.78, size:9, bold:false, s:title+' (continued)'});
+  const ruleY = MG + 9*1.4 + 8;
+  items.push({t:'line', x1:MG, y1:ruleY, x2:PW-MG, y2:ruleY, w:0.4, grey:true});
+}
+
+function layoutSheet(opts){
+  pdfLayout = !!opts.forPdf;
+  const title = opts.title, questions = opts.questions, revealState = opts.revealState;
+  const fs = FIXED_FS;
+  const pages = []; let items = []; let y = MG;
+  drawHeader(items, title);
+  y = MG + HEADER_H;
+  let onPage = 0;
+  for (let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    const qH = measureQuestion(q, fs);
+    if (onPage > 0 && y + qH > PH - MG){
+      pages.push(items); items = []; y = MG + CONT_HEADER_H;
+      drawContinuationHeader(items, title); onPage = 0;
+    }
+    if (onPage > 0){
+      items.push({t:'line', x1:MG, y1:y-7, x2:PW-MG, y2:y-7, w:0.4, grey:true});
+    }
+    drawQuestion(q, i, fs, y, items, revealState);
+    y += qH + QUESTION_GAP;
+    onPage++;
+  }
+  if (items.length) pages.push(items);
+  if (pages.length > 1){
+    for (let i = 0; i < pages.length; i++){
+      const s = 'Page ' + (i+1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({t:'text', x:PW-MG-w, y:PH-MG+12, size:8, bold:false, s:s});
+    }
+  }
+  pdfLayout = false;
+  return pages;
+}
+
+/* ============================================================
+   PDF writer
+   ============================================================ */
+const WINANSI = {
+  0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+  0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+  0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+  0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+  0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+  0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+  0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+};
+function latexBraceGroup(s, open){
+  let depth = 0;
+  for (let i = open; i < s.length; i++){
+    if (s[i] === '{') depth++;
+    else if (s[i] === '}'){
+      depth--;
+      if (depth === 0) return { start: open + 1, end: i, next: i + 1 };
+    }
+  }
+  return null;
+}
+function pdfFracOperand(s){
+  if (/^[A-Za-z0-9.]+$/.test(s)) return s;
+  if (/^√(?:[A-Za-z0-9.]+|\([^()]*\))$/.test(s)) return s;
+  return '(' + s + ')';
+}
+function replaceLatexFracs(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\frac', i)){
+      const o1 = s.indexOf('{', i + 5);
+      if (o1 !== -1){
+        const g1 = latexBraceGroup(s, o1);
+        if (g1){
+          const o2 = s.indexOf('{', g1.next);
+          if (o2 !== -1){
+            const g2 = latexBraceGroup(s, o2);
+            if (g2){
+              const num = replaceLatexFracs(s.slice(g1.start, g1.end));
+              const den = replaceLatexFracs(s.slice(g2.start, g2.end));
+              out += pdfFracOperand(num) + '/' + pdfFracOperand(den);
+              i = g2.next;
+              continue;
+            }
+          }
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function sqrtOperandPdf(s){
+  if (/^[A-Za-z0-9.]+$/.test(s)) return s;
+  return '(' + s + ')';
+}
+function replaceLatexSqrts(s){
+  let out = '', i = 0;
+  while (i < s.length){
+    if (s.startsWith('\\sqrt', i)){
+      let j = i + 5;
+      let index = null;
+      if (s[j] === '['){
+        const close = s.indexOf(']', j);
+        if (close !== -1){ index = s.slice(j + 1, close); j = close + 1; }
+      }
+      if (s[j] === '{'){
+        const g = latexBraceGroup(s, j);
+        if (g){
+          const inner = replaceLatexSqrts(s.slice(g.start, g.end));
+          const prefix = index === null ? '√' : (index === '3' ? '³√' : 'root(' + index + ',');
+          out += prefix + sqrtOperandPdf(inner) + (index !== null && index !== '3' ? ')' : '');
+          i = g.next;
+          continue;
+        }
+      }
+    }
+    out += s[i++];
+  }
+  return out;
+}
+function cleanLatexForPdf(text){
+  if (!text.includes('$')) return text;
+  return text.replace(/\$([^$]*)\$/g, function(match, inner) {
+    let s = inner;
+    let prev;
+
+    s = s.replace(/\\left\s*\(/g, '(');
+    s = s.replace(/\\right\s*\)/g, ')');
+    s = s.replace(/\\left\s*\[/g, '[');
+    s = s.replace(/\\right\s*\]/g, ']');
+    s = s.replace(/\\left\s*\|/g, '|');
+    s = s.replace(/\\right\s*\|/g, '|');
+    s = s.replace(/\\left\./g, '');
+    s = s.replace(/\\right\./g, '');
+
+    do {
+      prev = s;
+      s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    } while (s !== prev);
+    s = replaceLatexSqrts(s);
+    s = replaceLatexFracs(s);
+
+    s = s.replace(/\\log_\{([^{}]*)\}/g, 'log_$1');
+    s = s.replace(/\\log_([A-Za-z0-9])/g, 'log_$1');
+    s = s.replace(/\\log/g, 'log');
+    s = s.replace(/\\ln/g, 'ln');
+    s = s.replace(/\\[,;:!]/g, ' ');
+    do {
+      prev = s;
+      s = s.replace(/_\{([^{}]*)\}/g, '_($1)');
+    } while (s !== prev);
+
+    s = s.replace(/\\ldots/g, '...').replace(/\\dots/g, '...');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\le/g, '<=').replace(/\\ge/g, '>=');
+    s = s.replace(/\\ne/g, '!=').replace(/\\approx/g, '~=');
+    s = s.replace(/\\Rightarrow/g, '=>');
+    s = s.replace(/\\rightarrow/g, '->');
+    s = s.replace(/\\iff/g, '<=>');
+    s = s.replace(/\\infty/g, 'inf');
+
+    do {
+      prev = s;
+      s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+
+    s = s.replace(/\^\{2\}/g, '²');
+    s = s.replace(/\^\{3\}/g, '³');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    s = s.replace(/\^\{([0-9]+)\}/g, '^$1');
+    s = s.replace(/\^\{-([0-9]+)\}/g, '^-$1');
+    s = s.replace(/\^\{([^{}]*)\}/g, '^($1)');
+    s = s.replace(/\u2212/g, '-');
+    return s;
+  });
+}
+function pdfEsc(s){
+  s = cleanLatexForPdf(s);
+  let out='';
+  for (let i=0;i<s.length;i++){
+    const ch = s[i]; const code = ch.charCodeAt(0);
+    if (ch==='\\') out += '\\\\';
+    else if (ch==='(') out += '\\(';
+    else if (ch===')') out += '\\)';
+    else if (code >= 32 && code <= 126) out += ch;
+    else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3,'0');
+    else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3,'0');
+    else out += '?';
+  }
+  return out;
+}
+function pdfStrokeColourOp(it){
+  if (it.color) {
+      return (it.color[0]/255).toFixed(3) + ' ' + (it.color[1]/255).toFixed(3) + ' ' + (it.color[2]/255).toFixed(3) + ' RG';
+  }
+  return (it.grey ? '0.58' : '0') + ' G';
+}
+function pdfDrawText(font, size, x, y, str, ops){
+  if (!str) return x;
+  const parts = str.split('√');
+  let cx = x;
+  for (let i = 0; i < parts.length; i++){
+    if (parts[i]){
+      ops.push('BT /' + font + ' ' + size.toFixed(2) + ' Tf ' +
+        cx.toFixed(2) + ' ' + (PH-y).toFixed(2) + ' Td (' + pdfEsc(parts[i]) + ') Tj ET');
+      cx += textWidth(parts[i], size, false);
+    }
+    if (i < parts.length - 1){
+      ops.push('BT /F5 ' + size.toFixed(2) + ' Tf ' +
+        cx.toFixed(2) + ' ' + (PH-y).toFixed(2) + ' Td (\\326) Tj ET');
+      cx += size * 0.72;
+    }
+  }
+  return cx;
+}
+function contentStream(items){
+  const ops=[];
+  for (const it of items){
+    if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+      let font = 'F1';
+      if (it.bold && it.italic) font='F4';
+      else if (it.bold) font='F2';
+      else if (it.italic) font='F3';
+      if (it.color) {
+        const r = (it.color[0]/255).toFixed(3);
+        const g = (it.color[1]/255).toFixed(3);
+        const b = (it.color[2]/255).toFixed(3);
+        ops.push(r + ' ' + g + ' ' + b + ' rg');
+      } else {
+        ops.push('0 g');
+      }
+      const cleaned = cleanLatexForPdf(it.s);
+      if (/\^(?:\(|-?[0-9])/.test(cleaned)){
+        let x = it.x, last = 0, m;
+        const re = /\^(?:\(([^()]+)\)|(-?[0-9]+))/g;
+        while ((m = re.exec(cleaned)) !== null){
+          const base = cleaned.slice(last, m.index);
+          if (base) x = pdfDrawText(font, it.size, x, it.y, base, ops);
+          const supVal = m[1] || m[2];
+          const supSize = it.size * 0.64;
+          const supY = it.y - it.size * 0.34;
+          x = pdfDrawText(font, supSize, x, supY, supVal, ops);
+          x += textWidth(supVal, supSize, it.bold) * 0.25;
+          last = re.lastIndex;
+        }
+        const rest = cleaned.slice(last);
+        if (rest) pdfDrawText(font, it.size, x, it.y, rest, ops);
+      } else {
+        pdfDrawText(font, it.size, it.x, it.y, cleaned, ops);
+      }
+    } else if (it.t === 'badge'){
+      const col = it.color || LEVEL_COLORS[2];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+      const tw = textWidth(it.text, it.size, true);
+      ops.push('1 1 1 rg');
+      ops.push('BT /F2 ' + it.size.toFixed(2) + ' Tf ' +
+        (it.cx - tw/2).toFixed(2) + ' ' + (PH - (it.cy + it.size*0.35)).toFixed(2) +
+        ' Td (' + pdfEsc(it.text) + ') Tj ET');
+    } else if (it.t === 'line' || it.t === 'answer-line'){
+      if (it.dash) ops.push('[3 2] 0 d');
+      ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+        it.x1.toFixed(2) + ' ' + (PH-it.y1).toFixed(2) + ' m ' +
+        it.x2.toFixed(2) + ' ' + (PH-it.y2).toFixed(2) + ' l S');
+      if (it.dash) ops.push('[] 0 d');
+    } else if (it.t === 'curve'){
+      const col = it.color || [0,0,0];
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' RG');
+      ops.push(it.w.toFixed(2) + ' w 1 J 1 j');
+      const pts = it.pts;
+      ops.push(pts[0][0].toFixed(2) + ' ' + (PH-pts[0][1]).toFixed(2) + ' m');
+      for (let i = 1; i < pts.length; i++)
+        ops.push(pts[i][0].toFixed(2) + ' ' + (PH-pts[i][1]).toFixed(2) + ' l');
+      ops.push('S');
+    } else if (it.t === 'poly'){
+      const col = it.color || [0,0,0];
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      const pts = it.pts;
+      ops.push(pts[0][0].toFixed(2) + ' ' + (PH-pts[0][1]).toFixed(2) + ' m');
+      for (let i = 1; i < pts.length; i++)
+        ops.push(pts[i][0].toFixed(2) + ' ' + (PH-pts[i][1]).toFixed(2) + ' l');
+      ops.push('h f');
+    } else if (it.t === 'dot'){
+      const col = it.color || [0,0,0];
+      const cx = it.cx, cy = PH - it.cy, r = it.r;
+      const k = 0.5522847498307936 * r;
+      const f = function(n){ return n.toFixed(2); };
+      ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
+      ops.push(f(cx+r) + ' ' + f(cy) + ' m');
+      ops.push(f(cx+r) + ' ' + f(cy+k) + ' ' + f(cx+k) + ' ' + f(cy+r) + ' ' + f(cx) + ' ' + f(cy+r) + ' c');
+      ops.push(f(cx-k) + ' ' + f(cy+r) + ' ' + f(cx-r) + ' ' + f(cy+k) + ' ' + f(cx-r) + ' ' + f(cy) + ' c');
+      ops.push(f(cx-r) + ' ' + f(cy-k) + ' ' + f(cx-k) + ' ' + f(cy-r) + ' ' + f(cx) + ' ' + f(cy-r) + ' c');
+      ops.push(f(cx+k) + ' ' + f(cy-r) + ' ' + f(cx+r) + ' ' + f(cy-k) + ' ' + f(cx+r) + ' ' + f(cy) + ' c');
+      ops.push('f');
+    }
+  }
+  return ops.join('\n');
+}
+
+function assemblePDF(pagesItems){
+  const N = pagesItems.length;
+  const maxObj = 7 + 2*N;
+  const objects = []; const kidRefs = [];
+  for (let i = 0; i < N; i++) kidRefs.push((9 + 2*i) + ' 0 R');
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+  objects[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>';
+  for (let i = 0; i < N; i++){
+    const stream = contentStream(pagesItems[i]);
+    const streamObj = 8 + 2*i;
+    const pageObj = 9 + 2*i;
+    objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >> >> ' +
+      '/Contents ' + streamObj + ' 0 R >>';
+  }
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  for (let i = 1; i <= maxObj; i++){ offsets[i] = out.length;
+    out += i + ' 0 obj\n' + objects[i] + '\nendobj\n'; }
+  const xrefPos = out.length;
+  out += 'xref\n0 ' + (maxObj+1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= maxObj; i++)
+    out += String(offsets[i]).padStart(10,'0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (maxObj+1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  return out;
+}
+function downloadPDF(pagesItems, filename){
+  const pdfStr = assemblePDF(pagesItems);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  const blob = new Blob([bytes], {type:'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ============================================================
+   GRAPH ENGINE — vector graphs shared by screen and PDF
+   ============================================================ */
+const GRID_COLOR = [203, 213, 225];
+const AXIS_COLOR = [0, 0, 0];
+const CURVE_BLUE = [36, 110, 190];
+const LINE_RED = [194, 58, 48];
+const CURVE_PURPLE = [117, 72, 178];
+const CURVE_GREEN = [22, 128, 92];
+
+function cssColor(c){
+  if (!c) return '#000';
+  return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+}
+function niceStep(span, maxTicks){
+  const raw = span / Math.max(1, maxTicks);
+  const steps = [0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100];
+  for (let i = 0; i < steps.length; i++){
+    if (raw <= steps[i] * 1.25) return steps[i];
+  }
+  return 200;
+}
+function fmtTick(v){
+  if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+  const s = String(Math.round(v * 100) / 100);
+  return s.replace('-', MINUS);
+}
+function clipDataSegment(x1, y1, x2, y2, xmin, xmax, ymin, ymax){
+  let t0 = 0, t1 = 1;
+  const dx = x2 - x1, dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - xmin, xmax - x1, y1 - ymin, ymax - y1];
+  for (let i = 0; i < 4; i++){
+    if (Math.abs(p[i]) < 1e-12){
+      if (q[i] < 0) return null;
+    } else {
+      const r = q[i] / p[i];
+      if (p[i] < 0){
+        if (r > t1) return null;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return null;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return [x1 + t0*dx, y1 + t0*dy, x1 + t1*dx, y1 + t1*dy];
+}
+
+function graphPrimitives(spec, x, y){
+  const items = [];
+  const left = x + 18, right = x + spec.w - 18;
+  const top = y + 14, bottom = y + spec.h - 20;
+  const X = function(v){ return left + (v - spec.xmin) / (spec.xmax - spec.xmin) * (right - left); };
+  const Y = function(v){ return top + (spec.ymax - v) / (spec.ymax - spec.ymin) * (bottom - top); };
+  const axisX = X(0), axisY = Y(0);
+  const xspan = spec.xmax - spec.xmin, yspan = spec.ymax - spec.ymin;
+  const xStep = spec.xTick || niceStep(xspan, 12);
+  const yStep = spec.yTick || niceStep(yspan, 8);
+
+  if (spec.grid){
+    const k0 = Math.ceil(spec.xmin / xStep);
+    for (let k = k0; k * xStep <= spec.xmax + 1e-9; k++){
+      const xv = k * xStep;
+      if (Math.abs(xv) < 1e-9) continue;
+      const px = X(xv);
+      items.push({ t:'line', x1:px, y1:top, x2:px, y2:bottom, w:0.35, color:GRID_COLOR });
+    }
+    const m0 = Math.ceil(spec.ymin / yStep);
+    for (let m = m0; m * yStep <= spec.ymax + 1e-9; m++){
+      const yv = m * yStep;
+      if (Math.abs(yv) < 1e-9) continue;
+      const py = Y(yv);
+      items.push({ t:'line', x1:left, y1:py, x2:right, y2:py, w:0.35, color:GRID_COLOR });
+    }
+  }
+
+  items.push({ t:'line', x1:left, y1:axisY, x2:right - 1, y2:axisY, w:1.05 });
+  items.push({ t:'line', x1:axisX, y1:bottom, x2:axisX, y2:top + 1, w:1.05 });
+  items.push({ t:'poly', fill:true, color:AXIS_COLOR,
+    pts:[[right, axisY], [right - 6, axisY - 3.2], [right - 6, axisY + 3.2]] });
+  items.push({ t:'poly', fill:true, color:AXIS_COLOR,
+    pts:[[axisX, top], [axisX - 3.2, top + 6], [axisX + 3.2, top + 6]] });
+  items.push({ t:'text', x:right - 4, y:(axisY - top > 12 ? axisY - 7 : axisY + 13), size:9, italic:true, s:'x', noMerge:true });
+  items.push({ t:'text', x:(axisX - left > 14 ? axisX - 10 : axisX + 6), y:top + 8, size:9, italic:true, s:'y', noMerge:true });
+
+  if (spec.tickLabels !== false){
+    const kn = Math.ceil(spec.xmin / xStep), k1 = Math.floor(spec.xmax / xStep);
+    const nX = Math.max(1, Math.round((k1 - kn) / (spec.xLabelEvery || 1)));
+    for (let k = kn; k * xStep <= spec.xmax + 1e-9; k++){
+      const xv = k * xStep;
+      if (Math.abs(xv) < 1e-9) continue;
+      if (spec.xLabelEvery && Math.abs(Math.round(xv / xStep)) % spec.xLabelEvery !== 0) continue;
+      const px = X(xv);
+      items.push({ t:'line', x1:px, y1:axisY - 2.6, x2:px, y2:axisY + 2.6, w:0.7 });
+      const lab = fmtTick(xv), lw = textWidth(lab, 7.2, false);
+      items.push({ t:'text', x:px - lw / 2, y:axisY + 11.5, size:7.2, s:lab, noMerge:true });
+    }
+    const mn = Math.ceil(spec.ymin / yStep), m1 = Math.floor(spec.ymax / yStep);
+    for (let m = mn; m * yStep <= spec.ymax + 1e-9; m++){
+      const yv = m * yStep;
+      if (Math.abs(yv) < 1e-9) continue;
+      if (spec.yLabelEvery && Math.abs(Math.round(yv / yStep)) % spec.yLabelEvery !== 0) continue;
+      const py = Y(yv);
+      items.push({ t:'line', x1:axisX - 2.6, y1:py, x2:axisX + 2.6, y2:py, w:0.7 });
+      const lab = fmtTick(yv), lw = textWidth(lab, 7.2, false);
+      const lx = (axisX - left > lw + 10) ? axisX - lw - 5 : axisX + 5;
+      items.push({ t:'text', x:lx, y:py + 2.5, size:7.2, s:lab, noMerge:true });
+    }
+    if (axisX > left + 10 && axisX < right - 10 && axisY > top + 8 && axisY < bottom - 8){
+      items.push({ t:'text', x:axisX - 7.5, y:axisY + 10.5, size:7.5, s:'O', noMerge:true });
+    }
+  }
+
+  for (const c of (spec.curves || [])){
+    const from = (c.from != null) ? c.from : spec.xmin;
+    const to = (c.to != null) ? c.to : spec.xmax;
+    const N = c.samples || 520;
+    const breaks = c.breaks || [];
+    let run = [], prevX = from;
+    const flush = function(){
+      if (run.length > 1) items.push({ t:'curve', pts:run, color:c.color || CURVE_BLUE, w:c.w || 1.75 });
+      run = [];
+    };
+    for (let i = 0; i <= N; i++){
+      const xv = from + (to - from) * i / N;
+      for (const b of breaks){
+        if ((prevX < b && xv >= b) || (prevX > b && xv <= b)) flush();
+      }
+      prevX = xv;
+      let yv;
+      try { yv = c.fn(xv); } catch(e){ yv = NaN; }
+      if (!isFinite(yv) || yv < spec.ymin || yv > spec.ymax){
+        flush();
+        continue;
+      }
+      if (c.ymaxLimit != null && yv > c.ymaxLimit){ flush(); continue; }
+      run.push([X(xv), Y(yv)]);
+    }
+    flush();
+  }
+
+  for (const l of (spec.lines || [])){
+    const from = (l.from != null) ? l.from : spec.xmin;
+    const to = (l.to != null) ? l.to : spec.xmax;
+    let y1, y2;
+    if (l.verticalX != null){
+      const seg = clipDataSegment(l.verticalX, spec.ymin - 1, l.verticalX, spec.ymax + 1, spec.xmin, spec.xmax, spec.ymin, spec.ymax);
+      if (seg) items.push({ t:'line', x1:X(seg[0]), y1:Y(seg[1]), x2:X(seg[2]), y2:Y(seg[3]),
+        w:l.w || 1.45, color:l.color || LINE_RED, dash:l.dash });
+      continue;
+    }
+    y1 = l.m * from + l.b;
+    y2 = l.m * to + l.b;
+    const seg = clipDataSegment(from, y1, to, y2, spec.xmin, spec.xmax, spec.ymin, spec.ymax);
+    if (seg) items.push({ t:'line', x1:X(seg[0]), y1:Y(seg[1]), x2:X(seg[2]), y2:Y(seg[3]),
+      w:l.w || 1.45, color:l.color || LINE_RED, dash:l.dash });
+  }
+
+  for (const sg of (spec.segments || [])){
+    const seg = clipDataSegment(sg.x1, sg.y1, sg.x2, sg.y2, spec.xmin, spec.xmax, spec.ymin, spec.ymax);
+    if (seg) items.push({ t:'line', x1:X(seg[0]), y1:Y(seg[1]), x2:X(seg[2]), y2:Y(seg[3]),
+      w:sg.w || 1.2, color:sg.color || [0,0,0], dash:sg.dash });
+  }
+
+  for (const p of (spec.points || [])){
+    const px = X(p.x), py = Y(p.y);
+    items.push({ t:'dot', cx:px, cy:py, r:p.r || 2.7, color:p.color || [0,0,0] });
+    if (p.label){
+      const lw = textWidth(p.label, 8, false);
+      let lx = (p.dx != null) ? px + p.dx : px + 5;
+      let ly = (p.dy != null) ? py + p.dy : py - 5;
+      lx = Math.max(left + 1, Math.min(right - lw - 1, lx));
+      ly = Math.max(y + 9, Math.min(y + spec.h - 3, ly));
+      items.push({ t:'text', x:lx, y:ly, size:8, s:p.label, noMerge:true });
+    }
+  }
+
+  for (const lab of (spec.labels || [])){
+    items.push({ t:'text', x:X(lab.x), y:Y(lab.y), size:lab.size || 8,
+      s:lab.text, italic:lab.italic, bold:lab.bold, color:lab.color, noMerge:true });
+  }
+  return items;
+}
+
+function graphSvg(spec){
+  const prims = graphPrimitives(spec, 0, 0);
+  let inner = '';
+  for (const it of prims){
+    if (it.t === 'line'){
+      inner += '<line x1="' + it.x1.toFixed(2) + '" y1="' + it.y1.toFixed(2) +
+        '" x2="' + it.x2.toFixed(2) + '" y2="' + it.y2.toFixed(2) +
+        '" stroke="' + cssColor(it.color) + '" stroke-width="' + it.w.toFixed(2) + '"' +
+        (it.dash ? ' stroke-dasharray="3 2"' : '') + '/>';
+    } else if (it.t === 'curve'){
+      const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+      inner += '<polyline points="' + pts + '" fill="none" stroke="' + cssColor(it.color) +
+        '" stroke-width="' + it.w.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if (it.t === 'poly'){
+      const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+      inner += '<polygon points="' + pts + '" fill="' + cssColor(it.color) + '" stroke="none"/>';
+    } else if (it.t === 'dot'){
+      inner += '<circle cx="' + it.cx.toFixed(2) + '" cy="' + it.cy.toFixed(2) +
+        '" r="' + it.r.toFixed(2) + '" fill="' + cssColor(it.color) + '"/>';
+    } else if (it.t === 'text'){
+      inner += '<text x="' + it.x.toFixed(2) + '" y="' + it.y.toFixed(2) +
+        '" font-family="Helvetica,Arial,sans-serif" font-size="' + it.size.toFixed(2) +
+        '" fill="' + cssColor(it.color || [0,0,0]) + '"' + (it.italic ? ' font-style="italic"' : '') +
+        (it.bold ? ' font-weight="700"' : '') + '>' + esc(it.s) + '</text>';
+    }
+  }
+  return '<svg width="' + spec.w + '" height="' + spec.h + '" viewBox="0 0 ' +
+    spec.w + ' ' + spec.h + '" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+}
+
+/* ============================================================
+   USING GRAPHS QUESTION BANK
+   ============================================================ */
+
+function nz(lo, hi){
+  let v = 0;
+  while (v === 0) v = ri(lo, hi);
+  return v;
+}
+function fmtNum(v){
+  if (Math.abs(v) < 1e-10) v = 0;
+  const r = Math.round(v * 1e6) / 1e6;
+  const s = String(r);
+  return s.replace('-', MINUS);
+}
+function decStr(v){ return fmtNum(v); }
+function factorLinTex(r, v){
+  v = v || 'x';
+  const a = Math.abs(r);
+  if (a < 1e-10) return v;
+  if (r > 0) return '(' + v + ' ' + MINUS + ' ' + fmtNum(a) + ')';
+  return '(' + v + ' + ' + fmtNum(a) + ')';
+}
+function quadFactoredTex(a, p, q){
+  let pre = '';
+  if (a === 1) pre = '';
+  else if (a === -1) pre = MINUS;
+  else pre = fmtNum(a);
+  if (p === 0 && q !== 0) return pre + 'x' + factorLinTex(q);
+  if (q === 0 && p !== 0) return pre + 'x' + factorLinTex(p);
+  return pre + factorLinTex(p) + factorLinTex(q);
+}
+function shiftFactorTex(root, squared){
+  if (root === 0) return squared ? 'x^{2}' : 'x';
+  return factorLinTex(root) + (squared ? '^{2}' : '');
+}
+function cubicRepeatedTex(a, r, s, c){
+  const pre = a === 1 ? '' : (a === -1 ? MINUS : fmtNum(a));
+  return pre + shiftFactorTex(r, false) + shiftFactorTex(s, true) + sp(c);
+}
+function lineWithK(m){
+  if (m === 0) return 'y = k';
+  return 'y = ' + linTex(m, 0) + ' + k';
+}
+function appTerm(out, coeff, body){
+  if (Math.abs(coeff) < 1e-12) return out;
+  const neg = coeff < 0;
+  const m = Math.abs(coeff);
+  if (out !== '') out += neg ? ' ' + MINUS + ' ' : ' + ';
+  else if (neg) out += MINUS;
+  if (!(m === 1 && body)) out += fmtNum(m);
+  out += body;
+  return out;
+}
+function quadTex(a, b, c, v){
+  v = v || 'x';
+  let out = '';
+  out = appTerm(out, a, v + '^{2}');
+  out = appTerm(out, b, v);
+  out = appTerm(out, c, '');
+  return out || '0';
+}
+function linTex(m, c, v){
+  v = v || 'x';
+  let out = '';
+  out = appTerm(out, m, v);
+  out = appTerm(out, c, '');
+  return out || '0';
+}
+function standardLineTex(m, d){
+  if (m === 0) return 'y = ' + fmtNum(d);
+  if (m > 0) return linTex(m, 0) + ' ' + MINUS + ' y = ' + fmtNum(-d);
+  return linTex(-m, 0) + ' + y = ' + fmtNum(d);
+}
+function linearXKYEq(k, c){
+  let s = 'x';
+  if (k > 0) s += ' + ' + (Math.abs(k) === 1 ? '' : fmtNum(k)) + 'y';
+  else if (k < 0) s += ' ' + MINUS + ' ' + (Math.abs(k) === 1 ? '' : fmtNum(Math.abs(k))) + 'y';
+  return s + ' = ' + fmtNum(c);
+}
+function overXTex(k){
+  if (k === 1) return '\\frac{1}{x}';
+  if (k === -1) return MINUS + '\\frac{1}{x}';
+  if (k < 0) return MINUS + '\\frac{' + Math.abs(k) + '}{x}';
+  return '\\frac{' + k + '}{x}';
+}
+function xyQuadExpr(a, b, e){
+  let out = '';
+  out = appTerm(out, a, 'xy');
+  out = appTerm(out, b, 'y^{2}');
+  out = appTerm(out, e, '');
+  return out || '0';
+}
+function xyQuadEquation(a, b, e){
+  if (e < 0) return xyQuadExpr(a, b, 0) + ' = ' + fmtNum(-e);
+  if (e > 0) return xyQuadExpr(a, b, e) + ' = 0';
+  return xyQuadExpr(a, b, 0) + ' = 0';
+}
+function coordNum(x, y){ return '(' + fmtNum(x) + ', ' + fmtNum(y) + ')'; }
+function coordTex(xStr, yStr){ return '(' + xStr + ', ' + yStr + ')'; }
+function sqrtSimplify(n){
+  n = Math.round(n);
+  if (n <= 0) return { a:0, b:1, tex:'0', val:0 };
+  let a = 1, b = n;
+  for (let i = 2; i * i <= b; i++){
+    while (b % (i * i) === 0){ a *= i; b /= (i * i); }
+  }
+  let tex;
+  if (b === 1) tex = String(a);
+  else tex = (a === 1 ? '' : String(a)) + '\\sqrt{' + b + '}';
+  return { a:a, b:b, tex:tex, val:a * Math.sqrt(b) };
+}
+function twiceSqrtTex(q){
+  return sqrtSimplify(4 * q).tex;
+}
+function halfTex(crossAbs){
+  if (Math.abs(crossAbs % 2) < 1e-9) return fmtNum(crossAbs / 2);
+  return '\\frac{' + fmtNum(crossAbs) + '}{2}';
+}
+function sp(d){
+  return d > 0 ? ' + ' + fmtNum(d) : (d < 0 ? ' ' + MINUS + ' ' + fmtNum(-d) : '');
+}
+function varMinusNum(v, k){
+  return v + (k >= 0 ? ' ' + MINUS + ' ' + fmtNum(k) : ' + ' + fmtNum(-k));
+}
+function lineSubTex(m, d, x){
+  let s;
+  if (m === 1) s = fmtNum(x);
+  else if (m === -1) s = MINUS + (x < 0 ? '(' + fmtNum(x) + ')' : fmtNum(x));
+  else s = fmtNum(m) + '(' + fmtNum(x) + ')';
+  if (d > 0) s += ' + ' + fmtNum(d);
+  else if (d < 0) s += ' ' + MINUS + ' ' + fmtNum(-d);
+  return s + ' = ' + fmtNum(m * x + d);
+}
+function lineCoeffs(x1, y1, x2, y2){
+  let A = y1 - y2, B = x2 - x1, C = A * x1 + B * y1;
+  let g = gcd(gcd(Math.abs(A), Math.abs(B)), Math.abs(C)) || 1;
+  A /= g; B /= g; C /= g;
+  if (A < 0 || (A === 0 && B < 0)){ A = -A; B = -B; C = -C; }
+  return { A:A, B:B, C:C };
+}
+function lineFromABCTex(A, B, C){
+  let out = '';
+  function add(coeff, v){
+    if (coeff === 0) return;
+    const neg = coeff < 0, m = Math.abs(coeff);
+    if (out !== '') out += neg ? ' ' + MINUS + ' ' : ' + ';
+    else if (neg) out += MINUS;
+    if (!(m === 1 && v)) out += fmtNum(m);
+    out += v;
+  }
+  add(A, 'x'); add(B, 'y');
+  return (out || '0') + ' = ' + fmtNum(C);
+}
+function sqrt2FracTex(r){
+  if (r % 2 === 0){
+    const c = r / 2;
+    return c === 1 ? '\\sqrt{2}' : c + '\\sqrt{2}';
+  }
+  return '\\frac{' + r + '\\sqrt{2}}{2}';
+}
+
+/* Graph-spec helpers ------------------------------------------------ */
+function quadLineSpec(part, withPoints){
+  const a = part.a, b = part.b, c = part.c, m = part.m, d = part.d;
+  const p = part.p, q = part.q, yp = part.yp, yq = part.yq;
+  const xmin = Math.min(0, p, q) - 1.8;
+  const xmax = Math.max(0, p, q) + 1.8;
+  const ys = [0, c, yp, yq];
+  const xv = -b / (2 * a);
+  if (xv > xmin && xv < xmax) ys.push(a * xv * xv + b * xv + c);
+  let ymin = Math.min.apply(null, ys) - 2.2;
+  let ymax = Math.max.apply(null, ys) + 2.2;
+  if (ymax - ymin < 5){ const mid = (ymin + ymax) / 2; ymin = mid - 2.5; ymax = mid + 2.5; }
+  const spec = {
+    w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    curves:[{ fn:function(x){ return a*x*x + b*x + c; }, color:CURVE_BLUE }],
+    lines:[{ m:m, b:d, color:LINE_RED }]
+  };
+  if (withPoints){
+    spec.points = [
+      { x:p, y:yp, label:coordNum(p, yp), dx:(p <= (xmin + xmax) / 2 ? 6 : -36), dy:-5, color:CURVE_BLUE },
+      { x:q, y:yq, label:coordNum(q, yq), dx:(q <= (xmin + xmax) / 2 ? 6 : -36), dy:-5, color:CURVE_BLUE }
+    ];
+  }
+  return spec;
+}
+
+/* ------------------------------------------------------------
+   1. Curve and straight line: quadratic–line intersection
+   ------------------------------------------------------------ */
+function makeQuadLinePart(opts){
+  opts = opts || {};
+  const aVals = opts.aVals || [1, 1, -1];
+  const mAbs = opts.mAbs || [1, 2, 3];
+  const rlo = opts.rlo != null ? opts.rlo : -4;
+  const rhi = opts.rhi != null ? opts.rhi : 4;
+  let a, b, c, m, d, p, q, yp, yq, guard = 0;
+  const ms = [];
+  for (const av of mAbs){ ms.push(av, -av); }
+  while (guard++ < 600){
+    p = ri(rlo, rhi); q = ri(rlo, rhi);
+    if (p === q) continue;
+    if (p > q){ const tmp = p; p = q; q = tmp; }
+    a = pick(aVals);
+    m = pick(ms);
+    d = opts.dVals ? pick(opts.dVals) : pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+    b = m - a * (p + q);
+    c = d + a * p * q;
+    if (Math.abs(b) > 9 || Math.abs(c) > 15) continue;
+    if (Math.abs(m) > 4 || Math.abs(d) > 8) continue;
+    yp = m * p + d; yq = m * q + d;
+    if (Math.abs(yp) > 10 || Math.abs(yq) > 10) continue;
+    if (opts.requireNoOrigin && c === 0) continue;
+    break;
+  }
+  const form = opts.form || 'mixed';
+  let lineEqu;
+  if (form === 'y') lineEqu = 'y = ' + linTex(m, d);
+  else if (form === 'standard' || form === 'standardOnly') lineEqu = standardLineTex(m, d);
+  else lineEqu = rng() < 0.55 ? standardLineTex(m, d) : 'y = ' + linTex(m, d);
+
+  const curveEq = 'y = ' + quadTex(a, b, c);
+  const lineYEq = 'y = ' + linTex(m, d);
+  const ans = coordNum(p, yp) + ' and ' + coordNum(q, yq);
+  const sol = [];
+  if (lineEqu !== lineYEq){
+    sol.push(T('Rearrange $' + lineEqu + '$ to make $y$ the subject: $' + lineYEq + '$.'));
+  }
+  sol.push(T('Set the curve equal to the line: $' + quadTex(a, b, c) + ' = ' + linTex(m, d) + '$.'));
+  sol.push(T('Collect all terms on one side: $' + quadTex(a, b - m, c - d) + ' = 0$.'));
+  if (a === 1) sol.push(T('Factorise: $' + quadFactoredTex(1, p, q) + ' = 0$.'));
+  else sol.push(T('Divide by $' + fmtNum(a) + '$ and factorise: $' + factorLinTex(p) + factorLinTex(q) + ' = 0$.'));
+  sol.push(T('So $x = ' + fmtNum(p) + '$ or $x = ' + fmtNum(q) + '$.'));
+  sol.push(T('When $x = ' + fmtNum(p) + '$, $y = ' + lineSubTex(m, d, p) + '$, so one point is $' + coordNum(p, yp) + '$.'));
+  sol.push(T('When $x = ' + fmtNum(q) + '$, $y = ' + lineSubTex(m, d, q) + '$, so the other point is $' + coordNum(q, yq) + '$.'));
+  return {
+    key: [a,b,c,m,d,p,q].join(','),
+    a:a, b:b, c:c, m:m, d:d, p:p, q:q, yp:yp, yq:yq,
+    curveEq:curveEq, lineEq:lineEqu, lineYEq:lineYEq, ans:ans, sol:sol
+  };
+}
+
+function buildCurveLineQuestion(partOpts, labels, prefix){
+  const parts = [];
+  const used = new Set();
+  let guard = 0;
+  while (parts.length < 3 && guard++ < 60){
+    const p = makeQuadLinePart(partOpts);
+    if (used.has(p.key)) continue;
+    used.add(p.key); parts.push(p);
+  }
+  const blocks = [T('Find the coordinates of intersection of the given curve and the given straight line.')];
+  const answers = [], solution = [];
+  parts.forEach(function(p, i){
+    const lab = labels && labels[i] ? labels[i] : '(' + ['i','ii','iii'][i] + ')';
+    blocks.push(T(lab + '  $' + p.curveEq + '$  and  $' + p.lineEq + '$'));
+    answers.push({ text: lab + '  ' + p.ans });
+    p.sol.forEach(function(b, j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+    });
+  });
+  return Q(prefix + '|' + parts.map(function(p){ return p.key; }).join('~'),
+    blocks, answers, solution);
+}
+
+const tQuadLine = {
+  id:'quad-line-intersections', strand:'G5', level:1, difficulty:1,
+  gen(){
+    return buildCurveLineQuestion(
+      { aVals:[1], mAbs:[1,2], rlo:-3, rhi:4, form:'mixed' },
+      ['(a)(i)', '(a)(ii)', '(b)'], 'qli');
+  }
+};
+
+const tQuadLineRearranged = {
+  id:'quad-line-rearranged', strand:'G5', level:2, difficulty:1,
+  gen(){
+    return buildCurveLineQuestion(
+      { aVals:[1,-1], mAbs:[1,2,3], rlo:-4, rhi:4, form:'standard' },
+      ['(a)(i)', '(a)(ii)', '(b)'], 'qlr');
+  }
+};
+
+/* ------------------------------------------------------------
+   2. Simultaneous equations: linear and quadratic
+   ------------------------------------------------------------ */
+function buildLinearQuadSimQuestion(){
+  const parts = [];
+  const used = new Set();
+  let guard = 0;
+  while (parts.length < 3 && guard++ < 80){
+    const p = makeQuadLinePart({ aVals:[1,1,-1], mAbs:[1,2], rlo:-4, rhi:4, form:'standardOnly' });
+    if (used.has(p.key)) continue;
+    used.add(p.key); parts.push(p);
+  }
+  const blocks = [T('Solve the following simultaneous equations:')];
+  const answers = [], solution = [];
+  const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+  parts.forEach(function(p, i){
+    const lab = labels[i];
+    blocks.push(T(lab + '  $' + p.lineEq + '$,   $' + p.curveEq + '$'));
+    answers.push({ text: lab + '  ' + p.ans });
+    p.sol.forEach(function(b, j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+    });
+  });
+  return Q('slq|' + parts.map(function(p){ return p.key; }).join('~'),
+    blocks, answers, solution);
+}
+
+const tSimultaneousLinearQuadratic = {
+  id:'simultaneous-linear-quadratic', strand:'G5', level:1, difficulty:1,
+  gen(){ return buildLinearQuadSimQuestion(); }
+};
+
+/* ------------------------------------------------------------
+   3. Simultaneous equations: xy with a linear relation
+   ------------------------------------------------------------ */
+function makeProductSumPairPart(type){
+  let u, v, S, P, D, eq1, eq2, key, ans, sol;
+  if (type === 'sum'){
+    let guard = 0;
+    do {
+      u = nz(-5, 6); v = nz(-5, 6);
+      guard++;
+    } while (guard < 100 && (u === v || u + v === 0));
+    if (u > v){ const tmp = u; u = v; v = tmp; }
+    S = u + v; P = u * v;
+    const sumForm = (S < 0 && rng() < 0.55)
+      ? 'x + y + ' + fmtNum(-S) + ' = 0'
+      : 'x + y = ' + fmtNum(S);
+    eq1 = 'xy = ' + fmtNum(P);
+    eq2 = sumForm;
+    key = 'sum|' + u + '|' + v;
+    ans = coordNum(u, v) + ', ' + coordNum(v, u);
+    sol = [
+      T('From $' + eq2 + '$ we have $x + y = ' + fmtNum(S) + '$ and from $' + eq1 + '$ we have $xy = ' + fmtNum(P) + '$.' ),
+      T('So $x$ and $y$ are the two roots of $t^{2} ' + (S < 0 ? '+ ' + fmtNum(-S) : MINUS + ' ' + fmtNum(S)) + 't ' + (P < 0 ? MINUS + ' ' + fmtNum(-P) : '+ ' + fmtNum(P)) + ' = 0$.'),
+      T('Factorise: $' + factorLinTex(u, 't') + factorLinTex(v, 't') + ' = 0$.'),
+      T('Hence the roots are $' + fmtNum(u) + '$ and $' + fmtNum(v) + '$. Since the equations are symmetric, the ordered pairs are $(x, y) = ' + coordNum(u, v) + '$ and $' + coordNum(v, u) + '$.')
+    ];
+  } else {
+    let r1, r2, guard = 0;
+    do {
+      r1 = nz(-5, 5); r2 = nz(-5, 5); guard++;
+    } while (guard < 100 && (r1 === r2 || r1 === -r2));
+    D = -(r1 + r2); P = -(r1 * r2);
+    eq1 = 'x ' + MINUS + ' y = ' + fmtNum(D);
+    eq2 = 'xy = ' + fmtNum(P);
+    const x1 = r1 + D, x2 = r2 + D;
+    key = 'diff|' + r1 + '|' + r2;
+    ans = coordNum(x1, r1) + ', ' + coordNum(x2, r2);
+    let yEq = 'y^{2}';
+    yEq = appTerm(yEq, D, 'y');
+    yEq = appTerm(yEq, -P, '');
+    sol = [
+      T('From $' + eq1 + '$ we get $x = y' + sp(D) + '$.'),
+      T('Substitute into $' + eq2 + '$: $(y' + sp(D) + ')y = ' + fmtNum(P) + '$.'),
+      T('Expand and rearrange: $' + yEq + ' = 0$.'),
+      T('Factorise: $' + factorLinTex(r1, 'y') + factorLinTex(r2, 'y') + ' = 0$, so $y = ' + fmtNum(r1) + '$ or $y = ' + fmtNum(r2) + '$.'),
+      T('Using $x = y' + sp(D) + '$ gives the two solutions $' + coordNum(x1, r1) + '$ and $' + coordNum(x2, r2) + '$.')
+    ];
+  }
+  return { key:key, eq1:eq1, eq2:eq2, ans:ans, sol:sol };
+}
+
+function buildProductSumQuestion(){
+  const types = ['sum','diff','sum'];
+  const parts = [], used = new Set();
+  const labels = ['(i)','(ii)','(iii)'];
+  let guard = 0;
+  while (parts.length < 3 && guard++ < 80){
+    const p = makeProductSumPairPart(pick(types));
+    if (used.has(p.key)) continue;
+    used.add(p.key); parts.push(p);
+  }
+  const blocks = [T('Solve the following simultaneous equations:')];
+  const answers = [], solution = [];
+  parts.forEach(function(p, i){
+    const lab = labels[i];
+    blocks.push(T(lab + '  $' + p.eq1 + '$,   $' + p.eq2 + '$'));
+    answers.push({ text: lab + '  ' + p.ans });
+    p.sol.forEach(function(b, j){
+      solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+    });
+  });
+  return Q('sps|' + parts.map(function(p){ return p.key; }).join('~'),
+    blocks, answers, solution);
+}
+
+const tSimultaneousProductSum = {
+  id:'simultaneous-product-sum', strand:'G5', level:1, difficulty:1,
+  gen(){ return buildProductSumQuestion(); }
+};
+
+/* ------------------------------------------------------------
+   4. Sum and product: forming and solving a quadratic
+   ------------------------------------------------------------ */
+const tSumProductBasic = {
+  id:'sum-product-basic', strand:'G5', level:1, difficulty:2,
+  gen(){
+    let u, v, S, P;
+    let guard = 0;
+    do {
+      u = ri(1, 9); v = ri(1, 9); guard++;
+    } while (guard < 100 && (u === v || u + v > 15));
+    if (u > v){ const tmp = u; u = v; v = tmp; }
+    S = u + v; P = u * v;
+    const qtex = quadTex(1, -S, P);
+    const sumSq = u * u + v * v;
+    return Q('spb|' + u + '|' + v,
+      [ T('The sum of two numbers is $' + S + '$ and their product is $' + P + '$.'),
+        T('(a) Show that this information can be written as a quadratic equation.'),
+        T('(b) Find the two numbers.'),
+        T('(c) Find the sum of their squares.') ],
+      [ { text:'(a) $' + qtex + ' = 0$' },
+        { text:'(b) $' + u + '$ and $' + v + '$' },
+        { text:'(c) $' + sumSq + '$' } ],
+      [ T('(a) Let the numbers be $x$ and $' + S + ' ' + MINUS + ' x$. Their product is $' + P + '$:'),
+        T('$x(' + S + ' ' + MINUS + ' x) = ' + P + '$.'),
+        T('Expand: $' + S + 'x ' + MINUS + ' x^{2} = ' + P + '$. Rearrange: $' + qtex + ' = 0$.'),
+        T('(b) Factorise: $' + quadFactoredTex(1, u, v) + ' = 0$, so $x = ' + u + '$ or $x = ' + v + '$.'),
+        T('The other number is $' + S + ' ' + MINUS + ' x$, giving $' + v + '$ and $' + u + '$ respectively. The two numbers are $' + u + '$ and $' + v + '$.'),
+        T('(c) The sum of their squares is $' + u + '^{2} + ' + v + '^{2} = ' + (u*u) + ' + ' + (v*v) + ' = ' + sumSq + '$.') ] );
+  }
+};
+
+/* ------------------------------------------------------------
+   5. Graph reading: intersections of a curve and a line
+   ------------------------------------------------------------ */
+const tGraphLineQuadraticRead = {
+  id:'graph-line-quadratic-read', strand:'G5', level:1, difficulty:1,
+  gen(){
+    const part = makeQuadLinePart({ aVals:[1], mAbs:[1,2], rlo:-3, rhi:4, form:'y' });
+    const spec = quadLineSpec(part, false);
+    const solSpec = quadLineSpec(part, true);
+    const sol = [
+      T('Read the points where the blue curve and the red line cross.'),
+      T('From the graph, the points of intersection are $' + coordNum(part.p, part.yp) + '$ and $' + coordNum(part.q, part.yq) + '$.'),
+      T('Algebraically, setting the equations equal gives $' + quadTex(part.a, part.b - part.m, part.c - part.d) + ' = 0$, which factorises as $' + quadFactoredTex(1, part.p, part.q) + ' = 0$. This confirms the two $x$-coordinates $' + fmtNum(part.p) + '$ and $' + fmtNum(part.q) + '$.'),
+      { type:'graph', spec:solSpec }
+    ];
+    return Q('glq|' + part.key,
+      [ T('The diagram shows the curve $y = ' + quadTex(part.a, part.b, part.c) + '$ and the straight line $y = ' + linTex(part.m, part.d) + '$.'),
+        T('Find the coordinates of the points of intersection of the curve and the line.'),
+        { type:'graph', spec:spec } ],
+      [ { text: coordNum(part.p, part.yp) + ' and ' + coordNum(part.q, part.yq) } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   6. Graph reading: quadratic intercepts and turning point
+   ------------------------------------------------------------ */
+const tGraphQuadraticSolutions = {
+  id:'graph-quadratic-solutions', strand:'G5', level:1, difficulty:1,
+  gen(){
+    let p, q, guard = 0;
+    do {
+      p = ri(-4, 3); q = ri(-4, 4); guard++;
+    } while (guard < 200 && (p >= q || (q - p) > 4 || p + q === 0 || ((p + q) % 2 !== 0) || q === 0 || p === 0));
+    if (p > q){ const tmp = p; p = q; q = tmp; }
+    const b = -(p + q), c = p * q;
+    const h = (p + q) / 2, v = (h - p) * (h - q);
+    const xmin = Math.min(0, p) - 2, xmax = Math.max(0, q) + 2;
+    const ymin = Math.min(0, v) - 2.2, ymax = Math.max(0, c, 4) + 2.2;
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:function(x){ return x*x + b*x + c; }, color:CURVE_BLUE }]
+    };
+    return Q('gqs|' + p + '|' + q,
+      [ T('The diagram shows the graph of $y = f(x)$.'),
+        T('(a) Write down the coordinates of the two $x$-intercepts.'),
+        T('(b) Write down the coordinates of the $y$-intercept.'),
+        T('(c) Write down the coordinates of the turning point.'),
+        { type:'graph', spec:spec } ],
+      [ { text:'(a) $' + coordNum(p, 0) + '$ and $' + coordNum(q, 0) + '$' },
+        { text:'(b) $' + coordNum(0, c) + '$' },
+        { text:'(c) $' + coordNum(h, v) + '$' } ],
+      [ T('(a) The graph crosses the $x$-axis at $x = ' + p + '$ and $x = ' + q + '$, so the intercepts are $' + coordNum(p, 0) + '$ and $' + coordNum(q, 0) + '$.'),
+        T('These are the roots of $f(x) = ' + quadTex(1, b, c) + ' = ' + quadFactoredTex(1, p, q) + '$.'),
+        T('(b) The $y$-intercept is where $x = 0$: $f(0) = ' + c + '$, giving $' + coordNum(0, c) + '$.'),
+        T('(c) The line of symmetry is halfway between the roots: $x = \\frac{' + fmtNum(p + q) + '}{2} = ' + h + '$.'),
+        T('Substituting $x = ' + h + '$ gives $y = (' + fmtNum(h - p) + ')(' + fmtNum(h - q) + ') = ' + v + '$, so the turning point is $' + coordNum(h, v) + '$.') ] );
+  }
+};
+
+/* ------------------------------------------------------------
+   7. Simultaneous equations: xy and a quadratic in y
+   ------------------------------------------------------------ */
+function makeXYLinearQuadPart(){
+  let A, B, k, c, y1, y2, x1, x2, alpha, E, guard = 0;
+  while (guard++ < 800){
+    A = pick([1,2,3,-1,-2,3]);
+    B = pick([1,-1,2,-2,3]);
+    k = pick([1,-1,2,-2]);
+    do { y1 = nz(-4, 4); y2 = nz(-4, 4); } while (y1 === y2);
+    alpha = B - A * k;
+    if (alpha === 0) continue;
+    const num = -alpha * (y1 + y2);
+    if (num % A !== 0) continue;
+    c = num / A;
+    E = alpha * y1 * y2;
+    if (Math.abs(c) > 7 || Math.abs(E) > 20 || Math.abs(alpha) > 12) continue;
+    x1 = c - k * y1; x2 = c - k * y2;
+    if (Math.abs(x1) > 8 || Math.abs(x2) > 8) continue;
+    break;
+  }
+  const linEq = linearXKYEq(k, c);
+  const quadEq = xyQuadEquation(A, B, E);
+  const ans = coordNum(x1, y1) + ' and ' + coordNum(x2, y2);
+  const sol = [
+    T('From $' + linEq + '$, make $x$ the subject: $x = ' + linTex(-k, c, 'y') + '$.'),
+    T('Substitute into $' + quadEq + '$:'),
+    T('$' + xyQuadExpr(A, B, E) + ' = 0$ becomes $' + quadTex(alpha, A * c, E, 'y') + ' = 0$.'),
+    T('Factorise: $' + (alpha === 1 ? '' : fmtNum(alpha)) + factorLinTex(y1, 'y') + factorLinTex(y2, 'y') + ' = 0$.'),
+    T('So $y = ' + fmtNum(y1) + '$ or $y = ' + fmtNum(y2) + '$.'),
+    T('When $y = ' + fmtNum(y1) + '$, $x = ' + linTex(-k, c, 'y').replace(/y/g, '(' + fmtNum(y1) + ')') + ' = ' + fmtNum(x1) + '$, giving $' + coordNum(x1, y1) + '$.'),
+    T('When $y = ' + fmtNum(y2) + '$, $x = ' + fmtNum(x2) + '$, giving $' + coordNum(x2, y2) + '$.')
+  ];
+  return { key:[A,B,k,c,y1,y2].join(','), eq1:linEq, eq2:quadEq, ans:ans, sol:sol };
+}
+
+const tSimultaneousXYQuadratic = {
+  id:'simultaneous-xy-quadratic', strand:'G5', level:2, difficulty:2,
+  gen(){
+    const parts = [], used = new Set(), labels = ['(i)','(ii)','(iii)'];
+    let guard = 0;
+    while (parts.length < 3 && guard++ < 80){
+      const p = makeXYLinearQuadPart();
+      if (used.has(p.key)) continue;
+      used.add(p.key); parts.push(p);
+    }
+    const blocks = [T('Solve the following simultaneous equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.eq1 + '$,   $' + p.eq2 + '$'));
+      answers.push({ text: lab + '  ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('sxy|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   8. Reciprocal and line through the origin (including surds)
+   ------------------------------------------------------------ */
+const RECIP_SIMPLE_ITEMS = [
+  { k:1,  m:2, q:'\\frac{1}{2}', x:'\\frac{1}{\\sqrt{2}}', y:'\\sqrt{2}' },
+  { k:8,  m:2, q:'4',            x:'2',                  y:'4' },
+  { k:18, m:2, q:'9',            x:'3',                  y:'6' },
+  { k:4,  m:1, q:'4',            x:'2',                  y:'2' },
+  { k:9,  m:1, q:'9',            x:'3',                  y:'3' },
+  { k:16, m:1, q:'16',           x:'4',                  y:'4' },
+  { k:1,  m:4, q:'\\frac{1}{4}', x:'\\frac{1}{2}',       y:'2' },
+  { k:2,  m:8, q:'\\frac{1}{4}', x:'\\frac{1}{2}',       y:'4' },
+  { k:1,  m:3, q:'\\frac{1}{3}', x:'\\frac{1}{\\sqrt{3}}', y:'\\sqrt{3}' },
+  { k:3,  m:1, q:'3',            x:'\\sqrt{3}',          y:'\\sqrt{3}' },
+  { k:12, m:1, q:'12',           x:'2\\sqrt{3}',         y:'2\\sqrt{3}' },
+  { k:2,  m:1, q:'2',            x:'\\sqrt{2}',          y:'\\sqrt{2}' },
+  { k:4,  m:2, q:'2',            x:'\\sqrt{2}',          y:'2\\sqrt{2}' },
+  { k:2,  m:4, q:'\\frac{1}{2}', x:'\\frac{1}{\\sqrt{2}}', y:'2\\sqrt{2}' },
+  { k:3,  m:9, q:'\\frac{1}{3}', x:'\\frac{1}{\\sqrt{3}}', y:'3\\sqrt{3}' },
+  { k:8,  m:8, q:'1',            x:'1',                  y:'8' }
+];
+
+const tReciprocalSimple = {
+  id:'reciprocal-simple', strand:'G5', level:2, difficulty:1,
+  gen(){
+    const items = shuffle(RECIP_SIMPLE_ITEMS.slice()).slice(0, 3);
+    const blocks = [T('Find the coordinates of the points of intersection of:')];
+    const answers = [], solution = [];
+    const labels = ['(i)','(ii)','(iii)'];
+    items.forEach(function(it, i){
+      const lab = labels[i];
+      const curve = 'y = ' + overXTex(it.k);
+      const line = 'y = ' + (it.m === 1 ? 'x' : fmtNum(it.m) + 'x');
+      const negX = MINUS + it.x;
+      const negY = MINUS + it.y;
+      blocks.push(T(lab + '  $' + curve + '$  and  $' + line + '$'));
+      answers.push({ text: lab + '  $' + coordTex(it.x, it.y) + '$ and $' + coordTex(negX, negY) + '$' });
+      solution.push(T(lab + ' Set $' + overXTex(it.k) + ' = ' + (it.m === 1 ? 'x' : fmtNum(it.m) + 'x') + '$ and multiply by $x$ ($x \\ne 0$):'));
+      solution.push(T('$' + it.k + ' = ' + (it.m === 1 ? '' : fmtNum(it.m)) + 'x^{2}$, so $x^{2} = ' + it.q + '$.'));
+      solution.push(T('Hence $x = \\pm ' + it.x + '$ (both signs are allowed).'));
+      solution.push(T('Substituting into $y = ' + (it.m === 1 ? 'x' : fmtNum(it.m) + 'x') + '$ gives $y = \\pm ' + it.y + '$.'));
+      solution.push(T('The two points of intersection are $' + coordTex(it.x, it.y) + '$ and $' + coordTex(negX, negY) + '$.'));
+    });
+    return Q('rsx|' + items.map(function(it){ return it.k + ':' + it.m; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   9. Rectangle: perimeter and area leading to a quadratic
+   ------------------------------------------------------------ */
+const PYTH_TRIPLES = [[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]];
+
+const tRectanglePerimeterArea = {
+  id:'rectangle-perimeter-area', strand:'G5', level:2, difficulty:2,
+  gen(){
+    const tr = pick(PYTH_TRIPLES);
+    let a = tr[0], b = tr[1], diag = tr[2];
+    if (rng() < 0.5){ const tmp = a; a = b; b = tmp; }
+    const P = 2 * (a + b), A = a * b, S = P / 2;
+    const qtex = quadTex(1, -S, A);
+    return Q('rpa|' + a + '|' + b,
+      [ T('A rectangle has perimeter $' + P + '$ cm and area $' + A + '$ cm².'),
+        T('(a) Show that the length $x$ cm of one side satisfies $' + qtex + ' = 0$.'),
+        T('(b) Find the dimensions of the rectangle.'),
+        T('(c) Find the length of a diagonal of the rectangle.') ],
+      [ { text:'(a) $' + qtex + ' = 0$' },
+        { text:'(b) $' + a + '$ cm by $' + b + '$ cm' },
+        { text:'(c) $' + diag + '$ cm' } ],
+      [ T('(a) Let the sides be $x$ cm and $y$ cm. The perimeter gives $2(x + y) = ' + P + '$, so $x + y = ' + S + '$, i.e. $y = ' + S + ' ' + MINUS + ' x$.'),
+        T('The area gives $xy = ' + A + '$, so $x(' + S + ' ' + MINUS + ' x) = ' + A + '$.'),
+        T('Expand and rearrange: $' + quadTex(1, -S, A) + ' = 0$.'),
+        T('(b) Factorise: $' + quadFactoredTex(1, a, b) + ' = 0$, so $x = ' + a + '$ or $x = ' + b + '$.'),
+        T('The other side is $' + S + ' ' + MINUS + ' x$, so the dimensions are $' + a + '$ cm by $' + b + '$ cm.'),
+        T('(c) The diagonal is the hypotenuse of a right triangle with legs $' + a + '$ cm and $' + b + '$ cm:'),
+        T('$d = \\sqrt{' + a + '^{2} + ' + b + '^{2}} = \\sqrt{' + (a*a + b*b) + '} = ' + diag + '$ cm.') ] );
+  }
+};
+
+/* ------------------------------------------------------------
+   10. Exponential simultaneous equations: sum and difference
+   ------------------------------------------------------------ */
+const EXP_SUM_DIFF_ITEMS = [
+  { a:3, b:2, x:2 },
+  { a:5, b:2, x:2 },
+  { a:4, b:3, x:2 },
+  { a:5, b:3, x:2 },
+  { a:3, b:2, x:3 },
+  { a:4, b:2, x:2 },
+  { a:5, b:4, x:2 },
+  { a:6, b:2, x:2 }
+];
+
+const tExponentialSumDiff = {
+  id:'exponential-sum-diff', strand:'G5', level:2, difficulty:2,
+  gen(){
+    const items = shuffle(EXP_SUM_DIFF_ITEMS.slice()).slice(0, 2);
+    const blocks = [T('Solve simultaneously:')];
+    const answers = [], solution = [];
+    const labels = ['(i)','(ii)'];
+    items.forEach(function(it, i){
+      const lab = labels[i];
+      const A = Math.pow(it.a, it.x), B = Math.pow(it.b, it.x);
+      const M = A + B, N = A - B;
+      blocks.push(T(lab + '  $' + it.a + '^{x} + ' + it.b + '^{x} = ' + M + '$     $' + it.a + '^{x} ' + MINUS + ' ' + it.b + '^{x} = ' + N + '$'));
+      answers.push({ text: lab + ' $x = ' + it.x + '$' });
+      const S = (M + N) / 2, D = (M - N) / 2;
+      solution.push(T(lab + ' Let $A = ' + it.a + '^{x}$ and $B = ' + it.b + '^{x}$. The equations are $A + B = ' + M + '$ and $A ' + MINUS + ' B = ' + N + '$.'));
+      solution.push(T('Add: $2A = ' + M + ' + ' + N + ' = ' + (M + N) + '$, so $A = ' + S + '$.'));
+      solution.push(T('Subtract: $2B = ' + M + ' ' + MINUS + ' ' + N + ' = ' + (M - N) + '$, so $B = ' + D + '$.'));
+      solution.push(T('Thus $' + it.a + '^{x} = ' + S + ' = ' + it.a + '^{' + it.x + '}$ and $' + it.b + '^{x} = ' + D + ' = ' + it.b + '^{' + it.x + '}$.'));
+      solution.push(T('Equating exponents gives $x = ' + it.x + '$. Check: $' + A + ' + ' + B + ' = ' + M + '$ and $' + A + ' ' + MINUS + ' ' + B + ' = ' + N + '$.'));
+    });
+    return Q('exd|' + items.map(function(it){ return it.a + ':' + it.b + ':' + it.x; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   11. Graphs of cubics: number of solutions of f(x) = k
+   ------------------------------------------------------------ */
+const tGraphCubicSolutions = {
+  id:'graph-cubic-solutions', strand:'G5', level:2, difficulty:2,
+  gen(){
+    const a = pick([1, -1]);
+    const r = ri(-3, 1), s = r + 3;
+    const c = ri(-2, 2);
+    const lower = a === 1 ? c : c - 4;
+    const upper = a === 1 ? c + 4 : c;
+    const candidates = [lower - 1, lower, lower + 1, lower + 2, upper - 1, upper, upper + 1];
+    const chosen = [];
+    let guard = 0;
+    while (chosen.length < 3 && guard++ < 120){
+      const k = pick(candidates);
+      if (chosen.indexOf(k) !== -1) continue;
+      chosen.push(k);
+      const counts = new Set(chosen.map(function(v){
+        if (v < lower || v > upper) return 1;
+        if (v === lower || v === upper) return 2;
+        return 3;
+      }));
+      if (chosen.length === 3 && counts.size < 2){ chosen.pop(); }
+    }
+    const fnCurve = function(x){ return a * (x - r) * (x - s) * (x - s) + c; };
+    const ys = [c, upper, lower, 0];
+    const xmin = Math.min(r, s) - 1.8, xmax = Math.max(r, s) + 1.8;
+    let ymin = Math.min.apply(null, ys) - 2, ymax = Math.max.apply(null, ys) + 2;
+    if (ymax - ymin < 7){ const mid = (ymin + ymax) / 2; ymin = mid - 3.5; ymax = mid + 3.5; }
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:fnCurve, color:CURVE_BLUE }]
+    };
+    const solSpec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:fnCurve, color:CURVE_BLUE }],
+      segments: chosen.map(function(k){ return { x1:xmin, x2:xmax, y1:k, y2:k, color:[100,116,139], w:0.9, dash:true }; })
+    };
+    const fact = cubicRepeatedTex(a, r, s, c);
+    const blocks2 = [
+      T('The diagram shows the graph of $y = f(x)$, where $f(x) = ' + fact + '$.'),
+      { type:'graph', spec:spec },
+      T('By considering horizontal lines $y = k$, state the number of distinct real solutions of:')
+    ];
+    const answers = [], solution = [];
+    const labels = ['(i)','(ii)','(iii)'];
+    chosen.forEach(function(k, i){
+      const lab = labels[i];
+      blocks2.push(T(lab + ' $f(x) = ' + fmtNum(k) + '$'));
+      let count;
+      if (k < lower || k > upper) count = 1;
+      else if (k === lower || k === upper) count = 2;
+      else count = 3;
+      answers.push({ text: lab + ' $' + count + '$' });
+      let why;
+      if (count === 1) why = 'the horizontal line $y = ' + fmtNum(k) + '$ lies beyond both turning levels, so it crosses the cubic exactly once';
+      else if (count === 2) why = 'the line $y = ' + fmtNum(k) + '$ touches the curve at a turning point and also crosses it once, giving two distinct solutions';
+      else why = 'the line $y = ' + fmtNum(k) + '$ lies strictly between the two turning levels, so it crosses the cubic three times';
+      solution.push(T(lab + ' For $k = ' + fmtNum(k) + '$, ' + why + '; hence there ' + (count === 1 ? 'is 1 distinct real solution.' : 'are ' + count + ' distinct real solutions.')));
+    });
+    solution.push(T('The turning levels are $y = ' + fmtNum(lower) + '$ and $y = ' + fmtNum(upper) + '$. A horizontal line below the lower level or above the upper level meets the curve once; at either turning level it meets the curve twice; strictly between them it meets the curve three times.'));
+    solution.push({ type:'graph', spec:solSpec });
+    return Q('gcs|' + [a,r,s,c].join(',') + '|' + chosen.join(','),
+      blocks2, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   12. Graph method: finding a straight line to draw
+   ------------------------------------------------------------ */
+const tGraphSolveByLine = {
+  id:'graph-solve-by-line', strand:'G5', level:2, difficulty:2,
+  gen(){
+    let p, q, b, c, m, d, guard = 0;
+    do {
+      p = nz(-4, 4); q = nz(-4, 4);
+      if (p > q){ const tmp = p; p = q; q = tmp; }
+      b = ri(-4, 4); c = ri(-6, 6);
+      m = b + p + q;
+      d = c - p * q;
+      guard++;
+    } while (guard < 600 && (p === q || m === 0 || Math.abs(d) > 10 || Math.abs(m) > 7 || Math.abs(c) > 8));
+    const targetP = -(p + q), targetQ = p * q;
+    const target = quadTex(1, targetP, targetQ);
+    const lineEq = 'y = ' + linTex(m, d);
+    const xmin = Math.min(0, p, q) - 1.8, xmax = Math.max(0, p, q) + 1.8;
+    const h = (p + q) / 2, v = (h - p) * (h - q) - 0; // vertex of x^2 + bx + c is at -b/2
+    const xv = -b / 2, yv = xv*xv + b*xv + c;
+    const ys = [0, c, yv];
+    let ymin = Math.min.apply(null, ys) - 2, ymax = Math.max.apply(null, ys) + 2;
+    if (ymax - ymin < 6){ const mid = (ymin + ymax) / 2; ymin = mid - 3; ymax = mid + 3; }
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:function(x){ return x*x + b*x + c; }, color:CURVE_BLUE }]
+    };
+    const fTex = quadTex(1, b, c);
+    const sol = [
+      T('(a) We want to solve $' + target + ' = 0$.'),
+      T('Notice that $' + target + ' = f(x) ' + MINUS + ' (' + linTex(m, d) + ')$, because subtracting $' + linTex(m, d) + '$ from $' + fTex + '$ gives $' + target + '$.'),
+      T('So the equation becomes $f(x) ' + MINUS + ' (' + linTex(m, d) + ') = 0$, i.e. $f(x) = ' + linTex(m, d) + '$.'),
+      T('Therefore draw the straight line $' + lineEq + '$.'),
+      T('(b) The intersections satisfy $' + factorLinTex(p) + factorLinTex(q) + ' = 0$, so the $x$-coordinates are $x = ' + fmtNum(p) + '$ and $x = ' + fmtNum(q) + '$.')
+    ];
+    return Q('gsl|' + [p,q,b,c].join(','),
+      [ T('The diagram shows the graph of $y = f(x)$, where $f(x) = ' + quadTex(1, b, c) + '$.'),
+        { type:'graph', spec:spec },
+        T('(a) Find the equation of the straight line that should be drawn on the diagram to solve $' + target + ' = 0$.'),
+        T('(b) Hence write down the $x$-coordinates of the points where this line meets the graph.') ],
+      [ { text:'(a) $' + lineEq + '$' },
+        { text:'(b) $x = ' + fmtNum(p) + '$ or $x = ' + fmtNum(q) + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   13. Reciprocal and a general straight line (with graph)
+   ------------------------------------------------------------ */
+const tReciprocalLine = {
+  id:'reciprocal-line', strand:'G5', level:2, difficulty:2,
+  gen(){
+    let p, q, t, k, m, d, guard = 0;
+    do {
+      p = nz(-4, 4); q = nz(-4, 4); t = pick([1, -1]); guard++;
+      if (p > q){ const tmp = p; p = q; q = tmp; }
+      k = t * p * q;
+      m = -t;
+      d = t * (p + q);
+    } while (guard < 400 && (p === q || p + q === 0 || Math.abs(k) > 24 || Math.abs(d) > 9 || p === 0 || q === 0));
+    const yp = t * q, yq = t * p;
+    const curve = 'y = ' + overXTex(k);
+    const line = 'y = ' + linTex(m, d);
+    const xmin = Math.min(-4, p - 1, q - 1), xmax = Math.max(4, p + 1, q + 1);
+    const lineY = function(x){ return m * x + d; };
+    const ys = [0, yp, yq, lineY(xmin), lineY(xmax), 4, -4];
+    let ymin = Math.min.apply(null, ys) - 1.5, ymax = Math.max.apply(null, ys) + 1.5;
+    if (ymax - ymin > 26){ ymin = Math.min(-8, Math.min(yp, yq) - 2); ymax = Math.max(8, Math.max(yp, yq) + 2); }
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[
+        { fn:function(x){ return k / x; }, from:xmin, to:-0.03, color:CURVE_BLUE },
+        { fn:function(x){ return k / x; }, from:0.03, to:xmax, color:CURVE_BLUE }
+      ],
+      lines:[{ m:m, b:d, color:LINE_RED }]
+    };
+    const solSpec = Object.assign({}, spec, {
+      points:[
+        { x:p, y:yp, label:coordNum(p, yp), dx:(p <= 0 ? 6 : -36), dy:-5, color:CURVE_BLUE },
+        { x:q, y:yq, label:coordNum(q, yq), dx:(q <= 0 ? 6 : -36), dy:-5, color:CURVE_BLUE }
+      ]
+    });
+    const sol = [
+      T('Set the two expressions for $y$ equal: $' + overXTex(k) + ' = ' + linTex(m, d) + '$.'),
+      T('Multiply by $x$ (noting $x \\ne 0$): $' + k + ' = ' + quadTex(m, d, 0) + '$.'),
+      T('Rearrange: $' + quadTex(m, d, -k) + ' = 0$.'),
+      T('Factorise: $' + (m === 1 ? '' : (m === -1 ? MINUS : fmtNum(m))) + factorLinTex(p) + factorLinTex(q) + ' = 0$.'),
+      T('So $x = ' + fmtNum(p) + '$ or $x = ' + fmtNum(q) + '$.'),
+      T('Substitute into $' + curve + '$: when $x = ' + fmtNum(p) + '$, $y = ' + fmtNum(yp) + '$; when $x = ' + fmtNum(q) + '$, $y = ' + fmtNum(yq) + '$.'),
+      T('The points of intersection are $' + coordNum(p, yp) + '$ and $' + coordNum(q, yq) + '$.'),
+      { type:'graph', spec:solSpec }
+    ];
+    return Q('rl|' + [p,q,t].join(','),
+      [ T('The diagram shows the curve $' + curve + '$ and the straight line $' + line + '$.'),
+        T('Find the coordinates of the points of intersection of the curve and the line.'),
+        { type:'graph', spec:spec } ],
+      [ { text: coordNum(p, yp) + ' and ' + coordNum(q, yq) } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   14. Tangency: finding the unknown intercept using the discriminant
+   ------------------------------------------------------------ */
+const tTangentDiscriminantBasic = {
+  id:'tangent-discriminant-basic', strand:'G5', level:2, difficulty:2,
+  gen(){
+    const parts = [], used = new Set(), labels = ['(i)','(ii)','(iii)'];
+    let guard = 0;
+    while (parts.length < 3 && guard++ < 180){
+      const p = ri(-4, 4), m = ri(-4, 4);
+      if ((p - m) % 2 !== 0 || p === m) continue;
+      const q = ri(-4, 5);
+      const k = q - (p - m) * (p - m) / 4;
+      if (Math.abs(k) > 9) continue;
+      const key = p + '|' + m + '|' + q;
+      if (used.has(key)) continue;
+      used.add(key); parts.push({ p:p, m:m, q:q, k:k, key:key });
+    }
+    const blocks = [], answers = [], solution = [];
+    parts.forEach(function(pt, i){
+      const lab = labels[i];
+      const line = lineWithK(pt.m);
+      blocks.push(T(lab + ' The line $' + line + '$ is a tangent to the curve $y = ' + quadTex(1, pt.p, pt.q) + '$. Find the value of $k$.'));
+      answers.push({ text: lab + ' $k = ' + fmtNum(pt.k) + '$' });
+      const diff = pt.p - pt.m;
+      const xt = -diff / 2;
+      const yt = pt.m * xt + pt.k;
+      solution.push(T(lab + ' Substitute $' + line + '$ into the curve:'));
+      solution.push(T('$' + quadTex(1, pt.p, pt.q) + ' = ' + (pt.m === 0 ? 'k' : linTex(pt.m, 0) + ' + k') + '$, so $' + quadTex(1, diff, pt.q) + ' ' + MINUS + ' k = 0$.' ));
+      solution.push(T('A tangent has a repeated root, so the discriminant is zero: $' + fmtNum(diff) + '^{2} ' + MINUS + ' 4(1)(' + fmtNum(pt.q) + ' ' + MINUS + ' k) = 0$.'));
+      solution.push(T('$' + fmtNum(diff*diff) + ' ' + MINUS + ' 4(' + fmtNum(pt.q) + ' ' + MINUS + ' k) = 0$.'));
+      solution.push(T('Expanding: $' + fmtNum(diff*diff - 4*pt.q) + ' + 4k = 0$, so $k = ' + fmtNum(pt.k) + '$.'));
+      solution.push(T('Check: the point of contact has $x = ' + fmtNum(xt) + '$ and $y = ' + fmtNum(yt) + '$.'));
+    });
+    return Q('tdb|' + parts.map(function(pt){ return pt.key; }).join('~'),
+      [ T('In each case, find the value of $k$ for which the line is a tangent to the curve.') ].concat(blocks),
+      answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   15. Sum and product with decimals (Q6 style)
+   ------------------------------------------------------------ */
+const tSumProductNumbers = {
+  id:'sum-product-numbers', strand:'G5', level:3, difficulty:2,
+  gen(){
+    let a, b, guard = 0;
+    do {
+      a = ri(10, 75); b = ri(10, 75);
+      guard++;
+    } while (guard < 150 && (a === b || (a + b) % 2 === 1 && rng() < 0.5));
+    if (a > b){ const tmp = a; a = b; b = tmp; }
+    const u = a / 10, v = b / 10;
+    const S = (a + b) / 10, P = (a * b) / 100;
+    const qtex = quadTex(1, -S, P);
+    const sumSq = Math.round((u*u + v*v) * 100) / 100;
+    return Q('spn|' + a + '|' + b,
+      [ T('The sum of two numbers is $' + decStr(S) + '$ and their product is $' + decStr(P) + '$.'),
+        T('(a) Show that this information can be written as a quadratic equation.'),
+        T('(b) What are the two numbers?'),
+        T('(c) Find the sum of their squares.') ],
+      [ { text:'(a) $' + qtex + ' = 0$' },
+        { text:'(b) $' + decStr(u) + '$ and $' + decStr(v) + '$' },
+        { text:'(c) $' + decStr(sumSq) + '$' } ],
+      [ T('(a) Let the numbers be $x$ and $' + decStr(S) + ' ' + MINUS + ' x$. Their product is $' + decStr(P) + '$:'),
+        T('$x(' + decStr(S) + ' ' + MINUS + ' x) = ' + decStr(P) + '$.'),
+        T('Expand: $' + decStr(S) + 'x ' + MINUS + ' x^{2} = ' + decStr(P) + '$. Rearranging gives $' + qtex + ' = 0$.'),
+        T('(b) Factorise: $' + factorLinTex(u) + factorLinTex(v) + ' = 0$, so $x = ' + decStr(u) + '$ or $x = ' + decStr(v) + '$.'),
+        T('Check: $' + decStr(u) + ' + ' + decStr(v) + ' = ' + decStr(S) + '$ and $' + decStr(u) + ' \\times ' + decStr(v) + ' = ' + decStr(P) + '$.'),
+        T('The two numbers are $' + decStr(u) + '$ and $' + decStr(v) + '$.'),
+        T('(c) The sum of their squares is $' + decStr(u) + '^{2} + ' + decStr(v) + '^{2} = ' + decStr(sumSq) + '$.') ] );
+  }
+};
+
+/* ------------------------------------------------------------
+   16. Exponential and quadratic substitution (Q5 style)
+   ------------------------------------------------------------ */
+const EXP_POWER_SUB_ITEMS = [
+  { b:2, x:2, r:4, term:'4^{x}', op:'+', C:20 },
+  { b:2, x:3, r:8, term:'4^{x}', op:'+', C:72 },
+  { b:2, x:2, r:4, term:'4^{x}', op:'-', C:12 },
+  { b:2, x:3, r:8, term:'4^{x}', op:'-', C:56 },
+  { b:3, x:2, r:9, term:'9^{x}', op:'+', C:90 },
+  { b:3, x:2, r:9, term:'9^{x}', op:'-', C:72 },
+  { b:2, x:4, r:16, term:'4^{x}', op:'+', C:272 }
+];
+
+const tExponentialPowerSub = {
+  id:'exponential-power-sub', strand:'G5', level:3, difficulty:2,
+  gen(){
+    const items = shuffle(EXP_POWER_SUB_ITEMS.slice()).slice(0, 2);
+    const blocks = [T('Solve simultaneously:')];
+    const answers = [], solution = [];
+    const labels = ['(i)','(ii)'];
+    items.forEach(function(it, i){
+      const lab = labels[i];
+      const first = 'y = ' + it.b + '^{x}';
+      const second = it.term + ' ' + (it.op === '+' ? '+' : MINUS) + ' y = ' + it.C;
+      blocks.push(T(lab + '  $' + first + '$     $' + second + '$'));
+      answers.push({ text: lab + ' $x = ' + it.x + '$, $y = ' + it.r + '$' });
+      const other = it.op === '+'
+        ? 'y^{2} + y ' + MINUS + ' ' + it.C + ' = 0'
+        : 'y^{2} ' + MINUS + ' y ' + MINUS + ' ' + it.C + ' = 0';
+      const otherRoot = it.op === '+' ? -(it.r + 1) : (1 - it.r);
+      const signOther = otherRoot < 0 ? MINUS + ' ' + Math.abs(otherRoot) : '+ ' + otherRoot;
+      const lin = '(y ' + MINUS + ' ' + it.r + ')(y + ' + Math.abs(otherRoot) + ') = 0';
+      solution.push(T(lab + ' Since $' + it.b + '^{x} > 0$, write $y = ' + it.b + '^{x}$. Then $' + it.term + ' = (' + it.b + '^{x})^{2} = y^{2}$.'));
+      solution.push(T('Substitute into the second equation: $' + other + '$.'));
+      solution.push(T('Factorise: $' + lin + '$.'));
+      solution.push(T('The roots are $y = ' + fmtNum(it.r) + '$ and $y = ' + fmtNum(otherRoot) + '$; reject $y = ' + fmtNum(otherRoot) + '$ because $y = ' + it.b + '^{x} > 0$.'));
+      solution.push(T('So $' + it.b + '^{x} = ' + it.r + ' = ' + it.b + '^{' + it.x + '}$, giving $x = ' + it.x + '$. Hence $x = ' + it.x + '$, $y = ' + it.r + '$.') );
+    });
+    return Q('eps|' + items.map(function(it){ return it.b + ':' + it.x + ':' + it.op; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   17. Circle and product-factor equation (Q7 style)
+   ------------------------------------------------------------ */
+function makeCircleProductPart(type){
+  let eq1, solText, ansText, sol, key;
+  if (type === 'x2xy' || type === 'y2xy'){
+    const r = pick([2,3,4,5,6]);
+    const s2 = sqrt2FracTex(r);
+    if (type === 'x2xy'){
+      eq1 = 'x^{2} + xy = 0';
+      key = 'x2xy|' + r;
+      ansText = '$(0, ' + r + ')$, $(0, ' + MINUS + r + ')$, $(' + s2 + ', ' + MINUS + s2 + ')$, $(' + MINUS + s2 + ', ' + s2 + ')$';
+      sol = [
+        T('Factorise the first equation: $x^{2} + xy = x(x + y) = 0$.'),
+        T('Case 1: $x = 0$. Then $0^{2} + y^{2} = ' + (r*r) + '$, so $y = \\pm ' + r + '$. This gives $(0, ' + r + ')$ and $(0, ' + MINUS + r + ')$.'),
+        T('Case 2: $x + y = 0$, so $y = ' + MINUS + 'x$. Substitute: $x^{2} + (' + MINUS + 'x)^{2} = ' + (r*r) + '$, i.e. $2x^{2} = ' + (r*r) + '$, so $x^{2} = \\frac{' + (r*r) + '}{2}$ and $x = \\pm ' + s2 + '$.'),
+        T('Then $y = \\mp ' + s2 + '$, giving the other two points.'),
+        T('The four solutions are $(0, ' + r + ')$, $(0, ' + MINUS + r + ')$, $(' + s2 + ', ' + MINUS + s2 + ')$ and $(' + MINUS + s2 + ', ' + s2 + ')$.'),
+        T('Check that all four points satisfy both equations.')
+      ];
+    } else {
+      eq1 = 'y^{2} ' + MINUS + ' xy = 0';
+      key = 'y2xy|' + r;
+      ansText = '$(' + r + ', 0)$, $(' + MINUS + r + ', 0)$, $(' + s2 + ', ' + s2 + ')$, $(' + MINUS + s2 + ', ' + MINUS + s2 + ')$';
+      sol = [
+        T('Factorise the first equation: $y^{2} ' + MINUS + ' xy = y(y ' + MINUS + ' x) = 0$.'),
+        T('Case 1: $y = 0$. Then $x^{2} = ' + (r*r) + '$, so $x = \\pm ' + r + '$. This gives $(' + r + ', 0)$ and $(' + MINUS + r + ', 0)$.'),
+        T('Case 2: $y = x$. Substitute: $x^{2} + x^{2} = ' + (r*r) + '$, so $2x^{2} = ' + (r*r) + '$ and $x = \\pm ' + s2 + '$.'),
+        T('Then $y = \\pm ' + s2 + '$ with the same sign, giving the other two points.'),
+        T('The four solutions are $(' + r + ', 0)$, $(' + MINUS + r + ', 0)$, $(' + s2 + ', ' + s2 + ')$ and $(' + MINUS + s2 + ', ' + MINUS + s2 + ')$.'),
+        T('Check that all four points satisfy both equations.')
+      ];
+    }
+    return { key:key, eq1:eq1, r:r, ans:ansText, sol:sol };
+  }
+  const r = pick([2,3,4,5,6]);
+  const k = ri(1, r - 1);
+  const mSq = r * r - k * k;
+  const mS = sqrtSimplify(mSq);
+  const mTex = mS.tex;
+  if (type === 'xky'){
+    const signY = pick([-1, 1]);
+    const y0 = signY * k;
+    const kx = k === 1 ? 'x' : k + 'x';
+    eq1 = 'xy ' + (y0 > 0 ? MINUS : '+') + ' ' + kx + ' = 0';
+    key = 'xky|' + r + '|' + k + '|' + signY;
+    ansText = '$(0, ' + r + ')$, $(0, ' + MINUS + r + ')$, $(\\pm ' + mTex + ', ' + fmtNum(y0) + ')$';
+    sol = [
+      T('Factorise the first equation: $xy ' + (y0 > 0 ? MINUS : '+') + ' ' + kx + ' = x(y ' + (y0 > 0 ? MINUS + ' ' + k : '+ ' + k) + ') = 0$.'),
+      T('Case 1: $x = 0$. Then $x^{2} + y^{2} = ' + (r*r) + '$ gives $y = \\pm ' + r + '$, so $(0, ' + r + ')$ and $(0, ' + MINUS + r + ')$ are solutions.'),
+      T('Case 2: $y = ' + fmtNum(y0) + '$. Substitute into $x^{2} + y^{2} = ' + (r*r) + '$: $x^{2} + ' + (k*k) + ' = ' + (r*r) + '$, so $x^{2} = ' + mSq + '$.'),
+      T('Hence $x = \\pm ' + mTex + '$. This gives $(' + mTex + ', ' + fmtNum(y0) + ')$ and $(' + MINUS + mTex + ', ' + fmtNum(y0) + ')$.'),
+      T('All four points satisfy both equations.')
+    ];
+  } else {
+    const ky = k === 1 ? 'y' : k + 'y';
+    eq1 = 'xy + ' + ky + ' = 0';
+    key = 'yky|' + r + '|' + k;
+    ansText = '$(\\pm ' + r + ', 0)$, $(' + MINUS + k + ', \\pm ' + mTex + ')$';
+    sol = [
+      T('Factorise the first equation: $xy + ' + ky + ' = y(x + ' + k + ') = 0$.'),
+      T('Case 1: $y = 0$. Then $x^{2} = ' + (r*r) + '$, so $x = \\pm ' + r + '$, giving $(' + r + ', 0)$ and $(' + MINUS + r + ', 0)$.'),
+      T('Case 2: $x = ' + MINUS + k + '$. Substitute: ' + k + '^{2} + y^{2} = ' + (r*r) + ', so $y^{2} = ' + mSq + '$ and $y = \\pm ' + mTex + '$.'),
+      T('This gives the other two points.'),
+      T('All four points satisfy both equations.')
+    ];
+  }
+  return { key:key, eq1:eq1, r:r, ans:ansText, sol:sol };
+}
+
+const tCircleProductFactor = {
+  id:'circle-product-factor', strand:'G5', level:3, difficulty:3,
+  gen(){
+    const types = shuffle(['xky','yky','x2xy','y2xy','xky','yky']).slice(0, 2);
+    const parts = [], used = new Set(), labels = ['(i)','(ii)'];
+    let guard = 0;
+    while (parts.length < 2 && guard++ < 80){
+      const p = makeCircleProductPart(pick(types));
+      if (used.has(p.key)) continue;
+      used.add(p.key); parts.push(p);
+    }
+    const blocks = [T('Solve the equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.eq1 + '$,   $x^{2} + y^{2} = ' + (p.r * p.r) + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('cpf|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   18. Circle and straight line: rational intersections (with graph)
+   ------------------------------------------------------------ */
+const CIRCLE_POINTS = {
+  5: [[5,0],[0,5],[-5,0],[0,-5],[3,4],[4,3],[-3,4],[-4,3],[3,-4],[-3,-4],[4,-3],[-4,-3]],
+  10: [[10,0],[0,10],[-10,0],[0,-10],[6,8],[8,6],[-6,8],[-8,6],[6,-8],[-6,-8],[8,-6],[-8,-6]],
+  13: [[13,0],[0,13],[-13,0],[0,-13],[5,12],[12,5],[-5,12],[-12,5],[5,-12],[-5,-12],[12,-5],[-12,-5]]
+};
+
+function makeCircleLinePart(){
+  let guard = 0, r, P, Q, coeff;
+  const rs = [5, 10, 13];
+  while (guard++ < 800){
+    r = pick(rs);
+    const pts = CIRCLE_POINTS[r];
+    P = pick(pts); Q = pick(pts);
+    if (P[0] === Q[0] && P[1] === Q[1]) continue;
+    coeff = lineCoeffs(P[0], P[1], Q[0], Q[1]);
+    if (!(coeff.B === 0 || Math.abs(coeff.B) === 1)) continue;
+    if (coeff.A === 0 && coeff.B === 0) continue;
+    if (Math.abs(coeff.C) > 26) continue;
+    const midx = (P[0] + Q[0]) / 2, midy = (P[1] + Q[1]) / 2;
+    if (Math.abs(midx) < 1e-9 && Math.abs(midy) < 1e-9) continue;
+    break;
+  }
+  const lineEq = lineFromABCTex(coeff.A, coeff.B, coeff.C);
+  const r2 = r * r;
+  let m, d, lineYEq;
+  if (coeff.B !== 0){
+    if (coeff.B === 1){ m = -coeff.A; d = coeff.C; }
+    else { m = coeff.A; d = -coeff.C; }
+    lineYEq = 'y = ' + linTex(m, d);
+  } else lineYEq = '';
+  const x1 = P[0], y1 = P[1], x2 = Q[0], y2 = Q[1];
+  const sol = [];
+  if (coeff.B === 0){
+    const xv = coeff.C / coeff.A;
+    sol.push(T('The line is vertical: $x = ' + fmtNum(xv) + '$.'));
+    sol.push(T('Substitute into $x^{2} + y^{2} = ' + r2 + '$: $' + fmtNum(xv * xv) + ' + y^{2} = ' + r2 + '$, so $y^{2} = ' + (r2 - xv * xv) + '$.'));
+    sol.push(T('Thus $y = \\pm ' + Math.sqrt(r2 - xv * xv) + '$, giving the points $' + coordNum(x1, y1) + '$ and $' + coordNum(x2, y2) + '$.'));
+  } else if (coeff.A === 0){
+    const yv = coeff.C / coeff.B;
+    sol.push(T('The line is horizontal: $y = ' + fmtNum(yv) + '$.'));
+    sol.push(T('Substitute into $x^{2} + y^{2} = ' + r2 + '$: $x^{2} + ' + fmtNum(yv * yv) + ' = ' + r2 + '$, so $x^{2} = ' + (r2 - yv * yv) + '$.'));
+    sol.push(T('Thus $x = \\pm ' + Math.sqrt(r2 - yv * yv) + '$, giving the points $' + coordNum(x1, y1) + '$ and $' + coordNum(x2, y2) + '$.'));
+  } else {
+    sol.push(T('Make $y$ the subject of $' + lineEq + '$: $' + lineYEq + '$.'));
+    sol.push(T('Substitute into $x^{2} + y^{2} = ' + r2 + '$: $x^{2} + (' + linTex(m, d) + ')^{2} = ' + r2 + '$.'));
+    const q2 = 1 + m * m, q1 = 2 * m * d, q0 = d * d - r2;
+    const g = gcd(gcd(Math.abs(q2), Math.abs(q1)), Math.abs(q0)) || 1;
+    sol.push(T('Expand: $' + quadTex(q2, q1, q0) + ' = 0$.' + (g === 1 ? '' : ' Divide by $' + g + '$: $' + quadTex(q2 / g, q1 / g, q0 / g) + ' = 0$.')));
+    sol.push(T('Factorise: $' + factorLinTex(x1) + factorLinTex(x2) + ' = 0$, so $x = ' + fmtNum(x1) + '$ or $x = ' + fmtNum(x2) + '$.'));
+    sol.push(T('Substitute into $' + lineYEq + '$. For $x = ' + fmtNum(x1) + '$, $y = ' + lineSubTex(m, d, x1) + '$; for $x = ' + fmtNum(x2) + '$, $y = ' + lineSubTex(m, d, x2) + '$.'));
+    sol.push(T('The points of intersection are $' + coordNum(x1, y1) + '$ and $' + coordNum(x2, y2) + '$.'));
+  }
+  return {
+    key: [r, P.join(','), Q.join(',')].join('|'),
+    r:r, P:P, Q:Q, A:coeff.A, B:coeff.B, C:coeff.C,
+    lineEq:lineEq, ans:coordNum(x1, y1) + ' and ' + coordNum(x2, y2), sol:sol, m:m, d:d
+  };
+}
+
+function circleLineSpec(part, withPoints){
+  const r = part.r;
+  const pad = 2;
+  const xmin = -r - pad, xmax = r + pad, ymin = -r - pad, ymax = r + pad;
+  const tick = niceStep(xmax - xmin, 10);
+  const spec = {
+    w:220, h:220, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    xTick:tick, yTick:tick,
+    curves:[
+      { fn:function(x){ return Math.sqrt(Math.max(0, r*r - x*x)); }, from:-r, to:r, color:CURVE_BLUE },
+      { fn:function(x){ return -Math.sqrt(Math.max(0, r*r - x*x)); }, from:-r, to:r, color:CURVE_BLUE }
+    ],
+    lines:[ part.B === 0 ? { verticalX:part.C / part.A, color:LINE_RED } : { m:part.m, b:part.d, color:LINE_RED } ]
+  };
+  if (withPoints){
+    spec.points = [
+      { x:part.P[0], y:part.P[1], label:'A' + coordNum(part.P[0], part.P[1]), dx:6, dy:-5, color:LINE_RED },
+      { x:part.Q[0], y:part.Q[1], label:'B' + coordNum(part.Q[0], part.Q[1]), dx:-44, dy:-5, color:LINE_RED }
+    ];
+    spec.segments = [
+      { x1:0, y1:0, x2:part.P[0], y2:part.P[1], color:[100,116,139], w:1.0 },
+      { x1:0, y1:0, x2:part.Q[0], y2:part.Q[1], color:[100,116,139], w:1.0 }
+    ];
+  }
+  return spec;
+}
+
+const tCircleLineBasic = {
+  id:'circle-line-basic', strand:'G5', level:3, difficulty:2,
+  gen(){
+    const p = makeCircleLinePart();
+    const spec = circleLineSpec(p, false);
+    const solSpec = circleLineSpec(p, true);
+    const sol = p.sol.concat([{ type:'graph', spec:solSpec }]);
+    return Q('clb|' + p.key,
+      [ T('Find the coordinates of the points of intersection of the circle $x^{2} + y^{2} = ' + (p.r * p.r) + '$ and the straight line $' + p.lineEq + '$.'),
+        { type:'graph', spec:spec } ],
+      [ { text: p.ans } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   19. Intersections of two quadratic curves
+   ------------------------------------------------------------ */
+const tCurveCurveIntersections = {
+  id:'curve-curve-intersections', strand:'G5', level:3, difficulty:2,
+  gen(){
+    const parts = [], used = new Set(), labels = ['(i)','(ii)','(iii)'];
+    let guard = 0;
+    while (parts.length < 3 && guard++ < 300){
+      const A = pick([1, 2]);
+      const a1 = A === 1 ? 2 : 1, a2 = A === 1 ? 1 : -1;
+      let p = ri(-4, 4), q = ri(-4, 4);
+      if (p === q) continue;
+      if (p > q){ const tmp = p; p = q; q = tmp; }
+      const b1 = ri(-4, 4), c1 = ri(-5, 5);
+      const b2 = b1 + A * (p + q);
+      const c2 = c1 - A * p * q;
+      const yp = a1*p*p + b1*p + c1, yq = a1*q*q + b1*q + c1;
+      if (Math.abs(b2) > 9 || Math.abs(c2) > 14 || Math.abs(yp) > 14 || Math.abs(yq) > 14) continue;
+      const key = [a1,b1,c1,a2,b2,c2].join(',');
+      if (used.has(key)) continue;
+      used.add(key);
+      const fEq = 'y = ' + quadTex(a1, b1, c1);
+      const gEq = 'y = ' + quadTex(a2, b2, c2);
+      const sol = [
+        T('Set the two expressions for $y$ equal: $' + quadTex(a1, b1, c1) + ' = ' + quadTex(a2, b2, c2) + '$.'),
+        T('Bring all terms to one side: $' + quadTex(A, b1 - b2, c1 - c2) + ' = 0$.'),
+        T('Divide by $' + A + '$ and factorise: $' + factorLinTex(p) + factorLinTex(q) + ' = 0$, so $x = ' + fmtNum(p) + '$ or $x = ' + fmtNum(q) + '$.'),
+        T('Substitute into $' + fEq + '$: $y = ' + fmtNum(yp) + '$ when $x = ' + fmtNum(p) + '$, and $y = ' + fmtNum(yq) + '$ when $x = ' + fmtNum(q) + '$.'),
+        T('The points of intersection are $' + coordNum(p, yp) + '$ and $' + coordNum(q, yq) + '$.')
+      ];
+      parts.push({ key:key, fEq:fEq, gEq:gEq, ans:coordNum(p, yp) + ' and ' + coordNum(q, yq), sol:sol });
+    }
+    const blocks = [T('Solve the following simultaneous equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.fEq + '$,   $' + p.gEq + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('cci|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   20. Symmetric simultaneous equations: x + y and x^2 + y^2
+   ------------------------------------------------------------ */
+function makeSymmetricPart(mode){
+  let u, v, S, Q, D, guard = 0;
+  do {
+    u = nz(-5, 5); v = nz(-5, 5); guard++;
+  } while (guard < 100 && (u === v));
+  if (u > v){ const tmp = u; u = v; v = tmp; }
+  if (mode === 'sum'){
+    S = u + v; Q = u*u + v*v;
+    const P = u * v;
+    const sol = [
+      T('Use the identity $(x + y)^{2} = x^{2} + y^{2} + 2xy$.'),
+      T('Substitute $x + y = ' + S + '$ and $x^{2} + y^{2} = ' + Q + '$: $' + (S*S) + ' = ' + Q + ' + 2xy$, so $xy = ' + P + '$.'),
+      T('Hence $x$ and $y$ are the roots of $' + quadTex(1, -S, P, 't') + ' = 0$.'),
+      T('Factorise: $' + factorLinTex(u, 't') + factorLinTex(v, 't') + ' = 0$, so the roots are $' + fmtNum(u) + '$ and $' + fmtNum(v) + '$.'),
+      T('Since the equations are symmetric in $x$ and $y$, the solutions are $(x, y) = ' + coordNum(u, v) + '$ and $' + coordNum(v, u) + '$.')
+    ];
+    return {
+      key:'symsum|' + u + '|' + v,
+      eq1:'x + y = ' + fmtNum(S), eq2:'x^{2} + y^{2} = ' + Q,
+      ans:coordNum(u, v) + ', ' + coordNum(v, u), sol:sol
+    };
+  }
+  // difference mode
+  D = u - v; Q = u*u + v*v;
+  const x1 = u, y1 = v, x2 = -v, y2 = -u;
+  const sol = [
+    T('From $x ' + MINUS + ' y = ' + fmtNum(D) + '$ we get $x = y' + sp(D) + '$.'),
+    T('Substitute into $x^{2} + y^{2} = ' + Q + '$: $(y' + sp(D) + ')^{2} + y^{2} = ' + Q + '$.'),
+    T('Expand: $' + quadTex(2, 2*D, D*D - Q, 'y') + ' = 0$.'),
+    T('Divide by $2$: $' + quadTex(1, D, (D*D - Q) / 2, 'y') + ' = 0$.'),
+    T('Factorise: $' + factorLinTex(v, 'y') + factorLinTex(-u, 'y') + ' = 0$, so $y = ' + fmtNum(v) + '$ or $y = ' + fmtNum(-u) + '$.'),
+    T('Using $x = y' + sp(D) + '$ gives the solutions $' + coordNum(x1, y1) + '$ and $' + coordNum(x2, y2) + '$.')
+  ];
+  return {
+    key:'symdiff|' + u + '|' + v,
+    eq1:'x ' + MINUS + ' y = ' + fmtNum(D), eq2:'x^{2} + y^{2} = ' + Q,
+    ans:coordNum(x1, y1) + ', ' + coordNum(x2, y2), sol:sol
+  };
+}
+
+const tSimultaneousSymmetric = {
+  id:'simultaneous-symmetric', strand:'G5', level:3, difficulty:2,
+  gen(){
+    const parts = [], used = new Set(), labels = ['(i)','(ii)','(iii)'];
+    let guard = 0;
+    const modes = shuffle(['sum','diff','sum','diff']);
+    while (parts.length < 3 && guard++ < 100){
+      const p = makeSymmetricPart(pick(modes));
+      if (used.has(p.key)) continue;
+      used.add(p.key); parts.push(p);
+    }
+    const blocks = [T('Solve the following simultaneous equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.eq1 + '$,   $' + p.eq2 + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('sym|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   21. Parameter range: line meeting a quadratic
+   ------------------------------------------------------------ */
+const tParameterRangeIntersections = {
+  id:'parameter-range-intersections', strand:'G5', level:3, difficulty:2,
+  gen(){
+    let p, m, q, thr, guard = 0;
+    while (guard++ < 400){
+      p = ri(-4, 4); m = ri(-4, 4); q = ri(-4, 5);
+      if ((p - m) % 2 !== 0 || p === m) continue;
+      thr = q - (p - m) * (p - m) / 4;
+      if (Math.abs(thr) <= 10) break;
+    }
+    const diff = p - m;
+    const line = lineWithK(m);
+    const curve = 'y = ' + quadTex(1, p, q);
+    const sol = [
+      T('Substitute $' + line + '$ into $' + curve + '$: $' + quadTex(1, p, q) + ' = ' + (m === 0 ? 'k' : linTex(m, 0) + ' + k') + '$.'),
+      T('Rearrange: $' + quadTex(1, diff, q) + ' ' + MINUS + ' k = 0$.'),
+      T('Its discriminant is $\\Delta = (' + fmtNum(diff) + ')^{2} ' + MINUS + ' 4(1)(' + fmtNum(q) + ' ' + MINUS + ' k) = ' + fmtNum(diff*diff - 4*q) + ' + 4k$.'),
+      T('(a) Two distinct points: $\\Delta > 0 \\Rightarrow ' + fmtNum(diff*diff - 4*q) + ' + 4k > 0 \\Rightarrow k > ' + fmtNum(thr) + '$.'),
+      T('(b) No intersection: $\\Delta < 0 \\Rightarrow k < ' + fmtNum(thr) + '$.'),
+      T('(c) Tangent: $\\Delta = 0 \\Rightarrow k = ' + fmtNum(thr) + '$.')
+    ];
+    return Q('pri|' + [p,m,q].join(','),
+      [ T('The line $' + line + '$ and the curve $' + curve + '$ are given.'),
+        T('(a) Find the set of values of $k$ for which the line meets the curve at two distinct points.'),
+        T('(b) Find the set of values of $k$ for which the line does not meet the curve.'),
+        T('(c) Write down the value of $k$ for which the line is a tangent to the curve.') ],
+      [ { text:'(a) $k > ' + fmtNum(thr) + '$' },
+        { text:'(b) $k < ' + fmtNum(thr) + '$' },
+        { text:'(c) $k = ' + fmtNum(thr) + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   22. Graph inequalities: curve above or below a line
+   ------------------------------------------------------------ */
+const tGraphInequalitySketch = {
+  id:'graph-inequality-sketch', strand:'G5', level:3, difficulty:3,
+  gen(){
+    const part = makeQuadLinePart({ aVals:[1], mAbs:[1,2], rlo:-3, rhi:4, form:'y' });
+    const spec = quadLineSpec(part, false);
+    const solSpec = quadLineSpec(part, true);
+    const p = part.p, q = part.q;
+    const curve = part.curveEq, line = part.lineYEq;
+    const ansA = coordNum(p, part.yp) + ' and ' + coordNum(q, part.yq);
+    const ansB = '$x < ' + fmtNum(p) + '$ or $x > ' + fmtNum(q) + '$';
+    const ansC = '$' + fmtNum(p) + ' < x < ' + fmtNum(q) + '$';
+    const sol = [
+      T('(a) The curve and the line intersect at $' + coordNum(p, part.yp) + '$ and $' + coordNum(q, part.yq) + '$.'),
+      T('(b) At the intersections, $(' + quadTex(1, part.b, part.c) + ') ' + MINUS + ' (' + linTex(part.m, part.d) + ') = ' + quadFactoredTex(1, p, q) + '$.'),
+      T('This quadratic opens upwards, so it is positive when $x < ' + fmtNum(p) + '$ or $x > ' + fmtNum(q) + '$. Hence the curve lies above the line for $x < ' + fmtNum(p) + '$ or $x > ' + fmtNum(q) + '$.'),
+      T('(c) The quadratic is negative between the roots, so the curve lies below the line for $' + fmtNum(p) + ' < x < ' + fmtNum(q) + '$.'),
+      { type:'graph', spec:solSpec }
+    ];
+    return Q('gis|' + part.key,
+      [ T('The diagram shows the curve $' + curve + '$ and the straight line $' + line + '$.'),
+        { type:'graph', spec:spec },
+        T('(a) Write down the coordinates of the two points of intersection.'),
+        T('(b) Find the set of values of $x$ for which the curve lies above the line.'),
+        T('(c) Find the set of values of $x$ for which the curve lies below the line.') ],
+      [ { text:'(a) ' + ansA },
+        { text:'(b) ' + ansB },
+        { text:'(c) ' + ansC } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   23. Quadratic and reciprocal: cubic factorisation
+   ------------------------------------------------------------ */
+const tQuadraticReciprocal = {
+  id:'quadratic-reciprocal-intersections', strand:'G5', level:3, difficulty:3,
+  gen(){
+    const parts = [], used = new Set(), labels = ['(i)','(ii)'];
+    let guard = 0;
+    while (parts.length < 2 && guard++ < 400){
+      const pool = [-3,-2,-1,1,2,3];
+      let p = pick(pool), q = pick(pool), t = pick(pool);
+      if (p === q || p === t || q === t) continue;
+      const b = -(p + q + t), c = p*q + p*t + q*t, k = p*q*t;
+      if (Math.abs(b) > 8 || Math.abs(c) > 10 || Math.abs(k) > 18) continue;
+      const key = [p,q,t].join(',');
+      if (used.has(key)) continue;
+      used.add(key);
+      const xs = [p,q,t].sort(function(a,b){ return a - b; });
+      const pts = xs.map(function(x){ return coordNum(x, k / x); });
+      let cubic = 'x^{3}';
+      cubic = appTerm(cubic, b, 'x^{2}');
+      cubic = appTerm(cubic, c, 'x');
+      cubic = appTerm(cubic, -k, '');
+      const sol = [
+        T('Set the expressions for $y$ equal: $' + quadTex(1, b, c) + ' = ' + overXTex(k) + '$.'),
+        T('Since $x \\ne 0$, multiply both sides by $x$: $x(' + quadTex(1, b, c) + ') = ' + k + '$, i.e. $' + cubic + ' = 0$.'),
+        T('Factorise the cubic: $(x ' + (xs[0] >= 0 ? MINUS + ' ' + xs[0] : '+ ' + (-xs[0])) + ')(x ' + (xs[1] >= 0 ? MINUS + ' ' + xs[1] : '+ ' + (-xs[1])) + ')(x ' + (xs[2] >= 0 ? MINUS + ' ' + xs[2] : '+ ' + (-xs[2])) + ') = 0$.'),
+        T('Hence $x = ' + fmtNum(xs[0]) + '$, $x = ' + fmtNum(xs[1]) + '$ or $x = ' + fmtNum(xs[2]) + '$.'),
+        T('Substituting into $y = ' + overXTex(k) + '$ gives $y = ' + fmtNum(k/xs[0]) + '$, $y = ' + fmtNum(k/xs[1]) + '$ and $y = ' + fmtNum(k/xs[2]) + '$.'),
+        T('The points of intersection are $' + pts.join('$, $') + '$.')
+      ];
+      parts.push({
+        key:key,
+        eq1:'y = ' + quadTex(1, b, c), eq2:'y = ' + overXTex(k),
+        ans:pts.join(', '), sol:sol
+      });
+    }
+    const blocks = [T('Solve the following simultaneous equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.eq1 + '$,   $' + p.eq2 + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('qri|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+/* ------------------------------------------------------------
+   24. Cubic and horizontal line: one solution threshold (Q8)
+   ------------------------------------------------------------ */
+const tCubicHorizontalOneSolution = {
+  id:'cubic-horizontal-one-solution', strand:'G5', level:4, difficulty:3,
+  gen(){
+    const a = pick([1, -1]);
+    const r = ri(-3, 2), d = ri(1, 3), s = r + d;
+    const c = ri(-4, 4);
+    const otherVal = c + a * 4 * d * d * d / 27;
+    const expr = cubicRepeatedTex(a, r, s, c);
+    const xmin = Math.min(r, s) - 2, xmax = Math.max(r, s) + 2;
+    const ys = [c, otherVal, 0];
+    let ymin = Math.min.apply(null, ys) - 2, ymax = Math.max.apply(null, ys) + 2;
+    if (ymax - ymin < 7){ const mid = (ymin + ymax) / 2; ymin = mid - 3.5; ymax = mid + 3.5; }
+    const solSpec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:function(x){ return a * (x - r) * (x - s) * (x - s) + c; }, color:CURVE_BLUE }],
+      segments:[{ x1:xmin, x2:xmax, y1:c, y2:c, color:[100,116,139], w:0.9, dash:true }]
+    };
+    const sol = [
+      T('The graph of $y = ' + expr + '$ touches the line $y = ' + fmtNum(c) + '$ at $x = ' + fmtNum(s) + '$, because $(x ' + (s >= 0 ? MINUS + ' ' + fmtNum(s) : '+ ' + fmtNum(-s)) + ')^{2}$ is a repeated factor.'),
+      T(a === 1
+        ? 'Since the leading coefficient is positive, this point is a local minimum; the curve crosses $y = ' + fmtNum(c) + '$ at $x = ' + fmtNum(r) + '$, and the other turning point is a local maximum above $' + fmtNum(c) + '$.'
+        : 'Since the leading coefficient is negative, this point is a local maximum; the curve crosses $y = ' + fmtNum(c) + '$ at $x = ' + fmtNum(r) + '$, and the other turning point is a local minimum below $' + fmtNum(c) + '$.'),
+      T(a === 1
+        ? 'For $k < ' + fmtNum(c) + '$, the horizontal line $y = k$ lies below the local minimum and crosses the cubic exactly once. At $k = ' + fmtNum(c) + '$, it meets the curve at $x = ' + fmtNum(r) + '$ and touches it at $x = ' + fmtNum(s) + '$, giving two distinct solutions. Hence the largest possible value with one solution for all $k < m$ is $m = ' + fmtNum(c) + '$.'
+        : 'For $k > ' + fmtNum(c) + '$, the horizontal line $y = k$ lies above the local maximum and crosses the cubic exactly once. At $k = ' + fmtNum(c) + '$, it meets the curve at $x = ' + fmtNum(r) + '$ and touches it at $x = ' + fmtNum(s) + '$, giving two distinct solutions. Hence the smallest possible value with one solution for all $k > m$ is $m = ' + fmtNum(c) + '$.'),
+      { type:'graph', spec:solSpec }
+    ];
+    const ask = a === 1
+      ? 'The equations $y = ' + expr + '$ and $y = k$ have one solution for all $k < m$. Find the largest value of $m$.'
+      : 'The equations $y = ' + expr + '$ and $y = k$ have one solution for all $k > m$. Find the smallest value of $m$.';
+    return Q('cho|' + [a,r,s,c].join(','),
+      [ T(ask) ],
+      [ { text:'$m = ' + fmtNum(c) + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   25. Cubic and horizontal line: three-solution range (challenging)
+   ------------------------------------------------------------ */
+const tCubicThreeSolutions = {
+  id:'cubic-three-solutions-range', strand:'G5', level:4, difficulty:4,
+  gen(){
+    const r = ri(-3, 2), s = r + 3, c = ri(-3, 3);
+    const expr = cubicRepeatedTex(1, r, s, c);
+    const lower = c, upper = c + 4;
+    const xmin = r - 2, xmax = s + 2;
+    const ymin = c - 2, ymax = c + 6;
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:function(x){ return (x - r) * (x - s) * (x - s) + c; }, color:CURVE_BLUE }],
+      points:[
+        { x:s, y:c, label:coordNum(s, c), dx:6, dy:-5, color:CURVE_BLUE },
+        { x:r+1, y:c+4, label:coordNum(r+1, c+4), dx:-38, dy:-5, color:CURVE_BLUE }
+      ],
+      segments:[{ x1:xmin, x2:xmax, y1:c, y2:c, color:[100,116,139], w:0.9, dash:true },
+                { x1:xmin, x2:xmax, y1:c+4, y2:c+4, color:[100,116,139], w:0.9, dash:true }]
+    };
+    const sol = [
+      T('Let $f(x) = ' + expr + '$. First locate the turning points.'),
+      T('Differentiate: $f\'(x) = (x ' + (s >= 0 ? MINUS + ' ' + fmtNum(s) : '+ ' + fmtNum(-s)) + ')^{2} + 2' + (r === 0 ? 'x' : shiftFactorTex(r, false)) + '(x ' + (s >= 0 ? MINUS + ' ' + fmtNum(s) : '+ ' + fmtNum(-s)) + ')$.'),
+      T('Factorising: $f\'(x) = (x ' + (s >= 0 ? MINUS + ' ' + fmtNum(s) : '+ ' + fmtNum(-s)) + ')(3x ' + (2*r + s >= 0 ? MINUS + ' ' + (2*r+s) : '+ ' + (-(2*r+s))) + ')$, so $f\'(x) = 0$ at $x = ' + fmtNum(s) + '$ and $x = ' + fmtNum(r + 1) + '$.'),
+      T('The values are $f(' + fmtNum(s) + ') = ' + fmtNum(c) + '$ and $f(' + fmtNum(r + 1) + ') = ' + fmtNum(c + 4) + '$. Since the leading coefficient is positive, the local minimum is $' + fmtNum(c) + '$ and the local maximum is $' + fmtNum(c + 4) + '$.'),
+      T('A horizontal line $y = k$ cuts the cubic three times exactly when it lies strictly between the local minimum and the local maximum values: $' + fmtNum(c) + ' < k < ' + fmtNum(c + 4) + '$.'),
+      T('At $k = ' + fmtNum(c) + '$ the line is tangent at the local minimum and meets the curve once more, giving two distinct solutions; at $k = ' + fmtNum(c + 4) + '$ the line is tangent at the local maximum and meets the curve once more, again giving two distinct solutions.'),
+      T('Therefore $a = ' + fmtNum(c) + '$ and $b = ' + fmtNum(c + 4) + '$.'),
+      { type:'graph', spec:spec }
+    ];
+    const q = Q('c3s|' + [r, s, c].join(','),
+      [ T('The equations $y = ' + expr + '$ and $y = k$ have three distinct real solutions exactly when $a < k < b$.'),
+        T('Find the values of $a$ and $b$.') ],
+      [ { text:'$a = ' + fmtNum(c) + '$, $b = ' + fmtNum(c + 4) + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   26. Circle and chord: intersections, chord length, triangle area
+   ------------------------------------------------------------ */
+const tCircleChordArea = {
+  id:'circle-line-chord-area', strand:'G5', level:4, difficulty:4,
+  gen(){
+    let p, guard = 0, d2, cross;
+    do {
+      p = makeCircleLinePart();
+      d2 = (p.P[0] - p.Q[0]) * (p.P[0] - p.Q[0]) + (p.P[1] - p.Q[1]) * (p.P[1] - p.Q[1]);
+      cross = Math.abs(p.P[0] * p.Q[1] - p.P[1] * p.Q[0]);
+      guard++;
+    } while (guard < 80 && (cross === 0 || d2 === 0));
+    const ptA = p.P, ptB = p.Q;
+    const chord = sqrtSimplify(d2);
+    const chordTex = chord.tex;
+    const areaTex = halfTex(cross);
+    const spec = circleLineSpec(p, false);
+    const solSpec = circleLineSpec(p, true);
+    const sol = p.sol.slice();
+    if (sol.length) sol[0] = T('(a) ' + sol[0].text);
+    sol.push(T('(b) Use the distance formula on $A' + coordNum(ptA[0], ptA[1]) + '$ and $B' + coordNum(ptB[0], ptB[1]) + '$:'));
+    sol.push(T('$AB = \\sqrt{(' + fmtNum(ptB[0] - ptA[0]) + ')^{2} + (' + fmtNum(ptB[1] - ptA[1]) + ')^{2}} = \\sqrt{' + d2 + '} = ' + chordTex + '$.'));
+    sol.push(T('(c) The area of triangle $OAB$ is $\\frac{1}{2}\\left|x_1y_2 - x_2y_1\\right|$, where $O = (0, 0)$.'));
+    sol.push(T('Area $= \\frac{1}{2}|(' + fmtNum(ptA[0]) + ')(' + fmtNum(ptB[1]) + ') ' + MINUS + ' (' + fmtNum(ptB[0]) + ')(' + fmtNum(ptA[1]) + ')| = \\frac{1}{2}(' + cross + ') = ' + areaTex + '$.'));
+    sol.push({ type:'graph', spec:solSpec });
+    const q = Q('cch|' + p.key,
+      [ T('The circle $x^{2} + y^{2} = ' + (p.r * p.r) + '$ and the straight line $' + p.lineEq + '$ intersect at $A$ and $B$.'),
+        T('(a) Find the coordinates of $A$ and $B$.'),
+        T('(b) Find the exact length of the chord $AB$.'),
+        T('(c) Find the area of triangle $OAB$, where $O$ is the origin.'),
+        { type:'graph', spec:spec } ],
+      [ { text:'(a) ' + p.ans },
+        { text:'(b) $AB = ' + chordTex + '$' },
+        { text:'(c) Area $= ' + areaTex + '$ square units' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   27. Harder symmetric simultaneous equations
+   ------------------------------------------------------------ */
+function makeSymmetricHardPart(mode){
+  if (mode === 'cubes'){
+    let u, v, S, cubeSum, guard = 0;
+    do {
+      u = nz(-4, 5); v = nz(-4, 5); guard++;
+    } while (guard < 100 && (u === v || u + v === 0));
+    if (u > v){ const tmp = u; u = v; v = tmp; }
+    S = u + v; cubeSum = u*u*u + v*v*v;
+    const P = u * v;
+    const sol = [
+      T('Use the identity $x^{3} + y^{3} = (x + y)(x^{2} ' + MINUS + ' xy + y^{2})$.'),
+      T('Since $x^{2} + y^{2} = (x + y)^{2} ' + MINUS + ' 2xy$, we get $x^{3} + y^{3} = (x + y)((x + y)^{2} ' + MINUS + ' 3xy)$.'),
+      T('Substitute $x + y = ' + fmtNum(S) + '$ and $x^{3} + y^{3} = ' + fmtNum(cubeSum) + '$, and let $P = xy$: $' + fmtNum(cubeSum) + ' = ' + fmtNum(S) + '(' + (S*S) + ' ' + MINUS + ' 3P)$.' ),
+      T('Solve for $P$: $' + fmtNum(cubeSum) + ' = ' + fmtNum(S*S*S) + sp(-3*S) + 'P$, so $P = \\frac{' + fmtNum(S*S*S - cubeSum) + '}{' + fmtNum(3*S) + '} = ' + fmtNum(P) + '$.'),
+      T('Therefore $x$ and $y$ are the roots of $' + quadTex(1, -S, P, 't') + ' = 0$.'),
+      T('Factorise: $' + factorLinTex(u, 't') + factorLinTex(v, 't') + ' = 0$, giving the roots $' + fmtNum(u) + '$ and $' + fmtNum(v) + '$.'),
+      T('So the ordered pairs are $' + coordNum(u, v) + '$ and $' + coordNum(v, u) + '$.')
+    ];
+    return { key:'cubes|' + u + '|' + v, eq1:'x + y = ' + fmtNum(S), eq2:'x^{3} + y^{3} = ' + fmtNum(cubeSum), ans:coordNum(u, v) + ', ' + coordNum(v, u), sol:sol };
+  }
+  let u, v, S, P, Q, guard = 0;
+  do {
+    u = nz(-4, 4); v = nz(-4, 4); guard++;
+  } while (guard < 120 && (u === v || u + v === 0));
+  if (u > v){ const tmp = u; u = v; v = tmp; }
+  S = u + v; P = u * v; Q = u*u + v*v;
+  const sol = [
+    T('Use the identity $(x + y)^{2} = x^{2} + y^{2} + 2xy$, so $x^{2} + y^{2} = (x + y)^{2} ' + MINUS + ' 2xy$.'),
+    T('Here $x^{2} + y^{2} = ' + Q + '$ and $xy = ' + fmtNum(P) + '$, so $(x + y)^{2} = ' + Q + ' + 2(' + fmtNum(P) + ') = ' + (S*S) + '$.'),
+    T('Hence $x + y = ' + fmtNum(S) + '$ or $x + y = ' + fmtNum(-S) + '$.'),
+    T('Case 1: $x + y = ' + fmtNum(S) + '$ and $xy = ' + fmtNum(P) + '$. Then $x, y$ are roots of $' + quadTex(1, -S, P, 't') + ' = 0$, which factorises as $' + factorLinTex(u, 't') + factorLinTex(v, 't') + ' = 0$. This gives $' + coordNum(u, v) + '$ and $' + coordNum(v, u) + '$.'),
+    T('Case 2: $x + y = ' + fmtNum(-S) + '$ and $xy = ' + fmtNum(P) + '$. Now $x, y$ are roots of $' + quadTex(1, S, P, 't') + ' = 0$, which factorises as $' + factorLinTex(-u, 't') + factorLinTex(-v, 't') + ' = 0$. This gives $' + coordNum(-u, -v) + '$ and $' + coordNum(-v, -u) + '$.'),
+    T('Therefore the four ordered pairs are $' + coordNum(u, v) + '$, $' + coordNum(v, u) + '$, $' + coordNum(-u, -v) + '$ and $' + coordNum(-v, -u) + '$.')
+  ];
+  return {
+    key:'circ|' + u + '|' + v,
+    eq1:'x^{2} + y^{2} = ' + Q, eq2:'xy = ' + fmtNum(P),
+    ans:coordNum(u, v) + ', ' + coordNum(v, u) + ', ' + coordNum(-u, -v) + ', ' + coordNum(-v, -u),
+    sol:sol
+  };
+}
+
+const tSimultaneousSymmetricHard = {
+  id:'simultaneous-symmetric-hard', strand:'G5', level:4, difficulty:3,
+  gen(){
+    const modes = shuffle(['cubes','circle','cubes','circle']);
+    const parts = [], used = new Set(), labels = ['(i)','(ii)'];
+    let guard = 0;
+    while (parts.length < 2 && guard++ < 100){
+      const p = makeSymmetricHardPart(pick(modes));
+      if (used.has(p.key)) continue;
+      used.add(p.key); parts.push(p);
+    }
+    const blocks = [T('Solve the following simultaneous equations:')];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.eq1 + '$,   $' + p.eq2 + '$'));
+      answers.push({ text: lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    const q = Q('symh|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   28. Exponential system using a product and a sum
+   ------------------------------------------------------------ */
+const EXP_PROD_SUM_ITEMS = [
+  { b:2, x1:1, x2:2 }, { b:2, x1:1, x2:3 }, { b:2, x1:1, x2:4 },
+  { b:2, x1:2, x2:3 }, { b:2, x1:2, x2:4 }, { b:2, x1:3, x2:4 },
+  { b:3, x1:1, x2:2 }, { b:3, x1:1, x2:3 }
+];
+
+const tExponentialProductSum = {
+  id:'exponential-product-sum', strand:'G5', level:4, difficulty:3,
+  gen(){
+    const items = shuffle(EXP_PROD_SUM_ITEMS.slice()).slice(0, 2);
+    const blocks = [T('Solve simultaneously:')];
+    const answers = [], solution = [];
+    const labels = ['(i)','(ii)'];
+    items.forEach(function(it, i){
+      const lab = labels[i];
+      const u = Math.pow(it.b, it.x1), v = Math.pow(it.b, it.x2);
+      const P = u * v, S = u + v;
+      blocks.push(T(lab + '  $' + it.b + '^{x+y} = ' + P + '$     $' + it.b + '^{x} + ' + it.b + '^{y} = ' + S + '$'));
+      answers.push({ text: lab + ' $(x, y) = (' + it.x1 + ', ' + it.x2 + ')$ or $(' + it.x2 + ', ' + it.x1 + ')$' });
+      solution.push(T(lab + ' Let $u = ' + it.b + '^{x}$ and $v = ' + it.b + '^{y}$, so $u > 0$ and $v > 0$.'));
+      solution.push(T('The product equation gives $uv = ' + it.b + '^{x+y} = ' + P + '$, and the second equation gives $u + v = ' + S + '$.'));
+      solution.push(T('So $u$ and $v$ are the roots of $t^{2} ' + MINUS + ' ' + S + 't + ' + P + ' = 0$.'));
+      solution.push(T('Factorise: $' + factorLinTex(u, 't') + factorLinTex(v, 't') + ' = 0$, so $u = ' + u + '$ and $v = ' + v + '$ (or vice versa).'));
+      solution.push(T('Thus $' + it.b + '^{x} = ' + u + ' = ' + it.b + '^{' + it.x1 + '}$ and $' + it.b + '^{y} = ' + v + ' = ' + it.b + '^{' + it.x2 + '}$, giving $x = ' + it.x1 + '$, $y = ' + it.x2 + '$.'));
+      solution.push(T('The equations are symmetric in $x$ and $y$, so swapping gives the other ordered pair: $(x, y) = (' + it.x1 + ', ' + it.x2 + ')$ or $(' + it.x2 + ', ' + it.x1 + ')$.'));
+    });
+    const q = Q('epr|' + items.map(function(it){ return it.b + ':' + it.x1 + ':' + it.x2; }).join('~'),
+      blocks, answers, solution);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   29. Sum and product with irrational exact answers
+   ------------------------------------------------------------ */
+const tGoldenRectangleSurds = {
+  id:'sum-product-irrational', strand:'G5', level:4, difficulty:3,
+  gen(){
+    const a = ri(3, 6);
+    const dChoices = [2,3,5,6,7,10,11].filter(function(d){ return d < a * a; });
+    const d = pick(dChoices);
+    const S = 2 * a, P = a * a - d;
+    const qtex = quadTex(1, -S, P);
+    const sq = sqrtSimplify(d).tex;
+    const sol = [
+      T('(a) Let the numbers be $x$ and $' + S + ' ' + MINUS + ' x$. Their product is $' + P + '$, so $x(' + S + ' ' + MINUS + ' x) = ' + P + '$.'),
+      T('Expanding: $' + S + 'x ' + MINUS + ' x^{2} = ' + P + '$, which rearranges to $' + qtex + ' = 0$.'),
+      T('(b) Complete the square: $x^{2} ' + MINUS + ' ' + S + 'x + ' + P + ' = (x ' + MINUS + ' ' + a + ')^{2} ' + MINUS + ' ' + (a*a - P) + ' = 0$.'),
+      T('So $(x ' + MINUS + ' ' + a + ')^{2} = ' + d + '$, giving $x = ' + a + ' \\pm ' + sq + '$.'),
+      T('The two numbers are $' + a + ' + ' + sq + '$ and $' + a + ' ' + MINUS + ' ' + sq + '$. Check: their sum is $' + S + '$, and their product is $' + a + '^{2} ' + MINUS + ' ' + d + ' = ' + (a*a) + ' ' + MINUS + ' ' + d + ' = ' + P + '$.'),
+      T('(c) Their difference is $(' + a + ' + ' + sq + ') ' + MINUS + ' (' + a + ' ' + MINUS + ' ' + sq + ') = 2' + sq + '$. Since $\\sqrt{' + d + '} > 0$, this is positive, so the difference is $2' + sq + '$.')
+    ];
+    const q = Q('grs|' + a + '|' + d,
+      [ T('The sum of two positive numbers is $' + S + '$ and their product is $' + P + '$.'),
+        T('(a) Show that this information can be written as a quadratic equation.'),
+        T('(b) Find the exact values of the two numbers.'),
+        T('(c) Show that the difference between the numbers is $2' + sq + '$.') ],
+      [ { text:'(a) $' + qtex + ' = 0$' },
+        { text:'(b) $' + a + ' + ' + sq + '$ and $' + a + ' ' + MINUS + ' ' + sq + '$' },
+        { text:'(c) $2' + sq + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   30. Tangent to a reciprocal curve: exact parameter values
+   ------------------------------------------------------------ */
+const tReciprocalTangent = {
+  id:'reciprocal-tangent-parameter', strand:'G5', level:4, difficulty:4,
+  gen(){
+    const c = pick([2,3,4,5,6,8,9,12]);
+    const kAbs = sqrtSimplify(4 * c);
+    const kTex = kAbs.tex;
+    const xTex = sqrtSimplify(c).tex;
+    const curve = 'y = ' + overXTex(c);
+    const sol = [
+      T('Substitute $y = k ' + MINUS + ' x$ into $' + curve + '$: $k ' + MINUS + ' x = ' + overXTex(c) + '$.'),
+      T('Multiply by $x$ (noting $x \\ne 0$): $kx ' + MINUS + ' x^{2} = ' + c + '$, so $x^{2} ' + MINUS + ' kx + ' + c + ' = 0$.'),
+      T('The line is a tangent, so this quadratic has a repeated root and its discriminant is zero:'),
+      T('$\\Delta = (' + MINUS + 'k)^{2} ' + MINUS + ' 4(1)(' + c + ') = k^{2} ' + MINUS + ' ' + (4*c) + ' = 0$.'),
+      T('Hence $k^{2} = ' + (4*c) + '$, giving $k = \\pm ' + kTex + '$.'),
+      T('At the point of contact the repeated root is $x = \\frac{k}{2} = \\pm ' + xTex + '$. Since $y = k ' + MINUS + ' x$, we get $y = \\pm ' + xTex + '$ with the same sign.'),
+      T('The two possible values are $k = ' + kTex + '$ and $k = ' + MINUS + kTex + '$, with points of contact $(' + xTex + ', ' + xTex + ')$ and $(' + MINUS + xTex + ', ' + MINUS + xTex + ')$ respectively.')
+    ];
+    const q = Q('rtp|' + c,
+      [ T('The straight line $y = k ' + MINUS + ' x$ is a tangent to the curve $' + curve + '$, where $k$ is a constant.'),
+        T('(a) Find the possible values of $k$.'),
+        T('(b) Find the coordinates of the points of contact.') ],
+      [ { text:'(a) $k = \\pm ' + kTex + '$' },
+        { text:'(b) $(' + xTex + ', ' + xTex + ')$ and $(' + MINUS + xTex + ', ' + MINUS + xTex + ')$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   31. Parameter in the gradient: line meeting a quadratic
+   ------------------------------------------------------------ */
+const tGradientRangeIntersections = {
+  id:'gradient-range-intersections', strand:'G5', level:4, difficulty:3,
+  gen(){
+    const p = ri(-3, 3);
+    const q = pick([2,3,4,5,6,8]);
+    const rTex = twiceSqrtTex(q);
+    const curve = 'y = ' + quadTex(1, p, q);
+    const mMinusP = varMinusNum('m', p);
+    const sol = [
+      T('Substitute $y = mx$ into the curve: $mx = ' + quadTex(1, p, q) + '$.'),
+      T('Rearrange: $x^{2} + (' + fmtNum(p) + ' ' + MINUS + ' m)x + ' + q + ' = 0$.'),
+      T('Its discriminant is $\\Delta = (' + fmtNum(p) + ' ' + MINUS + ' m)^{2} ' + MINUS + ' 4(' + q + ') = (' + mMinusP + ')^{2} ' + MINUS + ' ' + (4*q) + '$.'),
+      T('(a) Two distinct points: $\\Delta > 0$, so $(' + mMinusP + ')^{2} > ' + (4*q) + '$. Hence $m < ' + fmtNum(p) + ' ' + MINUS + ' ' + rTex + '$ or $m > ' + fmtNum(p) + ' + ' + rTex + '$.'),
+      T('(b) Tangent: $\\Delta = 0$, so $(' + mMinusP + ')^{2} = ' + (4*q) + '$, giving $m = ' + fmtNum(p) + ' \\pm ' + rTex + '$.'),
+      T('(c) No intersection: $\\Delta < 0$, so $' + fmtNum(p) + ' ' + MINUS + ' ' + rTex + ' < m < ' + fmtNum(p) + ' + ' + rTex + '$.')
+    ];
+    const qq = Q('gri|' + [p,q].join(','),
+      [ T('The curve has equation $' + curve + '$.'),
+        T('(a) Find the set of values of $m$ for which the line $y = mx$ meets the curve at two distinct points.'),
+        T('(b) Find the values of $m$ for which the line $y = mx$ is a tangent to the curve.'),
+        T('(c) Hence find the set of values of $m$ for which the line does not meet the curve.') ],
+      [ { text:'(a) $m < ' + fmtNum(p) + ' ' + MINUS + ' ' + rTex + '$ or $m > ' + fmtNum(p) + ' + ' + rTex + '$' },
+        { text:'(b) $m = ' + fmtNum(p) + ' \\pm ' + rTex + '$' },
+        { text:'(c) $' + fmtNum(p) + ' ' + MINUS + ' ' + rTex + ' < m < ' + fmtNum(p) + ' + ' + rTex + '$' } ],
+      sol);
+    return qq;
+  }
+};
+
+const TOPICS = [
+  tQuadLine,
+  tQuadLineRearranged,
+  tSimultaneousLinearQuadratic,
+  tSimultaneousProductSum,
+  tSumProductBasic,
+  tGraphLineQuadraticRead,
+  tGraphQuadraticSolutions,
+  tSimultaneousXYQuadratic,
+  tReciprocalSimple,
+  tRectanglePerimeterArea,
+  tExponentialSumDiff,
+  tGraphCubicSolutions,
+  tGraphSolveByLine,
+  tReciprocalLine,
+  tTangentDiscriminantBasic,
+  tSumProductNumbers,
+  tExponentialPowerSub,
+  tCircleProductFactor,
+  tCircleLineBasic,
+  tCurveCurveIntersections,
+  tSimultaneousSymmetric,
+  tParameterRangeIntersections,
+  tGraphInequalitySketch,
+  tQuadraticReciprocal,
+  tCubicHorizontalOneSolution,
+  tCubicThreeSolutions,
+  tCircleChordArea,
+  tSimultaneousSymmetricHard,
+  tExponentialProductSum,
+  tGoldenRectangleSurds,
+  tReciprocalTangent,
+  tGradientRangeIntersections
+];
+
+
+/* ============================================================
+   Composition — fill two pages
+   ============================================================ */
+const DISABLED_KEY = 'as-chapter-5-using-graphs-disabled-v1';
+const DEFAULT_DISABLED = [];
+
+function loadDisabled(){
+  try{
+    const raw = localStorage.getItem(DISABLED_KEY);
+    if (!raw) return new Set(DEFAULT_DISABLED);
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return new Set(DEFAULT_DISABLED);
+    const known = new Set(TOPICS.map(t=>t.id));
+    return new Set(arr.filter(id => known.has(id)));
+  } catch(e) { return new Set(DEFAULT_DISABLED); }
+}
+function saveDisabled(s){ try { localStorage.setItem(DISABLED_KEY, JSON.stringify(Array.from(s))); } catch(e){} }
+
+function topicLevel(t){ return t.level || 1; }
+function selectedLevel(){
+  const el = document.getElementById('levelSelect');
+  const v = el ? el.value : 'all';
+  return (v === '1' || v === '2' || v === '3' || v === '4') ? parseInt(v,10) : 'all';
+}
+function getLevelFromURL(){
+  const p = new URLSearchParams(window.location.search).get('level');
+  return (p === '1' || p === '2' || p === '3' || p === '4') ? parseInt(p,10) : 'all';
+}
+function setLevelInURL(level){
+  try { const url = new URL(window.location.href); url.searchParams.set('level', level);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+
+function activeTopics(){
+  const off = loadDisabled();
+  const lvl = selectedLevel();
+  return TOPICS.filter(t => !off.has(t.id) && (lvl === 'all' || topicLevel(t) === lvl));
+}
+
+function strandOrder(topics){
+  const byStrand = {};
+  for (const t of shuffle(topics.slice())) (byStrand[t.strand]=byStrand[t.strand]||[]).push(t);
+  const strands = Object.keys(byStrand).filter(s => byStrand[s].length > 0);
+  const order = [];
+  while (order.length < topics.length){
+    for (const s of strands){
+      if (byStrand[s].length > 0) order.push(byStrand[s].shift());
+    }
+  }
+  return order;
+}
+
+function sheetFitsTwoPages(qs){
+  if (layoutSheet({ title:'Test', questions: qs, revealState:false }).length > 2) return false;
+  if (layoutSheet({ title:'Test', questions: qs, revealState:false, forPdf:true }).length > 2) return false;
+  return true;
+}
+
+function generateSheet(){
+  const usedKeys = new Set();
+  const usedTopicIds = new Set();
+  const pool = [];
+  for (const topic of strandOrder(activeTopics())){
+    let cand = null;
+    for (let t = 0; t < 20; t++){
+      let c;
+      try {
+        c = topic.gen();
+      } catch (err) {
+        console.error('Generator failed: ' + topic.id, err);
+        c = null;
+        break;
+      }
+      if (c && !usedKeys.has(c.key) && c.blocks.length > 0){ cand = c; break; }
+    }
+    if (!cand) continue;
+    cand.difficulty = topic.difficulty || 1;
+    cand.level = topicLevel(topic);
+    cand.topicId = topic.id;
+    pool.push(cand);
+    usedKeys.add(cand.key);
+    usedTopicIds.add(topic.id);
+  }
+
+  pool.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+
+  const levelSel = selectedLevel();
+  let selected;
+  if (levelSel !== 'all'){
+    selected = pool.slice(0, 40);
+    while (selected.length > 0 && !sheetFitsTwoPages(selected)){
+      selected.pop();
+    }
+    if (pool.length < 10){
+      const topicsForLevel = activeTopics();
+      let extraTries = 0, extraMisses = 0;
+      while (selected.length < 20 && topicsForLevel.length &&
+             extraTries < 30 && extraMisses < 8){
+        extraTries++;
+        const topic = pick(topicsForLevel);
+        if (usedTopicIds.has(topic.id)){ extraTries++; continue; }
+        let c = null;
+        for (let t = 0; t < 12; t++){
+          let cand;
+          try { cand = topic.gen(); } catch(e){ cand = null; }
+          if (cand && !usedKeys.has(cand.key) && cand.blocks.length > 0){ c = cand; break; }
+        }
+        if (!c){ extraMisses++; continue; }
+        c.difficulty = topic.difficulty || 1;
+        c.level = topicLevel(topic);
+        c.topicId = topic.id;
+        const trial = selected.concat([c]);
+        trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+        if (sheetFitsTwoPages(trial)){
+          selected = trial;
+          usedKeys.add(c.key);
+          usedTopicIds.add(topic.id);
+          extraMisses = 0;
+        } else {
+          extraMisses++;
+        }
+      }
+    }
+  } else {
+    const caps = {1:8, 2:4, 3:3, 4:2};
+    selected = [];
+    for (const lv of [1,2,3,4]){
+      const group = shuffle(pool.filter(q => q.level === lv)).slice(0, caps[lv] || 99);
+      selected = selected.concat(group);
+    }
+    selected.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    while (selected.length > 0 && !sheetFitsTwoPages(selected)){
+      let removed = false;
+      for (const lv of [1,2,3,4]){
+        const group = selected.filter(q => q.level === lv);
+        const minKeep = (lv === 1 || lv === 2) ? 2 : 1;
+        if (group.length > minKeep){
+          const target = group[group.length - 1];
+          selected.splice(selected.lastIndexOf(target), 1);
+          removed = true;
+          break;
+        }
+      }
+      if (!removed) selected.pop();
+    }
+
+    const selectedKeys = new Set(selected.map(q => q.key));
+    const extras = pool.filter(q => !selectedKeys.has(q.key));
+    extras.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+    let fillTries = 0, fillMisses = 0;
+    for (const q of extras){
+      if (selected.length >= 20 || fillTries >= 12 || fillMisses >= 4) break;
+      fillTries++;
+      const trial = selected.concat([q]);
+      trial.sort((a, b) => (a.level - b.level) || (a.difficulty - b.difficulty));
+      if (sheetFitsTwoPages(trial)){
+        selected = trial;
+        fillMisses = 0;
+      } else {
+        fillMisses++;
+      }
+    }
+  }
+
+  if (selected.length === 0){
+    const fb = Q('fallback', [T('No questions could be generated for this level. Try another level or check the Topics panel.')],
+      [{ text: 'N/A' }], null);
+    fb.level = 1; fb.difficulty = 1;
+    selected.push(fb);
+  }
+
+  return selected;
+}
+
+/* ============================================================
+   HTML renderer (with KaTeX)
+   ============================================================ */
+function esc(s){
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'};
+  return String(s).replace(/[&<>"]/g, function(c){ return map[c]; });
+}
+function renderMath(text) {
+  if (!text.includes('$')) return esc(text);
+  if (typeof katex === 'undefined') return esc(text);
+  const parts = text.split(/(\$[^$]*\$)/);
+  let html = '';
+  for (let p of parts) {
+    if (p.length >= 2 && p.startsWith('$') && p.endsWith('$')) {
+      const inner = p.slice(1, -1).replace(/\u2212/g, '-');
+      try {
+        html += katex.renderToString(inner, { throwOnError: false, displayMode: false });
+      } catch(e) {
+        html += esc(p);
+      }
+    } else {
+      html += esc(p);
+    }
+  }
+  return html;
+}
+
+function styleMarkChips(html){
+  return html.replace(/\[((?:M1d\*|M1\*|M2|M1|A2|A1|B1)(?:\s+(?:M1d\*|M1\*|M2|M1|A2|A1|B1))*)\]/g, function(m, group){
+    return group.split(/\s+/).map(function(code){
+      return '<span class="ms-chip">' + code + '</span>';
+    }).join(' ');
+  });
+}
+function markSchemeHTML(q){
+  if (!q.markScheme || !q.markScheme.length) return '';
+  let rows = '', prevPart = null;
+  for (const row of q.markScheme){
+    const part = row.part === prevPart ? '' : esc(row.part);
+    prevPart = row.part;
+    rows += '<tr>' +
+      '<td class="ms-part">' + part + '</td>' +
+      '<td class="ms-code"><span class="ms-chip">' + esc(row.code) + '</span></td>' +
+      '<td class="ms-desc">' + renderMath(row.desc || '') + '</td>' +
+      '<td class="ms-guide">' + renderMath(row.guidance || '') + '</td>' +
+      '</tr>';
+  }
+  let html = '<div class="qa-ms-label">Mark scheme</div>' +
+    '<table class="ms-table"><thead><tr><th>Part</th><th>Mark</th><th>Answer / description</th><th>Guidance</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (q.msNote) html += '<div class="ms-note">' + renderMath(q.msNote) + '</div>';
+  return html;
+}
+
+function drawHTML(pagesItems){
+  const pagesEl = document.getElementById('pages');
+  pagesEl.innerHTML = '';
+  for (const items of pagesItems){
+    const wrap = document.createElement('div');
+    wrap.className = 'page-wrap';
+    const pg = document.createElement('div');
+    pg.className = 'page';
+    const parts = [];
+
+    const grouped = [];
+    let currentGroup = null;
+    for (const it of items) {
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer') {
+        if (currentGroup
+            && currentGroup.t === it.t
+            && Math.abs(currentGroup.y - it.y) < 1
+            && !it.noMerge && !currentGroup.noMerge
+            && currentGroup.size === it.size
+            && JSON.stringify(currentGroup.color || null) === JSON.stringify(it.color || null)) {
+          currentGroup.s += it.s;
+        } else {
+          if (currentGroup) grouped.push(currentGroup);
+          currentGroup = { t: it.t, x: it.x, y: it.y, size: it.size, s: it.s, color: it.color, noMerge: it.noMerge };
+        }
+      } else {
+        if (currentGroup) { grouped.push(currentGroup); currentGroup = null; }
+        grouped.push(it);
+      }
+    }
+    if (currentGroup) grouped.push(currentGroup);
+
+    for (const it of grouped){
+      if (it.t === 'text' || it.t === 'run' || it.t === 'answer'){
+        const top = it.y - it.size * 0.755;
+        const cls = it.t === 'answer' ? 'tx ans' : 'tx';
+        let style = 'left:' + it.x.toFixed(2) + 'pt;top:' + top.toFixed(2) +
+                    'pt;font-size:' + it.size.toFixed(2) + 'pt;';
+        if (it.bold)   style += 'font-weight:700;';
+        if (it.italic) style += 'font-style:italic;';
+        if (it.color)  style += 'color:rgb(' + it.color[0] + ',' + it.color[1] + ',' + it.color[2] + ');';
+        parts.push('<span class="' + cls + '" style="' + style + '">' + renderMath(it.s) + '</span>');
+      } else if (it.t === 'badge') {
+        const color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        parts.push(
+          '<span class="pnum" style="left:' + (it.cx - it.r).toFixed(2) +
+          'pt;top:' + (it.cy - it.r).toFixed(2) +
+          'pt;width:' + (2*it.r).toFixed(2) +
+          'pt;height:' + (2*it.r).toFixed(2) +
+          'pt;background:' + color +
+          ';font-size:' + it.size.toFixed(2) + 'pt;">' + esc(it.text) + '</span>');
+      } else if (it.t === 'line' || it.t === 'answer-line') {
+        let color = it.grey ? '#94a3b8' : '#000';
+        if (it.color) color = `rgb(${it.color[0]}, ${it.color[1]}, ${it.color[2]})`;
+        const cls = it.t === 'answer-line' ? 'ans' : '';
+        parts.push(
+          '<svg class="' + cls + '" ' +
+          'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<line x1="'+it.x1.toFixed(2)+'" y1="'+it.y1.toFixed(2)+
+          '" x2="'+it.x2.toFixed(2)+'" y2="'+it.y2.toFixed(2)+
+          '" stroke="'+color+'" stroke-width="'+it.w.toFixed(2)+'"' +
+          (it.dash ? ' stroke-dasharray="3 2"' : '') + '/></svg>');
+      } else if (it.t === 'curve') {
+        const color = cssColor(it.color);
+        const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<polyline points="' + pts + '" fill="none" stroke="' + color +
+          '" stroke-width="' + it.w.toFixed(2) +
+          '" stroke-linejoin="round" stroke-linecap="round"/></svg>');
+      } else if (it.t === 'poly') {
+        const color = cssColor(it.color);
+        const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<polygon points="' + pts + '" fill="' + color + '" stroke="none"/></svg>');
+      } else if (it.t === 'dot') {
+        const color = cssColor(it.color);
+        parts.push(
+          '<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+          'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="' + it.cx.toFixed(2) + '" cy="' + it.cy.toFixed(2) +
+          '" r="' + it.r.toFixed(2) + '" fill="' + color + '"/></svg>');
+      }
+    }
+    pg.innerHTML = parts.join('');
+    wrap.appendChild(pg);
+    pagesEl.appendChild(wrap);
+  }
+}
+
+/* ============================================================
+   UI wiring
+   ============================================================ */
+const titleInput = document.getElementById('titleInput');
+const seedInput  = document.getElementById('seedInput');
+const levelSelect = document.getElementById('levelSelect');
+const pagesEl    = document.getElementById('pages');
+const revealBtn = document.getElementById('revealBtn');
+
+let currentQuestions = [];
+let lastSheetPages = [];
+let revealState = false;
+
+function sheetTitle(){ return titleInput.value.trim() || 'Using Graphs'; }
+
+function renderSheet(){
+  const sx = window.scrollX, sy = window.scrollY;
+  lastSheetPages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: revealState });
+  drawHTML(lastSheetPages);
+  pagesEl.classList.toggle('revealed', revealState);
+  fitPage();
+  window.scrollTo(sx, sy);
+}
+function regenerate(){ currentQuestions = generateSheet(); renderSheet(); }
+function fitPage(){
+  const vp = document.getElementById('viewport');
+  const pw = 210 * 96 / 25.4;
+  const ph = 297 * 96 / 25.4;
+  const avail = vp.clientWidth - 40;
+  const z = Math.max(0.22, Math.min(1, avail / pw));
+  document.querySelectorAll('.page-wrap').forEach(w => {
+    w.style.width = (pw*z)+'px'; w.style.height = (ph*z)+'px';
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.style.transform = 'scale('+z+')';
+  });
+}
+function applySeed(){
+  const s = parseInt(seedInput.value, 10);
+  rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+}
+function getSeedFromURL(){
+  const p = new URLSearchParams(window.location.search).get('seed');
+  if (p === null) return null;
+  const n = parseInt(p, 10);
+  return isNaN(n) ? null : n;
+}
+function setSeedInURL(seed){
+  try { const url = new URL(window.location.href); url.searchParams.set('seed', seed);
+    window.history.replaceState({}, '', url); } catch(e){}
+}
+function dateSeed(){
+  const d = new Date();
+  return parseInt(d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') +
+    String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') +
+    String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0'), 10);
+}
+function safeFilename(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+revealBtn.addEventListener('click', () => {
+  revealState = !revealState;
+  revealBtn.textContent = revealState ? 'Hide answers' : 'Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  renderSheet();
+});
+
+document.getElementById('regenBtn').addEventListener('click', () => {
+  seedInput.value = dateSeed(); applySeed(); regenerate(); setSeedInURL(seedInput.value);
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  if (!currentQuestions.length) return;
+  const pages = layoutSheet({ title: sheetTitle(), questions: currentQuestions, revealState: false, forPdf: true });
+  downloadPDF(pages, 'as-chapter-5-using-graphs-' + safeFilename(sheetTitle()) + '-' + seedInput.value + '.pdf');
+});
+document.getElementById('dlAnsBtn').addEventListener('click', () => {
+  printAnswersHTML();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+seedInput.addEventListener('change', () => { applySeed(); regenerate(); setSeedInURL(seedInput.value); });
+levelSelect.addEventListener('change', () => { setLevelInURL(levelSelect.value); regenerate(); });
+titleInput.addEventListener('input', renderSheet);
+window.addEventListener('resize', fitPage);
+
+/* Topics panel */
+function buildTopicsPanel(){
+  const body = document.getElementById('tpBody');
+  body.innerHTML = '';
+  const off = loadDisabled();
+  const byLevel = {};
+  for (const t of TOPICS){
+    const lv = topicLevel(t);
+    (byLevel[lv] = byLevel[lv] || []).push(t);
+  }
+  Object.keys(byLevel).sort((a,b) => parseInt(a,10) - parseInt(b,10)).forEach(function(key){
+    const lv = parseInt(key, 10);
+    const head = document.createElement('div');
+    head.className = 'tp-strand';
+    head.textContent = (LEVEL_NAMES[lv] || ('Level ' + lv)) + ' (' + byLevel[lv].length + ')';
+    if (lv === 2) head.style.color = '#2f9e44';
+    if (lv === 3) head.style.color = '#1565c0';
+    if (lv === 4) head.style.color = '#c62828';
+    body.appendChild(head);
+    byLevel[lv].forEach(t => {
+      const row = document.createElement('label');
+      row.className = 'tp-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !off.has(t.id);
+      cb.addEventListener('change', () => {
+        const cur = loadDisabled();
+        if (cb.checked) cur.delete(t.id); else cur.add(t.id);
+        saveDisabled(cur); refreshCount(); scheduleRegen();
+      });
+      const name = document.createElement('span');
+      name.className = 'name'; name.textContent = t.id;
+      row.appendChild(cb); row.appendChild(name);
+      if (t.isNew){
+        const chip = document.createElement('span');
+        chip.className = 'tp-new'; chip.textContent = 'New';
+        row.appendChild(chip);
+      }
+      body.appendChild(row);
+    });
+  });
+  refreshCount();
+}
+function refreshCount(){
+  const off = loadDisabled();
+  document.getElementById('tpCount').textContent =
+    (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+}
+let regenTimer = null;
+function scheduleRegen(){ if (regenTimer) clearTimeout(regenTimer);
+  regenTimer = setTimeout(regenerate, 120); }
+
+function openTopicsPanel(){
+  buildTopicsPanel();
+  document.getElementById('topicsPanel').classList.add('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','false');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closeTopicsPanel(){
+  document.getElementById('topicsPanel').classList.remove('open');
+  document.getElementById('topicsPanel').setAttribute('aria-hidden','true');
+  document.getElementById('backdrop').classList.remove('open');
+}
+document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeTopicsPanel(); });
+document.getElementById('tpAll').addEventListener('click', () => {
+  saveDisabled(new Set()); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpNone').addEventListener('click', () => {
+  saveDisabled(new Set(TOPICS.map(t => t.id))); buildTopicsPanel(); scheduleRegen();
+});
+document.getElementById('tpReset').addEventListener('click', () => {
+  try { localStorage.removeItem(DISABLED_KEY); } catch(e){}
+  buildTopicsPanel(); scheduleRegen();
+});
+
+function printAnswersHTML(){
+  if (!currentQuestions || currentQuestions.length === 0) return;
+
+  const katexCssURL = new URL('../katex/katex.min.css', document.baseURI).href;
+  const katexJsURL  = new URL('../katex/katex.min.js',  document.baseURI).href;
+
+  const escHtml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let entriesHTML = '';
+  for (let i = 0; i < currentQuestions.length; i++){
+    const q = currentQuestions[i];
+    const showSolution = Array.isArray(q.solution) && q.solution.length > 0;
+    const answerHTML = (q.answers || []).map(a => renderMath(a.text)).join('&emsp;&emsp;');
+
+    let entry = '<div class="qa-entry">';
+    const qLevel = q.level || 1;
+    const numClass = 'qa-num' + (qLevel > 1 ? ' lv' + qLevel : '');
+    entry += '<span class="' + numClass + '">' + (i+1) + '.</span>';
+    entry += '<div class="qa-body">';
+    if (q.challenging) entry += '<div class="qa-flag">CHALLENGING</div>';
+    if (answerHTML) entry += '<div class="qa-answer">' + answerHTML + '</div>';
+
+    if (showSolution){
+      entry += '<div class="qa-sol-label">Worked solution</div>';
+      for (const b of q.solution){
+        if (b.type === 'text'){
+          entry += '<div class="qa-sol-step">' + styleMarkChips(renderMath(b.text)) + '</div>';
+        } else if (b.type === 'graph'){
+          const gs = Object.assign({}, b.spec, { w: b.spec.w || 220, h: b.spec.h || 145 });
+          entry += '<div class="qa-graph">' + graphSvg(gs) + '</div>';
+        }
+      }
+    }
+    if (q.markScheme && q.markScheme.length){
+      entry += markSchemeHTML(q);
+    }
+    entry += '</div></div>';
+    entriesHTML += entry;
+  }
+
+  const html = '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>' + escHtml(sheetTitle()) + ' — Answers</title>\n' +
+    '<link rel="stylesheet" href="' + katexCssURL + '">\n' +
+    '<script defer src="' + katexJsURL + '"><\/script>\n' +
+    '<style>\n' +
+    '  @page { size: A4; margin: 15mm; }\n' +
+    '  html, body { margin: 0; padding: 0; }\n' +
+    '  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #000; }\n' +
+    '  h1 { font-size: 16pt; text-align: center; margin: 0 0 6mm 0; font-weight: 700; }\n' +
+    '  .qa-entry { display: flex; gap: 6pt; margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }\n' +
+    '  .qa-num { font-weight: 700; flex: 0 0 24pt; text-align: right; }\n' +
+    '  .qa-num.lv2 { color: #2f9e44; }\n' +
+    '  .qa-num.lv3 { color: #1565c0; }\n' +
+    '  .qa-num.lv4 { color: #c62828; }\n' +
+    '  .qa-body { flex: 1; min-width: 0; }\n' +
+    '  .qa-flag { display: inline-block; font-size: 7.5pt; font-weight: 800; letter-spacing: 0.6px; color: #fff; background: #c62828; border-radius: 4px; padding: 1pt 6pt; margin-bottom: 2pt; }\n' +
+    '  .qa-answer { font-weight: 600; margin-bottom: 2pt; }\n' +
+    '  .qa-sol-label { font-weight: 700; font-size: 0.92em; color: #444; margin-top: 4pt; }\n' +
+    '  .qa-sol-step { margin: 1pt 0; }\n' +
+    '  .qa-graph { margin: 4pt 0 2pt; }\n' +
+    '  .qa-graph svg { display: block; max-width: 100%; height: auto; }\n' +
+    '  .ms-chip { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76em; font-weight: 700; color: #92400e; background: #fef3c7; border: 0.5pt solid #fcd34d; border-radius: 3px; padding: 0 3px; margin: 0 1px; vertical-align: 0.08em; }\n' +
+    '  .qa-ms-label { font-weight: 700; font-size: 0.9em; color: #444; margin-top: 6pt; }\n' +
+    '  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin-top: 2pt; }\n' +
+    '  .ms-table th { background: #f1f5f9; text-align: left; font-weight: 700; padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; }\n' +
+    '  .ms-table td { padding: 2.5pt 4pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }\n' +
+    '  .ms-part { font-weight: 700; white-space: nowrap; }\n' +
+    '  .ms-code { white-space: nowrap; }\n' +
+    '  .ms-desc { width: 30%; }\n' +
+    '  .ms-guide { width: 45%; color: #334155; }\n' +
+    '  .ms-note { font-size: 0.82em; color: #475569; margin-top: 3pt; font-style: italic; }\n' +
+    '  .katex { font-size: 1.03em; }\n' +
+    '  @media screen {\n' +
+    '    body { background: #eef2f7; }\n' +
+    '    .print-bar { position: sticky; top: 0; z-index: 10; padding: 12px 16px; background: #0f172a; color: #fff; display: flex; justify-content: center; gap: 12px; }\n' +
+    '    .print-bar button { padding: 8px 16px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; }\n' +
+    '    .print-bar button:hover { background: #1d4ed8; }\n' +
+    '    .qa-container { max-width: 180mm; margin: 20px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 20px rgba(15,23,42,.15); border-radius: 4px; }\n' +
+    '  }\n' +
+    '  @media print {\n' +
+    '    .print-bar { display: none !important; }\n' +
+    '    body { background: #fff; }\n' +
+    '    .qa-container { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>\n' +
+    '<div class="qa-container">\n' +
+    '<h1>' + escHtml(sheetTitle()) + ' — Answers</h1>\n' +
+    entriesHTML +
+    '</div>\n' +
+    '</body>\n' +
+    '</html>';
+
+  const w = window.open('', '_blank');
+  if (!w){
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+/* Boot */
+function boot(){
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  const urlLevel = getLevelFromURL();
+  levelSelect.value = (urlLevel === 'all') ? 'all' : String(urlLevel);
+  applySeed();
+  regenerate();
+  setSeedInURL(seedInput.value);
+  setLevelInURL(levelSelect.value);
+  fitPage();
+}
+if (document.readyState === 'complete') boot();
+else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
