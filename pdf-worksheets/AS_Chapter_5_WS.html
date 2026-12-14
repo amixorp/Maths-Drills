@@ -149,7 +149,8 @@
   Generates a <b>two-page worksheet</b> drawn from the AS using-graphs topic bank:
   intersections of curves and lines, simultaneous equations with quadratics,
   reciprocal, circle and exponential systems, sum-and-product quadratics, solution
-  counts and parameter problems, with accurate on-the-fly graphs. Question numbers
+  counts, tangency to circles, parabolas and ellipses, discriminant inequalities
+  and parameter problems, with accurate on-the-fly graphs. Question numbers
   are black, green, blue and red for levels 1, 2, 3 and 4, and the hardest questions
   also carry a <b>CHALLENGING</b> badge. Answers appear on the right when you click
   <b>Reveal answers</b>; the <b>Answers PDF</b> includes full worked solutions.
@@ -2916,6 +2917,719 @@ const tGradientRangeIntersections = {
   }
 };
 
+/* ============================================================
+   New tangency, discriminant and parameter families
+   ============================================================ */
+
+function lineParamInterceptTex(param, d){
+  let s = 'y = ' + param + 'x';
+  if (d > 0) s += ' + ' + fmtNum(d);
+  else if (d < 0) s += ' ' + MINUS + ' ' + fmtNum(-d);
+  return s;
+}
+function lineXYEqKTex(p, q){
+  let s = '';
+  if (p === 1) s += 'x';
+  else if (p === -1) s += MINUS + 'x';
+  else s += fmtNum(p) + 'x';
+  if (q > 0) s += ' + ' + (q === 1 ? '' : fmtNum(q)) + 'y';
+  else if (q < 0) s += ' ' + MINUS + ' ' + (q === -1 ? '' : fmtNum(-q)) + 'y';
+  return s + ' = k';
+}
+function linVarExprTex(c0, c1, v){
+  let out = '';
+  if (c0 !== 0) out = fmtNum(c0);
+  if (c1 !== 0){
+    const body = (Math.abs(c1) === 1 ? '' : fmtNum(Math.abs(c1))) + v;
+    if (out === '') out = (c1 < 0 ? MINUS : '') + body;
+    else out += ' ' + (c1 < 0 ? MINUS : '+') + ' ' + body;
+  }
+  return out || '0';
+}
+function ratSqrtTex(num, den, b){
+  if (den < 0){ num = -num; den = -den; }
+  const g = gcd(Math.abs(num), Math.abs(den)) || 1;
+  num /= g; den /= g;
+  if (b === 1){
+    if (den === 1) return fmtNum(num);
+    return fracTex(num, den);
+  }
+  const root = '\\sqrt{' + b + '}';
+  if (num === 1 && den === 1) return root;
+  if (den === 1) return fmtNum(num) + root;
+  if (num === 1) return '\\frac{' + root + '}{' + den + '}';
+  return '\\frac{' + fmtNum(num) + root + '}{' + den + '}';
+}
+function shiftVarTex(v, k, squared){
+  if (k === 0) return squared ? v + '^{2}' : v;
+  const inner = v + (k > 0 ? ' ' + MINUS + ' ' + fmtNum(k) : ' + ' + fmtNum(-k));
+  return squared ? '(' + inner + ')^{2}' : inner;
+}
+function circleExpandedTex(h, k, r2){
+  let s = 'x^{2} + y^{2}';
+  s = appTerm(s, -2*h, 'x');
+  s = appTerm(s, -2*k, 'y');
+  s = appTerm(s, h*h + k*k - r2, '');
+  return s + ' = 0';
+}
+function circleCentreSpec(h, k, r, lineObj, pointObj){
+  const pad = 1.2;
+  let xmin = Math.min(0, h - r) - pad;
+  let xmax = Math.max(0, h + r) + pad;
+  let ymin = Math.min(0, k - r) - pad;
+  let ymax = Math.max(0, k + r) + pad;
+  const half = Math.max((xmax - xmin)/2, (ymax - ymin)/2);
+  const mx = (xmin + xmax)/2, my = (ymin + ymax)/2;
+  xmin = mx - half; xmax = mx + half; ymin = my - half; ymax = my + half;
+  const tick = niceStep(xmax - xmin, 8);
+  const spec = {
+    w:230, h:230, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    xTick:tick, yTick:tick,
+    curves:[
+      { fn:function(x){ const t = r*r - (x-h)*(x-h); return k + Math.sqrt(Math.max(0,t)); }, from:h-r, to:h+r, color:CURVE_BLUE, samples:620 },
+      { fn:function(x){ const t = r*r - (x-h)*(x-h); return k - Math.sqrt(Math.max(0,t)); }, from:h-r, to:h+r, color:CURVE_BLUE, samples:620 }
+    ]
+  };
+  if (lineObj) spec.lines = [lineObj];
+  if (pointObj) spec.points = [pointObj];
+  return spec;
+}
+
+/* ------------------------------------------------------------
+   32. Circle and line: algebraic proof of tangency (Q1 type)
+   ------------------------------------------------------------ */
+const tCircleTangentProof = {
+  id:'circle-line-tangent-proof', strand:'G5', level:3, difficulty:2, isNew:true,
+  gen(){
+    let h, k, q, lam, r2, C, F, px, py, guard = 0;
+    const qs = [-3, -2, -1, 1, 2, 3];
+    while (guard++ < 900){
+      q = pick(qs);
+      lam = pick([1, 2]);
+      r2 = lam * lam * (1 + q * q);
+      if (r2 > 26) continue;
+      h = ri(-3, 3); k = ri(-3, 3);
+      C = h + q * k + lam * (1 + q * q);
+      if (C === 0 || Math.abs(C) > 20) continue;
+      F = h*h + k*k - r2;
+      if (Math.abs(F) > 35) continue;
+      px = h + lam; py = k + lam * q;
+      if (Math.abs(px) > 7 || Math.abs(py) > 8) continue;
+      break;
+    }
+    const lineEq = lineFromABCTex(1, q, C);
+    const circleEq = circleExpandedTex(h, k, r2);
+    const y0 = k + lam * q;
+    const aY = q*q + 1;
+    const bY = -2 * aY * y0;
+    const cY = aY * y0 * y0;
+    const xExpr = linTex(-q, C, 'y');
+    const yQuad = quadTex(aY, bY, cY, 'y');
+    const disc = bY*bY - 4*aY*cY;
+    const rTex = sqrtSimplify(r2).tex;
+    const sol = [
+      T('(a) From $' + lineEq + '$, make $x$ the subject: $x = ' + xExpr + '$.'),
+      T('Substitute this expression for $x$ into the circle $' + circleEq + '$. Expanding and collecting like terms gives:'),
+      T('$' + yQuad + ' = 0$.'),
+      T('For tangency the quadratic must have a repeated root, so its discriminant must be zero. Here:'),
+      T('$\\Delta = (' + fmtNum(bY) + ')^{2} ' + MINUS + ' 4(' + fmtNum(aY) + ')(' + fmtNum(cY) + ') = ' + fmtNum(bY*bY) + ' ' + MINUS + ' ' + fmtNum(4*aY*cY) + ' = ' + fmtNum(disc) + '$.'),
+      T('Since $\\Delta = 0$, there is exactly one solution, so the line meets the circle at exactly one point. Therefore the line is a tangent to the circle.'),
+      T('The repeated root is $y = \\frac{-b}{2a} = ' + fracTex(-bY, 2*aY) + '$, giving $y = ' + fmtNum(y0) + '$.'),
+      T('Substituting $y = ' + fmtNum(y0) + '$ into the line equation gives $x = ' + fmtNum(px) + '$.'),
+      T('(b) The point of contact is therefore $' + coordNum(px, py) + '$.'),
+      T('Check: completing the square shows that the circle has centre $' + coordNum(h, k) + '$ and radius $' + rTex + '$. The perpendicular distance from the centre to the line is also $' + rTex + '$, confirming that the line is a tangent.')
+    ];
+    const spec = circleCentreSpec(h, k, Math.sqrt(r2),
+      { m:-1/q, b:C/q, color:LINE_RED },
+      { x:px, y:py, label:coordNum(px, py), dx:(px >= h ? 6 : -44), dy:-6, color:LINE_RED });
+    sol.push({ type:'graph', spec:spec });
+    return Q('ctp|' + [h,k,q,lam,C].join(','),
+      [ T('(a) Show that the line with equation $' + lineEq + '$ is a tangent to the curve with equation $' + circleEq + '$.'),
+        T('(b) Write down the coordinates of the point of contact.') ],
+      [ { text:'(a) Proof: the discriminant is $0$' },
+        { text:'(b) $' + coordNum(px, py) + '$' } ],
+      sol);
+  }
+};
+
+function parabolaLineQuadTex(a, b, constTerm, param){
+  let s = appTerm('', a, 'x^{2}');
+  if (b === 0){
+    s += ' ' + MINUS + ' ' + param + 'x';
+  } else if (b > 0){
+    s += ' + (' + fmtNum(b) + ' ' + MINUS + ' ' + param + ')x';
+  } else {
+    s += ' ' + MINUS + ' (' + param + ' + ' + fmtNum(-b) + ')x';
+  }
+  if (constTerm > 0) s += ' + ' + fmtNum(constTerm);
+  else if (constTerm < 0) s += ' ' + MINUS + ' ' + fmtNum(-constTerm);
+  return s + ' = 0';
+}
+function plusMinusRootTex(b, sign, rootTex){
+  if (b === 0) return sign > 0 ? rootTex : MINUS + rootTex;
+  if (sign > 0) return fmtNum(b) + ' + ' + rootTex;
+  return fmtNum(b) + ' ' + MINUS + ' ' + rootTex;
+}
+
+/* ------------------------------------------------------------
+   33. Tangent to a quadratic with an exact gradient (Q2 type)
+   ------------------------------------------------------------ */
+const tQuadraticTangentExactGradient = {
+  id:'quadratic-tangent-exact-gradient', strand:'G5', level:4, difficulty:3, isNew:true,
+  gen(){
+    let a, b, d, D, e, val, sf, guard = 0;
+    while (guard++ < 900){
+      a = pick([2, 3, 4, 5, 6]);
+      b = ri(-3, 3);
+      d = ri(-3, 5);
+      if (d === 0) continue;
+      D = ri(1, 4);
+      e = d + D;
+      if (Math.abs(e) > 10 || Math.abs(d) > 6) continue;
+      val = 4 * a * D;
+      sf = sqrtSimplify(val);
+      if (sf.b === 1 && rng() < 0.65) continue;
+      break;
+    }
+    if (!sf){ a = 3; b = -1; d = 3; D = 2; e = 5; val = 24; sf = sqrtSimplify(val); }
+    const curveEq = 'y = ' + quadTex(a, b, e);
+    const lineEq = lineParamInterceptTex('m', d);
+    const shiftSq = shiftVarTex('m', b, true);
+    const shiftLin = shiftVarTex('m', b, false);
+    const mPlus = plusMinusRootTex(b, 1, sf.tex);
+    const mMinus = plusMinusRootTex(b, -1, sf.tex);
+    const sol = [
+      T('Substitute the line $' + lineEq + '$ into the curve $' + curveEq + '$:'),
+      T('$' + quadTex(a, b, e) + ' = mx ' + (d > 0 ? '+ ' + fmtNum(d) : MINUS + ' ' + fmtNum(-d)) + '$.'),
+      T('Collect all terms on one side: $' + parabolaLineQuadTex(a, b, D, 'm') + '$.'),
+      T('A tangent meets the curve at exactly one point, so this quadratic in $x$ must have a repeated root. Hence its discriminant is zero:'),
+      T('$\\Delta = ' + shiftSq + ' ' + MINUS + ' 4(' + fmtNum(a) + ')(' + fmtNum(D) + ') = 0$.'),
+      T('That is, $' + shiftSq + ' = ' + fmtNum(val) + '$.'),
+      T('Taking square roots: $' + shiftLin + ' = \\pm ' + sf.tex + '$.'),
+      T('Therefore the exact values of $m$ are $m = ' + mPlus + '$ and $m = ' + mMinus + '$.'),
+      T('For each value the discriminant is zero, so the line has a repeated root and is a tangent to the curve.')
+    ];
+    const q = Q('qteg|' + [a,b,d,D].join(','),
+      [ T('Find the exact values of $m$ for which the line $' + lineEq + '$ is a tangent to the curve with equation $' + curveEq + '$.') ],
+      [ { text:'$m = ' + mPlus + '$ or $m = ' + mMinus + '$' } ],
+      sol);
+    if (sf.b !== 1 && a >= 3) q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   34. Ellipse and line: exact tangent parameters (Q3 type)
+   ------------------------------------------------------------ */
+function ellipseEquationTex(A, B, N){
+  let s = appTerm('', A, 'x^{2}');
+  s = appTerm(s, B, 'y^{2}');
+  return s + ' = ' + fmtNum(N);
+}
+function ellipseTangentSpec(uu, vv, P, Q, xPos, yPos, kPos){
+  const pad = 1.2;
+  const xspan = 2 * (vv + pad), yspan = 2 * (uu + pad);
+  const w = 230;
+  let h = Math.round(34 + (w - 36) * (yspan / xspan));
+  h = Math.max(130, Math.min(230, h));
+  const xmin = -(vv + pad), xmax = vv + pad;
+  const ymin = -(uu + pad), ymax = uu + pad;
+  const tickX = niceStep(xspan, 10), tickY = niceStep(yspan, 8);
+  return {
+    w:w, h:h, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    xTick:tickX, yTick:tickY,
+    curves:[
+      { fn:function(x){ const t = 1 - (x/vv)*(x/vv); return uu * Math.sqrt(Math.max(0,t)); }, from:-vv, to:vv, color:CURVE_BLUE, samples:700 },
+      { fn:function(x){ const t = 1 - (x/vv)*(x/vv); return -uu * Math.sqrt(Math.max(0,t)); }, from:-vv, to:vv, color:CURVE_BLUE, samples:700 }
+    ],
+    lines:[
+      { m:-P/Q, b:kPos/Q, color:LINE_RED },
+      { m:-P/Q, b:-kPos/Q, color:CURVE_PURPLE }
+    ],
+    points:[
+      { x:xPos, y:yPos, label:'P', dx:5, dy:-5, color:LINE_RED },
+      { x:-xPos, y:-yPos, label:'Q', dx:-12, dy:10, color:CURVE_PURPLE }
+    ]
+  };
+}
+
+const tEllipseLineTangentExact = {
+  id:'ellipse-line-tangent-exact', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const pairs = [[1,2],[2,1],[1,3],[3,1],[2,3],[3,2],[1,4],[4,1],[3,4],[4,3]];
+    const rPairs = [[1,1],[1,2],[2,1],[1,3],[3,1]];
+    let uu, vv, rr, ss, guard = 0;
+    while (guard++ < 600){
+      const pr = pick(pairs);
+      uu = pr[0]; vv = pr[1];
+      const rp = pick(rPairs);
+      rr = rp[0]; ss = rp[1];
+      const Pc = uu * rr, Qc = vv * ss;
+      if (Pc > 12 || Qc > 12) continue;
+      const k2v = uu*uu * vv*vv * (rr*rr + ss*ss);
+      if (k2v > 1000) continue;
+      break;
+    }
+    if (guard >= 600){ uu = 2; vv = 3; rr = 1; ss = 1; }
+    const A = uu*uu, B = vv*vv, N = A * B;
+    const Pc = uu * rr, Qc = vv * ss;
+    const k2val = N * (rr*rr + ss*ss);
+    const sf = sqrtSimplify(k2val);
+    const kTex = sf.tex;
+    const aQ = uu*uu * (rr*rr + ss*ss);
+    const bK = 2 * Pc;
+    const cNoK = N * ss * ss;
+    const coefK = bK*bK - 4*aQ;
+    const constDelta = 4 * aQ * cNoK;
+    const quadX = appTerm('', aQ, 'x^{2}') + ' ' + MINUS + ' ' + (bK === 1 ? '' : fmtNum(bK)) + 'kx + k^{2} ' + MINUS + ' ' + fmtNum(cNoK) + ' = 0';
+    const denX = uu * (rr*rr + ss*ss);
+    const denY = vv * (rr*rr + ss*ss);
+    const xTex = ratSqrtTex(sf.a * rr, denX, sf.b);
+    const yTex = ratSqrtTex(sf.a * ss, denY, sf.b);
+    const kPos = sf.a * Math.sqrt(sf.b);
+    const xPos = Pc * kPos / aQ;
+    const yPos = ss * kPos / (vv * (rr*rr + ss*ss));
+    const ellipseEq = ellipseEquationTex(A, B, N);
+    const lineEq = lineXYEqKTex(Pc, Qc);
+    const yNumer = 'k ' + MINUS + ' ' + (Pc === 1 ? '' : fmtNum(Pc)) + 'x';
+    const yExpr = Qc === 1 ? yNumer : '\\frac{' + yNumer + '}{' + fmtNum(Qc) + '}';
+    const sol = [
+      T('(a) From $' + lineEq + '$, make $y$ the subject: $y = ' + yExpr + '$.'),
+      T('Substitute into $' + ellipseEq + '$. ' + (ss*ss === 1 ? 'Collecting like terms' : 'Multiplying through by $' + fmtNum(ss*ss) + '$ and collecting like terms') + ' gives the quadratic in $x$:'),
+      T('$' + quadX + '$.'),
+      T('A tangent meets the ellipse at exactly one point, so this quadratic has a repeated root and its discriminant is zero:'),
+      T('$\\Delta = (' + fmtNum(2*Pc) + 'k)^{2} ' + MINUS + ' 4(' + fmtNum(aQ) + ')(k^{2} ' + MINUS + ' ' + fmtNum(cNoK) + ') = 0$.'),
+      T('Expanding: $' + fmtNum(constDelta) + ' ' + MINUS + ' ' + fmtNum(-coefK) + 'k^{2} = 0$.'),
+      T('Hence $k^{2} = ' + fmtNum(k2val) + '$, so the exact values are $k = \\pm ' + kTex + '$.'),
+      T('(b) At the repeated root, $x = \\frac{-b}{2a} = \\frac{' + fmtNum(2*Pc) + 'k}{' + fmtNum(2*aQ) + '} = \\frac{' + (Pc === 1 ? '' : fmtNum(Pc)) + 'k}{' + fmtNum(aQ) + '}$. Substituting $k = ' + kTex + '$ gives $x = ' + xTex + '$.'),
+      T('From the line equation, $y = ' + yExpr + '$, which gives $y = ' + yTex + '$ when $k = ' + kTex + '$ and $x = ' + xTex + '$.'),
+      T('Taking $k = ' + MINUS + kTex + '$ gives the negative of both coordinates. Thus the two points of contact are $' + coordTex(xTex, yTex) + '$ and $' + coordTex(MINUS + xTex, MINUS + yTex) + '$.' )
+    ];
+    const spec = ellipseTangentSpec(uu, vv, Pc, Qc, xPos, yPos, kPos);
+    sol.push({ type:'graph', spec:spec });
+    const q = Q('elte|' + [uu,vv,rr,ss].join(','),
+      [ T('Let $C$ be the curve with equation $' + ellipseEq + '$.'),
+        T('(a) Find the exact values of $k$ for which the line $' + lineEq + '$ is a tangent to $C$.'),
+        T('(b) Find the exact coordinates of the two points of contact.') ],
+      [ { text:'(a) $k = \\pm ' + kTex + '$' },
+        { text:'(b) $' + coordTex(xTex, yTex) + '$ and $' + coordTex(MINUS + xTex, MINUS + yTex) + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+function lineParamRHS(param, d){
+  let s = param + 'x';
+  if (d > 0) s += ' + ' + fmtNum(d);
+  else if (d < 0) s += ' ' + MINUS + ' ' + fmtNum(-d);
+  return s;
+}
+function paramQuadTex(p, k, q){
+  let s = '2x^{2}';
+  if (p === 0) s += ' ' + MINUS + ' 2ax';
+  else if (p > 0) s += ' + (' + fmtNum(p) + ' ' + MINUS + ' 2a)x';
+  else s += ' ' + MINUS + ' (' + fmtNum(-p) + ' + 2a)x';
+  s += ' + a^{2} ' + MINUS + ' ' + (k === 1 ? '' : fmtNum(k)) + 'a';
+  if (q > 0) s += ' + ' + fmtNum(q);
+  else if (q < 0) s += ' ' + MINUS + ' ' + fmtNum(-q);
+  return s + ' = 0';
+}
+function pMinus2aTex(p){
+  if (p === 0) return MINUS + '2a';
+  if (p > 0) return fmtNum(p) + ' ' + MINUS + ' 2a';
+  return MINUS + fmtNum(-p) + ' ' + MINUS + ' 2a';
+}
+function aConstExprTex(k, q){
+  let s = 'a^{2} ' + MINUS + ' ' + (k === 1 ? '' : fmtNum(k)) + 'a';
+  if (q > 0) s += ' + ' + fmtNum(q);
+  else if (q < 0) s += ' ' + MINUS + ' ' + fmtNum(-q);
+  return s;
+}
+function lineParabolaRangeTex(a, b, d){
+  let s = appTerm('', a, 'x^{2}');
+  if (b === 0) s += ' ' + MINUS + ' kx';
+  else if (b > 0) s += ' + (' + fmtNum(b) + ' ' + MINUS + ' k)x';
+  else s += ' ' + MINUS + ' (k + ' + fmtNum(-b) + ')x';
+  if (d > 0) s += ' + ' + fmtNum(d) + ' ' + MINUS + ' c';
+  else if (d < 0) s += ' ' + MINUS + ' ' + fmtNum(-d) + ' ' + MINUS + ' c';
+  else s += ' ' + MINUS + ' c';
+  return s + ' = 0';
+}
+function cMinusDTex(d){
+  if (d === 0) return 'c';
+  if (d > 0) return 'c ' + MINUS + ' ' + fmtNum(d);
+  return 'c + ' + fmtNum(-d);
+}
+function dMinusCTex(d){
+  if (d === 0) return MINUS + 'c';
+  if (d > 0) return fmtNum(d) + ' ' + MINUS + ' c';
+  return MINUS + fmtNum(-d) + ' ' + MINUS + ' c';
+}
+
+/* ------------------------------------------------------------
+   35. Two parabolas with a parameter: never touching (Q4 type)
+   ------------------------------------------------------------ */
+const tParabolasParameterNeverTouch = {
+  id:'parabolas-parameter-never-touch', strand:'G5', level:4, difficulty:3, isNew:true,
+  gen(){
+    const mode = rng() < 0.5 ? 'rational' : 'surd';
+    let k, p, m, q, h, d, s, guard = 0;
+    const pOptions = [-4, -2, 0, 2, 4];
+    while (guard++ < 1500){
+      k = pick([1, 1, 2]);
+      p = pick(pOptions);
+      m = p / 2;
+      q = ri(-5, 5);
+      h = k - m;
+      d = h*h + m*m - 2*q;
+      if (d <= 0 || d > 25) continue;
+      s = Math.round(Math.sqrt(d));
+      const isSquare = (s * s === d);
+      if (mode === 'rational' && !isSquare) continue;
+      if (mode === 'surd' && isSquare) continue;
+      break;
+    }
+    if (guard >= 1500){
+      k = 1; p = 0; m = 0; h = 1;
+      if (mode === 'surd'){ q = -1; d = 3; s = 2; }
+      else { q = 0; d = 1; s = 1; }
+    }
+    const curve1RHS = quadTex(1, p, q);
+    const kPrefix = k === 1 ? 'a' : fmtNum(k) + 'a';
+    const curve2RHS = kPrefix + ' ' + MINUS + ' (x ' + MINUS + ' a)^{2}';
+    let r1Tex, r2Tex, r1Ans, r2Ans;
+    if (mode === 'rational'){
+      const r1 = h - s, r2 = h + s;
+      r1Ans = fmtNum(r1); r2Ans = fmtNum(r2);
+      r1Tex = r1Ans; r2Tex = r2Ans;
+    } else {
+      const sf = sqrtSimplify(d);
+      r1Ans = plusMinusRootTex(h, -1, sf.tex);
+      r2Ans = plusMinusRootTex(h, 1, sf.tex);
+      r1Tex = r1Ans; r2Tex = r2Ans;
+    }
+    const sol = [
+      T('At any point where the two curves meet, $' + curve1RHS + ' = ' + curve2RHS + '$.'),
+      T('Expand $(x ' + MINUS + ' a)^{2} = x^{2} ' + MINUS + ' 2ax + a^{2}$ and collect all terms on the left:'),
+      T('$' + paramQuadTex(p, k, q) + '$.'),
+      T('For the curves never to touch, this quadratic in $x$ must have no real roots, so its discriminant must be negative:'),
+      T('$\\Delta = (' + pMinus2aTex(p) + ')^{2} ' + MINUS + ' 8(' + aConstExprTex(k, q) + ') < 0$.'),
+      T('Expanding and simplifying gives $\\Delta = ' + quadTex(-4, 8*k - 4*p, p*p - 8*q, 'a') + '$.'),
+      T('Completing the square in $a$: $\\Delta = ' + MINUS + '4[' + shiftVarTex('a', h, true) + ' ' + MINUS + ' ' + fmtNum(d) + ']$.'),
+      T('Hence $\\Delta = 0$ when $' + shiftVarTex('a', h, true) + ' = ' + fmtNum(d) + '$, i.e. $a = ' + r1Tex + '$ or $a = ' + r2Tex + '$.'),
+      T('The coefficient of $a^{2}$ in $\\Delta$ is $-4$, so the parabola $\\Delta(a)$ opens downwards. Therefore $\\Delta < 0$ for values of $a$ outside the two roots:'),
+      T('$a < ' + r1Ans + '$ or $a > ' + r2Ans + '$.'),
+      T('At $a = ' + r1Ans + '$ and $a = ' + r2Ans + '$ the curves touch at exactly one point; for values strictly between the roots they meet twice. Thus the curves never touch precisely when $a < ' + r1Ans + '$ or $a > ' + r2Ans + '$.')
+    ];
+    const qq = Q('pnt|' + mode + '|' + [k,p,q].join(','),
+      [ T('Find the values of $a$ for which the curve $y = ' + curve1RHS + '$ never touches the curve $y = ' + curve2RHS + '$.') ],
+      [ { text:'$a < ' + r1Ans + '$ or $a > ' + r2Ans + '$' } ],
+      sol);
+    if (mode === 'surd') qq.challenging = true;
+    return qq;
+  }
+};
+
+/* ------------------------------------------------------------
+   36. Line and parabola meeting twice for every k (Q5 type)
+   ------------------------------------------------------------ */
+const tLineParabolaAlwaysTwo = {
+  id:'line-parabola-always-two', strand:'G5', level:4, difficulty:3, isNew:true,
+  gen(){
+    const mode = rng() < 0.35 ? 'range' : 'show';
+    let a, b, d, gap, c, guard = 0;
+    while (guard++ < 500){
+      a = pick([1, 1, 2, 3]);
+      b = ri(-4, 4);
+      d = ri(-4, 2);
+      gap = ri(1, 5);
+      c = d + gap;
+      if (Math.abs(c) > 7) continue;
+      break;
+    }
+    if (guard >= 500){ a = 1; b = 0; d = 2; gap = 3; c = 5; }
+    const M = 4 * a * gap;
+    const kMinusB = shiftVarTex('k', b, true);
+    const parabolaEq = 'y = ' + quadTex(a, b, d);
+    if (mode === 'range'){
+      const reqFactor = fmtNum(4*a) + (d === 0 ? 'c' : '(' + cMinusDTex(d) + ')');
+      const reqIneq = d === 0 ? '$c > 0$' : '$' + cMinusDTex(d) + ' > 0$, i.e. $c > ' + fmtNum(d) + '$';
+      const sol = [
+        T('At an intersection, $' + quadTex(a, b, d) + ' = kx + c$.'),
+        T('Rearranging into a quadratic in $x$: $' + lineParabolaRangeTex(a, b, d) + '$.'),
+        T('Its discriminant is $\\Delta = ' + kMinusB + ' ' + MINUS + ' 4(' + fmtNum(a) + ')(' + dMinusCTex(d) + ')$.'),
+        T('Equivalently, $\\Delta = ' + kMinusB + ' + ' + fmtNum(4*a) + (d === 0 ? 'c' : '(' + cMinusDTex(d) + ')') + '$.'),
+        T('For the line to meet the parabola twice for every real $k$, we need $\\Delta > 0$ for all $k$. Since $' + kMinusB + ' \\ge 0$, the smallest possible value of $\\Delta$ occurs at $k = ' + fmtNum(b) + '$ and must be positive.'),
+        T('Therefore $' + reqFactor + ' > 0$. Since $' + fmtNum(4*a) + ' > 0$, this requires $' + reqIneq + '$.'),
+        T('If $c = ' + fmtNum(d) + '$, then $\\Delta = 0$ at $k = ' + fmtNum(b) + '$ (a tangent, not two intersections); if $c < ' + fmtNum(d) + '$, then $\\Delta < 0$ at $k = ' + fmtNum(b) + '$ (no intersection). Hence the required set is $c > ' + fmtNum(d) + '$.')
+      ];
+      const qq = Q('lpt|range|' + [a,b,d].join(','),
+        [ T('Find the set of values of $c$ for which the line $y = kx + c$ intersects the parabola $' + parabolaEq + '$ twice for all real values of $k$.') ],
+        [ { text:'$c > ' + fmtNum(d) + '$' } ],
+        sol);
+      qq.challenging = true;
+      return qq;
+    }
+    const lineEq = lineParamInterceptTex('k', c);
+    const sol = [
+      T('At an intersection, $' + quadTex(a, b, d) + ' = ' + lineParamRHS('k', c) + '$.'),
+      T('Rearranging into a quadratic in $x$: $' + parabolaLineQuadTex(a, b, d - c, 'k') + '$.'),
+      T('The discriminant of this quadratic is $\\Delta = ' + kMinusB + ' ' + MINUS + ' 4(' + fmtNum(a) + ')(' + fmtNum(d - c) + ')$.'),
+      T('Expanding and simplifying: $\\Delta = ' + kMinusB + ' + ' + fmtNum(M) + '$.'),
+      T('For every real value of $k$, $' + kMinusB + ' \\ge 0$. Hence $\\Delta \\ge ' + fmtNum(M) + ' > 0$ for every real $k$.'),
+      T('A positive discriminant means the quadratic in $x$ has two distinct real roots for every value of $k$. Therefore the line $' + lineEq + '$ intersects the parabola twice for all values of $k$.'),
+      T('Geometrically, every line $' + lineEq + '$ passes through $(0, ' + fmtNum(c) + ')$, which lies above the $y$-intercept $(0, ' + fmtNum(d) + ')$ of the upward-opening parabola. As $x \\to \\pm\\infty$ the parabola rises above every such line, so each line must enter and leave the region above the parabola, crossing it twice. The diagram illustrates this with three representative lines through $(0, ' + fmtNum(c) + ')$ with gradients $' + MINUS + '1$, $0$ and $1$.')
+    ];
+    const xv = -b / (2*a);
+    const repKs = [-1, 0, 1];
+    const xs = [xv, 0];
+    for (const kk of repKs){
+      const Bq = b - kk, Cq = d - c;
+      const dsc = Bq*Bq - 4*a*Cq;
+      if (dsc > 0){
+        const sq = Math.sqrt(dsc);
+        xs.push((-Bq - sq) / (2*a));
+        xs.push((-Bq + sq) / (2*a));
+      }
+    }
+    let xmin = Math.min.apply(null, xs) - 1.2;
+    let xmax = Math.max.apply(null, xs) + 1.2;
+    if (xmax - xmin < 5){ const mid = (xmin + xmax)/2; xmin = mid - 2.5; xmax = mid + 2.5; }
+    const ys = [d, c, a*xv*xv + b*xv + d,
+      a*xmin*xmin + b*xmin + d, a*xmax*xmax + b*xmax + d];
+    for (const kk of repKs){ ys.push(kk*xmin + c, kk*xmax + c); }
+    let ymin = Math.min.apply(null, ys) - 1.5;
+    let ymax = Math.max.apply(null, ys) + 1.5;
+    if (ymax - ymin < 6){ const mid = (ymin + ymax)/2; ymin = mid - 3; ymax = mid + 3; }
+    const spec = {
+      w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+      curves:[{ fn:function(x){ return a*x*x + b*x + d; }, color:CURVE_BLUE }],
+      lines:[
+        { m:1, b:c, color:LINE_RED },
+        { m:0, b:c, color:CURVE_GREEN },
+        { m:-1, b:c, color:CURVE_PURPLE }
+      ],
+      points:[{ x:0, y:c, label:coordNum(0, c), dx:6, dy:-5, color:[0,0,0] }]
+    };
+    sol.push({ type:'graph', spec:spec });
+    return Q('lpt|show|' + [a,b,d,c].join(','),
+      [ T('Show algebraically that the line $' + lineEq + '$ intersects the parabola $' + parabolaEq + '$ twice for all values of $k$.') ],
+      [ { text:'Proof: $\\Delta = ' + kMinusB + ' + ' + fmtNum(M) + ' > 0$ for all real $k$' } ],
+      sol);
+  }
+};
+
+function lineThroughParamTex(param, u, v){
+  let s = 'y = ' + param + 'x';
+  let tail = '';
+  if (v !== 0) tail = fmtNum(v);
+  if (u !== 0){
+    const uBody = (Math.abs(u) === 1 ? '' : fmtNum(Math.abs(u))) + param;
+    if (tail === '') tail = (u > 0 ? MINUS : '') + uBody;
+    else tail += ' ' + (u > 0 ? MINUS : '+') + ' ' + uBody;
+  }
+  if (tail === '') return s;
+  if (tail[0] === MINUS) return s + ' ' + MINUS + ' ' + tail.slice(1);
+  return s + ' + ' + tail;
+}
+function parabolaPointSpec(a, b, e, u, v, tangents){
+  const xv = -b / (2*a);
+  const xs = [0, xv, u];
+  if (tangents) for (const t of tangents) xs.push((t.m - b) / (2*a));
+  let xmin = Math.min.apply(null, xs) - 1.8;
+  let xmax = Math.max.apply(null, xs) + 1.8;
+  if (xmax - xmin < 5){ const mid = (xmin + xmax)/2; xmin = mid - 2.5; xmax = mid + 2.5; }
+  const ys = [e, v, a*xv*xv + b*xv + e,
+    a*xmin*xmin + b*xmin + e, a*xmax*xmax + b*xmax + e];
+  if (tangents){
+    for (const t of tangents){
+      const xc = (t.m - b) / (2*a);
+      ys.push(a*xc*xc + b*xc + e);
+    }
+  }
+  let ymin = Math.min.apply(null, ys) - 1.5;
+  let ymax = Math.max.apply(null, ys) + 1.5;
+  if (ymax - ymin < 6){ const mid = (ymin + ymax)/2; ymin = mid - 3; ymax = mid + 3; }
+  const spec = {
+    w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    curves:[{ fn:function(x){ return a*x*x + b*x + e; }, color:CURVE_BLUE }]
+  };
+  if (tangents){
+    spec.lines = tangents.map(function(t){ return { m:t.m, b:t.c, color:t.color }; });
+    spec.points = tangents.map(function(t){
+      const xc = (t.m - b) / (2*a);
+      const yc = a*xc*xc + b*xc + e;
+      return { x:xc, y:yc, label:t.label, dx:(t.label === 'A' ? 5 : -13), dy:-6, color:t.color };
+    });
+    spec.points.push({ x:u, y:v, label:'P', dx:6, dy:10, color:[0,0,0] });
+  } else {
+    spec.points = [{ x:u, y:v, label:'P' + coordNum(u, v), dx:6, dy:-5, color:[0,0,0] }];
+  }
+  return spec;
+}
+
+/* ------------------------------------------------------------
+   37. Two tangents from a point to a parabola (creative)
+   ------------------------------------------------------------ */
+const tTangentsFromPointParabola = {
+  id:'tangents-from-point-parabola', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    let a, b, e, u, v, m1, m2, c1, c2, guard = 0;
+    while (guard++ < 6000){
+      a = pick([1, 1, 2]);
+      b = ri(-2, 2);
+      e = ri(-2, 4);
+      m1 = ri(-5, 5); m2 = ri(-5, 5);
+      if (m1 === m2) continue;
+      const denom = 4 * a;
+      const sum = m1 + m2, prod = m1 * m2;
+      if ((sum - 2*b) % denom !== 0) continue;
+      u = (sum - 2*b) / denom;
+      if ((4*a*e - b*b + prod) % denom !== 0) continue;
+      v = (4*a*e - b*b + prod) / denom;
+      if (Math.abs(u) > 5 || Math.abs(v) > 7) continue;
+      break;
+    }
+    if (guard >= 6000){ a = 1; b = 0; e = 2; u = 0; v = 1; m1 = 2; m2 = -2; }
+    if (m1 > m2){ const tmp = m1; m1 = m2; m2 = tmp; }
+    c1 = v - m1 * u;
+    c2 = v - m2 * u;
+    const Bm = -2 * (b + 2*a*u);
+    const Cm = b*b - 4*a*(e - v);
+    const quadM = quadTex(1, Bm, Cm, 'm');
+    const curveEq = quadTex(a, b, e);
+    const lineParamEq = lineThroughParamTex('m', u, v);
+    const line1 = 'y = ' + linTex(m1, c1);
+    const line2 = 'y = ' + linTex(m2, c2);
+    const interceptParam = linVarExprTex(v, -u, 'm');
+    const lineSubRHS = interceptParam[0] === MINUS ? 'mx ' + MINUS + ' ' + interceptParam.slice(1) : 'mx + ' + interceptParam;
+    const sol = [
+      T('(a) A line through $P' + coordNum(u, v) + '$ with gradient $m$ has equation $' + (v === 0 ? 'y' : varMinusNum('y', v)) + ' = m(' + (u === 0 ? 'x' : varMinusNum('x', u)) + ')$.'),
+      T('Expanding and making $y$ the subject: $' + lineParamEq + '$.'),
+      T('(b) Substitute $' + lineParamEq + '$ into $y = ' + curveEq + '$: $' + curveEq + ' = ' + lineSubRHS + '$.'),
+      T('Collecting terms gives a quadratic in $x$. A tangent has a repeated root, so its discriminant is zero:'),
+      T('$\\Delta = ' + shiftVarTex('m', b, true) + ' ' + MINUS + ' 4(' + fmtNum(a) + ')(' + linVarExprTex(e - v, u, 'm') + ') = 0$.'),
+      T('Expanding and simplifying: $' + quadM + ' = 0$.'),
+      T('(c) Factorise: $' + factorLinTex(m1, 'm') + factorLinTex(m2, 'm') + ' = 0$, so $m = ' + fmtNum(m1) + '$ or $m = ' + fmtNum(m2) + '$.'),
+      T('When $m = ' + fmtNum(m1) + '$, the intercept is $' + fmtNum(v) + ' ' + MINUS + ' (' + fmtNum(m1) + ')(' + fmtNum(u) + ') = ' + fmtNum(c1) + '$, giving $' + line1 + '$.'),
+      T('When $m = ' + fmtNum(m2) + '$, the intercept is $' + fmtNum(v) + ' ' + MINUS + ' (' + fmtNum(m2) + ')(' + fmtNum(u) + ') = ' + fmtNum(c2) + '$, giving $' + line2 + '$.'),
+      T('Thus the two tangents from $P$ are $' + line1 + '$ and $' + line2 + '$.'),
+    ];
+    const specQ = parabolaPointSpec(a, b, e, u, v, null);
+    const specS = parabolaPointSpec(a, b, e, u, v, [
+      { m:m1, c:c1, color:LINE_RED, label:'A' },
+      { m:m2, c:c2, color:CURVE_PURPLE, label:'B' }
+    ]);
+    sol.push({ type:'graph', spec:specS });
+    const q = Q('tfp|' + [a,b,e,u,v,m1,m2].join(','),
+      [ T('The diagram shows the curve $y = ' + curveEq + '$ and the point $P' + coordNum(u, v) + '$.'),
+        { type:'graph', spec:specQ },
+        T('(a) Write down the equation of the line through $P$ with gradient $m$.'),
+        T('(b) Show that this line is a tangent to the curve when $' + quadM + ' = 0$.'),
+        T('(c) Hence find the gradients of the two tangents from $P$ to the curve, and write down their equations.') ],
+      [ { text:'(a) $' + lineParamEq + '$' },
+        { text:'(b) $' + quadM + ' = 0$' },
+        { text:'(c) $m = ' + fmtNum(m1) + '$ or $m = ' + fmtNum(m2) + '$; $' + line1 + '$ and $' + line2 + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   38. Common tangent to two parabolas (creative, challenging)
+   ------------------------------------------------------------ */
+function downwardParabolaEqTex(c, h){
+  const sq = '(' + varMinusNum('x', h) + ')^{2}';
+  if (c === 0) return 'y = ' + MINUS + sq;
+  return 'y = ' + fmtNum(c) + ' ' + MINUS + ' ' + sq;
+}
+function twoParabolaCommonSpec(h, c, m1, d1, m2, d2){
+  const xs = [0, h, m1/2, m2/2, h - m1/2, h - m2/2];
+  let xmin = Math.min.apply(null, xs) - 1.2;
+  let xmax = Math.max.apply(null, xs) + 1.2;
+  if (xmax - xmin < 5){ const mid = (xmin + xmax)/2; xmin = mid - 2.5; xmax = mid + 2.5; }
+  const y1 = function(x){ return x*x; };
+  const y2 = function(x){ return c - (x-h)*(x-h); };
+  const ys = [0, c, m1*m1/4, m2*m2/4, c - m1*m1/4, c - m2*m2/4];
+  const padY = Math.max(1.5, (Math.max.apply(null, ys) - Math.min.apply(null, ys)) * 0.2);
+  let ymin = Math.min.apply(null, ys) - padY;
+  let ymax = Math.max.apply(null, ys) + padY;
+  if (ymax - ymin < 6){ const mid = (ymin + ymax)/2; ymin = mid - 3; ymax = mid + 3; }
+  return {
+    w:250, h:172, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    curves:[
+      { fn:y1, color:CURVE_BLUE },
+      { fn:y2, color:CURVE_GREEN }
+    ],
+    lines:[
+      { m:m1, b:d1, color:LINE_RED },
+      { m:m2, b:d2, color:CURVE_PURPLE }
+    ],
+    points:[
+      { x:m1/2, y:m1*m1/4, color:LINE_RED },
+      { x:h - m1/2, y:c - m1*m1/4, color:LINE_RED },
+      { x:m2/2, y:m2*m2/4, color:CURVE_PURPLE },
+      { x:h - m2/2, y:c - m2*m2/4, color:CURVE_PURPLE }
+    ]
+  };
+}
+
+const tCommonTangentTwoParabolas = {
+  id:'common-tangent-two-parabolas', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    let h, c, s, m1, m2, d1, d2, guard = 0;
+    while (guard++ < 2500){
+      h = ri(1, 7);
+      c = ri(-10, 12);
+      const disc = h*h - 2*c;
+      if (disc <= 0) continue;
+      s = Math.round(Math.sqrt(disc));
+      if (s * s !== disc || s === 0) continue;
+      m1 = h - s; m2 = h + s;
+      if (m1 === m2) continue;
+      if (m1 % 2 !== 0 || m2 % 2 !== 0) continue;
+      d1 = -(m1*m1)/4; d2 = -(m2*m2)/4;
+      if (Math.abs(m1) > 12 || Math.abs(m2) > 12 || Math.abs(d1) > 30 || Math.abs(d2) > 30) continue;
+      break;
+    }
+    if (guard >= 2500){ h = 3; c = 4; s = 1; m1 = 2; m2 = 4; d1 = -1; d2 = -4; }
+    const curve2Eq = downwardParabolaEqTex(c, h);
+    const mQuad = quadTex(1, -2*h, 2*c, 'm');
+    const line1 = 'y = ' + linTex(m1, d1);
+    const line2 = 'y = ' + linTex(m2, d2);
+    const sol = [
+      T('Write $C_2$ as $y = c ' + MINUS + ' (x ' + MINUS + ' h)^{2}$ with $h = ' + fmtNum(h) + '$ and $c = ' + fmtNum(c) + '$.'),
+      T('(a) Substitute $y = mx + d$ into $C_1$: $x^{2} = mx + d$, so $x^{2} ' + MINUS + ' mx ' + MINUS + ' d = 0$.'),
+      T('Tangency requires a repeated root, so the discriminant is zero: $\\Delta = (' + MINUS + 'm)^{2} ' + MINUS + ' 4(1)(' + MINUS + 'd) = m^{2} + 4d = 0$.'),
+      T('Hence $d = -\\frac{m^{2}}{4}$.'),
+      T('(b) Substitute $y = mx + d$ into $C_2$: $c ' + MINUS + ' (x ' + MINUS + ' h)^{2} = mx + d$.'),
+      T('Expanding and multiplying by $-1$: $x^{2} + (m ' + MINUS + ' 2h)x + (h^{2} ' + MINUS + ' c + d) = 0$.'),
+      T('Tangency to $C_2$ requires its discriminant to vanish: $\\Delta = (m ' + MINUS + ' 2h)^{2} ' + MINUS + ' 4(h^{2} ' + MINUS + ' c + d) = 0$.'),
+      T('Substitute $d = -\\frac{m^{2}}{4}$: $(m ' + MINUS + ' 2h)^{2} ' + MINUS + ' 4h^{2} + 4c + m^{2} = 0$.'),
+      T('Expanding: $m^{2} ' + MINUS + ' 4hm + 4h^{2} ' + MINUS + ' 4h^{2} + 4c + m^{2} = 0$, which simplifies to $2m^{2} ' + MINUS + ' 4hm + 4c = 0$, or $m^{2} ' + MINUS + ' 2hm + 2c = 0$.'),
+      T('With $h = ' + fmtNum(h) + '$ and $c = ' + fmtNum(c) + '$, this is $' + mQuad + ' = 0$.'),
+      T('(c) Factorise: $' + factorLinTex(m1, 'm') + factorLinTex(m2, 'm') + ' = 0$, so $m = ' + fmtNum(m1) + '$ or $m = ' + fmtNum(m2) + '$.'),
+      T('When $m = ' + fmtNum(m1) + '$, $d = -\\frac{(' + fmtNum(m1) + ')^{2}}{4} = ' + fmtNum(d1) + '$, giving the tangent $' + line1 + '$.'),
+      T('When $m = ' + fmtNum(m2) + '$, $d = -\\frac{(' + fmtNum(m2) + ')^{2}}{4} = ' + fmtNum(d2) + '$, giving the tangent $' + line2 + '$.'),
+      T('Therefore the two common tangents are $' + line1 + '$ and $' + line2 + '$.')
+    ];
+    sol.push({ type:'graph', spec:twoParabolaCommonSpec(h, c, m1, d1, m2, d2) });
+    const q = Q('ctp2|' + [h,c].join(','),
+      [ T('The curves $C_1$ and $C_2$ have equations $y = x^{2}$ and $' + curve2Eq + '$.'),
+        T('(a) Show that the line $y = mx + d$ is a tangent to $C_1$ when $d = -\\frac{m^{2}}{4}$.'),
+        T('(b) By also requiring the line to be a tangent to $C_2$, show that $m$ satisfies $' + mQuad + ' = 0$.'),
+        T('(c) Hence find the equations of the two common tangents to $C_1$ and $C_2$.') ],
+      [ { text:'(a) $d = -\\frac{m^{2}}{4}$' },
+        { text:'(b) $' + mQuad + ' = 0$' },
+        { text:'(c) $' + line1 + '$ and $' + line2 + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
 const TOPICS = [
   tQuadLine,
   tQuadLineRearranged,
@@ -2948,7 +3662,14 @@ const TOPICS = [
   tExponentialProductSum,
   tGoldenRectangleSurds,
   tReciprocalTangent,
-  tGradientRangeIntersections
+  tGradientRangeIntersections,
+  tCircleTangentProof,
+  tQuadraticTangentExactGradient,
+  tEllipseLineTangentExact,
+  tParabolasParameterNeverTouch,
+  tLineParabolaAlwaysTwo,
+  tTangentsFromPointParabola,
+  tCommonTangentTwoParabolas
 ];
 
 
