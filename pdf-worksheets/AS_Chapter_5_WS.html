@@ -6712,6 +6712,62 @@ function inverseShiftSketchSpec(k, c, squared, point){
   };
 }
 
+function sdBoxGap(a, b){
+  return Math.max(0, Math.max(a.x0 - b.x1, b.x0 - a.x1), Math.max(a.y0 - b.y1, b.y0 - a.y1));
+}
+function sdSegDist(px, py, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function sdBoxLineGap(box, seg){
+  let best = 1e9;
+  for (let i = 0; i <= 8; i++){
+    for (let j = 0; j <= 4; j++){
+      const x = box.x0 + (box.x1 - box.x0) * i / 8;
+      const y = box.y0 + (box.y1 - box.y0) * j / 4;
+      const d = sdSegDist(x, y, seg[0], seg[1], seg[2], seg[3]);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+function sdPickLineLabel(g, type, obstacles){
+  const frs = type === 'D' ? [0.22, 0.28, 0.34, 0.42, 0.50] : [0.24, 0.32, 0.40, 0.48, 0.56, 0.64, 0.72];
+  const orig = type === 'D' ? 0.34 : 0.40;
+  let best = null;
+  for (const fr of frs){
+    for (const sgn of [1, -1]){
+      for (const dist of [12, 15, 18]){
+        let ax, ay, dx, dy;
+        if (type === 'D'){
+          ax = g.p0 * fr;
+          ay = g.a * (g.p0 - ax);
+          dx = sgn * dist * g.mD / g.hD;
+          dy = -sgn * dist / g.hD;
+        } else {
+          ax = g.p1 + (g.p0 - g.p1) * fr;
+          ay = g.b * (ax - g.p1);
+          dx = sgn * dist * g.mS / g.hS;
+          dy = sgn * dist / g.hS;
+        }
+        const box = { x0: g.X(ax) + dx - 0.5, x1: g.X(ax) + dx + 6.5,
+          y0: g.Y(ay) + dy - 7, y1: g.Y(ay) + dy + 1 };
+        let sc = Math.min(box.x0 - g.left, g.right - box.x1, box.y0 - g.top, g.bottom - box.y1);
+        sc = Math.min(sc, sdBoxLineGap(box, g.dseg), sdBoxLineGap(box, g.sseg));
+        for (const o of obstacles) sc = Math.min(sc, sdBoxGap(box, o));
+        const util = Math.min(sc, 8) * 10 - Math.abs(fr - orig) * 25 - (dist - 12) * 0.4;
+        if (!best || util > best.util){
+          best = { util: util, box: box, x: ax, y: ay, dx: dx, dy: dy };
+        }
+      }
+    }
+  }
+  return {
+    label: { x: best.x, y: best.y, text: type, dx: best.dx, dy: best.dy, italic: true, size: 9 },
+    box: best.box
+  };
+}
 function sdSpec(cfg, opts){
   opts = opts || {};
   const p0 = cfg.p0, p1 = cfg.p1;
@@ -6722,6 +6778,33 @@ function sdSpec(cfg, opts){
   const ytop = Math.max(a1, qEnd);
   const ymax = ytop * 1.16;
   const w = opts.w || 244, h = opts.h || 218;
+  const left = 18, right = w - 18, top = 14, bottom = h - 20;
+  const X = function(v){ return left + v / xmax * (right - left); };
+  const Y = function(v){ return top + (ymax - v) / ymax * (bottom - top); };
+  const xs = (right - left) / xmax, ys = (bottom - top) / ymax;
+  const mD = a * ys / xs, mS = b * ys / xs;
+  const obstacles = [];
+  const addObstacle = function(x, y, label, dx, dy){
+    const lw = textWidth(label, 8, false);
+    const lx = Math.max(left + 1, Math.min(right - lw - 1, X(x) + dx));
+    const ly = Math.max(9, Math.min(h - 3, Y(y) + dy));
+    obstacles.push({ x0: lx, x1: lx + lw, y0: ly - 7, y1: ly + 1 });
+    obstacles.push({ x0: X(x) - 3, x1: X(x) + 3, y0: Y(y) - 3, y1: Y(y) + 3 });
+  };
+  addObstacle(1, a1, 'A ' + coordNum(1, a1), 7, -4);
+  addObstacle(p0, qEnd, coordNum(p0, qEnd), 5, -6);
+  if (opts.intersection){
+    const pn = opts.intersection;
+    addObstacle(pn.x, pn.y, pn.label || '', pn.dx != null ? pn.dx : 6, pn.dy != null ? pn.dy : -5);
+  }
+  const geom = {
+    p0: p0, p1: p1, a: a, b: b, left: left, right: right, top: top, bottom: bottom,
+    X: X, Y: Y, mD: mD, mS: mS, hD: Math.hypot(mD, 1), hS: Math.hypot(mS, 1),
+    dseg: [X(1), Y(a1), X(p0), Y(0)],
+    sseg: [X(p1), Y(0), X(p0), Y(qEnd)]
+  };
+  const dLab = sdPickLineLabel(geom, 'D', obstacles);
+  const sLab = sdPickLineLabel(geom, 'S', obstacles.concat([dLab.box]));
   const spec = {
     w: w, h: h, xmin: 0, xmax: xmax, ymin: 0, ymax: ymax,
     grid: false, tickLabels: false, xAxisLabel: 'p', yAxisLabel: 'y',
@@ -6736,8 +6819,8 @@ function sdSpec(cfg, opts){
     labels: [
       { x: p1, y: 0, text: String(p1), dx: -textWidth(String(p1), 8, false) / 2, dy: 12, size: 8 },
       { x: p0, y: 0, text: String(p0), dx: -textWidth(String(p0), 8, false) / 2, dy: 12, size: 8 },
-      { x: p0 * 0.34, y: a * (p0 - p0 * 0.34), text: 'D', dx: -13, dy: -3, italic: true, size: 9 },
-      { x: p1 + (p0 - p1) * 0.40, y: b * (p1 + (p0 - p1) * 0.40 - p1), text: 'S', dx: 6, dy: -3, italic: true, size: 9 }
+      dLab.label,
+      sLab.label
     ]
   };
   if (opts.intersection){
