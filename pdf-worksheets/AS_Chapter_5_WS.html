@@ -148,21 +148,23 @@
 <p class="hint no-print">
   Generates a <b>two-page worksheet</b> drawn from the AS using-graphs topic bank:
   transformations of graphs (sketching translations, stretches, reflections and
-  combinations with turning points; finding equations and describing translations,
-  stretches and reflections; reflections in other lines and half-turns),
+  combinations with turning points, including faithful W-shaped and asymptote
+  sketches; completed-square translations; finding equations and describing
+  translations, stretches and reflections; reflections in other lines and half-turns),
 
   intersections of curves and lines, simultaneous equations with quadratics,
-  reciprocal, circle and exponential systems, transformations and asymptotes of
-  reciprocal curves, invariant rectangle and tangent-triangle areas, common
+  reciprocal, circle and exponential systems, shifted-circle chords, transformations
+  and asymptotes of reciprocal curves, invariant rectangle and tangent-triangle areas, common
   tangents, cubic-reciprocal intersection counts, sum-and-product quadratics,
   solution counts, tangency to circles, parabolas and ellipses, discriminant
   inequalities and parameter problems, sketching and describing shaded inequality
-  regions (linear, quadratic and two-parabola regions), factor-sketch regions
-  such as y &gt; xy, largest-integer region problems, parameterised non-empty
-  regions, linear-programming contexts, direct and inverse proportion with sketches,
-  nested proportion, supply-and-demand equilibrium and tax models, phone contracts
-  and tariff comparisons, inverse-square percentage changes and Kepler&rsquo;s third
-  law, with accurate on-the-fly graphs. Question numbers
+  regions (linear, quadratic and two-parabola regions), upper-bound inequality
+  regions, factor-sketch regions such as y &gt; xy, largest-integer region problems,
+  parameterised non-empty regions, linear-programming contexts, direct and inverse
+  proportion with sketches, linearised square-proportion graphs, nested proportion,
+  supply-and-demand equilibrium and tax models, phone contracts, commuter fare
+  savings, three-firm lower-envelope comparisons, inverse-square percentage changes
+  and Kepler&rsquo;s third law, with accurate on-the-fly graphs. Question numbers
   are black, green, blue and red for levels 1, 2, 3 and 4, and the hardest questions
   also carry a <b>CHALLENGING</b> badge. Answers appear on the right when you click
   <b>Reveal answers</b>; the <b>Answers PDF</b> includes full worked solutions.
@@ -8770,6 +8772,617 @@ const tIneqLinearProgramming = {
   }
 };
 
+function ch5FracTex(num, den){
+  if (den === 1) return fmtNum(num);
+  if (num % den === 0) return fmtNum(num / den);
+  return (num < 0 ? MINUS : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}';
+}
+function ch5AddExpr(a, b){
+  return fmtNum(a) + (b >= 0 ? ' + ' + fmtNum(b) : ' ' + MINUS + ' ' + fmtNum(-b));
+}
+function ch5TranslationPhrase(px, py){
+  const hp = px > 0 ? unitStr(px) + ' to the right' : unitStr(-px) + ' to the left';
+  const vp = py > 0 ? unitStr(py) + ' upwards' : unitStr(-py) + ' downwards';
+  return 'translation of ' + hp + ' and ' + vp;
+}
+function ch5LineABCVarTex(A, B, C, vx, vy){
+  let out = '';
+  function add(coeff, v){
+    if (coeff === 0) return;
+    const neg = coeff < 0, m = Math.abs(coeff);
+    if (out !== '') out += neg ? ' ' + MINUS + ' ' : ' + ';
+    else if (neg) out += MINUS;
+    if (!(m === 1 && v)) out += fmtNum(m);
+    out += v;
+  }
+  add(A, vx); add(B, vy);
+  return (out || '0') + ' = ' + fmtNum(C);
+}
+function ch5ShiftedCircleTex(h, k, r){
+  return shiftVarTex('x', h, true) + ' + ' + shiftVarTex('y', k, true) + ' = ' + (r * r);
+}
+function ch5DashedCircleSpec(part, withPoints){
+  const h = part.h, k = part.k, r = part.r, P = part.P, Q = part.Q;
+  const half = r + 1.5;
+  const xmin = h - half, xmax = h + half, ymin = k - half, ymax = k + half;
+  const tick = niceStep(xmax - xmin, 10);
+  const spec = {
+    w:226, h:226, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:true,
+    xTick:tick, yTick:tick,
+    curves:[
+      { fn:function(x){ const t = r * r - (x - h) * (x - h); return k + Math.sqrt(Math.max(0, t)); }, from:h - r, to:h + r, color:CURVE_BLUE, samples:620 },
+      { fn:function(x){ const t = r * r - (x - h) * (x - h); return k - Math.sqrt(Math.max(0, t)); }, from:h - r, to:h + r, color:CURVE_BLUE, samples:620 }
+    ],
+    lines:[{ m:part.m, b:part.d, color:LINE_RED, w:1.55 }]
+  };
+  if (!withPoints) return spec;
+  const A = part.AbsP, B = part.AbsQ, M = part.M, C = [h, k];
+  const pt = function(x, y, label, dx, dy, color){
+    return { x:x, y:y, label:label, dx:dx, dy:dy, r:2.8, color:color };
+  };
+  spec.segments = [
+    { x1:C[0], y1:C[1], x2:A[0], y2:A[1], color:[120, 136, 156], w:1.0 },
+    { x1:C[0], y1:C[1], x2:B[0], y2:B[1], color:[120, 136, 156], w:1.0 },
+    { x1:C[0], y1:C[1], x2:M[0], y2:M[1], color:CURVE_PURPLE, w:1.1, dash:true }
+  ];
+  spec.points = [
+    pt(A[0], A[1], 'A', A[0] < h ? -14 : 6, A[1] < k ? 12 : -6, LINE_RED),
+    pt(B[0], B[1], 'B', B[0] < h ? -14 : 6, B[1] < k ? 12 : -6, LINE_RED),
+    pt(M[0], M[1], 'M', M[0] <= h ? -15 : 6, M[1] < k ? 12 : -6, CURVE_PURPLE),
+    pt(C[0], C[1], 'C', M[0] < h ? 6 : -14, M[1] < k ? -6 : 12, [0, 0, 0])
+  ];
+  return spec;
+}
+const tCircleShiftedChord = {
+  id:'circle-line-shifted-chord', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    let r, PtA, PtB, coeff, guard = 0;
+    do {
+      r = pick([5, 10, 13]);
+      const pts = CIRCLE_POINTS[r];
+      PtA = pick(pts);
+      PtB = pick(pts);
+      coeff = lineCoeffs(PtA[0], PtA[1], PtB[0], PtB[1]);
+      guard++;
+    } while (guard < 3000 && (
+      (PtA[0] === PtB[0] && PtA[1] === PtB[1]) ||
+      coeff.B === 0 ||
+      !(coeff.A === 0 || (coeff.A === 1 && Math.abs(coeff.B) === 1)) ||
+      Math.abs(coeff.C) > 26 ||
+      (PtA[0] + PtB[0] === 0 && PtA[1] + PtB[1] === 0)
+    ));
+    if (PtA[0] > PtB[0] || (PtA[0] === PtB[0] && PtA[1] > PtB[1])){ const tmp = PtA; PtA = PtB; PtB = tmp; }
+    const h = nz(-3, 3), k = nz(-3, 3);
+    const A = coeff.A, B = coeff.B, C = coeff.C;
+    const Cshift = C + A * h + B * k;
+    const m = -A / B, d = C / B - m * h + k;
+    const mA = -A / B, dA = C / B;
+    const r2 = r * r;
+    const AbsP = [h + PtA[0], k + PtA[1]];
+    const AbsQ = [h + PtB[0], k + PtB[1]];
+    const midRel = [(PtA[0] + PtB[0]) / 2, (PtA[1] + PtB[1]) / 2];
+    const M = [h + midRel[0], k + midRel[1]];
+    const part = { h:h, k:k, r:r, P:PtA, Q:PtB, A:A, B:B, C:C, m:m, d:d, AbsP:AbsP, AbsQ:AbsQ, M:M };
+    const circleEq = ch5ShiftedCircleTex(h, k, r);
+    const lineEq = lineFromABCTex(A, B, Cshift);
+    const lineRelEq = ch5LineABCVarTex(A, B, C, 'X', 'Y');
+    const localLineEq = 'Y = ' + linTex(mA, dA, 'X');
+    const q2raw = 1 + mA * mA, q1raw = 2 * mA * dA, q0raw = dA * dA - r2;
+    const g = gcd(gcd(Math.abs(q2raw), Math.abs(q1raw)), Math.abs(q0raw)) || 1;
+    const q2 = q2raw / g, q1 = q1raw / g, q0 = q0raw / g;
+    const dx = PtB[0] - PtA[0], dy = PtB[1] - PtA[1];
+    const chordSq = dx * dx + dy * dy;
+    const chordRoot = sqrtSimplify(chordSq);
+    const chordTex = chordRoot.tex;
+    const sol = [];
+    sol.push(T('Step 1: Work relative to the centre $C' + coordNum(h, k) + '$. Let $X = ' + shiftVarTex('x', h, false) + '$ and $Y = ' + shiftVarTex('y', k, false) + '$.'));
+    sol.push(T('In these coordinates the circle becomes $X^{2} + Y^{2} = ' + r2 + '$ and the straight line becomes $' + lineRelEq + '$. (This is a translation of the origin only, so lengths are unchanged.)'));
+    sol.push(T('Step 2: Rearrange the line to make $Y$ the subject: $' + localLineEq + '$.'));
+    sol.push(T('Step 3: Substitute into $X^{2} + Y^{2} = ' + r2 + '$: $X^{2} + (' + linTex(mA, dA, 'X') + ')^{2} = ' + r2 + '$.'));
+    sol.push(T('Expand and collect: $' + quadTex(q2raw, q1raw, q0raw, 'X') + ' = 0$' + (g > 1 ? '. Divide every term by $' + g + '$: $' + quadTex(q2, q1, q0, 'X') + ' = 0$.' : '.')));
+    sol.push(T('Factorise: $' + factorLinTex(PtA[0], 'X') + factorLinTex(PtB[0], 'X') + ' = 0$, so $X = ' + fmtNum(PtA[0]) + '$ or $X = ' + fmtNum(PtB[0]) + '$.'));
+    const yFromX = function(x){ return mA === 0 ? 'Y = ' + fmtNum(dA) : 'Y = ' + lineSubTex(mA, dA, x).replace(/ = .*$/, ''); };
+    sol.push(T('For $X = ' + fmtNum(PtA[0]) + '$, $' + yFromX(PtA[0]) + '$; for $X = ' + fmtNum(PtB[0]) + '$, $' + yFromX(PtB[0]) + '$.'));
+    sol.push(T('Step 4: Add the centre back using $x = X' + signedTerm(h) + '$, $y = Y' + signedTerm(k) + '$. The two points of intersection are $A' + coordNum(AbsP[0], AbsP[1]) + '$ and $B' + coordNum(AbsQ[0], AbsQ[1]) + '$.'));
+    const rootRaw = '\\sqrt{' + chordSq + '}';
+    sol.push(T('Step 5: The chord length is $AB = \\sqrt{(' + fmtNum(Math.abs(dx)) + ')^{2} + (' + fmtNum(Math.abs(dy)) + ')^{2}} = \\sqrt{' + (dx * dx) + ' + ' + (dy * dy) + '} = ' + rootRaw + (chordTex === rootRaw ? '' : ' = ' + chordTex) + '$.'));
+    sol.push(T('Step 6: The midpoint is $M = \\left(\\frac{' + ch5AddExpr(AbsP[0], AbsQ[0]) + '}{2}, \\frac{' + ch5AddExpr(AbsP[1], AbsQ[1]) + '}{2}\\right) = ' + coordNum(M[0], M[1]) + '$.'));
+    if (Math.abs(mA) < 1e-12){
+      sol.push(T('The chord is horizontal, while $CM$ has the same $x$-coordinate as the centre and is therefore vertical. Hence $CM \\perp AB$. Since $M$ also lies on the chord, $M$ is the foot of the perpendicular from $C$ to the line.'));
+    } else {
+      const slopeCM = midRel[1] / midRel[0];
+      sol.push(T('The gradient of the line is $' + fmtNum(mA) + '$ and the gradient of $CM$ is $' + fmtNum(slopeCM) + '$. Their product is $' + fmtNum(mA) + ' \\times ' + fmtNum(slopeCM) + ' = ' + fmtNum(mA * slopeCM) + '$, so $CM \\perp AB$. Since $M$ is the midpoint of $A$ and $B$, it lies on the line; hence it is the foot of the perpendicular from $C$ to the line.'));
+    }
+    sol.push(T('Worked graph (blue circle, red chord, $C$ centre, $M$ midpoint):'));
+    sol.push({ type:'graph', spec:ch5DashedCircleSpec(part, true) });
+    const q = Q('csc|' + [h, k, r, PtA.join(','), PtB.join(',')].join('|'),
+      [ T('A circular sensor has boundary $' + circleEq + '$. A straight test path follows the line $' + lineEq + '$, meeting the boundary at $A$ and $B$.'),
+        { type:'graph', spec:ch5DashedCircleSpec(part, false) },
+        T('(a) Find the coordinates of $A$ and $B$.'),
+        T('(b) Find the exact length of the chord $AB$.'),
+        T('(c) Find the midpoint $M$ of $AB$ and explain why it is the foot of the perpendicular from the centre of the circle to the path.') ],
+      [ { text:'(a) $A' + coordNum(AbsP[0], AbsP[1]) + '$, $B' + coordNum(AbsQ[0], AbsQ[1]) + '$' },
+        { text:'(b) $AB = ' + chordTex + '$' },
+        { text:'(c) $M' + coordNum(M[0], M[1]) + '$; $CM \\perp AB$ (foot of perpendicular)' } ],
+      sol);
+    return q;
+  }
+};
+
+const tIneqRegionUpperBound = {
+  id:'inequality-region-upper-bound', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const cf = pick([[1, 4], [1, 6], [1, 8], [2, 3], [2, 6], [3, 4], [3, 8]]);
+    const m = cf[0], a = cf[1];
+    const xStar = a / (m + 1);
+    const yStar = m * a / (m + 1);
+    const mTerm = m === 1 ? 'x' : m + 'x';
+    const xmin = -0.8, xmax = a + 1.1, ymin = -1.0, ymax = yStar + 1.5;
+    const spec = {
+      w:244, h:184, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+      xTick:1, yTick:1,
+      lines:[
+        { m:-1, b:a, color:LINE_RED, dash:true, w:1.7 },
+        { m:m, b:0, color:LINE_RED, dash:true, w:1.7 }
+      ]
+    };
+    addFillPolys(spec, [[[0, 0], [a, 0], [xStar, yStar]]], SHADE_BLUE);
+    const sol = [
+      T('Step 1: Draw the three boundary lines. $x + y = ' + a + '$ has gradient $' + MINUS + '1$ and intercepts $(' + a + ', 0)$ and $(0, ' + a + ')$. $y = ' + mTerm + '$ passes through the origin. The line $y = 0$ is the $x$-axis.'),
+      T('Step 2: Because $x + y < ' + a + '$ and $y < ' + mTerm + '$ are strict, draw both slanting boundaries dashed. The inequality $y \\ge 0$ includes the $x$-axis, so the region lies on or above the axis.'),
+      T('Step 3: Find where the two slanting boundaries meet: $x + ' + mTerm + ' = ' + a + '$, so $' + (m + 1) + 'x = ' + a + '$, giving $x = ' + fmtNum(xStar) + '$ and $y = ' + fmtNum(yStar) + '$.'),
+      T('Step 4: Test the point $(1, 0.5)$: $1 + 0.5 = 1.5 < ' + a + '$, $0.5 \\ge 0$ and $0.5 < ' + m + '$. All three inequalities hold, so shade the triangular region with limiting vertices $(0, 0)$, $(' + a + ', 0)$ and $(' + fmtNum(xStar) + ', ' + fmtNum(yStar) + ')$.'),
+      T('Step 5: The largest possible value of $y$ occurs at the intersection of the two slanting boundaries, $(' + fmtNum(xStar) + ', ' + fmtNum(yStar) + ')$. Because the boundaries are not included, $y < ' + fmtNum(yStar) + '$. Therefore the upper bound is $' + fmtNum(yStar) + '$.'),
+      T('Step 6: The greatest integer strictly less than $' + fmtNum(yStar) + '$ is $' + (yStar - 1) + '$.'),
+      T('Graph of the region:'),
+      { type:'graph', spec:spec }
+    ];
+    return Q('iru|' + [m, a].join(','),
+      [ T('(a) Illustrate the region represented by the inequalities $x + y < ' + a + '$, $y \\ge 0$, $y < ' + mTerm + '$.'),
+        T('(b) Find the upper bound for the values of $y$ that satisfy these inequalities.'),
+        T('(c) Write down the greatest integer value of $y$ that satisfies all three inequalities.') ],
+      [ { text:'(a) Shade the triangular region with limiting vertices $(0, 0)$, $(' + a + ', 0)$ and $(' + fmtNum(xStar) + ', ' + fmtNum(yStar) + ')$; the slanting boundaries are dashed and the $x$-axis is included.' },
+        { text:'(b) upper bound $y = ' + fmtNum(yStar) + '$ (not attained)' },
+        { text:'(c) $y = ' + (yStar - 1) + '$' } ],
+      sol);
+  }
+};
+
+function ch5VertexFormTex(A, h, k){
+  const core = shiftVarTex('x', h, true);
+  let body;
+  if (A === 1) body = core;
+  else if (A === -1) body = MINUS + core;
+  else body = fmtNum(A) + core;
+  return body + signedTerm(k);
+}
+function ch5CompleteSquareStep(A, h, k, expandedTex, formTex){
+  const c = A * h * h + k;
+  if (h === 0) return '$' + expandedTex + '$ is already in vertex form: $' + formTex + '$.';
+  if (A === 1) return '$' + expandedTex + ' = (' + shiftVarTex('x', h, false) + ')^{2} ' + MINUS + ' ' + (h * h) + signedTerm(c) + ' = ' + formTex + '$.';
+  return '$' + expandedTex + ' = ' + MINUS + '(' + shiftVarTex('x', h, false) + ')^{2} + ' + (h * h) + signedTerm(c) + ' = ' + formTex + '$.';
+}
+const tTransformParabolaComplete = {
+  id:'transform-parabola-complete-translation', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    let A, h1, k1, p, q, h2, k2, guard = 0;
+    do {
+      A = pick([1, 1, -1]);
+      h1 = ri(-3, 3);
+      p = nz(-4, 4);
+      h2 = h1 + p;
+      k1 = ri(-4, 4);
+      q = nz(-3, 3);
+      k2 = k1 + q;
+      guard++;
+    } while (guard < 500 && (Math.abs(h2) > 5 || Math.abs(k2) > 5 || Math.abs(h1 * h1 + k1) > 20 || Math.abs(h2 * h2 + k2) > 30));
+    const b1 = -2 * A * h1, c1 = A * h1 * h1 + k1;
+    const b2 = -2 * A * h2, c2 = A * h2 * h2 + k2;
+    const origTex = quadTex(A, b1, c1);
+    const targetTex = quadTex(A, b2, c2);
+    const fTex = ch5VertexFormTex(A, h1, k1);
+    const gTex = ch5VertexFormTex(A, h2, k2);
+    const rx = pick([-1, 1]);
+    const xP = h1 + rx, yP = A + k1;
+    const xQ = xP + p, yQ = yP + q;
+    const ansB = ch5TranslationPhrase(p, q);
+    const rxSqTex = '(' + fmtNum(rx) + ')^{2}';
+    const gCheckTex = (A === 1 ? '' : MINUS) + rxSqTex + signedTerm(k2);
+    const sol = [
+      T('Step 1: Complete the square for the first graph: ' + ch5CompleteSquareStep(A, h1, k1, origTex, fTex)),
+      T('Reading off the vertex form $y = a(x - h)^{2} + k$, the first graph has vertex $V_1' + coordNum(h1, k1) + '$.'),
+      T('Step 2: Complete the square for the second graph: ' + ch5CompleteSquareStep(A, h2, k2, targetTex, gTex)),
+      T('So the second graph has vertex $V_2' + coordNum(h2, k2) + '$.'),
+      T('Step 3: Both graphs have the same leading coefficient $' + (A === 1 ? '1' : MINUS + '1') + '$, so they are congruent parabolas. The vertex moves from $V_1' + coordNum(h1, k1) + '$ to $V_2' + coordNum(h2, k2) + '$, a change of $' + fmtNum(p) + '$ in $x$ and $' + fmtNum(q) + '$ in $y$.'),
+      T('Step 4: Therefore the required transformation is a ' + ansB + '. In function notation, $g(x) = f(x ' + (p >= 0 ? MINUS + ' ' + fmtNum(p) : '+ ' + fmtNum(-p)) + ')' + signedTerm(q) + '$.'),
+      T('Step 5: A translation maps every point by $(x, y) \\mapsto (x' + signedTerm(p) + ', y' + signedTerm(q) + ')$. Thus $P' + coordNum(xP, yP) + '$ maps to $Q' + coordNum(xQ, yQ) + '$.'),
+      T('Step 6: Check $Q$ on the second graph. The point $x = ' + fmtNum(xQ) + '$ differs from the vertex $x$-coordinate $' + fmtNum(h2) + '$ by $' + fmtNum(rx) + '$, so $g(' + fmtNum(xQ) + ') = ' + gCheckTex + ' = ' + fmtNum(yQ) + '$.'),
+      T('This equals the $y$-coordinate of $Q' + coordNum(xQ, yQ) + '$, so $Q$ lies on the graph of $y = g(x)$ as required.')
+    ];
+    return Q('tpc|' + [A, h1, k1, p, q].join(','),
+      [ T('The graph of $y = ' + origTex + '$ is transformed into the graph of $y = ' + targetTex + '$ by a translation.'),
+        T('(a) By completing the square, write both equations in the form $y = a(x - h)^{2} + k$ and state the coordinates of the two vertices.'),
+        T('(b) Describe fully the translation that maps the graph of $y = ' + origTex + '$ onto the graph of $y = ' + targetTex + '$.'),
+        T('(c) The point $P' + coordNum(xP, yP) + '$ lies on the first graph. State the coordinates of its image $Q$ on the second graph, and verify that $Q$ lies on that graph.') ],
+      [ { text:'(a) $y = ' + fTex + '$, vertex $' + coordNum(h1, k1) + '$; $y = ' + gTex + '$, vertex $' + coordNum(h2, k2) + '$' },
+        { text:'(b) ' + ansB.charAt(0).toUpperCase() + ansB.slice(1) },
+        { text:'(c) $Q' + coordNum(xQ, yQ) + '$; substituting $x = ' + fmtNum(xQ) + '$ gives $y = ' + fmtNum(yQ) + '$' } ],
+      sol);
+  }
+};
+
+const tProportionLinearisedSquare = {
+  id:'proportion-linearised-square-sketch', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const k = pick([2, 3, 4, 5]);
+    const x1 = pick([1, 2]);
+    const x2 = pick([2, 3, 4].filter(function(v){ return v > x1; }));
+    const x3 = pick([2, 3, 4]);
+    const x4 = pick([1, 2, 3]);
+    const z1 = k * x1 * x1, z2 = k * x2 * x2, z3 = k * x3 * x3, zT = k * x4 * x4;
+    const xmaxGraph = Math.max(4, x3 + 1, x4 + 1);
+    const spec = propSketchSpec('square', k, { xLabel:'x', yLabel:'z', xmax:xmaxGraph });
+    const labPos = coordNum(x4, zT), labNeg = coordNum(-x4, zT);
+    spec.points = [
+      { x:x4, y:zT, label:labPos, dx:-textWidth(labPos, 8, false) - 5, dy:-5, r:2.7, color:CURVE_BLUE },
+      { x:-x4, y:zT, label:labNeg, dx:5, dy:-5, r:2.7, color:CURVE_BLUE }
+    ];
+    const sol = [
+      T('Step 1: Since $z$ is directly proportional to $x^{2}$, write $z = kx^{2}$ for a constant $k$.'),
+      T('Step 2: The graph of $z$ against $x^{2}$ is a straight line through the origin, so $z$ is $k$ times $x^{2}$. Using the point $(' + (x1 * x1) + ', ' + z1 + ')$: $' + z1 + ' = k \\times ' + (x1 * x1) + '$, so $k = ' + k + '$.'),
+      T('Step 3: Check with the second point: $k \\times ' + (x2 * x2) + ' = ' + k + ' \\times ' + (x2 * x2) + ' = ' + z2 + '$, which agrees with the given point $(' + (x2 * x2) + ', ' + z2 + ')$. Hence $z = ' + k + 'x^{2}$.'),
+      T('Step 4: When $x = ' + x3 + '$, $z = ' + k + '(' + x3 + ')^{2} = ' + k + ' \\times ' + (x3 * x3) + ' = ' + z3 + '$.'),
+      T('Step 5: When $z = ' + zT + '$, $' + k + 'x^{2} = ' + zT + '$, so $x^{2} = ' + (x4 * x4) + '$. Therefore $x = ' + x4 + '$ or $x = ' + MINUS + x4 + '$. Both signs are needed because squaring removes the sign.'),
+      T('Step 6 (sketch): The graph of $z = ' + k + 'x^{2}$ is a parabola with vertex at $(0, 0)$, opening upwards and symmetrical about the $z$-axis. It passes through the marked points $(' + MINUS + x4 + ', ' + zT + ')$ and $(' + x4 + ', ' + zT + ')$.'),
+      { type:'graph', spec:spec }
+    ];
+    return Q('pls|' + [k, x1, x2, x3, x4].join(','),
+      [ T('$z$ is directly proportional to $x^{2}$. The graph of $z$ against $x^{2}$ is a straight line through the origin that passes through $(' + (x1 * x1) + ', ' + z1 + ')$ and $(' + (x2 * x2) + ', ' + z2 + ')$.'),
+        T('(a) Find the constant of proportionality and hence write down an equation for $z$ in terms of $x$.'),
+        T('(b) Find the value of $z$ when $x = ' + x3 + '$, and find both values of $x$ for which $z = ' + zT + '$.'),
+        T('(c) Sketch the graph of $z$ against $x$ for all real values of $x$, showing the symmetry of the graph.') ],
+      [ { text:'(a) $k = ' + k + '$, so $z = ' + k + 'x^{2}$' },
+        { text:'(b) $z = ' + z3 + '$; $x = ' + MINUS + x4 + '$ or $x = ' + x4 + '$' },
+        { text:'(c) parabola opening upwards with vertex $(0, 0)$, symmetrical about the $z$-axis' } ],
+      sol);
+  }
+};
+
+const TAXI_COMMUTER_CONFIGS = [
+  { rA:160, rB:120, F:150 },
+  { rA:180, rB:140, F:200 },
+  { rA:150, rB:110, F:180 },
+  { rA:200, rB:160, F:120 },
+  { rA:170, rB:130, F:150 },
+  { rA:140, rB:100, F:250 },
+  { rA:190, rB:150, F:220 }
+];
+const tTaxiCommuterCompare = {
+  id:'taxi-commuter-fare-compare', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const cfg = pick(TAXI_COMMUTER_CONFIGS);
+    const rA = cfg.rA, rB = cfg.rB, F = cfg.F;
+    const diff = rA - rB;
+    const dStar = F / diff;
+    const D = Math.ceil(dStar) + pick([4, 5, 6, 8]);
+    const costA = rA * D, costB = F + rB * D;
+    const savingOne = costA - costB;
+    const savingWeek = savingOne * 5;
+    const rateA = penceRateExpr(rA), rateB = penceRateExpr(rB);
+    const feeStr = (F / 100).toFixed(2);
+    const sol = [
+      T('Step 1: Let the journey length be $d$ kilometres and measure the charges in pounds. Company A charges $' + rateA + 'd$. Company B charges a fixed £' + feeStr + ' plus $' + rateB + 'd$, so $C_B = ' + feeStr + ' + ' + rateB + 'd$.'),
+      T('Step 2: At equal charges, $' + rateA + 'd = ' + feeStr + ' + ' + rateB + 'd$.'),
+      T('Step 3: Subtract $' + rateB + 'd$ from both sides: $' + penceRateExpr(diff) + 'd = ' + feeStr + '$. Hence $d = \\frac{' + feeStr + '}{' + penceRateExpr(diff) + '} = ' + fmtNum(dStar) + '$ km.'),
+      T('Step 4: At $d = ' + fmtNum(dStar) + '$ km the charge is $' + rateA + ' \\times ' + fmtNum(dStar) + ' = ' + fmtNum(rA * dStar / 100) + '$ pounds, that is £' + moneyStr(rA * dStar / 100) + '.'),
+      T('Step 5: Company A has the higher charge per kilometre, so Company A is cheaper below $' + fmtNum(dStar) + '$ km and Company B is cheaper above $' + fmtNum(dStar) + '$ km. Since $' + D + ' > ' + fmtNum(dStar) + '$, Company B is cheaper for the commuter.'),
+      T('Step 6: For $' + D + '$ km, Company A charges $' + rateA + ' \\times ' + D + ' = ' + fmtNum(costA / 100) + '$ pounds, that is £' + moneyStr(costA / 100) + '. Company B charges $' + (costB / 100).toFixed(2) + '$ pounds, that is £' + moneyStr(costB / 100) + '.'),
+      T('Step 7: The saving per journey is £' + moneyStr(savingOne / 100) + '. Over 5 weekdays the weekly saving is $5 \\times ' + fmtNum(savingOne / 100) + ' = ' + fmtNum(savingWeek / 100) + '$ pounds, that is £' + moneyStr(savingWeek / 100) + '.')
+    ];
+    return Q('tccomm|' + [rA, rB, F, D].join(','),
+      [ T('Two taxi companies quote these fares for a journey of $d$ kilometres:'),
+        T('Company A charges £' + rateA + ' per kilometre.'),
+        T('Company B charges £' + rateB + ' per kilometre plus a £' + feeStr + ' call-out charge.'),
+        T('(a) Write down an expression, in pounds, for the total charge of each company for a journey of $d$ kilometres.'),
+        T('(b) Find the length of the journey for which the two companies charge the same amount.'),
+        T('(c) A commuter makes a journey of ' + D + ' km each weekday, 5 days a week. Find the amount saved each week by using the cheaper company.') ],
+      [ { text:'(a) Company A: $C_A = ' + rateA + 'd$; Company B: $C_B = ' + feeStr + ' + ' + rateB + 'd$' },
+        { text:'(b) $d = ' + fmtNum(dStar) + '$ km' },
+        { text:'(c) Company B; weekly saving £' + moneyStr(savingWeek / 100) } ],
+      sol);
+  }
+};
+
+const TAXI_THREE_CONFIGS = [
+  { rA:160, rB:120, FB:150, rC:60, FC:420 },
+  { rA:180, rB:150, FB:180, rC:90, FC:630 },
+  { rA:200, rB:160, FB:120, rC:80, FC:480 },
+  { rA:150, rB:120, FB:120, rC:80, FC:420 }
+];
+const tTaxiThreeFirmsChallenge = {
+  id:'taxi-three-firms-lower-envelope', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const cfg = pick(TAXI_THREE_CONFIGS);
+    const rA = cfg.rA, rB = cfg.rB, FB = cfg.FB, rC = cfg.rC, FC = cfg.FC;
+    const dAB = FB / (rA - rB);
+    const dAC = FC / (rA - rC);
+    const dBC = (FC - FB) / (rB - rC);
+    const xmax = Math.max(10, Math.ceil(dBC) + 4);
+    const ymax = Math.ceil(rA * xmax / 100 * 1.15);
+    const xTick = niceStep(xmax, 8), yTick = niceStep(ymax, 8);
+    const graphSpec = {
+      w:252, h:196, xmin:0, xmax:xmax, ymin:0, ymax:ymax, grid:true,
+      xTick:xTick, yTick:yTick, yLabelEvery:2, xAxisLabel:'d', yAxisLabel:'C',
+      lines:[
+        { m:rA / 100, b:0, color:CURVE_BLUE, w:1.9 },
+        { m:rB / 100, b:FB / 100, color:LINE_RED, w:1.9 },
+        { m:rC / 100, b:FC / 100, color:CURVE_GREEN, w:1.9 }
+      ],
+      labels:[
+        { x:xmax * 0.86, y:(rA / 100) * xmax * 0.86, text:'A', dx:5, dy:1, size:9, bold:true, color:CURVE_BLUE },
+        { x:xmax * 0.86, y:(rB / 100) * xmax * 0.86 + FB / 100, text:'B', dx:5, dy:1, size:9, bold:true, color:LINE_RED },
+        { x:xmax * 0.86, y:(rC / 100) * xmax * 0.86 + FC / 100, text:'C', dx:5, dy:1, size:9, bold:true, color:CURVE_GREEN }
+      ]
+    };
+    const rateA = penceRateExpr(rA), rateB = penceRateExpr(rB), rateC = penceRateExpr(rC);
+    const feeB = (FB / 100).toFixed(2), feeC = (FC / 100).toFixed(2);
+    const eqA = rateA + 'd', eqB = feeB + ' + ' + rateB + 'd', eqC = feeC + ' + ' + rateC + 'd';
+    let mid = (dAB + dBC) / 2;
+    let testIn = Math.round(mid * 10) / 10;
+    if (!(testIn > dAB && testIn < dBC)) testIn = (dAB + dBC) / 2;
+    const sol = [
+      T('Step 1: Let $d$ be the journey length in km and £$C$ the charge. The three charges are: Company A: $C = ' + eqA + '$; Company B: $C = ' + eqB + '$; Company C: $C = ' + eqC + '$.'),
+      T('Step 2: Company A and Company B charge the same when $' + rateA + 'd = ' + feeB + ' + ' + rateB + 'd$.'),
+      T('So $' + penceRateExpr(rA - rB) + 'd = ' + feeB + '$, giving $d = ' + fmtNum(dAB) + '$ km.'),
+      T('Step 3: Company A and Company C charge the same when $' + rateA + 'd = ' + feeC + ' + ' + rateC + 'd$.'),
+      T('So $' + penceRateExpr(rA - rC) + 'd = ' + feeC + '$, giving $d = ' + fmtNum(dAC) + '$ km.'),
+      T('Step 4: Company B and Company C charge the same when $' + feeB + ' + ' + rateB + 'd = ' + feeC + ' + ' + rateC + 'd$.'),
+      T('So $' + penceRateExpr(rB - rC) + 'd = ' + fmtNum((FC - FB) / 100) + '$, giving $d = ' + fmtNum(dBC) + '$ km.'),
+      T('Step 5: Compare the three lines on their lower envelope. For $0 \\le d < ' + fmtNum(dAB) + '$, Company A starts at £0 and has the lowest charge.'),
+      T('Step 6: For $' + fmtNum(dAB) + ' < d < ' + fmtNum(dBC) + '$, Company B undercuts Company A (it has a lower rate per km) and has not yet been undercut by Company C. For example, at $d = ' + fmtNum(testIn) + '$: A charges £' + moneyStr(rA * testIn / 100) + ', B charges £' + moneyStr((FB + rB * testIn) / 100) + ', C charges £' + moneyStr((FC + rC * testIn) / 100) + ', so B is cheapest.'),
+      T('Step 7: For $d > ' + fmtNum(dBC) + '$, Company C has the lowest rate per km and is the cheapest. Although the A and C lines cross at $d = ' + fmtNum(dAC) + '$, Company B is below both of them there, so that crossing does not change which company is cheapest.'),
+      T('Worked graph (A blue, B red, C green):'),
+      { type:'graph', spec:graphSpec }
+    ];
+    const q = Q('t3f|' + [rA, rB, FB, rC, FC].join(','),
+      [ T('Three taxi companies quote these fares for a journey of $d$ kilometres:'),
+        T('Company A charges £' + rateA + ' per kilometre.'),
+        T('Company B charges a £' + feeB + ' call-out charge plus £' + rateB + ' per kilometre.'),
+        T('Company C charges a £' + feeC + ' call-out charge plus £' + rateC + ' per kilometre.'),
+        T('(a) Write down an equation for the charge, £$C$, in terms of $d$ for each company.'),
+        T('(b) Find the journey length at which each pair of companies charges the same amount.'),
+        T('(c) Hence state the range of journey lengths for which each company is the cheapest.') ],
+      [ { text:'(a) A: $C = ' + eqA + '$; B: $C = ' + eqB + '$; C: $C = ' + eqC + '$' },
+        { text:'(b) A and B: $d = ' + fmtNum(dAB) + '$, A and C: $d = ' + fmtNum(dAC) + '$, B and C: $d = ' + fmtNum(dBC) + '$ km' },
+        { text:'(c) A cheapest for $0 \\le d < ' + fmtNum(dAB) + '$; B cheapest for $' + fmtNum(dAB) + ' < d < ' + fmtNum(dBC) + '$; C cheapest for $d > ' + fmtNum(dBC) + '$ km' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+function ch5HermiteFn(knots){
+  return function(x){
+    if (x <= knots[0].x) return knots[0].y;
+    const last = knots[knots.length - 1];
+    if (x >= last.x) return last.y;
+    for (let i = 0; i < knots.length - 1; i++){
+      const k0 = knots[i], k1 = knots[i + 1];
+      if (x <= k1.x){
+        const dx = k1.x - k0.x;
+        const t = (x - k0.x) / dx;
+        const t2 = t * t, t3 = t2 * t;
+        const h00 = 2 * t3 - 3 * t2 + 1;
+        const h10 = t3 - 2 * t2 + t;
+        const h01 = -2 * t3 + 3 * t2;
+        const h11 = t3 - t2;
+        return h00 * k0.y + h10 * dx * k0.m + h01 * k1.y + h11 * dx * k1.m;
+      }
+    }
+    return last.y;
+  };
+}
+function ch5WShapeFn(){
+  return ch5HermiteFn([
+    { x:-6, y:3.6, m:-4.2 },
+    { x:-5, y:0.2, m:-3.1 },
+    { x:-3, y:-5, m:0 },
+    { x:0, y:0, m:0 },
+    { x:3, y:-5, m:0 },
+    { x:5, y:0.2, m:3.1 },
+    { x:6, y:3.6, m:4.2 }
+  ]);
+}
+function ch5WQuestionSpec(){
+  const fn = ch5WShapeFn();
+  return {
+    w:262, h:246, xmin:-6.9, xmax:6.9, ymin:-6.9, ymax:6.9,
+    grid:true, xTick:1, yTick:1, gridColor:TRANSFORM_GRID_COLOR,
+    curves:[{ fn:fn, from:-6, to:6, color:CURVE_BLUE, w:1.9, samples:900 }],
+    labels:[{ x:0.38, y:0.68, text:'f(x)', dx:0, dy:0, size:9, italic:true, color:CURVE_BLUE }]
+  };
+}
+function ch5WTranslateSolutionSpec(h, v){
+  const base = ch5WShapeFn();
+  const img = function(x){ return base(x - h) + v; };
+  const left = Math.min(-6, -6 + h) - 0.8;
+  const right = Math.max(6, 6 + h) + 0.8;
+  const bottom = Math.min(-5, -5 + v) - 1.1;
+  const top = Math.max(0, v, 3.6 + v) + 1.1;
+  return {
+    w:262, h:246, xmin:left, xmax:right, ymin:bottom, ymax:top,
+    grid:true, xTick:1, yTick:1, xLabelEvery:2, yLabelEvery:2, gridColor:TRANSFORM_GRID_COLOR,
+    curves:[
+      { fn:base, from:-6, to:6, color:CURVE_BLUE, w:1.45, samples:900 },
+      { fn:img, from:-6 + h, to:6 + h, color:CURVE_PURPLE, w:2.0, samples:900 }
+    ],
+    points:[
+      { x:h, y:v, label:coordNum(h, v), dx:6, dy:-6, color:CURVE_PURPLE },
+      { x:h - 3, y:v - 5, label:coordNum(h - 3, v - 5), dx:-36, dy:-5, color:CURVE_PURPLE },
+      { x:h + 3, y:v - 5, label:coordNum(h + 3, v - 5), dx:6, dy:-5, color:CURVE_PURPLE }
+    ]
+  };
+}
+const tTransformWTranslateSketch = {
+  id:'transform-w-graph-translate-sketch', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const h = pick([-2, -1, 1, 2]);
+    const v = pick([1, 2, 3]);
+    const trTex = shiftedXCallTex(h) + signedTerm(v);
+    const maxP = [h, v];
+    const min1 = [h - 3, v - 5], min2 = [h + 3, v - 5];
+    const sol = [
+      T('Step 1: Read the key points of the given W-shaped graph. Its local maximum is $(0, 0)$ and its two local minima are $(' + MINUS + '3, ' + MINUS + '5)$ and $(3, ' + MINUS + '5)$. The graph has line symmetry about the $y$-axis.'),
+      T('Step 2: The transformation $y = ' + trTex + '$ replaces $x$ by $' + shiftedXInnerTex(h) + '$ and then adds $' + fmtNum(v) + '$ to the whole function. It is a ' + ch5TranslationPhrase(h, v) + '.'),
+      T('Step 3: A general point $(x, y)$ maps to $(x' + signedTerm(h) + ', y' + signedTerm(v) + ')$. The shape and orientation of the W are unchanged; every point moves the same distance horizontally and vertically.'),
+      T('Step 4: Apply the mapping to the maximum: $(0, 0) \\mapsto ' + coordNum(maxP[0], maxP[1]) + '$.'),
+      T('Step 5: Apply the mapping to the two minima: $(' + MINUS + '3, ' + MINUS + '5) \\mapsto ' + coordNum(min1[0], min1[1]) + '$ and $(3, ' + MINUS + '5) \\mapsto ' + coordNum(min2[0], min2[1]) + '$.'),
+      T('Step 6: Sketch the same W shape with its maximum at $' + coordNum(maxP[0], maxP[1]) + '$ and its minima at $' + coordNum(min1[0], min1[1]) + '$ and $' + coordNum(min2[0], min2[1]) + '$. The worked graph below shows the original graph in blue and the image in purple.'),
+      { type:'graph', spec:ch5WTranslateSolutionSpec(h, v) }
+    ];
+    return Q('wtr|' + [h, v].join(','),
+      [ T('The graph of $y = f(x)$ is shown.'),
+        { type:'graph', spec:ch5WQuestionSpec() },
+        T('(a) Sketch the graph of $y = ' + trTex + '$.'),
+        T('(b) State the coordinates of the maximum point of the new graph.'),
+        T('(c) State the coordinates of the two minimum points of the new graph.') ],
+      [ { text:'(a) Sketch: the same W shape translated ' + unitStr(Math.abs(h)) + ' ' + (h > 0 ? 'to the right' : 'to the left') + ' and ' + unitStr(v) + ' up' },
+        { text:'(b) maximum $' + coordNum(maxP[0], maxP[1]) + '$' },
+        { text:'(c) minima $' + coordNum(min1[0], min1[1]) + '$ and $' + coordNum(min2[0], min2[1]) + '$' } ],
+      sol);
+  }
+};
+
+function ch5AsymptoteFn(x){
+  if (x <= 0) return 2 * x + 4;
+  return 2 + (2 * x) / (x * x + 1);
+}
+function ch5AsymptoteQuestionSpec(){
+  return {
+    w:250, h:204, xmin:-3.2, xmax:6.2, ymin:-1.2, ymax:4.0,
+    grid:false, tickLabels:false, xAxisLabel:'x', yAxisLabel:'y',
+    curves:[{ fn:ch5AsymptoteFn, from:-2, to:6, color:CURVE_BLUE, w:1.95, samples:900 }],
+    lines:[{ m:0, b:2, color:[75, 75, 75], dash:true, w:0.95 }],
+    points:[{ x:-2, y:0, label:'(-2, 0)', dx:-textWidth('(-2, 0)', 8, false) - 7, dy:-7, r:2.8, color:[0, 0, 0] }],
+    labels:[
+      { x:-2.8, y:2, text:'y = 2', dx:0, dy:-6, size:8, color:[45, 45, 45] },
+      { x:4.15, y:1.62, text:'y = f(x)', dx:0, dy:0, size:8, color:CURVE_BLUE }
+    ]
+  };
+}
+function ch5PlainFrac(num, den){
+  if (den === 1) return String(num);
+  if (num % den === 0) return String(num / den);
+  return (num < 0 ? MINUS : '') + Math.abs(num) + '/' + den;
+}
+function ch5AsymptoteSolutionSpec(mode, k){
+  const base = ch5AsymptoteFn;
+  const img = mode === 'compress'
+    ? function(x){ return base(k * x); }
+    : function(x){ return base(x / k); };
+  const newLeft = mode === 'compress' ? -2 / k : -2 * k;
+  const maxX = mode === 'compress' ? 1 / k : k;
+  const xmin = Math.min(-3, newLeft - 0.9);
+  const labA = '(' + ch5PlainFrac(Math.round(newLeft * k), k) + ', 0)';
+  const labM = '(' + (mode === 'compress' ? ch5PlainFrac(1, k) : String(k)) + ', 3)';
+  return {
+    w:252, h:202, xmin:xmin, xmax:6.4, ymin:-1.2, ymax:3.9,
+    grid:false, tickLabels:false, xAxisLabel:'x', yAxisLabel:'y',
+    curves:[
+      { fn:base, from:-2, to:6, color:CURVE_BLUE, w:1.35, samples:800 },
+      { fn:img, from:newLeft, to:6, color:CURVE_PURPLE, w:2.0, samples:800 }
+    ],
+    lines:[{ m:0, b:2, color:[75, 75, 75], dash:true, w:0.9 }],
+    points:[
+      { x:newLeft, y:0, label:labA, dx:5, dy:12, r:2.7, color:CURVE_PURPLE },
+      { x:maxX, y:3, label:labM, dx:5, dy:-6, r:2.7, color:CURVE_PURPLE }
+    ],
+    labels:[{ x:4.5, y:1.6, text:'y = f(x)', dx:0, dy:0, size:8, color:CURVE_BLUE }]
+  };
+}
+const tTransformAsymptoteCompress = {
+  id:'transform-asymptote-compress-sketch', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const mode = pick(['compress', 'compress', 'stretch']);
+    const k = pick([2, 3]);
+    const trTex = mode === 'compress' ? 'f(' + k + 'x)' : 'f\\left(\\frac{x}{' + k + '}\\right)';
+    const xIntNum = mode === 'compress' ? -2 : -2 * k;
+    const xIntDen = mode === 'compress' ? k : 1;
+    const xMaxNum = mode === 'compress' ? 1 : k;
+    const xMaxDen = mode === 'compress' ? k : 1;
+    const xInt = ch5FracTex(xIntNum, xIntDen);
+    const xMaxTex = ch5FracTex(xMaxNum, xMaxDen);
+    const factorTex = mode === 'compress' ? ch5FracTex(1, k) : String(k);
+    const xAct = mode === 'compress' ? 'divides every $x$-coordinate by $' + k + '$' : 'multiplies every $x$-coordinate by $' + k + '$';
+    const sol = [
+      T('Step 1: Read the key features from the given graph. The curve starts at the point $(' + MINUS + '2, 0)$, crosses the $y$-axis at $(0, 2)$, reaches a smooth local maximum at $(1, 3)$, and then approaches the dashed horizontal line $y = 2$ from above. Thus the domain is $x \\ge ' + MINUS + '2$, and $y = 2$ is a horizontal asymptote.'),
+      T('Step 2: For $y = ' + trTex + '$, the whole input of $f$ is multiplied by the appropriate factor, so the transformation is a horizontal stretch with factor $' + factorTex + '$ relative to the $y$-axis. It ' + xAct + ' and leaves every $y$-coordinate unchanged.'),
+      T('Step 3: Map the key points. $(' + MINUS + '2, 0) \\mapsto (' + xInt + ', 0)$; $(0, 2) \\mapsto (0, 2)$; and the local maximum $(1, 3) \\mapsto (' + xMaxTex + ', 3)$.'),
+      T('Step 4: Because the $y$-coordinates are unchanged, the horizontal asymptote stays $y = 2$. The new graph still approaches this dashed line from above as $x \\to \\infty$.'),
+      T('Step 5: Sketch the graph by starting at the new $x$-intercept, drawing the straight rising section through $(0, 2)$, then the narrower or wider hump, and finally approaching the same dashed asymptote $y = 2$. The worked graph below shows the original graph in blue and the image in purple.'),
+      { type:'graph', spec:ch5AsymptoteSolutionSpec(mode, k) }
+    ];
+    return Q('tac|' + mode + '|' + k,
+      [ T('The diagram shows part of the graph of $y = f(x)$.'),
+        { type:'graph', spec:ch5AsymptoteQuestionSpec() },
+        T('(a) Sketch the graph of $y = ' + trTex + '$.'),
+        T('(b) State the coordinates of the point where the new graph meets the negative $x$-axis and the coordinates of its $y$-intercept.'),
+        T('(c) Write down the equation of the horizontal asymptote of the new graph.') ],
+      [ { text:'(a) Sketch: horizontal stretch, factor $' + factorTex + '$, relative to the $y$-axis; $x$-intercept $(' + xInt + ', 0)$, $y$-intercept $(0, 2)$, asymptote unchanged' },
+        { text:'(b) $(' + xInt + ', 0)$ and $(0, 2)$' },
+        { text:'(c) $y = 2$' } ],
+      sol);
+  }
+};
+
+function ch5WReflectSolutionSpec(m){
+  const base = ch5WShapeFn();
+  const img = function(x){ return m - base(x); };
+  return {
+    w:262, h:248, xmin:-6.6, xmax:6.6, ymin:-6.4, ymax:m + 6.2,
+    grid:true, xTick:1, yTick:1, xLabelEvery:2, yLabelEvery:2, gridColor:TRANSFORM_GRID_COLOR,
+    curves:[
+      { fn:base, from:-6, to:6, color:CURVE_BLUE, w:1.45, samples:900 },
+      { fn:img, from:-6, to:6, color:CURVE_PURPLE, w:2.0, samples:900 }
+    ],
+    points:[
+      { x:0, y:m, label:coordNum(0, m), dx:6, dy:-6, color:CURVE_PURPLE },
+      { x:-3, y:m + 5, label:coordNum(-3, m + 5), dx:-38, dy:-5, color:CURVE_PURPLE },
+      { x:3, y:m + 5, label:coordNum(3, m + 5), dx:6, dy:-5, color:CURVE_PURPLE }
+    ]
+  };
+}
+const tTransformWReflectCount = {
+  id:'transform-w-reflection-solution-count', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const m = pick([1, 2, 3]);
+    const trTex = m + ' ' + MINUS + ' f(x)';
+    const maxY = m + 5;
+    const sol = [
+      T('Step 1: Read the turning points of the W-shaped graph: the local maximum is $(0, 0)$ and the local minima are $(' + MINUS + '3, ' + MINUS + '5)$ and $(3, ' + MINUS + '5)$. The graph is drawn for $' + MINUS + '6 \\le x \\le 6$, where its end values are about $3.6$.'),
+      T('Step 2: Map a general point under $y = ' + trTex + '$. The minus sign outside $f$ changes the sign of every $y$-coordinate, and adding $' + m + '$ then shifts the graph up: $(x, y) \\mapsto (x, ' + m + ' - y)$.'),
+      T('Step 3: One sequence is: reflect the graph in the $x$-axis to obtain $y = -f(x)$, then translate it ' + unitStr(m) + ' vertically up to obtain $y = ' + trTex + '$. Equivalently, translate ' + unitStr(m) + ' down and then reflect in the $x$-axis.'),
+      T('Step 4: The original minimum points $(' + MINUS + '3, ' + MINUS + '5)$ and $(3, ' + MINUS + '5)$ become maximum points because their $y$-coordinates change from $' + MINUS + '5$ to $' + m + ' - (' + MINUS + '5) = ' + maxY + '$. They are $(' + MINUS + '3, ' + maxY + ')$ and $(3, ' + maxY + ')$.'),
+      T('Step 5: The original maximum point $(0, 0)$ becomes a minimum point: $(0, ' + m + ' - 0) = (0, ' + m + ')$. So the new graph is M-shaped, with minimum $' + m + '$ at $x = 0$ and two equal maxima $' + maxY + '$ at $x = ' + MINUS + '3$ and $x = 3$.'),
+      T('Step 6: A horizontal line $y = k$ cuts the M-shaped graph exactly four times when it lies strictly between the central minimum and the two maxima. At $k = ' + m + '$ it passes through the central minimum (three distinct intersections), and at $k = ' + maxY + '$ it touches the two maxima (two distinct intersections). Hence exactly four distinct real solutions occur when $' + m + ' < k < ' + maxY + '$.'),
+      T('Worked graph (blue: $y = f(x)$; purple: $y = ' + trTex + '$):'),
+      { type:'graph', spec:ch5WReflectSolutionSpec(m) }
+    ];
+    const q = Q('wrc|' + m,
+      [ T('The graph of $y = f(x)$ is shown.'),
+        { type:'graph', spec:ch5WQuestionSpec() },
+        T('(a) Describe fully a sequence of transformations that maps the graph of $y = f(x)$ onto the graph of $y = ' + trTex + '$.'),
+        T('(b) State the coordinates of the maximum and minimum points of $y = ' + trTex + '$.'),
+        T('(c) Find the set of values of $k$ for which the equation $' + trTex + ' = k$ has exactly four distinct real solutions.') ],
+      [ { text:'(a) Reflection in the $x$-axis followed by a translation of ' + unitStr(m) + ' vertically up' },
+        { text:'(b) maxima $(' + MINUS + '3, ' + maxY + ')$ and $(3, ' + maxY + ')$; minimum $(0, ' + m + ')$' },
+        { text:'(c) $' + m + ' < k < ' + maxY + '$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
 const TOPICS = [
   tQuadLine,
   tQuadLineRearranged,
@@ -8867,7 +9480,16 @@ const TOPICS = [
   tProportionPercentageChange,
   tProportionCombinedVariation,
   tProportionPercentageCombined,
-  tProportionKeplerOrbit
+  tProportionKeplerOrbit,
+  tCircleShiftedChord,
+  tIneqRegionUpperBound,
+  tTransformParabolaComplete,
+  tProportionLinearisedSquare,
+  tTaxiCommuterCompare,
+  tTaxiThreeFirmsChallenge,
+  tTransformWTranslateSketch,
+  tTransformAsymptoteCompress,
+  tTransformWReflectCount
 ];
 
 
