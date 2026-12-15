@@ -152,9 +152,17 @@
   stretches and reflections; reflections in other lines and half-turns),
 
   intersections of curves and lines, simultaneous equations with quadratics,
-  reciprocal, circle and exponential systems, sum-and-product quadratics, solution
-  counts, tangency to circles, parabolas and ellipses, discriminant inequalities
-  and parameter problems, with accurate on-the-fly graphs. Question numbers
+  reciprocal, circle and exponential systems, transformations and asymptotes of
+  reciprocal curves, invariant rectangle and tangent-triangle areas, common
+  tangents, cubic-reciprocal intersection counts, sum-and-product quadratics,
+  solution counts, tangency to circles, parabolas and ellipses, discriminant
+  inequalities and parameter problems, sketching and describing shaded inequality
+  regions (linear, quadratic and two-parabola regions), factor-sketch regions
+  such as y &gt; xy, largest-integer region problems, parameterised non-empty
+  regions, linear-programming contexts, direct and inverse proportion with sketches,
+  nested proportion, supply-and-demand equilibrium and tax models, phone contracts
+  and tariff comparisons, inverse-square percentage changes and Kepler&rsquo;s third
+  law, with accurate on-the-fly graphs. Question numbers
   are black, green, blue and red for levels 1, 2, 3 and 4, and the hardest questions
   also carry a <b>CHALLENGING</b> badge. Answers appear on the right when you click
   <b>Reveal answers</b>; the <b>Answers PDF</b> includes full worked solutions.
@@ -910,11 +918,13 @@ function contentStream(items){
       const col = it.color || [0,0,0];
       ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' RG');
       ops.push(it.w.toFixed(2) + ' w 1 J 1 j');
+      if (it.dash) ops.push('[3 2] 0 d');
       const pts = it.pts;
       ops.push(pts[0][0].toFixed(2) + ' ' + (PH-pts[0][1]).toFixed(2) + ' m');
       for (let i = 1; i < pts.length; i++)
         ops.push(pts[i][0].toFixed(2) + ' ' + (PH-pts[i][1]).toFixed(2) + ' l');
       ops.push('S');
+      if (it.dash) ops.push('[] 0 d');
     } else if (it.t === 'poly'){
       const col = it.color || [0,0,0];
       ops.push((col[0]/255).toFixed(3) + ' ' + (col[1]/255).toFixed(3) + ' ' + (col[2]/255).toFixed(3) + ' rg');
@@ -1033,6 +1043,40 @@ function clipDataSegment(x1, y1, x2, y2, xmin, xmax, ymin, ymax){
   return [x1 + t0*dx, y1 + t0*dy, x1 + t1*dx, y1 + t1*dy];
 }
 
+function clipPolyRect(pts, xmin, xmax, ymin, ymax){
+  let poly = pts.map(function(p){ return [p[0], p[1]]; });
+  function clipBoundary(inPoly, inside, intersect){
+    const out = [];
+    for (let i = 0; i < inPoly.length; i++){
+      const a = inPoly[i], b = inPoly[(i + 1) % inPoly.length];
+      const ain = inside(a), bin = inside(b);
+      if (ain) out.push(a);
+      if (ain !== bin) out.push(intersect(a, b));
+    }
+    return out;
+  }
+  poly = clipBoundary(poly, p => p[0] >= xmin - 1e-9, (a,b) => {
+    const t = (xmin - a[0]) / (b[0] - a[0]);
+    return [xmin, a[1] + t * (b[1] - a[1])];
+  });
+  if (poly.length < 3) return [];
+  poly = clipBoundary(poly, p => p[0] <= xmax + 1e-9, (a,b) => {
+    const t = (xmax - a[0]) / (b[0] - a[0]);
+    return [xmax, a[1] + t * (b[1] - a[1])];
+  });
+  if (poly.length < 3) return [];
+  poly = clipBoundary(poly, p => p[1] >= ymin - 1e-9, (a,b) => {
+    const t = (ymin - a[1]) / (b[1] - a[1]);
+    return [a[0] + t * (b[0] - a[0]), ymin];
+  });
+  if (poly.length < 3) return [];
+  poly = clipBoundary(poly, p => p[1] <= ymax + 1e-9, (a,b) => {
+    const t = (ymax - a[1]) / (b[1] - a[1]);
+    return [a[0] + t * (b[0] - a[0]), ymax];
+  });
+  return poly.length >= 3 ? poly : [];
+}
+
 function graphPrimitives(spec, x, y){
   const items = [];
   const left = x + 18, right = x + spec.w - 18;
@@ -1044,6 +1088,16 @@ function graphPrimitives(spec, x, y){
   const xStep = spec.xTick || niceStep(xspan, 12);
   const yStep = spec.yTick || niceStep(yspan, 8);
   const gcol = spec.gridColor || GRID_COLOR;
+  const xAxisLabel = (spec.xAxisLabel != null) ? spec.xAxisLabel : 'x';
+  const yAxisLabel = (spec.yAxisLabel != null) ? spec.yAxisLabel : 'y';
+
+  for (const fill of (spec.fills || [])){
+    const clipped = clipPolyRect(fill.pts || [], spec.xmin, spec.xmax, spec.ymin, spec.ymax);
+    if (clipped.length >= 3){
+      items.push({ t:'poly', fill:true, color:fill.color || [200,220,240],
+        pts:clipped.map(function(p){ return [X(p[0]), Y(p[1])]; }) });
+    }
+  }
 
   if (spec.grid){
     const k0 = Math.ceil(spec.xmin / xStep);
@@ -1068,8 +1122,8 @@ function graphPrimitives(spec, x, y){
     pts:[[right, axisY], [right - 6, axisY - 3.2], [right - 6, axisY + 3.2]] });
   items.push({ t:'poly', fill:true, color:AXIS_COLOR,
     pts:[[axisX, top], [axisX - 3.2, top + 6], [axisX + 3.2, top + 6]] });
-  items.push({ t:'text', x:right - 4, y:(axisY - top > 12 ? axisY - 7 : axisY + 13), size:9, italic:true, s:'x', noMerge:true });
-  items.push({ t:'text', x:(axisX - left > 14 ? axisX - 10 : axisX + 6), y:top + 8, size:9, italic:true, s:'y', noMerge:true });
+  items.push({ t:'text', x:right - 4, y:(axisY - top > 12 ? axisY - 7 : axisY + 13), size:9, italic:true, s:xAxisLabel, noMerge:true });
+  items.push({ t:'text', x:(axisX - left > 14 ? axisX - 10 : axisX + 6), y:top + 8, size:9, italic:true, s:yAxisLabel, noMerge:true });
 
   if (spec.tickLabels !== false){
     const kn = Math.ceil(spec.xmin / xStep), k1 = Math.floor(spec.xmax / xStep);
@@ -1091,11 +1145,28 @@ function graphPrimitives(spec, x, y){
       const py = Y(yv);
       items.push({ t:'line', x1:axisX - 2.6, y1:py, x2:axisX + 2.6, y2:py, w:0.7 });
       const lab = fmtTick(yv), lw = textWidth(lab, 7.2, false);
-      const lx = (axisX - left > lw + 10) ? axisX - lw - 5 : axisX + 5;
+      const lx = (spec.yLabelsLeft || axisX - left > lw + 10) ? axisX - lw - 5 : axisX + 5;
       items.push({ t:'text', x:lx, y:py + 2.5, size:7.2, s:lab, noMerge:true });
     }
     if (axisX > left + 10 && axisX < right - 10 && axisY > top + 8 && axisY < bottom - 8){
-      items.push({ t:'text', x:axisX - 7.5, y:axisY + 10.5, size:7.5, s:'O', noMerge:true });
+      items.push({ t:'text', x:axisX - 7.5, y:axisY + 10.5, size:7.5, s:(spec.originLabel != null ? spec.originLabel : 'O'), noMerge:true });
+    }
+  }
+  if (Array.isArray(spec.xTicks)){
+    for (const xv of spec.xTicks){
+      const px = X(xv);
+      items.push({ t:'line', x1:px, y1:axisY - 2.6, x2:px, y2:axisY + 2.6, w:0.7 });
+      const lab = fmtTick(xv), lw = textWidth(lab, 7.2, false);
+      items.push({ t:'text', x:px - lw / 2, y:axisY + 11.5, size:7.2, s:lab, noMerge:true });
+    }
+  }
+  if (Array.isArray(spec.yTicks)){
+    for (const yv of spec.yTicks){
+      const py = Y(yv);
+      items.push({ t:'line', x1:axisX - 2.6, y1:py, x2:axisX + 2.6, y2:py, w:0.7 });
+      const lab = fmtTick(yv), lw = textWidth(lab, 7.2, false);
+      const lx = (spec.yLabelsLeft || axisX - left > lw + 10) ? axisX - lw - 5 : axisX + 5;
+      items.push({ t:'text', x:lx, y:py + 2.5, size:7.2, s:lab, noMerge:true });
     }
   }
 
@@ -1106,7 +1177,7 @@ function graphPrimitives(spec, x, y){
     const breaks = c.breaks || [];
     let run = [], prevX = from;
     const flush = function(){
-      if (run.length > 1) items.push({ t:'curve', pts:run, color:c.color || CURVE_BLUE, w:c.w || 1.75 });
+      if (run.length > 1) items.push({ t:'curve', pts:run, color:c.color || CURVE_BLUE, w:c.w || 1.75, dash:c.dash });
       run = [];
     };
     for (let i = 0; i <= N; i++){
@@ -1164,7 +1235,7 @@ function graphPrimitives(spec, x, y){
   }
 
   for (const lab of (spec.labels || [])){
-    items.push({ t:'text', x:X(lab.x), y:Y(lab.y), size:lab.size || 8,
+    items.push({ t:'text', x:X(lab.x) + (lab.dx || 0), y:Y(lab.y) + (lab.dy || 0), size:lab.size || 8,
       s:lab.text, italic:lab.italic, bold:lab.bold, color:lab.color, noMerge:true });
   }
   return items;
@@ -1182,7 +1253,8 @@ function graphSvg(spec){
     } else if (it.t === 'curve'){
       const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
       inner += '<polyline points="' + pts + '" fill="none" stroke="' + cssColor(it.color) +
-        '" stroke-width="' + it.w.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+        '" stroke-width="' + it.w.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"' +
+        (it.dash ? ' stroke-dasharray="3 2"' : '') + '/>';
     } else if (it.t === 'poly'){
       const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
       inner += '<polygon points="' + pts + '" fill="' + cssColor(it.color) + '" stroke="none"/>';
@@ -3636,6 +3708,736 @@ const tCommonTangentTwoParabolas = {
 };
 
 /* ============================================================
+   RECIPROCAL GRAPHS — transformations, invariants and tangents
+   ============================================================ */
+const RECIP_ASYMP_COLOR = [100, 116, 139];
+
+function recipDenTex(d, squared){
+  if (!squared) return d === 0 ? 'x' : varMinusNum('x', d);
+  if (d === 0) return 'x^{2}';
+  return '(' + varMinusNum('x', d) + ')^{2}';
+}
+function recipFracTex(a, d, squared){
+  const den = recipDenTex(d, squared);
+  if (a === 1) return '\\frac{1}{' + den + '}';
+  if (a === -1) return MINUS + '\\frac{1}{' + den + '}';
+  return (a < 0 ? MINUS : '') + '\\frac{' + fmtNum(Math.abs(a)) + '}{' + den + '}';
+}
+function recipEqTex(a, d, e, squared){
+  return 'y = ' + recipFracTex(a, d, squared) + signedTerm(e || 0);
+}
+function ratOverTex(n, d, den){
+  if (d === 1) return '\\frac{' + n + '}{' + den + '}';
+  return '\\frac{' + n + '}{' + d + den + '}';
+}
+function recipCurveFn(a, d, e, squared){
+  return function(x){
+    const u = x - d;
+    if (Math.abs(u) < 1e-12) return NaN;
+    return e + (squared ? a / (u * u) : a / u);
+  };
+}
+function recipCurveSpec(opts){
+  const a = opts.a, d = opts.d || 0, e = opts.e || 0, squared = !!opts.squared;
+  const span = opts.span || 4;
+  const xmin = (opts.xmin != null) ? opts.xmin : d - span;
+  const xmax = (opts.xmax != null) ? opts.xmax : d + span;
+  const ymin = (opts.ymin != null) ? opts.ymin : e - span;
+  const ymax = (opts.ymax != null) ? opts.ymax : e + span;
+  const eps = opts.eps || 0.0005;
+  const fn = recipCurveFn(a, d, e, squared);
+  const curves = [
+    { fn: fn, from: xmin, to: d - eps, color: CURVE_BLUE, samples: 620 },
+    { fn: fn, from: d + eps, to: xmax, color: CURVE_BLUE, samples: 620 }
+  ];
+  const lines = [];
+  if (Math.abs(d) > 1e-9) lines.push({ verticalX: d, color: RECIP_ASYMP_COLOR, w: 0.9, dash: true });
+  if (Math.abs(e) > 1e-9) lines.push({ m: 0, b: e, color: RECIP_ASYMP_COLOR, w: 0.9, dash: true });
+  const spec = {
+    w: opts.w || 250, h: opts.h || 172,
+    xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    grid: true, curves: curves, lines: lines
+  };
+  if (opts.xTick != null) spec.xTick = opts.xTick;
+  if (opts.yTick != null) spec.yTick = opts.yTick;
+  if (opts.curves) spec.curves = spec.curves.concat(opts.curves);
+  if (opts.lines) spec.lines = spec.lines.concat(opts.lines);
+  if (opts.points) spec.points = opts.points;
+  if (opts.labels) spec.labels = opts.labels;
+  return spec;
+}
+function fracSlopeLineTex(mNum, mTex, c){
+  let s = 'y = ';
+  if (mNum === 1) s += 'x';
+  else if (mNum === -1) s += MINUS + 'x';
+  else if (Math.abs(mNum - Math.round(mNum)) < 1e-9) s += fmtNum(mNum) + 'x';
+  else s += mTex + 'x';
+  return s + signedTerm(c);
+}
+function negMathTex(t){
+  return t[0] === MINUS ? t.slice(1) : MINUS + t;
+}
+function reciprocalPairSpec(a, b, P, opts){
+  opts = opts || {};
+  const px = P ? P.x : 1, py = P ? P.y : 1;
+  const spanX = Math.max(4, Math.ceil(Math.abs(px) + 1.8));
+  const spanY = Math.max(4, Math.ceil(Math.abs(py) + 1.8));
+  const xmin = opts.xmin != null ? opts.xmin : -spanX;
+  const xmax = opts.xmax != null ? opts.xmax : spanX;
+  const ymin = opts.ymin != null ? opts.ymin : -Math.min(spanY, 7);
+  const ymax = opts.ymax != null ? opts.ymax : Math.min(Math.max(spanY, 4), 8);
+  const eps = 0.001;
+  const curves = [
+    { fn: function(x){ return a / x; }, from: xmin, to: -eps, color: CURVE_BLUE, samples: 520 },
+    { fn: function(x){ return a / x; }, from: eps, to: xmax, color: CURVE_BLUE, samples: 520 },
+    { fn: function(x){ return b / (x * x); }, from: xmin, to: -eps, color: CURVE_GREEN, samples: 520 },
+    { fn: function(x){ return b / (x * x); }, from: eps, to: xmax, color: CURVE_GREEN, samples: 520 }
+  ];
+  const spec = {
+    w: opts.w || 250, h: opts.h || 172,
+    xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    grid: true, curves: curves
+  };
+  if (P){
+    spec.points = [{ x: P.x, y: P.y, label: P.label || 'P',
+      dx: (P.dx != null ? P.dx : 6), dy: (P.dy != null ? P.dy : -5), color: CURVE_PURPLE }];
+  }
+  if (opts.points) spec.points = (spec.points || []).concat(opts.points);
+  return spec;
+}
+
+/* ------------------------------------------------------------
+   R1. Translation of y = a/x and its asymptotes (image Q1 type)
+   ------------------------------------------------------------ */
+const tReciprocalShiftAsymptotes = {
+  id:'reciprocal-shift-asymptotes', strand:'G5', level:2, difficulty:1, isNew:true,
+  gen(){
+    const a = nz(-5, 5);
+    const d = nz(-4, 4);
+    const e = rng() < 0.55 ? nz(-4, 4) : 0;
+    const source = 'y = ' + overXTex(a);
+    const target = recipEqTex(a, d, e, false);
+    const horizCore = '$' + fmtNum(Math.abs(d)) + '$ unit' + (Math.abs(d) === 1 ? '' : 's') + (d > 0 ? ' to the right' : ' to the left');
+    const vertCore = e === 0 ? '' : '$' + fmtNum(Math.abs(e)) + '$ unit' + (Math.abs(e) === 1 ? '' : 's') + (e > 0 ? ' up' : ' down');
+    const transCore = horizCore + (e === 0 ? '' : ' and ' + vertCore);
+    const transAns = 'translation of ' + transCore;
+    const imgX = 1 + d, imgY = a + e;
+    const sol = [
+      T('A point $(x, y)$ on $' + source + '$ satisfies $y = ' + overXTex(a) + '$.'),
+      T('Replacing $x$ by $' + varMinusNum('x', d) + '$ and $y$ by $y' + signedTerm(-e) + '$ gives the equation of the transformed graph. This maps every point $(x, y)$ to $(x' + signedTerm(d) + ', y' + signedTerm(e) + ')$.'),
+      T('So the transformation is a translation of ' + transCore + '.')
+    ];
+    sol.push(T('(a) Answer: ' + transAns + '.'));
+    sol.push(T('(b) The original curve $y = ' + overXTex(a) + '$ has asymptotes $x = 0$ and $y = 0$. A translation moves every vertical line and every horizontal line with it, so the new asymptotes are $x = ' + fmtNum(d) + '$ and $y = ' + fmtNum(e) + '$.'));
+    sol.push(T('Equivalently, the denominator $' + varMinusNum('x', d) + '$ is zero when $x = ' + fmtNum(d) + '$, and as $x \\to \\pm\\infty$ the fraction tends to $0$, so $y \\to ' + fmtNum(e) + '$.'));
+    sol.push(T('(c) Under the translation, $(1, ' + fmtNum(a) + ')$ maps to $(1' + signedTerm(d) + ', ' + fmtNum(a) + signedTerm(e) + ') = ' + coordNum(imgX, imgY) + '$.'));
+    const ySpan = Math.max(4.5, Math.abs(a) + 1.2);
+    const spec = recipCurveSpec({
+      a: a, d: d, e: e, squared: false,
+      xmin: d - 4.2, xmax: d + 4.2,
+      ymin: e - ySpan, ymax: e + ySpan,
+      points: [{ x: imgX, y: imgY, label: 'P', dx: 6, dy: -5, color: CURVE_PURPLE }]
+    });
+    sol.push(T('Worked graph: blue curves show $' + target + '$; the dashed lines are the asymptotes.'));
+    sol.push({ type:'graph', spec: spec });
+    return Q('rsa|' + [a, d, e].join(','), [
+      T('The graph of $' + source + '$ is transformed to the graph of $' + target + '$.'),
+      T('(a) Write down the transformation that maps the graph of $' + source + '$ onto the graph of $' + target + '$.'),
+      T('(b) Hence write down the equations of the asymptotes of the graph $' + target + '$.'),
+      T('(c) The point $(1, ' + fmtNum(a) + ')$ lies on the graph of $' + source + '$. Write down the coordinates of its image on the transformed graph.')
+    ], [
+      { text: '(a) ' + transAns },
+      { text: '(b) $x = ' + fmtNum(d) + '$,  $y = ' + fmtNum(e) + '$' },
+      { text: '(c) $' + coordNum(imgX, imgY) + '$' }
+    ], sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   R2. Horizontal stretch of y = 1/x^2 (image Q2 type)
+   ------------------------------------------------------------ */
+const RECIP_STRETCH_OPTIONS = [
+  { aN:4, aD:1, sN:2, sD:1 },
+  { aN:9, aD:1, sN:3, sD:1 },
+  { aN:16, aD:1, sN:4, sD:1 },
+  { aN:25, aD:1, sN:5, sD:1 },
+  { aN:1, aD:4, sN:1, sD:2 },
+  { aN:1, aD:9, sN:1, sD:3 },
+  { aN:1, aD:16, sN:1, sD:4 }
+];
+
+const tReciprocalSecondStretch = {
+  id:'reciprocal-second-stretch', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    const it = pick(RECIP_STRETCH_OPTIONS);
+    const aNum = it.aN / it.aD;
+    const sNum = it.sN / it.sD;
+    const sTex = fracTex(it.sN, it.sD);
+    const invTex = fracTex(it.sD, it.sN);
+    const targetRHS = it.aD === 1 ? recipFracTex(it.aN, 0, true) : '\\frac{' + it.aN + '}{' + it.aD + 'x^{2}}';
+    const targetEq = 'y = ' + targetRHS;
+    const innerTex = it.sD === 1
+      ? '\\frac{x}{' + it.sN + '}'
+      : fmtNum(it.sD) + 'x';
+    const sol = [
+      T('(a) A horizontal stretch with factor $' + sTex + '$ relative to the $y$-axis maps every point $(x, y)$ to $(' + sTex + 'x, y)$. Equivalently, replace $x$ by $' + innerTex + '$.'),
+      T('Applying this to $y = \\frac{1}{x^{2}}$ gives $y = \\frac{1}{\\left(' + innerTex + '\\right)^{2}} = ' + targetRHS + '$.'),
+      T('So the required curve is a horizontal stretch of $y = \\frac{1}{x^{2}}$ with factor $s$, where $s^{2} = ' + fracTex(it.aN, it.aD) + '$. Since $s > 0$, $s = \\sqrt{' + fracTex(it.aN, it.aD) + '} = ' + sTex + '$.'),
+      T('(b) To reverse the stretch, divide every $x$-coordinate by $' + sTex + '$, i.e. apply a horizontal stretch with factor $' + invTex + '$.'),
+      T('(c) A horizontal stretch with factor $' + sTex + '$ maps $(x, y)$ to $(' + sTex + 'x, y)$, so $(1, 1)$ maps to $(' + sTex + ', 1)$.'),
+      T('Check: substituting $x = ' + sTex + '$ into $' + targetEq + '$ gives $y = 1$, as required.')
+    ];
+    const span = Math.max(4, sNum + 1.4);
+    const spec = recipCurveSpec({
+      a: 1, d: 0, e: 0, squared: true,
+      xmin: -span, xmax: span, ymin: -1, ymax: Math.max(5, Math.min(9, aNum + 1)),
+      curves: [
+        { fn: function(x){ return aNum / (x * x); }, from: -span, to: -0.001, color: CURVE_PURPLE, samples: 560 },
+        { fn: function(x){ return aNum / (x * x); }, from: 0.001, to: span, color: CURVE_PURPLE, samples: 560 }
+      ],
+      points: [
+        { x: 1, y: 1, label: 'P', dx: 5, dy: -5, color: CURVE_BLUE },
+        { x: sNum, y: 1, label: 'Q', dx: 5, dy: -5, color: CURVE_PURPLE }
+      ]
+    });
+    sol.push(T('Worked graph: blue is $y = \\frac{1}{x^{2}}$ and purple is $' + targetEq + '$; $P(1,1)$ is stretched horizontally to $Q(' + sTex + ', 1)$.'));
+    sol.push({ type:'graph', spec: spec });
+    return Q('rss|' + it.aN + '/' + it.aD, [
+      T('The curve $C$ has equation $y = \\frac{1}{x^{2}}$.'),
+      T('(a) Show that the curve $' + targetEq + '$ is the image of $C$ under a horizontal stretch, and find the stretch factor.'),
+      T('(b) Write down the transformation that maps $' + targetEq + '$ back onto $y = \\frac{1}{x^{2}}$.'),
+      T('(c) The point $(1, 1)$ lies on $C$. State the coordinates of its image on $' + targetEq + '$.')
+    ], [
+      { text: '(a) Horizontal stretch, factor $' + sTex + '$' },
+      { text: '(b) Horizontal stretch, factor $' + invTex + '$' },
+      { text: '(c) $(' + sTex + ', 1)$' }
+    ], sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   R3. Reading a reciprocal graph from its asymptotes and a point
+   ------------------------------------------------------------ */
+const tReciprocalGraphAsymptotesRead = {
+  id:'reciprocal-graph-asymptotes-read', strand:'G5', level:3, difficulty:2, isNew:true,
+  gen(){
+    let d, e, off, dy, a, x0, y0;
+    let found = false;
+    for (let guard = 0; guard < 900 && !found; guard++){
+      d = pick([-3, -2, -1, 1, 2, 3]);
+      e = pick([-3, -2, -1, 1, 2, 3]);
+      off = pick([-2, -1, 1, 2]);
+      dy = pick([-3, -2, -1, 1, 2, 3]);
+      x0 = d + off;
+      y0 = e + dy;
+      a = off * dy;
+      if (Math.abs(a) > 8 || Math.abs(x0) > 5 || Math.abs(y0) > 5) continue;
+      found = true;
+    }
+    if (!found){ d = 2; e = 1; off = 1; dy = 2; a = 2; x0 = 3; y0 = 3; }
+    const target = recipEqTex(a, d, e, false);
+    const yIntTex = fracTex(e * d - a, d);
+    const spec = recipCurveSpec({
+      a: a, d: d, e: e, squared: false,
+      xmin: d - 4.5, xmax: d + 4.5,
+      ymin: e - 4.5, ymax: e + 4.5,
+      points: [{ x: x0, y: y0, label: 'P', dx: (x0 >= d ? 6 : -14), dy: -5, color: CURVE_PURPLE }]
+    });
+    const eTerm = e >= 0 ? MINUS + ' ' + fmtNum(e) : '+ ' + fmtNum(-e);
+    const xTerm = d >= 0 ? MINUS + ' ' + fmtNum(d) : '+ ' + fmtNum(-d);
+    const sol = [
+      T('(a) The vertical asymptote occurs where the denominator is zero: $' + varMinusNum('x', d) + ' = 0$, so $x = ' + fmtNum(d) + '$.'),
+      T('For the horizontal asymptote, as $x \\to \\pm\\infty$ the fraction $' + recipFracTex(a, d, false) + '$ tends to $0$, so $y \\to ' + fmtNum(e) + '$. Thus $y = ' + fmtNum(e) + '$ is the horizontal asymptote.'),
+      T('The dashed lines on the graph confirm these asymptotes.'),
+      T('(b) From the asymptotes, $d = ' + fmtNum(d) + '$ and $e = ' + fmtNum(e) + '$.'),
+      T('Rewrite the equation as $' + varMinusNum('y', e) + ' = ' + recipFracTex(a, d, false) + '$, i.e. $a = (' + varMinusNum('y', e) + ')(' + varMinusNum('x', d) + ')$.'),
+      T('Substitute $P(' + fmtNum(x0) + ', ' + fmtNum(y0) + ')$: $a = (' + fmtNum(y0) + ' ' + eTerm + ')(' + fmtNum(x0) + ' ' + xTerm + ') = (' + fmtNum(dy) + ')(' + fmtNum(off) + ') = ' + fmtNum(a) + '$.'),
+      T('Hence $d = ' + fmtNum(d) + '$, $e = ' + fmtNum(e) + '$ and $a = ' + fmtNum(a) + '$.'),
+      T('(c) The $y$-axis is $x = 0$. Substitute $x = 0$: $y = ' + fracTex(a, -d) + signedTerm(e) + ' = ' + yIntTex + '$.'),
+      T('Therefore the graph crosses the $y$-axis at $' + coordTex('0', yIntTex) + '$.')
+    ];
+    sol.push(T('Worked graph of $' + target + '$ with $P$ marked:'));
+    sol.push({ type:'graph', spec: spec });
+    return Q('rga|' + [a, d, e, x0, y0].join(','), [
+      T('The diagram shows the graph of $y = \\frac{a}{x ' + MINUS + ' d} + e$, where $a$, $d$ and $e$ are constants. The dashed lines are the asymptotes, and the point $P(' + fmtNum(x0) + ', ' + fmtNum(y0) + ')$ lies on the curve.'),
+      { type:'graph', spec: spec },
+      T('(a) Write down the equations of the asymptotes.'),
+      T('(b) Find the values of $a$, $d$ and $e$.'),
+      T('(c) Find the coordinates of the point where the graph crosses the $y$-axis.')
+    ], [
+      { text: '(a) $x = ' + fmtNum(d) + '$,  $y = ' + fmtNum(e) + '$' },
+      { text: '(b) $a = ' + fmtNum(a) + '$,  $d = ' + fmtNum(d) + '$,  $e = ' + fmtNum(e) + '$' },
+      { text: '(c) $' + coordTex('0', yIntTex) + '$' }
+    ], sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   R4. Intersections of y = a/x and y = b/x^2 (image Q3 type)
+   ------------------------------------------------------------ */
+const tReciprocalIntersectionRectangle = {
+  id:'reciprocal-intersection-rectangle', strand:'G5', level:3, difficulty:3, isNew:true,
+  gen(){
+    const a = ri(1, 6);
+    const xTex = a === 1 ? 'b' : '\\frac{b}{' + a + '}';
+    const yTex = a === 1 ? '\\frac{1}{b}' : '\\frac{' + (a * a) + '}{b}';
+    const bSquareTex = sqrtSimplify(a * a * a).tex;
+    const sol = [
+      T('(a) At an intersection, $' + overXTex(a) + ' = \\frac{b}{x^{2}}$. Since neither curve is defined at $x = 0$, multiply both sides by $x^{2}$:'),
+      T('$' + a + 'x = b$, so $x = ' + xTex + '$.'),
+      T('This is a single value of $x$ (and $b > 0$ makes it non-zero), so the curves meet at exactly one point $P$.'),
+      T('Substituting back into $y = ' + overXTex(a) + '$ gives $y = \\frac{' + a + '}{' + xTex + '} = ' + yTex + '$.'),
+      T('Hence $P' + coordTex(xTex, yTex) + '$.'),
+      T('(b) The sides of the rectangle are the horizontal and vertical distances from the origin to $P$. Since $P$ is in the first quadrant, its width is $' + xTex + '$ and its height is $' + yTex + '$.'),
+      T('Area $= \\left(' + xTex + '\\right)\\left(' + yTex + '\\right) = \\frac{b}{' + a + '} \\cdot \\frac{' + (a * a) + '}{b} = ' + a + '$.'),
+      T('The factor $b$ cancels, so the area is independent of $b$; its value is $' + a + '$ square units.'),
+      T('(c) The rectangle is a square when its width equals its height:'),
+      T('$' + xTex + ' = ' + yTex + '$, so $b^{2} = ' + (a * a * a) + '$.'),
+      T('Taking the positive square root (because $b > 0$): $b = ' + bSquareTex + '$.')
+    ];
+    const spec = reciprocalPairSpec(a, a, { x: 1, y: a, label: 'P', dx: 6, dy: -5 });
+    sol.push(T('The graph illustrates the case $b = ' + a + '$: the blue curve is $y = ' + overXTex(a) + '$ and the green curve is $y = \\frac{' + a + '}{x^{2}}$. Changing $b$ moves $P$ along the blue curve, but the rectangle area stays $' + a + '$.'));
+    sol.push({ type:'graph', spec: spec });
+    return Q('rir|' + a, [
+      T('The curves $C$ and $D$ have equations $y = ' + overXTex(a) + '$ and $y = \\frac{b}{x^{2}}$, where $b$ is a positive constant.'),
+      T('(a) Show that $C$ and $D$ intersect at exactly one point $P$, and find the coordinates of $P$ in terms of $b$.'),
+      T('(b) The origin $O$ and $P$ are opposite vertices of a rectangle with sides parallel to the coordinate axes. Show that the area of this rectangle is independent of $b$, and state its area.'),
+      T('(c) Find the positive value of $b$ for which this rectangle is a square, giving your answer in exact form.')
+    ], [
+      { text: '(a) $P' + coordTex(xTex, yTex) + '$' },
+      { text: '(b) Area $= ' + a + '$ square units (independent of $b$)' },
+      { text: '(c) $b = ' + bSquareTex + '$' }
+    ], sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   R5. Tangency condition for y = mx + c and y = a/x (image Q4 type)
+   ------------------------------------------------------------ */
+const tReciprocalTangentCondition = {
+  id:'reciprocal-tangent-condition', strand:'G5', level:4, difficulty:3, isNew:true,
+  gen(){
+    const mode = pick(['symbolic', 'numeric', 'numeric', 'surd']);
+    if (mode === 'symbolic'){
+      const sol = [
+        T('(a) At an intersection, $mx + c = \\frac{a}{x}$. Since $x \\ne 0$, multiply both sides by $x$:'),
+        T('$mx^{2} + cx = a$, which rearranges to $mx^{2} + cx ' + MINUS + ' a = 0$.'),
+        T('A tangent meets the curve at exactly one point, so this quadratic in $x$ has a repeated root and its discriminant is zero:'),
+        T('$\\Delta = c^{2} ' + MINUS + ' 4(m)(' + MINUS + 'a) = c^{2} + 4am = 0$.'),
+        T('Hence $4am = ' + MINUS + 'c^{2}$, so the required condition is $m = ' + MINUS + '\\frac{c^{2}}{4a}$. (Since $c \\ne 0$ and $a \\ne 0$, this also gives $m \\ne 0$.)'),
+        T('(b) The repeated root of the quadratic is $x = ' + MINUS + '\\frac{c}{2m}$.'),
+        T('Substituting $m = ' + MINUS + '\\frac{c^{2}}{4a}$ gives $x = ' + MINUS + '\\frac{c}{2} \\cdot \\left(' + MINUS + '\\frac{4a}{c^{2}}\\right) = \\frac{2a}{c}$.'),
+        T('Then $y = mx + c = ' + MINUS + '\\frac{c^{2}}{4a} \\cdot \\frac{2a}{c} + c = ' + MINUS + '\\frac{c}{2} + c = \\frac{c}{2}$.'),
+        T('Equivalently, $y = \\frac{a}{x} = \\frac{a}{2a/c} = \\frac{c}{2}$, which checks the result.'),
+        T('Therefore the point of contact is $\\left(\\frac{2a}{c}, \\frac{c}{2}\\right)$.'),
+        T('Geometrically, every tangent to $y = \\frac{a}{x}$ has gradient $m$ and $y$-intercept $c$ linked by $c^{2} = ' + MINUS + '4am$: for a given $a$, the product $c^{2}/(-4m)$ is fixed.')
+      ];
+      const q = Q('rtc|symbolic', [
+        T('The straight line with equation $y = mx + c$ is a tangent to the curve $y = \\frac{a}{x}$, where $a \\ne 0$ and $c \\ne 0$.'),
+        T('(a) Find a condition on $m$ in terms of $a$ and $c$.'),
+        T('(b) At the point of contact, show that the coordinates are $\\left(\\frac{2a}{c}, \\frac{c}{2}\\right)$.')
+      ], [
+        { text: '(a) $c^{2} + 4am = 0$, i.e. $m = ' + MINUS + '\\frac{c^{2}}{4a}$' },
+        { text: '(b) $\\left(\\frac{2a}{c}, \\frac{c}{2}\\right)$' }
+      ], sol);
+      q.challenging = true;
+      return q;
+    }
+    if (mode === 'numeric'){
+      const pool = [];
+      for (const aa of [1, 2, 3, 4, 6]){
+        for (const cc of [-6, -4, -3, -2, 2, 3, 4, 6]){
+          const mm = -(cc * cc) / (4 * aa);
+          if (Math.abs(mm) > 6) continue;
+          const xx = (2 * aa) / cc;
+          if (Math.abs(xx) > 5 || Math.abs(cc / 2) > 5) continue;
+          pool.push({ a: aa, c: cc, m: mm });
+        }
+      }
+      const pt = pick(pool);
+      const a = pt.a, c = pt.c, mNum = pt.m;
+      const mTex = fracTex(-c * c, 4 * a);
+      const x0Num = (2 * a) / c, y0Num = c / 2;
+      const x0Tex = fracTex(2 * a, c), y0Tex = fracTex(c, 2);
+      const lineT = fracSlopeLineTex(mNum, mTex, c);
+      const sol = [
+        T('(a) Substitute the line into the curve: $mx + c = ' + overXTex(a) + '$.'),
+        T('Since $x \\ne 0$, multiply by $x$: $mx^{2} + cx = ' + a + '$, so $mx^{2} + cx ' + MINUS + ' ' + a + ' = 0$.'),
+        T('For a tangent the quadratic has a repeated root, so its discriminant is zero:'),
+        T('$\\Delta = (' + fmtNum(c) + ')^{2} ' + MINUS + ' 4(m)(' + MINUS + a + ') = ' + (c * c) + ' + ' + (4 * a) + 'm = 0$.'),
+        T('Hence $' + (4 * a) + 'm = ' + MINUS + (c * c) + '$, so $m = ' + mTex + '$.'),
+        T('(b) The repeated root is $x = ' + MINUS + '\\frac{c}{2m} = ' + x0Tex + '$.'),
+        T('Then $y = mx + c = ' + y0Tex + '$, so the point of contact is $' + coordTex(x0Tex, y0Tex) + '$.'),
+        T('Check in the curve: $y = ' + overXTex(a) + '$ with $x = ' + x0Tex + '$ gives $y = ' + y0Tex + '$.'),
+        T('(c) With $m = ' + mTex + '$ and $c = ' + fmtNum(c) + '$, the tangent line is $' + lineT + '$.')
+      ];
+      const spanX = Math.max(4, Math.abs(x0Num) + 2);
+      const spanY = Math.max(4, Math.abs(y0Num) + 2, Math.abs(c) + 1);
+      const spec = recipCurveSpec({
+        a: a, d: 0, e: 0, squared: false,
+        xmin: -spanX, xmax: spanX, ymin: -spanY, ymax: spanY,
+        lines: [{ m: mNum, b: c, color: LINE_RED }],
+        points: [{ x: x0Num, y: y0Num, label: 'T', dx: 6, dy: -5, color: LINE_RED }]
+      });
+      sol.push(T('Worked graph: blue is $y = ' + overXTex(a) + '$ and red is the tangent $' + lineT + '$, touching at $T$.'));
+      sol.push({ type:'graph', spec: spec });
+      return Q('rtc|num|' + a + '|' + c, [
+        T('The straight line $y = mx + c$ with $c = ' + fmtNum(c) + '$ is a tangent to the curve $y = ' + overXTex(a) + '$.'),
+        T('(a) Find the exact value of $m$.'),
+        T('(b) Find the coordinates of the point of contact.'),
+        T('(c) Write down the equation of the tangent line.')
+      ], [
+        { text: '(a) $m = ' + mTex + '$' },
+        { text: '(b) $' + coordTex(x0Tex, y0Tex) + '$' },
+        { text: '(c) $' + lineT + '$' }
+      ], sol);
+    }
+    const surdPairs = [
+      { a: 2, m: -1 }, { a: 3, m: -1 }, { a: 5, m: -1 },
+      { a: 2, m: -2 }, { a: 3, m: -2 }, { a: 4, m: -1 },
+      { a: 6, m: -1 }, { a: 5, m: -2 }
+    ];
+    const pt = pick(surdPairs);
+    const a = pt.a, m = pt.m;
+    const val = -4 * a * m;
+    const sf = sqrtSimplify(val);
+    const cTex = sf.tex;
+    const cNum = Math.sqrt(val);
+    const xMag = ratSqrtTex(2 * a, sf.a * sf.b, sf.b);
+    const yMag = ratSqrtTex(sf.a, 2, sf.b);
+    const negX = negMathTex(xMag), negY = negMathTex(yMag);
+    const amTerm = 4 * a * m;
+    const amTermTex = amTerm >= 0 ? '+ ' + fmtNum(amTerm) : MINUS + ' ' + fmtNum(-amTerm);
+    const sol = [
+      T('(a) Substitute $y = mx + c$ into $y = ' + overXTex(a) + '$: $' + fmtNum(m) + 'x + c = ' + overXTex(a) + '$.'),
+      T('Multiply by $x$ ($x \\ne 0$): $' + fmtNum(m) + 'x^{2} + cx ' + MINUS + ' ' + a + ' = 0$.'),
+      T('Tangency requires a repeated root, so the discriminant is zero:'),
+      T('$\\Delta = c^{2} ' + MINUS + ' 4(' + fmtNum(m) + ')(' + MINUS + a + ') = c^{2} + 4am = c^{2} ' + amTermTex + ' = 0$.'),
+      T('Thus $c^{2} = ' + fmtNum(val) + '$, giving $c = \\pm ' + cTex + '$.'),
+      T('(b) The $x$-coordinate of the point of contact is $x = ' + MINUS + '\\frac{c}{2m}$. Since $m = ' + fmtNum(m) + ' < 0$, this simplifies to $x = \\frac{c}{' + (2 * Math.abs(m)) + '}$.'),
+      T('For $c = ' + cTex + '$: $x = \\frac{' + cTex + '}{' + (2 * Math.abs(m)) + '} = ' + xMag + '$, and $y = \\frac{c}{2} = ' + yMag + '$.'),
+      T('So one point of contact is $' + coordTex(xMag, yMag) + '$.'),
+      T('For $c = ' + MINUS + cTex + '$, both coordinates change sign, giving the second point $' + coordTex(negX, negY) + '$.'),
+      T('Both lines are genuine tangents because the discriminant is zero in each case.')
+    ];
+    const spanX = Math.max(4, Math.abs(Math.sqrt(2 * a / Math.abs(m))) + 2);
+    const spanY = Math.max(4, cNum + 2);
+    const spec = recipCurveSpec({
+      a: a, d: 0, e: 0, squared: false,
+      xmin: -spanX, xmax: spanX, ymin: -spanY, ymax: spanY,
+      lines: [{ m: m, b: cNum, color: LINE_RED }],
+      points: [{ x: (2 * a) / cNum, y: cNum / 2, label: 'T', dx: 6, dy: -5, color: LINE_RED }]
+    });
+    sol.push(T('Worked graph: blue is $y = ' + overXTex(a) + '$ and red is the tangent with $c = +' + cTex + '$.'));
+    sol.push({ type:'graph', spec: spec });
+    const q = Q('rtc|surd|' + a + '|' + m, [
+      T('The straight line $y = mx + c$ is a tangent to the curve $y = ' + overXTex(a) + '$, where $m = ' + fmtNum(m) + '$ and $c$ is a constant.'),
+      T('(a) Find the exact possible values of $c$.'),
+      T('(b) For each value of $c$, find the exact coordinates of the point of contact.')
+    ], [
+      { text: '(a) $c = \\pm ' + cTex + '$' },
+      { text: '(b) $' + coordTex(xMag, yMag) + '$ and $' + coordTex(negX, negY) + '$' }
+    ], sol);
+    if (sf.b !== 1) q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   R6. Tangent at T on y = a/x: midpoint and constant area
+   ------------------------------------------------------------ */
+const tReciprocalTangentAxisTriangle = {
+  id:'reciprocal-tangent-axis-triangle', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const a = pick([1, 2, 3, 4, 5, 6, 8, 9]);
+    const tangentTex = 'y = ' + MINUS + '\\frac{' + a + '}{t^{2}}x + \\frac{' + (2 * a) + '}{t}';
+    const Btex = '\\frac{' + (2 * a) + '}{t}';
+    const sol = [
+      T('(a) Let the tangent have equation $y = mx + c$. Substituting into $y = ' + overXTex(a) + '$ gives $mx + c = ' + overXTex(a) + '$, so $mx^{2} + cx ' + MINUS + ' ' + a + ' = 0$.'),
+      T('Tangency requires a repeated root, so its discriminant is zero: $c^{2} + 4' + (a === 1 ? '' : fmtNum(a)) + 'm = 0$.'),
+      T('The tangent passes through $T\\left(t, \\frac{' + a + '}{t}\\right)$, so $\\frac{' + a + '}{t} = mt + c$, giving $c = \\frac{' + a + '}{t} ' + MINUS + ' mt$.'),
+      T('Substitute this into the discriminant condition: $\\left(\\frac{' + a + '}{t} ' + MINUS + ' mt\\right)^{2} + ' + (4 * a) + 'm = 0$.'),
+      T('Expanding: $\\frac{' + (a * a) + '}{t^{2}} ' + MINUS + ' ' + fmtNum(2 * a) + 'm + m^{2}t^{2} + ' + (4 * a) + 'm = 0$, so $\\frac{' + (a * a) + '}{t^{2}} + ' + (2 * a) + 'm + m^{2}t^{2} = 0$.'),
+      T('This is a perfect square: $\\left(\\frac{' + a + '}{t} + mt\\right)^{2} = 0$, so $\\frac{' + a + '}{t} + mt = 0$ and hence $m = ' + MINUS + '\\frac{' + a + '}{t^{2}}$.'),
+      T('Then $c = \\frac{' + a + '}{t} ' + MINUS + ' \\left(' + MINUS + '\\frac{' + a + '}{t^{2}}\\right)t = \\frac{' + (2 * a) + '}{t}$. Thus the tangent is $' + tangentTex + '$.'),
+      T('(b) Find the intercepts with the axes. Setting $y = 0$: $' + MINUS + '\\frac{' + a + '}{t^{2}}x + \\frac{' + (2 * a) + '}{t} = 0$, so $x = 2t$; hence $A(2t, 0)$.'),
+      T('Setting $x = 0$ gives $y = \\frac{' + (2 * a) + '}{t}$; hence $B\\left(0, \\frac{' + (2 * a) + '}{t}\\right)$.'),
+      T('The midpoint of $AB$ is $\\left(\\frac{2t + 0}{2}, \\frac{0 + ' + (2 * a) + '/t}{2}\\right) = \\left(t, \\frac{' + a + '}{t}\\right) = T$. Thus $T$ is the midpoint of $AB$.'),
+      T('(c) Triangle $OAB$ is right-angled at $O$, with legs $OA = 2t$ and $OB = \\frac{' + (2 * a) + '}{t}$.'),
+      T('Area $= \\frac{1}{2}(OA)(OB) = \\frac{1}{2}(2t)\\left(\\frac{' + (2 * a) + '}{t}\\right) = ' + (2 * a) + '$.'),
+      T('The variable $t$ cancels, so the area is independent of $t$; its value is $' + (2 * a) + '$ square units.')
+    ];
+    const t0 = 2;
+    const m0 = -a / (t0 * t0), c0 = 2 * a / t0;
+    const spec = recipCurveSpec({
+      a: a, d: 0, e: 0, squared: false,
+      xmin: -2, xmax: Math.max(6, 2 * t0 + 2),
+      ymin: -1.5, ymax: Math.max(4, c0 + 2),
+      lines: [{ m: m0, b: c0, color: LINE_RED }],
+      points: [
+        { x: 2 * t0, y: 0, label: 'A', dx: 5, dy: -7, color: [0, 0, 0] },
+        { x: 0, y: c0, label: 'B', dx: 6, dy: -5, color: [0, 0, 0] },
+        { x: t0, y: a / t0, label: 'T', dx: 5, dy: -5, color: CURVE_PURPLE }
+      ]
+    });
+    sol.push(T('Worked graph for the illustrative value $t = 2$: blue is $y = ' + overXTex(a) + '$ and red is the tangent at $T$.'));
+    sol.push({ type:'graph', spec: spec });
+    const q = Q('rtt|' + a, [
+      T('The point $T\\left(t, \\frac{' + a + '}{t}\\right)$ lies on the curve $y = ' + overXTex(a) + '$, where $t > 0$.'),
+      T('The tangent to the curve at $T$ meets the $x$-axis at $A$ and the $y$-axis at $B$.'),
+      T('(a) Find the equation of the tangent at $T$ in terms of $t$.'),
+      T('(b) Show that $T$ is the midpoint of $AB$.'),
+      T('(c) Show that the area of triangle $OAB$ is independent of $t$, and state its value.')
+    ], [
+      { text: '(a) $' + tangentTex + '$' },
+      { text: '(b) $A(2t, 0)$, $B\\left(0, ' + Btex + '\\right)$; midpoint $= T$' },
+      { text: '(c) $' + (2 * a) + '$ square units' }
+    ], sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   R7. Common tangent to y = a/x and y = b/x^2
+   ------------------------------------------------------------ */
+const RECIP_COMMON_TAN_OPTIONS = [
+  { aN:9, aD:4, bN:4, bD:1, m:-1, c:3, y1N:3, y1D:2, y2:1 },
+  { aN:9, aD:2, bN:8, bD:1, m:-2, c:6, y1N:3, y1D:1, y2:2 },
+  { aN:27, aD:4, bN:12, bD:1, m:-3, c:9, y1N:9, y1D:2, y2:3 },
+  { aN:9, aD:1, bN:16, bD:1, m:-4, c:12, y1N:6, y1D:1, y2:4 }
+];
+
+const tReciprocalCommonTangent = {
+  id:'reciprocal-common-tangent', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const opt = pick(RECIP_COMMON_TAN_OPTIONS);
+    const aNum = opt.aN / opt.aD, bNum = opt.bN / opt.bD;
+    const aTex = fracTex(opt.aN, opt.aD), bTex = fracTex(opt.bN, opt.bD);
+    const c1RHS = ratOverTex(opt.aN, opt.aD, 'x');
+    const c2RHS = ratOverTex(opt.bN, opt.bD, 'x^{2}');
+    const lineT = 'y = ' + linTex(opt.m, opt.c);
+    const tTex = fracTex(3, 2), sTex = '2';
+    const y1Tex = fracTex(opt.y1N, opt.y1D), y2Tex = fmtNum(opt.y2);
+    const sol = [
+      T('(a) For $C: y = \\frac{a}{x}$, the gradient is $' + MINUS + '\\frac{a}{x^{2}}$. At $x = t$ the gradient is $' + MINUS + '\\frac{a}{t^{2}}$ and the point is $\\left(t, \\frac{a}{t}\\right)$.'),
+      T('The tangent is $y ' + MINUS + ' \\frac{a}{t} = ' + MINUS + '\\frac{a}{t^{2}}(x ' + MINUS + ' t)$, which simplifies to $y = ' + MINUS + '\\frac{a}{t^{2}}x + \\frac{2a}{t}$.'),
+      T('For $D: y = \\frac{b}{x^{2}}$, the gradient is $' + MINUS + '\\frac{2b}{x^{3}}$. At $x = s$ the gradient is $' + MINUS + '\\frac{2b}{s^{3}}$ and the point is $\\left(s, \\frac{b}{s^{2}}\\right)$.'),
+      T('The tangent is $y ' + MINUS + ' \\frac{b}{s^{2}} = ' + MINUS + '\\frac{2b}{s^{3}}(x ' + MINUS + ' s)$, which simplifies to $y = ' + MINUS + '\\frac{2b}{s^{3}}x + \\frac{3b}{s^{2}}$.'),
+      T('(b) If the two tangents are the same line, their gradients and intercepts must match:'),
+      T('$\\frac{a}{t^{2}} = \\frac{2b}{s^{3}}$   (1)   and   $\\frac{2a}{t} = \\frac{3b}{s^{2}}$   (2).'),
+      T('From (1): $a s^{3} = 2b t^{2}$. From (2): $2a s^{2} = 3b t$.'),
+      T('Dividing the first equation by the second: $\\frac{s}{2} = \\frac{2t}{3}$, so $3s = 4t$ and hence $s = \\frac{4}{3}t$.'),
+      T('Substitute $s = \\frac{4}{3}t$ into $2a s^{2} = 3bt$: $2a \\cdot \\frac{16t^{2}}{9} = 3bt$, so $\\frac{32a}{9}t^{2} = 3bt$. Since $t \\ne 0$, $t = \\frac{27b}{32a}$ and then $s = \\frac{4}{3}t = \\frac{9b}{8a}$.'),
+      T('(c) Here $a = ' + aTex + '$ and $b = ' + bTex + '$, so $t = \\frac{27(' + bTex + ')}{32(' + aTex + ')} = ' + tTex + '$ and $s = ' + sTex + '$.'),
+      T('The common tangent has gradient $m = ' + MINUS + '\\frac{a}{t^{2}} = ' + fmtNum(opt.m) + '$ and intercept $c = \\frac{2a}{t} = ' + fmtNum(opt.c) + '$; its equation is $' + lineT + '$.'),
+      T('The points of contact are $\\left(' + tTex + ', \\frac{a}{t}\\right) = \\left(' + tTex + ', ' + y1Tex + '\\right)$ on $C$, and $\\left(' + sTex + ', \\frac{b}{s^{2}}\\right) = \\left(' + sTex + ', ' + y2Tex + '\\right)$ on $D$.'),
+      T('Check: substituting $x = ' + tTex + '$ into $' + lineT + '$ gives $y = ' + y1Tex + '$; substituting $x = ' + sTex + '$ gives $y = ' + y2Tex + '$. Both lie on the same line.')
+    ];
+    const xmin = -4, xmax = 5;
+    const yTop = Math.max(7, opt.y1N / opt.y1D + 2.5, opt.y2 + 2.5, Math.min(opt.c + 2, 14));
+    const spec = {
+      w: 250, h: 172, xmin: xmin, xmax: xmax, ymin: -2.5, ymax: yTop, grid: true,
+      curves: [
+        { fn: function(x){ return aNum / x; }, from: xmin, to: -0.001, color: CURVE_BLUE, samples: 520 },
+        { fn: function(x){ return aNum / x; }, from: 0.001, to: xmax, color: CURVE_BLUE, samples: 520 },
+        { fn: function(x){ return bNum / (x * x); }, from: xmin, to: -0.001, color: CURVE_GREEN, samples: 520 },
+        { fn: function(x){ return bNum / (x * x); }, from: 0.001, to: xmax, color: CURVE_GREEN, samples: 520 }
+      ],
+      lines: [{ m: opt.m, b: opt.c, color: LINE_RED }],
+      points: [
+        { x: 1.5, y: opt.y1N / opt.y1D, label: 'T1', dx: 6, dy: -5, color: LINE_RED },
+        { x: 2, y: opt.y2, label: 'T2', dx: 6, dy: 7, color: LINE_RED }
+      ]
+    };
+    sol.push(T('Worked graph: blue is $C$, green is $D$ and red is the common tangent; the contact points are marked.'));
+    sol.push({ type:'graph', spec: spec });
+    const q = Q('rct|' + opt.aN + '/' + opt.aD + '|' + opt.bN + '/' + opt.bD, [
+      T('The curves $C$ and $D$ have equations $y = ' + c1RHS + '$ and $y = ' + c2RHS + '$.'),
+      T('(a) Find the equation of the tangent to $C$ at the point with $x$-coordinate $t$, and the equation of the tangent to $D$ at the point with $x$-coordinate $s$.'),
+      T('(b) Given that these two tangents are the same line, show that $s = \\frac{4}{3}t$.'),
+      T('(c) Hence find the equation of the common tangent to $C$ and $D$, and the coordinates of the two points of contact.')
+    ], [
+      { text: '(a) $y = ' + MINUS + '\\frac{a}{t^{2}}x + \\frac{2a}{t}$ and $y = ' + MINUS + '\\frac{2b}{s^{3}}x + \\frac{3b}{s^{2}}$' },
+      { text: '(b) $s = \\frac{4}{3}t$' },
+      { text: '(c) $' + lineT + '$, touching at $' + coordTex(tTex, y1Tex) + '$ and $' + coordTex(sTex, y2Tex) + '$' }
+    ], sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   R8. Cubic and reciprocal: 0, 1, 2, 3 or 4 intersections (image Q5 type)
+   ------------------------------------------------------------ */
+const CUBIC_RECIP_CASES = [
+  {
+    id: 'none', count: 0,
+    fTex: MINUS + 'x^{3}',
+    f: function(x){ return -x * x * x; },
+    xmin: -3.2, xmax: 3.2, ymin: -6, ymax: 6, yTick: 2,
+    points: [],
+    reason: 'Here $x f(x) ' + MINUS + ' 1 = ' + MINUS + 'x^{4} ' + MINUS + ' 1 = 0$, so $x^{4} = ' + MINUS + '1$. This has no real solution, so the curves do not intersect: $0$ intersections.'
+  },
+  {
+    id: 'one', count: 1,
+    fTex: MINUS + 'x^{3} + 2x^{2} ' + MINUS + ' 2x + 2',
+    f: function(x){ return -x * x * x + 2 * x * x - 2 * x + 2; },
+    xmin: -2.2, xmax: 3.2, ymin: -4, ymax: 6, yTick: 2,
+    points: [{ x: 1, y: 1, color: CURVE_PURPLE }],
+    reason: 'Here $x f(x) ' + MINUS + ' 1 = ' + MINUS + 'x^{4} + 2x^{3} ' + MINUS + ' 2x^{2} + 2x ' + MINUS + ' 1 = ' + MINUS + '(x ' + MINUS + ' 1)^{2}(x^{2} + 1)$. The only real root is $x = 1$ (a repeated root), giving $y = 1$. The curves touch at $(1, 1)$: exactly $1$ intersection.'
+  },
+  {
+    id: 'two', count: 2,
+    fTex: 'x^{3}',
+    f: function(x){ return x * x * x; },
+    xmin: -3, xmax: 3, ymin: -5, ymax: 5, yTick: 2,
+    points: [{ x: 1, y: 1, color: CURVE_PURPLE }, { x: -1, y: -1, color: CURVE_PURPLE }],
+    reason: 'Here $x f(x) ' + MINUS + ' 1 = x^{4} ' + MINUS + ' 1 = (x ' + MINUS + ' 1)(x + 1)(x^{2} + 1) = 0$. The real roots are $x = 1$ and $x = ' + MINUS + '1$, giving the points $(1, 1)$ and $(' + MINUS + '1, ' + MINUS + '1)$: exactly $2$ intersections.'
+  },
+  {
+    id: 'three', count: 3,
+    fTex: 'x^{3} ' + MINUS + ' x^{2} ' + MINUS + ' 2x + 3',
+    f: function(x){ return x * x * x - x * x - 2 * x + 3; },
+    xmin: -3, xmax: 3, ymin: -3, ymax: 5, yTick: 2,
+    points: [
+      { x: 1, y: 1, color: CURVE_PURPLE },
+      { x: (-1 + Math.sqrt(5)) / 2, y: 2 / (-1 + Math.sqrt(5)), color: CURVE_PURPLE },
+      { x: (-1 - Math.sqrt(5)) / 2, y: 2 / (-1 - Math.sqrt(5)), color: CURVE_PURPLE }
+    ],
+    reason: 'Here $x f(x) ' + MINUS + ' 1 = x^{4} ' + MINUS + ' x^{3} ' + MINUS + ' 2x^{2} + 3x ' + MINUS + ' 1 = (x ' + MINUS + ' 1)^{2}(x^{2} + x ' + MINUS + ' 1)$. The roots are $x = 1$ (repeated) and $x = \\frac{' + MINUS + '1 \\pm \\sqrt{5}}{2}$. There are three distinct values, so the curves touch at $x = 1$ and cross at the other two: $3$ intersections.'
+  },
+  {
+    id: 'four', count: 4,
+    fTex: 'x^{3} + 3x^{2} ' + MINUS + ' 3',
+    f: function(x){ return x * x * x + 3 * x * x - 3; },
+    xmin: -3.6, xmax: 2.6, ymin: -4, ymax: 4, yTick: 2,
+    points: [
+      { x: 1, y: 1, color: CURVE_PURPLE },
+      { x: -1, y: -1, color: CURVE_PURPLE },
+      { x: (-3 + Math.sqrt(5)) / 2, y: 2 / (-3 + Math.sqrt(5)), color: CURVE_PURPLE },
+      { x: (-3 - Math.sqrt(5)) / 2, y: 2 / (-3 - Math.sqrt(5)), color: CURVE_PURPLE }
+    ],
+    reason: 'Here $x f(x) ' + MINUS + ' 1 = x^{4} + 3x^{3} ' + MINUS + ' 3x ' + MINUS + ' 1 = (x^{2} ' + MINUS + ' 1)(x^{2} + 3x + 1)$. The real roots are $x = \\pm 1$ and $x = \\frac{' + MINUS + '3 \\pm \\sqrt{5}}{2}$. These are four distinct values, giving $4$ intersections.'
+  }
+];
+
+function cubicRecipGraphSpec(c){
+  return {
+    w: 250, h: 158,
+    xmin: c.xmin, xmax: c.xmax, ymin: c.ymin, ymax: c.ymax,
+    grid: true, xTick: 1, yTick: c.yTick || 1,
+    curves: [
+      { fn: c.f, color: CURVE_BLUE, samples: 760 },
+      { fn: function(x){ return 1 / x; }, from: c.xmin, to: -0.001, color: CURVE_PURPLE, samples: 460 },
+      { fn: function(x){ return 1 / x; }, from: 0.001, to: c.xmax, color: CURVE_PURPLE, samples: 460 }
+    ],
+    points: c.points || []
+  };
+}
+
+const tCubicReciprocalIntersections = {
+  id:'cubic-reciprocal-intersections', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const ordered = shuffle(CUBIC_RECIP_CASES.slice());
+    const labels = ['(i)', '(ii)', '(iii)', '(iv)', '(v)'];
+    const blocks = [
+      T('The function $f$ is a cubic polynomial. It is claimed that the curve $y = \\frac{1}{x}$ can intersect the curve $y = f(x)$ in $0$, $1$, $2$, $3$ or $4$ places.'),
+      T('(a) For each cubic function below, sketch $y = \\frac{1}{x}$ on the same axes and state the number of points of intersection:')
+    ];
+    ordered.forEach(function(c, i){
+      blocks.push(T(labels[i] + '  $f(x) = ' + c.fTex + '$'));
+    });
+    blocks.push(T('(b) Explain why a cubic curve and $y = \\frac{1}{x}$ cannot intersect in more than $4$ places.'));
+    const countList = ordered.map(function(c, i){ return labels[i] + ' $' + c.count + '$'; }).join(', ');
+    const answers = [
+      { text: '(a) ' + countList },
+      { text: '(b) At most $4$: $x f(x) = 1$ is a quartic equation' }
+    ];
+    const sol = [];
+    ordered.forEach(function(c, i){
+      const lab = labels[i];
+      sol.push(T(lab + ' $f(x) = ' + c.fTex + '$. Simultaneous intersection: $\\frac{1}{x} = f(x)$, so $x f(x) = 1$ with $x \\ne 0$.'));
+      sol.push(T(lab + ' ' + c.reason));
+      sol.push(T(lab + ' Worked sketch (blue: $y = f(x)$, purple: $y = \\frac{1}{x}$):'));
+      sol.push({ type: 'graph', spec: cubicRecipGraphSpec(c) });
+    });
+    sol.push(T('(b) A cubic has the form $f(x) = a x^{3} + b x^{2} + c x + d$ with $a \\ne 0$. Intersecting with $y = \\frac{1}{x}$ requires $x \\ne 0$ and $\\frac{1}{x} = a x^{3} + b x^{2} + c x + d$. Multiplying by $x$ gives the quartic equation $a x^{4} + b x^{3} + c x^{2} + d x ' + MINUS + ' 1 = 0$. A quartic equation has at most four real roots, so the two curves cannot intersect in more than four places. The five sketches show that $0$, $1$ (a tangency), $2$, $3$ (a tangency plus a crossing) and $4$ are all attainable.'));
+    const q = Q('cri|' + ordered.map(function(c){ return c.id; }).join('~'), blocks, answers, sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   R9. Parameter range for four intersections of y = k/x and a cubic
+   ------------------------------------------------------------ */
+const tCubicReciprocalFourPoints = {
+  id:'cubic-reciprocal-four-points', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const p = pick([1, 2, 3, 4, 5, 6]);
+    const boundTex = fracTex(p * p, 4);
+    const sf = sqrtSimplify(2 * p);
+    const aTex = ratSqrtTex(sf.a, 2, sf.b);
+    const yMagTex = ratSqrtTex(p * sf.a, 4, sf.b);
+    const negA = negMathTex(aTex), negY = negMathTex(yMagTex);
+    const sol = [
+      T('(a) At an intersection, $\\frac{k}{x} = x^{3} ' + MINUS + ' ' + p + 'x$. Since $x \\ne 0$, multiply both sides by $x$:'),
+      T('$k = x^{4} ' + MINUS + ' ' + p + 'x^{2}$, so the $x$-coordinates satisfy $x^{4} ' + MINUS + ' ' + p + 'x^{2} ' + MINUS + ' k = 0$.'),
+      T('(b) Let $u = x^{2}$. Then $u^{2} ' + MINUS + ' ' + p + 'u ' + MINUS + ' k = 0$.'),
+      T('For each positive root $u > 0$, the equation $x^{2} = u$ gives two distinct values $x = \\pm\\sqrt{u}$. The value $u = 0$ would give $x = 0$, which is not on $y = \\frac{k}{x}$.'),
+      T('So four distinct intersection points occur exactly when the quadratic in $u$ has two distinct positive roots.'),
+      T('For $u^{2} ' + MINUS + ' ' + p + 'u ' + MINUS + ' k = 0$: the sum of the roots is $' + p + '$ and the product is $' + MINUS + 'k$.'),
+      T('The discriminant must be positive: $\\Delta = (' + MINUS + p + ')^{2} ' + MINUS + ' 4(1)(' + MINUS + 'k) = ' + (p * p) + ' + 4k > 0$, so $k > ' + MINUS + boundTex + '$.'),
+      T('The product of the roots must be positive: $' + MINUS + 'k > 0$, so $k < 0$.'),
+      T('With $k < 0$, the product is positive and the sum is $' + p + ' > 0$, so both roots have the same sign and that sign is positive. Thus both roots are positive.'),
+      T('Combining the conditions: $' + MINUS + boundTex + ' < k < 0$. At the endpoints the roots fail to give four distinct points: at $k = ' + MINUS + boundTex + '$ the quadratic has a repeated root, and at $k = 0$ one root is $u = 0$ which is not allowed.'),
+      T('(c) When $k = ' + MINUS + boundTex + '$, the quadratic becomes $u^{2} ' + MINUS + ' ' + p + 'u + ' + boundTex + ' = \\left(u ' + MINUS + ' ' + fracTex(p, 2) + '\\right)^{2} = 0$.'),
+      T('So $u = ' + fracTex(p, 2) + '$ is a repeated positive root, giving $x^{2} = ' + fracTex(p, 2) + '$, i.e. $x = \\pm ' + aTex + '$.'),
+      T('The corresponding $y$-coordinates come from $y = \\frac{k}{x}$: at $x = ' + aTex + '$, $y = ' + MINUS + yMagTex + '$; at $x = ' + negA + '$, $y = ' + yMagTex + '$.'),
+      T('Hence there are exactly two distinct points of intersection: $(' + aTex + ', ' + negY + ')$ and $(' + negA + ', ' + yMagTex + ')$. Each is a tangency point because the repeated root $u$ makes $x = \\pm\\sqrt{u}$ repeated roots of the quartic.')
+    ];
+    const kRep = -(p * p) / 8;
+    const discRep = p * p + 4 * kRep;
+    const u1 = (p - Math.sqrt(discRep)) / 2, u2 = (p + Math.sqrt(discRep)) / 2;
+    const x1 = Math.sqrt(u1), x2 = Math.sqrt(u2);
+    const turn = Math.sqrt(p / 3);
+    const yTurn = Math.abs(turn * (p / 3 - p));
+    const yAt1 = Math.abs(kRep / x1), yAt2 = Math.abs(kRep / x2);
+    const xmax = Math.max(x2 + 1.5, turn + 1.2);
+    const ymax = Math.max(yTurn, yAt1, yAt2) + 1.6;
+    const spec = {
+      w: 250, h: 172, xmin: -xmax, xmax: xmax, ymin: -ymax, ymax: ymax, grid: true,
+      curves: [
+        { fn: function(x){ return x * x * x - p * x; }, color: CURVE_BLUE, samples: 760 },
+        { fn: function(x){ return kRep / x; }, from: -xmax, to: -0.001, color: CURVE_PURPLE, samples: 460 },
+        { fn: function(x){ return kRep / x; }, from: 0.001, to: xmax, color: CURVE_PURPLE, samples: 460 }
+      ],
+      points: [
+        { x: x1, y: kRep / x1, color: CURVE_PURPLE },
+        { x: -x1, y: kRep / (-x1), color: CURVE_PURPLE },
+        { x: x2, y: kRep / x2, color: CURVE_PURPLE },
+        { x: -x2, y: kRep / (-x2), color: CURVE_PURPLE }
+      ]
+    };
+    sol.push(T('The graph below illustrates the four-intersection case for $k = ' + fmtNum(Math.round(kRep * 1000) / 1000) + '$: blue is $y = x^{3} ' + MINUS + ' ' + p + 'x$ and purple is $y = \\frac{k}{x}$.'));
+    sol.push({ type: 'graph', spec: spec });
+    const q = Q('crf|' + p, [
+      T('The curves $C$ and $D$ have equations $y = \\frac{k}{x}$ and $y = x^{3} ' + MINUS + ' ' + p + 'x$, where $k$ is a constant.'),
+      T('(a) Show that the $x$-coordinates of the points of intersection satisfy $x^{4} ' + MINUS + ' ' + p + 'x^{2} ' + MINUS + ' k = 0$.'),
+      T('(b) By writing $u = x^{2}$, find the set of values of $k$ for which $C$ and $D$ intersect at exactly four distinct points.'),
+      T('(c) Show that when $k = ' + MINUS + boundTex + '$ there are exactly two points of intersection, and find their coordinates in exact form.')
+    ], [
+      { text: '(a) $x^{4} ' + MINUS + ' ' + p + 'x^{2} ' + MINUS + ' k = 0$' },
+      { text: '(b) $' + MINUS + boundTex + ' < k < 0$' },
+      { text: '(c) $(' + aTex + ', ' + negY + ')$ and $(' + negA + ', ' + yMagTex + ')$' }
+    ], sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
    TRANSFORMATIONS OF GRAPHS — helpers
    ============================================================ */
 const TRANSFORM_GRID_COLOR = [176, 214, 236];
@@ -5751,6 +6553,2140 @@ const tTransformGraphReflectLine = {
   }
 };
 
+/* ============================================================
+   PROPORTIONALITY, SUPPLY & DEMAND AND TARIFF QUESTIONS
+   ============================================================ */
+function lcm(a, b){ a = Math.abs(a); b = Math.abs(b); return (a && b) ? a / (gcd(a, b) || 1) * b : 0; }
+function halfCoefTex(k){ return fracTex(Math.round(k * 2), 2); }
+function penceRateExpr(p){ return (p / 100).toFixed(2); }
+function penceMoney(p){ return '£' + (p / 100).toFixed(2); }
+function pctRound(v, dp){ const m = Math.pow(10, dp == null ? 1 : dp); return Math.round(v * m) / m; }
+function pctNum(v, dp){ return fmtNum(pctRound(v, dp == null ? 1 : dp)); }
+function moneyStr(v){
+  const r = Math.round(v * 100) / 100;
+  return Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : r.toFixed(2);
+}
+function signedShiftInnerTex(c){
+  if (c > 0) return 'x + ' + fmtNum(c);
+  if (c < 0) return 'x ' + MINUS + ' ' + fmtNum(-c);
+  return 'x';
+}
+function coefBodyTex(k, body){
+  if (k === 1) return body;
+  return fmtNum(k) + body;
+}
+
+function propSketchSpec(kind, k, opts){
+  opts = opts || {};
+  const xLab = opts.xLabel || 'x';
+  const yLab = opts.yLabel || 'y';
+  const pos = !!opts.positiveOnly;
+  let xmin, xmax, ymin, ymax, curves;
+  if (kind === 'square'){
+    const X = opts.xmax || 4;
+    xmin = pos ? 0 : -X; xmax = X;
+    ymin = 0; ymax = k * X * X * 1.12;
+    curves = [{ fn: function(x){ return k * x * x; }, from: xmin, to: xmax, color: CURVE_BLUE, samples: 460 }];
+  } else if (kind === 'cube'){
+    const X = opts.xmax || 3;
+    xmin = pos ? 0 : -X; xmax = X;
+    ymax = k * Math.pow(X, 3) * 1.12;
+    ymin = pos ? 0 : -ymax;
+    curves = [{ fn: function(x){ return k * x * x * x; }, from: xmin, to: xmax, color: CURVE_BLUE, samples: 460 }];
+  } else if (kind === 'sqrt'){
+    const X = opts.xmax || 9;
+    xmin = 0; xmax = X; ymin = 0; ymax = k * Math.sqrt(X) * 1.14;
+    curves = [{ fn: function(x){ return k * Math.sqrt(Math.max(0, x)); }, from: 0, to: X, color: CURVE_BLUE, samples: 420 }];
+  } else if (kind === 'invsquare'){
+    const X = opts.xmax || 4; const Y = opts.ymax || k * 1.18;
+    xmin = -X; xmax = X; ymin = 0; ymax = Y;
+    curves = [
+      { fn: function(x){ return k / (x * x); }, from: -X, to: -0.06, color: CURVE_BLUE, samples: 380 },
+      { fn: function(x){ return k / (x * x); }, from: 0.06, to: X, color: CURVE_BLUE, samples: 380 }
+    ];
+  } else if (kind === 'invcube'){
+    const X = opts.xmax || 3; const Y = opts.ymax || k * 1.18;
+    xmin = -X; xmax = X; ymin = -Y; ymax = Y;
+    curves = [
+      { fn: function(x){ return k / (x * x * x); }, from: -X, to: -0.06, color: CURVE_BLUE, samples: 380 },
+      { fn: function(x){ return k / (x * x * x); }, from: 0.06, to: X, color: CURVE_BLUE, samples: 380 }
+    ];
+  } else if (kind === 'invsqrt'){
+    const X = opts.xmax || 9; const Y = opts.ymax || k * 1.18;
+    xmin = 0; xmax = X; ymin = 0; ymax = Y;
+    curves = [{ fn: function(x){ return k / Math.sqrt(x); }, from: 0.08, to: X, color: CURVE_BLUE, samples: 420 }];
+  } else {
+    const X = opts.xmax || 4; const Y = opts.ymax || k * 1.25;
+    if (pos){
+      xmin = 0; xmax = X; ymin = 0; ymax = Y;
+      curves = [{ fn: function(x){ return k / x; }, from: 0.08, to: X, color: CURVE_BLUE, samples: 420 }];
+    } else {
+      xmin = -X; xmax = X; ymin = -Y; ymax = Y;
+      curves = [
+        { fn: function(x){ return k / x; }, from: -X, to: -0.07, color: CURVE_BLUE, samples: 380 },
+        { fn: function(x){ return k / x; }, from: 0.07, to: X, color: CURVE_BLUE, samples: 380 }
+      ];
+    }
+  }
+  const pts = [];
+  if (opts.point){
+    const lab = opts.point.label || coordNum(opts.point.x, opts.point.y);
+    let lx = opts.point.dx;
+    if (lx == null) lx = (opts.point.x < 0 ? -textWidth(lab, 8, false) - 5 : 5);
+    let ly = opts.point.dy;
+    if (ly == null) ly = -5;
+    pts.push({ x: opts.point.x, y: opts.point.y, label: lab, dx: lx, dy: ly, r: 2.7, color: opts.point.color || CURVE_BLUE });
+  }
+  return {
+    w: opts.w || 250, h: opts.h || 168,
+    xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    grid: false, tickLabels: false,
+    xAxisLabel: xLab, yAxisLabel: yLab,
+    curves: curves, points: pts, labels: opts.labels || []
+  };
+}
+
+function linearShiftSketchSpec(k, c, point){
+  const root = -c;
+  const xmin = Math.min(0, root) - 1;
+  const xmax = Math.max(root + 4, 5);
+  const y1 = k * (xmin + c), y2 = k * (xmax + c);
+  const ymin = Math.min(0, y1, y2) - 1;
+  const ymax = Math.max(0, y1, y2) + 1;
+  const lab0 = coordNum(root, 0);
+  const pts = [{ x: root, y: 0, label: lab0,
+    dx: (root < 0 ? 5 : -textWidth(lab0, 8, false) - 5), dy: -7, r: 2.7, color: CURVE_BLUE }];
+  if (point) pts.push({ x: point.x, y: point.y, label: point.label, dx: point.dx, dy: point.dy, r: 2.7, color: CURVE_BLUE });
+  return {
+    w: 250, h: 168, xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    grid: false, tickLabels: false, xAxisLabel: 'x', yAxisLabel: 'y',
+    lines: [{ m: k, b: k * c, color: CURVE_BLUE, w: 1.9 }],
+    points: pts
+  };
+}
+
+function squareShiftSketchSpec(k, c, point){
+  const root = -c;
+  const W = 3;
+  const xmin = root - W, xmax = root + W;
+  const ymax = k * W * W * 1.12;
+  const lab0 = coordNum(root, 0);
+  const pts = [{ x: root, y: 0, label: lab0,
+    dx: (root < 0 ? 5 : -textWidth(lab0, 8, false) - 5), dy: 12, r: 2.7, color: CURVE_BLUE }];
+  if (point) pts.push({ x: point.x, y: point.y, label: point.label, dx: point.dx, dy: point.dy, r: 2.7, color: CURVE_BLUE });
+  return {
+    w: 250, h: 168, xmin: xmin, xmax: xmax, ymin: 0, ymax: ymax,
+    grid: false, tickLabels: false, xAxisLabel: 'x', yAxisLabel: 'y',
+    curves: [{ fn: function(x){ return k * (x + c) * (x + c); }, from: xmin, to: xmax, color: CURVE_BLUE, samples: 460 }],
+    points: pts
+  };
+}
+
+function inverseShiftSketchSpec(k, c, squared, point){
+  const root = -c;
+  const X = 4;
+  const xmin = root - X, xmax = root + X;
+  let ymin, ymax, curves;
+  if (squared){
+    ymax = k * 1.2; ymin = 0;
+    curves = [
+      { fn: function(x){ return k / ((x + c) * (x + c)); }, from: xmin, to: root - 0.06, color: CURVE_BLUE, samples: 420 },
+      { fn: function(x){ return k / ((x + c) * (x + c)); }, from: root + 0.06, to: xmax, color: CURVE_BLUE, samples: 420 }
+    ];
+  } else {
+    const Y = Math.max(k, point ? Math.abs(point.y) : 0) * 1.35;
+    ymin = -Y; ymax = Y;
+    curves = [
+      { fn: function(x){ return k / (x + c); }, from: xmin, to: root - 0.06, color: CURVE_BLUE, samples: 420 },
+      { fn: function(x){ return k / (x + c); }, from: root + 0.06, to: xmax, color: CURVE_BLUE, samples: 420 }
+    ];
+  }
+  const pts = [];
+  if (point) pts.push({ x: point.x, y: point.y, label: point.label, dx: point.dx, dy: point.dy, r: 2.7, color: CURVE_BLUE });
+  return {
+    w: 250, h: 168, xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+    grid: false, tickLabels: false, xAxisLabel: 'x', yAxisLabel: 'y',
+    curves: curves, points: pts,
+    lines: [{ verticalX: root, color: RECIP_ASYMP_COLOR, w: 0.9, dash: true }],
+    labels: [{ x: root, y: ymax * 0.88, text: 'x = ' + fmtNum(root), dx: 5, dy: 0, size: 8, color: RECIP_ASYMP_COLOR }]
+  };
+}
+
+function sdSpec(cfg, opts){
+  opts = opts || {};
+  const p0 = cfg.p0, p1 = cfg.p1;
+  const a = cfg.a || cfg.k, b = cfg.b || cfg.k;
+  const a1 = a * (p0 - 1);
+  const qEnd = b * (p0 - p1);
+  const xmax = p0 + Math.max(10, Math.round(p0 * 0.24));
+  const ytop = Math.max(a1, qEnd);
+  const ymax = ytop * 1.16;
+  const w = opts.w || 244, h = opts.h || 218;
+  const spec = {
+    w: w, h: h, xmin: 0, xmax: xmax, ymin: 0, ymax: ymax,
+    grid: false, tickLabels: false, xAxisLabel: 'p', yAxisLabel: 'y',
+    segments: [
+      { x1: 1, y1: a1, x2: p0, y2: 0, w: 1.9, color: [0, 0, 0] },
+      { x1: p1, y1: 0, x2: p0, y2: qEnd, w: 1.9, color: [0, 0, 0] }
+    ],
+    points: [
+      { x: 1, y: a1, label: 'A ' + coordNum(1, a1), dx: 7, dy: -4, color: [0, 0, 0] },
+      { x: p0, y: qEnd, label: coordNum(p0, qEnd), dx: 5, dy: -6, color: [0, 0, 0] }
+    ],
+    labels: [
+      { x: p1, y: 0, text: String(p1), dx: -textWidth(String(p1), 8, false) / 2, dy: 12, size: 8 },
+      { x: p0, y: 0, text: String(p0), dx: -textWidth(String(p0), 8, false) / 2, dy: 12, size: 8 },
+      { x: p0 * 0.34, y: a * (p0 - p0 * 0.34), text: 'D', dx: -13, dy: -3, italic: true, size: 9 },
+      { x: p1 + (p0 - p1) * 0.40, y: b * (p1 + (p0 - p1) * 0.40 - p1), text: 'S', dx: 6, dy: -3, italic: true, size: 9 }
+    ]
+  };
+  if (opts.intersection){
+    const pn = opts.intersection;
+    spec.points.push({ x: pn.x, y: pn.y, label: pn.label || '', dx: pn.dx || 6, dy: pn.dy || -5,
+      r: 2.9, color: pn.color || CURVE_PURPLE });
+  }
+  return spec;
+}
+
+/* ------------------------------------------------------------
+   Direct proportion to a power: find a value and sketch
+   ------------------------------------------------------------ */
+const tProportionDirectPower = {
+  id: 'proportion-direct-power', strand: 'G5', level: 1, difficulty: 1, isNew: true,
+  gen(){
+    const kind = pick(['square', 'square', 'cube', 'sqrt']);
+    let k, x1, x2, y1, y2, factor1, factor2, relPhrase, rhsTex, eqBody, sketchDesc, graphKind, xMax;
+    if (kind === 'square'){
+      k = pick([1, 2, 3, 4, 5, 6]);
+      x1 = pick([1, 2, 3, 4]);
+      do { x2 = pick([2, 3, 4, 5, 6]); } while (x2 === x1);
+      factor1 = x1 * x1; factor2 = x2 * x2;
+      y1 = k * factor1; y2 = k * factor2;
+      relPhrase = '$y$ is directly proportional to $x^{2}$';
+      rhsTex = 'x^{2}'; eqBody = 'x^{2}'; graphKind = 'square';
+      xMax = Math.max(4, x2 + 1);
+      sketchDesc = 'The graph of $y = ' + coefBodyTex(k, 'x^{2}') + '$ is a parabola with its vertex at $(0, 0)$, symmetrical about the $y$-axis and opening upwards.';
+    } else if (kind === 'cube'){
+      k = pick([1, 2, 3]);
+      x1 = pick([1, 2]);
+      do { x2 = pick([2, 3, 4]); } while (x2 === x1);
+      factor1 = x1 * x1 * x1; factor2 = x2 * x2 * x2;
+      y1 = k * factor1; y2 = k * factor2;
+      relPhrase = '$y$ is directly proportional to $x^{3}$';
+      rhsTex = 'x^{3}'; eqBody = 'x^{3}'; graphKind = 'cube';
+      xMax = Math.max(3, x2 + 1);
+      sketchDesc = 'The graph of $y = ' + coefBodyTex(k, 'x^{3}') + '$ is a cubic curve passing through $(0, 0)$ with rotational symmetry about the origin. It lies in the first quadrant for $x > 0$ and in the third quadrant for $x < 0$.';
+    } else {
+      k = pick([2, 3, 4, 5, 6]);
+      x1 = pick([1, 4]);
+      do { x2 = pick([4, 9, 16]); } while (x2 === x1);
+      factor1 = Math.sqrt(x1); factor2 = Math.sqrt(x2);
+      y1 = k * factor1; y2 = k * factor2;
+      relPhrase = '$y$ is directly proportional to $\\sqrt{x}$';
+      rhsTex = '\\sqrt{x}'; eqBody = '\\sqrt{x}'; graphKind = 'sqrt';
+      xMax = Math.max(9, x2 + 1);
+      sketchDesc = 'The graph of $y = ' + coefBodyTex(k, '\\sqrt{x}') + '$ starts at $(0, 0)$, lies in the first quadrant for $x \\ge 0$, increases continuously and is concave down (its gradient decreases as $x$ increases).';
+    }
+    const kTex = fmtNum(k);
+    const eqTex = 'y = ' + coefBodyTex(k, eqBody);
+    const pointLab = coordNum(x2, y2);
+    const spec = propSketchSpec(graphKind, k, {
+      xmax: xMax,
+      point: { x: x2, y: y2, label: pointLab, dx: -textWidth(pointLab, 8, false) - 5, dy: 6 }
+    });
+    const sol = [
+      T('Step 1: Write the proportionality as an equation using a constant $k$: $y = k' + rhsTex + '$.'),
+      T('Step 2: Substitute $x = ' + x1 + '$ and $y = ' + y1 + '$: $' + y1 + ' = k \\times ' + factor1 + '$, so $k = \\frac{' + y1 + '}{' + factor1 + '} = ' + kTex + '$.'),
+      T('Step 3: The relationship is therefore $' + eqTex + '$. Substitute $x = ' + x2 + '$: $y = ' + kTex + ' \\times ' + factor2 + ' = ' + y2 + '$.'),
+      T('Step 4 (sketch): ' + sketchDesc + ' The curve passes through the marked point $' + pointLab + '$.'),
+      { type: 'graph', spec: spec }
+    ];
+    const sketchShort = kind === 'square' ? 'parabola through $(0, 0)$ with vertex at the origin'
+      : (kind === 'cube' ? 'cubic curve through $(0, 0)$ with rotational symmetry about the origin'
+        : 'half-parabola from $(0, 0)$ in the first quadrant, only for $x \\ge 0$');
+    return Q('pdp|' + kind + '|' + [k, x1, x2].join(','),
+      [ T(relPhrase + ' and $y = ' + y1 + '$ when $x = ' + x1 + '$.'),
+        T('(a) Find the value of $y$ when $x = ' + x2 + '$.'),
+        T('(b) Sketch the graph of $y$ against $x$.') ],
+      [ { text: '(a) $y = ' + y2 + '$' },
+        { text: '(b) ' + sketchShort } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Direct proportion to a shifted variable: find a value and sketch
+   ------------------------------------------------------------ */
+const tProportionDirectShift = {
+  id: 'proportion-direct-shift', strand: 'G5', level: 2, difficulty: 1, isNew: true,
+  gen(){
+    const squared = rng() < 0.45;
+    const c = pick([-4, -3, -2, -1, 1, 2, 3, 4]);
+    let k, d1, d2, x1, x2, y1, y2, inner, relPhrase, eqTex, shiftPhrase;
+    inner = signedShiftInnerTex(c);
+    const root = -c;
+    if (!squared){
+      k = pick([0.5, 1, 2, 3, 4]);
+      if (k === 0.5){
+        d1 = pick([2, 4]);
+        do { d2 = pick([2, 4]); } while (d2 === d1);
+      } else {
+        d1 = ri(1, 5);
+        do { d2 = ri(1, 5); } while (d2 === d1);
+      }
+      x1 = d1 - c; x2 = d2 - c;
+      y1 = k * d1; y2 = k * d2;
+      relPhrase = '$y$ is directly proportional to $' + inner + '$';
+      const kTex = halfCoefTex(k);
+      eqTex = 'y = ' + kTex + '\\left(' + inner + '\\right)';
+      shiftPhrase = c < 0 ? 'translated ' + Math.abs(c) + ' unit' + (Math.abs(c) === 1 ? '' : 's') + ' to the right'
+        : 'translated ' + c + ' unit' + (c === 1 ? '' : 's') + ' to the left';
+      const sol = [
+        T('Step 1: Write the proportionality as an equation: $y = k\\left(' + inner + '\\right)$, where $k$ is a constant.'),
+        T('Step 2: When $x = ' + x1 + '$, the bracket $' + inner + '$ equals $' + d1 + '$. Substituting $y = ' + y1 + '$: $' + y1 + ' = k \\times ' + d1 + '$, so $k = \\frac{' + y1 + '}{' + d1 + '} = ' + halfCoefTex(k) + '$.'),
+        T('Step 3: Hence $' + eqTex + '$. When $x = ' + x2 + '$, the bracket equals $' + d2 + '$, so $y = ' + halfCoefTex(k) + ' \\times ' + d2 + ' = ' + y2 + '$.'),
+        T('Step 4 (sketch): The graph is a straight line with gradient $' + halfCoefTex(k) + '$ crossing the $x$-axis at $' + coordNum(root, 0) + '$. It is the line $y = ' + halfCoefTex(k) + 'x$ ' + shiftPhrase + ', so it passes through the marked points.'),
+        { type: 'graph', spec: linearShiftSketchSpec(k, c, { x: x2, y: y2, label: coordNum(x2, y2), dx: 6, dy: 10 }) }
+      ];
+      const lab = coordNum(root, 0);
+      return Q('pdsh|lin|' + [k, c, d1, d2].join(','),
+        [ T(relPhrase + ' and $y = ' + y1 + '$ when $x = ' + x1 + '$.'),
+          T('(a) Find the value of $y$ when $x = ' + x2 + '$.'),
+          T('(b) Sketch the graph of $y$ against $x$.') ],
+        [ { text: '(a) $y = ' + y2 + '$' },
+          { text: '(b) straight line with gradient $' + halfCoefTex(k) + '$, crossing the $x$-axis at $' + coordNum(root, 0) + '$' } ],
+        sol);
+    }
+    k = pick([1, 2, 3]);
+    d1 = pick([1, 2, 3, 4]);
+    do { d2 = pick([1, 2, 3, 4]); } while (d2 === d1);
+    x1 = d1 - c; x2 = d2 - c;
+    y1 = k * d1 * d1; y2 = k * d2 * d2;
+    relPhrase = '$y$ is directly proportional to $\\left(' + inner + '\\right)^{2}$';
+    eqTex = 'y = ' + coefBodyTex(k, '\\left(' + inner + '\\right)^{2}');
+    shiftPhrase = c < 0 ? 'translated ' + Math.abs(c) + ' unit' + (Math.abs(c) === 1 ? '' : 's') + ' to the right'
+      : 'translated ' + c + ' unit' + (c === 1 ? '' : 's') + ' to the left';
+    const sol = [
+      T('Step 1: Write the proportionality as an equation: $y = k\\left(' + inner + '\\right)^{2}$.'),
+      T('Step 2: When $x = ' + x1 + '$, the bracket $' + inner + '$ equals $' + d1 + '$, so $y = ' + y1 + ' = k \\times ' + d1 + '^{2} = ' + (d1 * d1) + 'k$. Hence $k = \\frac{' + y1 + '}{' + (d1 * d1) + '} = ' + k + '$.'),
+      T('Step 3: Hence $' + eqTex + '$. When $x = ' + x2 + '$, the bracket equals $' + d2 + '$, so $y = ' + k + ' \\times ' + d2 + '^{2} = ' + k + ' \\times ' + (d2 * d2) + ' = ' + y2 + '$.'),
+      T('Step 4 (sketch): The graph is a parabola opening upwards with vertex at $' + coordNum(root, 0) + '$, symmetrical about the vertical line $x = ' + fmtNum(root) + '$. It is the graph of $y = ' + coefBodyTex(k, 'x^{2}') + '$ ' + shiftPhrase + '.'),
+      { type: 'graph', spec: squareShiftSketchSpec(k, c, { x: x2, y: y2, label: coordNum(x2, y2), dx: -textWidth(coordNum(x2, y2), 8, false) - 5, dy: -5 }) }
+    ];
+    return Q('pdsh|sq|' + [k, c, d1, d2].join(','),
+      [ T(relPhrase + ' and $y = ' + y1 + '$ when $x = ' + x1 + '$.'),
+        T('(a) Find the value of $y$ when $x = ' + x2 + '$.'),
+        T('(b) Sketch the graph of $y$ against $x$.') ],
+      [ { text: '(a) $y = ' + y2 + '$' },
+        { text: '(b) parabola with vertex $' + coordNum(root, 0) + '$, opening upwards, symmetrical about $x = ' + fmtNum(root) + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Inverse proportion to a power: find a value and sketch
+   ------------------------------------------------------------ */
+const tProportionInversePower = {
+  id: 'proportion-inverse-power', strand: 'G5', level: 2, difficulty: 1, isNew: true,
+  gen(){
+    const kind = pick(['invsquare', 'invsquare', 'invcube', 'invsqrt']);
+    let k, x1, x2, y1, y2Num, y2Den, factor1, factor2, relPhrase, denomTex, sketchDesc, graphKind, xMax;
+    if (kind === 'invsquare'){
+      x1 = pick([1, 2]);
+      k = x1 === 1 ? pick([12, 18, 20, 24, 30, 36, 40, 48, 60, 72])
+        : pick([16, 24, 32, 36, 40, 48, 60, 72, 100]);
+      do { x2 = pick([2, 3, 4, 5, 6]); } while (x2 === x1);
+      factor1 = x1 * x1; factor2 = x2 * x2;
+      y1 = k / factor1; y2Num = k; y2Den = factor2;
+      relPhrase = '$y$ is inversely proportional to $x^{2}$';
+      denomTex = 'x^{2}'; graphKind = 'invsquare'; xMax = Math.max(4, x2 + 1);
+      sketchDesc = 'The graph of $y = \\frac{' + k + '}{x^{2}}$ is a hyperbola-like curve with two branches, one in each of the first and second quadrants. Both branches stay above the $x$-axis and are symmetrical about the $y$-axis. The $x$-axis ($y = 0$) and the $y$-axis ($x = 0$) are asymptotes: the curve approaches them but never touches them.';
+    } else if (kind === 'invcube'){
+      x1 = pick([1, 2]);
+      k = x1 === 1 ? pick([16, 24, 32, 40, 48, 54, 64, 72, 96])
+        : pick([16, 24, 32, 40, 48, 64, 72, 96, 128]);
+      do { x2 = pick([2, 3]); } while (x2 === x1);
+      if (x1 === 2) x2 = 3;
+      factor1 = x1 * x1 * x1; factor2 = x2 * x2 * x2;
+      y1 = k / factor1; y2Num = k; y2Den = factor2;
+      relPhrase = '$y$ is inversely proportional to $x^{3}$';
+      denomTex = 'x^{3}'; graphKind = 'invcube'; xMax = Math.max(3, x2 + 1);
+      sketchDesc = 'The graph has two branches, one in the first quadrant and one in the third quadrant, with rotational symmetry about the origin. The $x$-axis and the $y$-axis are asymptotes that the branches approach but never meet.';
+    } else {
+      x1 = pick([1, 4]);
+      k = pick([6, 8, 9, 10, 12, 15, 16, 18, 20, 24]);
+      if (k % Math.sqrt(x1) !== 0) k = pick([8, 12, 16, 20, 24]);
+      do { x2 = pick([1, 4, 9, 16]); } while (x2 === x1);
+      factor1 = Math.sqrt(x1); factor2 = Math.sqrt(x2);
+      y1 = k / factor1; y2Num = k; y2Den = factor2;
+      relPhrase = '$y$ is inversely proportional to $\\sqrt{x}$';
+      denomTex = '\\sqrt{x}'; graphKind = 'invsqrt'; xMax = Math.max(9, x2 + 1);
+      sketchDesc = 'The graph is a single decreasing curve in the first quadrant. It is defined only for $x > 0$, with the $x$-axis and the $y$-axis as asymptotes; as $x$ increases the curve gets closer to the $x$-axis.';
+    }
+    const y2Tex = fracTex(y2Num, y2Den);
+    const eqTex = kind === 'invsqrt' ? 'y = \\frac{' + k + '}{\\sqrt{x}}' : 'y = \\frac{' + k + '}{' + denomTex + '}';
+    const pointLab = coordNum(x1, y1);
+    const spec = propSketchSpec(graphKind, k, {
+      xmax: xMax,
+      point: { x: x1, y: y1, label: pointLab, dx: x1 < 0 ? -textWidth(pointLab, 8, false) - 5 : 6, dy: -5 }
+    });
+    const sol = [
+      T('Step 1: Write the inverse proportionality as an equation: $y = \\frac{k}{' + denomTex + '}$, where $k > 0$.'),
+      T('Step 2: Substitute $x = ' + x1 + '$ and $y = ' + y1 + '$: $' + y1 + ' = \\frac{k}{' + (kind === 'invsqrt' ? '\\sqrt{' + x1 + '}' : x1 + '^{' + (kind === 'invsquare' ? 2 : 3) + '}') + '} = \\frac{k}{' + factor1 + '}$, so $k = ' + y1 + ' \\times ' + factor1 + ' = ' + k + '$.'),
+      T('Step 3: The relationship is $' + eqTex + '$. Substitute $x = ' + x2 + '$: $y = \\frac{' + k + '}{' + (kind === 'invsqrt' ? '\\sqrt{' + x2 + '}' : x2 + '^{' + (kind === 'invsquare' ? 2 : 3) + '}') + '} = ' + y2Tex + '$.'),
+      T('Step 4 (sketch): ' + sketchDesc + ' The marked point $' + pointLab + '$ lies on the curve.'),
+      { type: 'graph', spec: spec }
+    ];
+    const sketchShort = kind === 'invsquare'
+      ? 'two branches above the $x$-axis, symmetrical about the $y$-axis, with asymptotes $x = 0$ and $y = 0$'
+      : (kind === 'invcube'
+        ? 'two branches in opposite quadrants with rotational symmetry about the origin, asymptotes $x = 0$ and $y = 0$'
+        : 'single decreasing branch in the first quadrant for $x > 0$, with asymptotes $x = 0$ and $y = 0$');
+    return Q('pip|' + kind + '|' + [k, x1, x2].join(','),
+      [ T(relPhrase + ' and $y = ' + y1 + '$ when $x = ' + x1 + '$.'),
+        T('(a) Find the value of $y$ when $x = ' + x2 + '$.'),
+        T('(b) Sketch the graph of $y$ against $x$.') ],
+      [ { text: '(a) $y = ' + y2Tex + '$' },
+        { text: '(b) ' + sketchShort } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Inverse proportion to a shifted variable: find a value and sketch
+   ------------------------------------------------------------ */
+const tProportionInverseShift = {
+  id: 'proportion-inverse-shift', strand: 'G5', level: 2, difficulty: 2, isNew: true,
+  gen(){
+    const squared = rng() < 0.35;
+    const c = pick([-3, -2, -1, 1, 2, 3]);
+    const root = -c;
+    let d1, d2, k, x1, x2, y1, y2, inner, relPhrase, eqTex, sol;
+    inner = signedShiftInnerTex(c);
+    if (!squared){
+      do { d1 = ri(1, 5); d2 = ri(1, 5); } while (d2 === d1);
+      const m = ri(1, 3);
+      k = lcm(d1, d2) * m;
+      y1 = k / d1; y2 = k / d2;
+      x1 = d1 - c; x2 = d2 - c;
+      relPhrase = '$y$ is inversely proportional to $' + inner + '$';
+      eqTex = 'y = \\frac{' + k + '}{' + inner + '}';
+      sol = [
+        T('Step 1: Write the inverse proportionality as an equation: $y = \\frac{k}{' + inner + '}$, where $k$ is a constant.'),
+        T('Step 2: When $x = ' + x1 + '$, the denominator $' + inner + '$ equals $' + d1 + '$. Substituting $y = ' + y1 + '$: $' + y1 + ' = \\frac{k}{' + d1 + '}$, so $k = ' + y1 + ' \\times ' + d1 + ' = ' + k + '$.'),
+        T('Step 3: Hence $' + eqTex + '$. When $x = ' + x2 + '$, the denominator equals $' + d2 + '$, so $y = \\frac{' + k + '}{' + d2 + '} = ' + y2 + '$.'),
+        T('Step 4 (sketch): The graph is a hyperbola with two branches and asymptotes $x = ' + fmtNum(root) + '$ (vertical) and $y = 0$ (horizontal). The branch to the right of the vertical asymptote is above the $x$-axis; the branch to its left is below the $x$-axis.'),
+        { type: 'graph', spec: inverseShiftSketchSpec(k, c, false, { x: x1, y: y1, label: coordNum(x1, y1), dx: 6, dy: -5 }) }
+      ];
+    } else {
+      do { d1 = ri(1, 4); d2 = ri(1, 4); } while (d2 === d1);
+      k = lcm(d1 * d1, d2 * d2);
+      y1 = k / (d1 * d1); y2 = k / (d2 * d2);
+      x1 = d1 - c; x2 = d2 - c;
+      relPhrase = '$y$ is inversely proportional to $\\left(' + inner + '\\right)^{2}$';
+      eqTex = 'y = \\frac{' + k + '}{\\left(' + inner + '\\right)^{2}}';
+      sol = [
+        T('Step 1: Write the inverse proportionality as an equation: $y = \\frac{k}{\\left(' + inner + '\\right)^{2}}$, where $k$ is a constant.'),
+        T('Step 2: When $x = ' + x1 + '$, the bracket $' + inner + '$ equals $' + d1 + '$. Substituting $y = ' + y1 + '$: $' + y1 + ' = \\frac{k}{' + d1 + '^{2}} = \\frac{k}{' + (d1 * d1) + '}$, so $k = ' + y1 + ' \\times ' + (d1 * d1) + ' = ' + k + '$.'),
+        T('Step 3: Hence $' + eqTex + '$. When $x = ' + x2 + '$, the bracket equals $' + d2 + '$, so $y = \\frac{' + k + '}{' + d2 + '^{2}} = \\frac{' + k + '}{' + (d2 * d2) + '} = ' + y2 + '$.'),
+        T('Step 4 (sketch): The graph has two branches, one on each side of the vertical asymptote $x = ' + fmtNum(root) + '$. Both branches lie above the horizontal asymptote $y = 0$; the graph is symmetrical about the line $x = ' + fmtNum(root) + '$.'),
+        { type: 'graph', spec: inverseShiftSketchSpec(k, c, true, { x: x1, y: y1, label: coordNum(x1, y1), dx: 6, dy: -5 }) }
+      ];
+    }
+    return Q('pish|' + (squared ? 'sq' : 'lin') + '|' + [k, c, d1, d2].join(','),
+      [ T(relPhrase + ' and $y = ' + y1 + '$ when $x = ' + x1 + '$.'),
+        T('(a) Find the value of $y$ when $x = ' + x2 + '$.'),
+        T('(b) Sketch the graph of $y$ against $x$, showing clearly any asymptotes.') ],
+      [ { text: '(a) $y = ' + y2 + '$' },
+        { text: '(b) hyperbola with asymptotes $x = ' + fmtNum(root) + '$ and $y = 0$' + (squared ? ', both branches above the $x$-axis' : '') } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Nested proportionality: show a relationship and sketch
+   ------------------------------------------------------------ */
+const NESTED_PROP_VARIANTS = [
+  { yRel: 'inversely proportional to $x^{2}$',
+    zRel: 'inversely proportional to $y$',
+    yEq: 'y = \\frac{k}{x^{2}}', zEq: 'z = \\frac{c}{y}',
+    subEq: 'z = \\frac{c}{k/x^{2}} = \\frac{c}{k}x^{2}',
+    resultEq: 'z = Kx^{2}', resultText: '$z$ is directly proportional to $x^{2}$',
+    graphKind: 'square',
+    sketch: 'a parabola through the origin, opening upwards and symmetrical about the $z$-axis, with minimum at the origin' },
+  { yRel: 'directly proportional to $x^{2}$',
+    zRel: 'inversely proportional to $y$',
+    yEq: 'y = kx^{2}', zEq: 'z = \\frac{c}{y}',
+    subEq: 'z = \\frac{c}{kx^{2}} = \\frac{c}{k} \\times \\frac{1}{x^{2}}',
+    resultEq: 'z = \\frac{K}{x^{2}}', resultText: '$z$ is inversely proportional to $x^{2}$',
+    graphKind: 'invsquare',
+    sketch: 'a pair of branches above the $x$-axis, one on each side of the $z$-axis, with asymptotes $x = 0$ and $z = 0$' },
+  { yRel: 'directly proportional to $x^{3}$',
+    zRel: 'inversely proportional to $y$',
+    yEq: 'y = kx^{3}', zEq: 'z = \\frac{c}{y}',
+    subEq: 'z = \\frac{c}{kx^{3}} = \\frac{c}{k} \\times \\frac{1}{x^{3}}',
+    resultEq: 'z = \\frac{K}{x^{3}}', resultText: '$z$ is inversely proportional to $x^{3}$',
+    graphKind: 'invcube',
+    sketch: 'a pair of branches in opposite quadrants with rotational symmetry about the origin, and asymptotes $x = 0$ and $z = 0$' },
+  { yRel: 'inversely proportional to $x$',
+    zRel: 'directly proportional to $y^{2}$',
+    yEq: 'y = \\frac{k}{x}', zEq: 'z = cy^{2}',
+    subEq: 'z = c\\left(\\frac{k}{x}\\right)^{2} = \\frac{ck^{2}}{x^{2}}',
+    resultEq: 'z = \\frac{K}{x^{2}}', resultText: '$z$ is inversely proportional to $x^{2}$',
+    graphKind: 'invsquare',
+    sketch: 'a pair of branches above the $x$-axis, one on each side of the $z$-axis, with asymptotes $x = 0$ and $z = 0$' },
+  { yRel: 'directly proportional to $\\sqrt{x}$ where $x > 0$',
+    zRel: 'inversely proportional to $y^{2}$',
+    yEq: 'y = k\\sqrt{x}', zEq: 'z = \\frac{c}{y^{2}}',
+    subEq: 'z = \\frac{c}{(k\\sqrt{x})^{2}} = \\frac{c}{k^{2}x}',
+    resultEq: 'z = \\frac{K}{x}', resultText: '$z$ is inversely proportional to $x$ for $x > 0$',
+    graphKind: 'invPos',
+    sketch: 'a single decreasing branch in the first quadrant for $x > 0$, with asymptotes $x = 0$ and $z = 0$' }
+];
+
+const tProportionNestedSketch = {
+  id: 'proportion-nested-sketch', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const v = pick(NESTED_PROP_VARIANTS);
+    const graphKind = v.graphKind === 'invPos' ? 'inv' : v.graphKind;
+    const spec = propSketchSpec(graphKind, 1, {
+      xLabel: 'x', yLabel: 'z', xmax: 4,
+      ymax: v.graphKind === 'invsquare' ? 4 : (v.graphKind === 'invcube' ? 4 : (v.graphKind === 'invPos' ? 3 : undefined)),
+      positiveOnly: v.graphKind === 'invPos'
+    });
+    const sol = [
+      T('Step 1: Introduce positive constants for each proportionality: $' + v.yEq + '$ and $' + v.zEq + '$.'),
+      T('Step 2: Substitute the expression for $y$ into the equation for $z$: $' + v.subEq + '$.'),
+      T('Step 3: Since $k$ and $c$ are positive, the constant $K$ is also positive. Therefore $' + v.resultEq + '$, so ' + v.resultText + '.'),
+      T('Step 4 (sketch): The graph of $z$ against $x$ is ' + v.sketch + '.'),
+      { type: 'graph', spec: spec }
+    ];
+    const q = Q('pns|' + v.graphKind + '|' + v.resultEq,
+      [ T('$y$ is ' + v.yRel + ' and $z$ is ' + v.zRel + '. The constants of proportionality are positive.'),
+        T('(a) Show that ' + v.resultText + '.'),
+        T('(b) Hence sketch the graph of $z$ against $x$.') ],
+      [ { text: '(a) $' + v.resultEq + '$, where $K > 0$' },
+        { text: '(b) ' + v.sketch } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Reading a proportionality relationship from a graph
+   ------------------------------------------------------------ */
+const tProportionGraphRead = {
+  id: 'proportion-graph-read', strand: 'G5', level: 2, difficulty: 2, isNew: true,
+  gen(){
+    const kind = pick(['square', 'inverse', 'invsquare', 'sqrt']);
+    let k, x0, y0, nTex, nVal, equation, pointLabel, spec, shapeReason, kStep;
+    if (kind === 'square'){
+      k = pick([1, 2, 3]);
+      x0 = 2; y0 = 4 * k;
+      nTex = '2'; nVal = '2';
+      equation = 'y = ' + coefBodyTex(k, 'x^{2}');
+      pointLabel = coordNum(x0, y0);
+      spec = {
+        w: 250, h: 172, xmin: -3.5, xmax: 3.5, ymin: 0, ymax: k * 9 * 1.25,
+        grid: true, xTick: 1, yTick: niceStep(k * 9 * 1.25, 8),
+        curves: [{ fn: function(x){ return k * x * x; }, color: CURVE_BLUE }],
+        points: [{ x: x0, y: y0, label: pointLabel, dx: 6, dy: -5, color: CURVE_BLUE }]
+      };
+      shapeReason = 'The graph is a parabola with its vertex at the origin and it is symmetrical about the $y$-axis, so $y$ is proportional to $x^{2}$.';
+      kStep = '$k = \\frac{y}{x^{2}} = \\frac{' + y0 + '}{' + x0 + '^{2}} = \\frac{' + y0 + '}{4} = ' + k + '$.';
+    } else if (kind === 'inverse'){
+      k = pick([2, 4, 6, 8]);
+      x0 = 1; y0 = k;
+      nTex = MINUS + '1'; nVal = '-1';
+      equation = 'y = ' + overXTex(k);
+      pointLabel = coordNum(x0, y0);
+      const Y = k * 1.4;
+      spec = {
+        w: 250, h: 172, xmin: -6, xmax: 6, ymin: -Y, ymax: Y,
+        grid: true, xTick: 2, yTick: niceStep(2 * Y, 8),
+        curves: [
+          { fn: function(x){ return k / x; }, from: -6, to: -0.14, color: CURVE_BLUE },
+          { fn: function(x){ return k / x; }, from: 0.14, to: 6, color: CURVE_BLUE }
+        ],
+        points: [{ x: x0, y: y0, label: pointLabel, dx: 6, dy: -5, color: CURVE_BLUE }]
+      };
+      shapeReason = 'The graph has two branches in the first and third quadrants with the axes as asymptotes, so $y$ is inversely proportional to $x$.';
+      kStep = '$k = yx = ' + y0 + ' \\times ' + x0 + ' = ' + k + '$.';
+    } else if (kind === 'invsquare'){
+      k = pick([2, 4, 6, 8]);
+      x0 = 1; y0 = k;
+      nTex = MINUS + '2'; nVal = '-2';
+      equation = 'y = \\frac{' + k + '}{x^{2}}';
+      pointLabel = coordNum(x0, y0);
+      const Y = k * 1.35;
+      spec = {
+        w: 250, h: 172, xmin: -4, xmax: 4, ymin: 0, ymax: Y,
+        grid: true, xTick: 1, yTick: niceStep(Y, 8),
+        curves: [
+          { fn: function(x){ return k / (x * x); }, from: -4, to: -0.16, color: CURVE_BLUE },
+          { fn: function(x){ return k / (x * x); }, from: 0.16, to: 4, color: CURVE_BLUE }
+        ],
+        points: [{ x: x0, y: y0, label: pointLabel, dx: 6, dy: -5, color: CURVE_BLUE }]
+      };
+      shapeReason = 'The graph has two branches, both above the $x$-axis and symmetrical about the $y$-axis, with the axes as asymptotes, so $y$ is inversely proportional to $x^{2}$.';
+      kStep = '$k = yx^{2} = ' + y0 + ' \\times ' + x0 + '^{2} = ' + k + '$.';
+    } else {
+      k = pick([1, 2, 3, 4]);
+      x0 = 4; y0 = 2 * k;
+      nTex = '\\frac{1}{2}'; nVal = '0.5';
+      equation = coefBodyTex(k, '\\sqrt{x}');
+      if (equation.indexOf('\\sqrt') === 0) equation = 'y = ' + equation;
+      else equation = 'y = ' + equation;
+      pointLabel = coordNum(x0, y0);
+      const Y = k * 3 * 1.2;
+      spec = {
+        w: 250, h: 172, xmin: 0, xmax: 9, ymin: 0, ymax: Y,
+        grid: true, xTick: 1, yTick: niceStep(Y, 8),
+        curves: [{ fn: function(x){ return k * Math.sqrt(Math.max(0, x)); }, from: 0, to: 9, color: CURVE_BLUE }],
+        points: [{ x: x0, y: y0, label: pointLabel, dx: 6, dy: -5, color: CURVE_BLUE }]
+      };
+      shapeReason = 'The graph is a curve starting at the origin that is concave down and defined only for $x \\ge 0$, so $y$ is proportional to $\\sqrt{x}$, that is $x^{1/2}$.';
+      kStep = '$k = \\frac{y}{\\sqrt{x}} = \\frac{' + y0 + '}{\\sqrt{' + x0 + '}} = \\frac{' + y0 + '}{2} = ' + k + '$.';
+    }
+    const sol = [
+      T('Step 1: Read the shape of the graph. ' + shapeReason + ' Hence $n = ' + nTex + '$, so the relationship has the form $y = kx^{' + nVal + '}$.'),
+      T('Step 2: Use the marked point $' + pointLabel + '$ on the graph. Substituting its coordinates gives ' + kStep),
+      T('Step 3: Therefore the equation of the graph is $' + equation + '$.')
+    ];
+    return Q('pgr|' + kind + '|' + [k, x0].join(','),
+      [ T('The diagram shows the graph of a relationship of the form $y = kx^{n}$, where $k$ and $n$ are constants.'),
+        { type: 'graph', spec: spec },
+        T('(a) Write down the value of $n$.'),
+        T('(b) Find the value of $k$ and hence write down the equation of the graph.') ],
+      [ { text: '(a) $n = ' + nTex + '$' },
+        { text: '(b) $k = ' + k + '$, so $' + equation + '$' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Supply and demand: equilibrium from a linear model
+   ------------------------------------------------------------ */
+function makeSDConfig(){
+  let guard = 0;
+  while (guard++ < 500){
+    const p0 = pick([40, 50, 60]);
+    const p1 = pick([10, 20, 30]);
+    if (p1 >= p0 || ((p0 - p1) % 2) !== 0) continue;
+    const k = pick([4, 5, 6, 8, 9, 10]);
+    const a1 = k * (p0 - 1);
+    const qEnd = k * (p0 - p1);
+    if (a1 > 560 || qEnd > 560) continue;
+    return { p0: p0, p1: p1, k: k, a1: a1, qEnd: qEnd,
+      pStar: (p0 + p1) / 2, qStar: k * (p0 - p1) / 2 };
+  }
+  return { p0: 40, p1: 10, k: 8, a1: 312, qEnd: 240, pStar: 25, qStar: 120 };
+}
+function demandLineBody(a, p0){
+  return fmtNum(a * p0) + ' ' + MINUS + ' ' + (a === 1 ? '' : fmtNum(a)) + 'p';
+}
+function supplyLineBody(b, p1, t){
+  const c = b * (p1 + (t || 0));
+  return (b === 1 ? '' : fmtNum(b)) + 'p ' + MINUS + ' ' + fmtNum(c);
+}
+
+const tSupplyDemandEquilibrium = {
+  id: 'supply-demand-equilibrium', strand: 'G5', level: 3, difficulty: 2, isNew: true,
+  gen(){
+    const cfg = makeSDConfig();
+    const p0 = cfg.p0, p1 = cfg.p1, k = cfg.k;
+    const a1 = cfg.a1, yint = k * p0, qEnd = cfg.qEnd;
+    const pStar = cfg.pStar, qStar = cfg.qStar;
+    const dBody = demandLineBody(k, p0);
+    const sBody = supplyLineBody(k, p1, 0);
+    const spec = sdSpec(cfg);
+    const solSpec = sdSpec(cfg, { w: 224, h: 196,
+      intersection: { x: pStar, y: qStar, label: 'E' + coordNum(pStar, qStar), dx: 6, dy: 6 } });
+    const sol = [
+      T('(a) For line $D$, use the points $A(1, ' + a1 + ')$ and $(' + p0 + ', 0)$.'),
+      T('Gradient of $D$: $m = \\frac{0 ' + MINUS + ' ' + a1 + '}{' + p0 + ' ' + MINUS + ' 1} = \\frac{' + MINUS + a1 + '}{' + (p0 - 1) + '} = ' + MINUS + k + '$.'),
+      T('Using $(' + p0 + ', 0)$: $y ' + MINUS + ' 0 = ' + MINUS + k + '(p ' + MINUS + ' ' + p0 + ') = ' + MINUS + k + 'p + ' + yint + '$. Rearranging gives $y = ' + dBody + '$, which confirms the given equation.'),
+      T('For line $S$, use the points $(' + p1 + ', 0)$ and $(' + p0 + ', ' + qEnd + ')$.'),
+      T('Gradient of $S$: $m = \\frac{' + qEnd + ' ' + MINUS + ' 0}{' + p0 + ' ' + MINUS + ' ' + p1 + '} = \\frac{' + qEnd + '}{' + (p0 - p1) + '} = ' + k + '$.'),
+      T('Using $(' + p1 + ', 0)$: $y ' + MINUS + ' 0 = ' + k + '(p ' + MINUS + ' ' + p1 + ') = ' + k + 'p ' + MINUS + ' ' + (k * p1) + '$. So line $S$ has equation $y = ' + sBody + '$.'),
+      T('(b) The value $' + yint + '$ is the $y$-intercept of the demand line: it is the number of items people would want to buy if the price were £0 (that is, if the items were free). It is not reasonable to extend the line beyond $A$ because the number of potential buyers is finite, so demand cannot keep increasing indefinitely as the price falls; negative prices are meaningless, and the linear model is only reliable over the price range for which it was set up.'),
+      T('(c) There is no demand when $y = 0$: $' + yint + ' ' + MINUS + ' ' + k + 'p = 0$, so $' + k + 'p = ' + yint + '$ and $p = ' + p0 + '$. Thus the maximum price that can be charged before demand disappears is £' + p0 + '.'),
+      T('(d) At equilibrium, supply equals demand: $' + dBody + ' = ' + sBody + '$.'),
+      T('So $' + yint + ' ' + MINUS + ' ' + k + 'p = ' + k + 'p ' + MINUS + ' ' + (k * p1) + '$, hence $' + (yint + k * p1) + ' = ' + (2 * k) + 'p$ and $p = \\frac{' + (yint + k * p1) + '}{' + (2 * k) + '} = ' + pStar + '$.'),
+      T('The equilibrium price is therefore £' + pStar + '. Substituting into the demand equation gives $y = ' + yint + ' ' + MINUS + ' ' + k + ' \\times ' + pStar + ' = ' + qStar + '$ items.'),
+      { type: 'graph', spec: solSpec }
+    ];
+    return Q('sde|' + [p0, p1, k].join(','),
+      [ T('Economists use supply and demand curves to model the number of items produced and sold at a particular price. Let £$p$ be the price of one item. Demand ($D$) is the number of items that can be sold at this price. Supply ($S$) is the number of items that the producer will make. The graph shows supply and demand in the simplest model, where both vary linearly with price.'),
+        { type: 'graph', spec: spec },
+        T('(a) Show that the equation of line $D$ is $y = ' + dBody + '$ and find the equation of line $S$.'),
+        T('(b) What does the value $' + yint + '$ in the equation of $D$ represent? Suggest why it may not be reasonable to extend the straight line for $D$ beyond point $A$.'),
+        T('(c) What is the maximum price that can be charged before there is no more demand?'),
+        T('The market is said to be in equilibrium when supply equals demand.'),
+        T('(d) Find the equilibrium price of one item.') ],
+      [ { text: '(a) $y = ' + sBody + '$' },
+        { text: '(b) $' + yint + '$ is the $y$-intercept: the demand at price £0; beyond $A$ demand cannot keep rising indefinitely (finite market; limited price range)' },
+        { text: '(c) £' + p0 },
+        { text: '(d) £' + pStar + ' (quantity $' + qStar + '$)' } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Supply and demand: per-unit tax and tax incidence
+   ------------------------------------------------------------ */
+const SD_TAX_CONFIGS = [
+  { p0: 50, p1: 20, a: 2, b: 3, t: 5 },
+  { p0: 60, p1: 20, a: 2, b: 3, t: 5 },
+  { p0: 40, p1: 10, a: 3, b: 2, t: 5 },
+  { p0: 50, p1: 10, a: 1, b: 4, t: 5 },
+  { p0: 60, p1: 30, a: 4, b: 1, t: 5 },
+  { p0: 70, p1: 20, a: 3, b: 2, t: 10 },
+  { p0: 60, p1: 20, a: 1, b: 3, t: 8 },
+  { p0: 50, p1: 10, a: 3, b: 1, t: 4 }
+];
+
+const tSupplyDemandTaxChallenge = {
+  id: 'supply-demand-tax-challenge', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const cfg = pick(SD_TAX_CONFIGS);
+    const p0 = cfg.p0, p1 = cfg.p1, a = cfg.a, b = cfg.b, t = cfg.t;
+    const pStar = (a * p0 + b * p1) / (a + b);
+    const qStar = a * (p0 - pStar);
+    const pTax = (a * p0 + b * (p1 + t)) / (a + b);
+    const qTax = a * (p0 - pTax);
+    const consShare = b / (a + b);
+    const consPct = consShare * 100;
+    const rev = t * qTax;
+    const dBody = demandLineBody(a, p0);
+    const sBody = supplyLineBody(b, p1, 0);
+    const newSBody = supplyLineBody(b, p1, t);
+    const sol = [
+      T('(a) Set demand equal to supply: $' + (a === 1 ? '' : a) + '(' + p0 + ' ' + MINUS + ' p) = ' + (b === 1 ? '' : b) + '(p ' + MINUS + ' ' + p1 + ')$.'),
+      T('Expand: $' + (a * p0) + ' ' + MINUS + ' ' + (a === 1 ? '' : a) + 'p = ' + (b === 1 ? '' : b) + 'p ' + MINUS + ' ' + (b * p1) + '$.'),
+      T('Collect the $p$ terms: $' + (a * p0 + b * p1) + ' = ' + (a + b) + 'p$, so the equilibrium price is $p = \\frac{' + (a * p0 + b * p1) + '}{' + (a + b) + '} = ' + pStar + '$.'),
+      T('The equilibrium quantity is $y = ' + (a === 1 ? '' : a) + '(' + p0 + ' ' + MINUS + ' ' + pStar + ') = ' + qStar + '$.'),
+      T('(b) The tax shifts the supply line to $y = ' + newSBody + '$. At the new equilibrium, $' + (a === 1 ? '' : a) + '(' + p0 + ' ' + MINUS + ' p) = ' + (b === 1 ? '' : b) + '(p ' + MINUS + ' ' + (p1 + t) + ')$.'),
+      T('Expand: $' + (a * p0) + ' ' + MINUS + ' ' + (a === 1 ? '' : a) + 'p = ' + (b === 1 ? '' : b) + 'p ' + MINUS + ' ' + (b * (p1 + t)) + '$.'),
+      T('So $' + (a * p0 + b * (p1 + t)) + ' = ' + (a + b) + 'p$, giving $p = \\frac{' + (a * p0 + b * (p1 + t)) + '}{' + (a + b) + '} = ' + pTax + '$.'),
+      T('The new quantity is $y = ' + (a === 1 ? '' : a) + '(' + p0 + ' ' + MINUS + ' ' + pTax + ') = ' + qTax + '$. The supplier receives $' + fmtNum(pTax) + ' ' + MINUS + ' ' + t + ' = ' + fmtNum(pTax - t) + '$ pounds per item after paying the tax, that is £' + fmtNum(pTax - t) + ' per item.'),
+      T('(c) The price paid by consumers rises from £' + fmtNum(pStar) + ' to £' + fmtNum(pTax) + ', an increase of £' + fmtNum(pTax - pStar) + ' out of the £' + t + ' tax. The percentage paid by consumers is $\\frac{' + fmtNum(pTax - pStar) + '}{' + t + '} \\times 100 = ' + fmtNum(consPct) + '$%.'),
+      T('Equivalently, the consumer share is $\\frac{' + b + '}{' + (a + b) + '} \\times 100 = ' + fmtNum(consPct) + '$%; the producer bears the remaining $' + fmtNum(100 - consPct) + '$% because the price received falls from £' + fmtNum(pStar) + ' to £' + fmtNum(pTax - t) + '.'),
+      T('Total tax revenue is the tax per item multiplied by the new quantity: $' + t + ' \\times ' + qTax + ' = ' + rev + '$, so the total tax revenue is £' + rev + '.'),
+      { type: 'graph', spec: sdSpec(cfg, { w: 224, h: 196, intersection: { x: pStar, y: qStar, label: 'E', dx: 6, dy: 6 } }) }
+    ];
+    const q = Q('sdt|' + [p0, p1, a, b, t].join(','),
+      [ T('A market is modelled by the demand line $D$: $y = ' + dBody + '$ and the supply line $S$: $y = ' + sBody + '$, where £$p$ is the price of one item and $y$ is the number of items.'),
+        { type: 'graph', spec: sdSpec(cfg) },
+        T('(a) Find the equilibrium price and quantity before any tax is imposed.'),
+        T('(b) The government now imposes a tax of £' + t + ' per item. The supply line becomes $y = ' + newSBody + '$. Find the new equilibrium price and quantity.'),
+        T('(c) What percentage of the tax is paid by consumers? Find the total tax revenue collected.') ],
+      [ { text: '(a) price £' + fmtNum(pStar) + ', quantity $' + fmtNum(qStar) + '$' },
+        { text: '(b) price £' + fmtNum(pTax) + ', quantity $' + fmtNum(qTax) + '$' },
+        { text: '(c) ' + fmtNum(consPct) + '% paid by consumers; tax revenue £' + fmtNum(rev) } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Two mobile phone contracts: cost equations and break-even
+   ------------------------------------------------------------ */
+const tPhoneContractsCompare = {
+  id: 'phone-contracts-compare', strand: 'G5', level: 2, difficulty: 2, isNew: true,
+  gen(){
+    let mStar = 1000, diff = 2, r = 4, s = 6, F = 20, guard = 0;
+    while (guard++ < 500){
+      mStar = pick([600, 800, 900, 1000, 1200, 1500, 2000, 2500, 3250]);
+      diff = pick([1, 2, 3]);
+      r = pick([2, 3, 4, 5, 6]);
+      s = r + diff;
+      if (s > 12) continue;
+      if ((mStar * diff) % 100 !== 0) continue;
+      F = mStar * diff / 100;
+      if (F < 12 || F > 80) continue;
+      break;
+    }
+    const rateA = penceRateExpr(r), rateB = penceRateExpr(s);
+    const breakCost = F + r * mStar / 100;
+    const sol = [
+      T('Step 1: Convert the call rates from pence to pounds per minute: $' + r + 'p$ is £' + rateA + ' per minute and $' + s + 'p$ is £' + rateB + ' per minute.'),
+      T('Step 2: Write the total cost in pounds for $m$ minutes. Contract A: $C = ' + F + ' + ' + rateA + 'm$. Contract B: $C = ' + rateB + 'm$.'),
+      T('Step 3: At the break-even point the costs are equal: $' + F + ' + ' + rateA + 'm = ' + rateB + 'm$.'),
+      T('Subtract $' + rateA + 'm$ from both sides: $' + F + ' = ' + penceRateExpr(diff) + 'm$. Hence $m = \\frac{' + F + '}{' + penceRateExpr(diff) + '} = ' + mStar + '$.'),
+      T('Step 4: Contract A has the lower cost per minute ($' + r + 'p < ' + s + 'p$), so once the fixed set-up cost has been recovered, longer calls make A cheaper. Thus contract A becomes better value for more than $' + mStar + '$ minutes of calls (the contracts cost the same at exactly $' + mStar + '$ minutes).'),
+      T('Step 5: At the break-even point the total cost is $' + F + ' + ' + rateA + ' \\times ' + mStar + ' = ' + fmtNum(breakCost) + '$, that is £' + moneyStr(breakCost) + '. Checking B: $' + rateB + ' \\times ' + mStar + ' = ' + fmtNum(breakCost) + '$, giving the same total cost of £' + moneyStr(breakCost) + '.')
+    ];
+    return Q('pcc|' + [F, r, s].join(','),
+      [ T('A provider offers two different mobile phone contracts:'),
+        T('A  The set-up cost of £' + F + ', plus calls at ' + r + 'p per minute.'),
+        T('B  No set-up costs, calls cost ' + s + 'p per minute.'),
+        T('(a) Write down an equation for the total cost, £$C$, of making $m$ minutes of calls for each contract.'),
+        T('(b) Hence find after how many minutes of calls contract A becomes better value.'),
+        T('(c) Find the total cost when the two contracts cost the same.') ],
+      [ { text: '(a) A: $C = ' + F + ' + ' + rateA + 'm$;   B: $C = ' + rateB + 'm$' },
+        { text: '(b) more than $' + mStar + '$ minutes' },
+        { text: '(c) £' + moneyStr(breakCost) } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Comparing two linear tariffs in everyday contexts
+   ------------------------------------------------------------ */
+const TARIFF_ELEC_CONFIGS = [
+  { F: 12, r: 14, s: 16 },
+  { F: 16, r: 15, s: 17 },
+  { F: 20, r: 16, s: 20 },
+  { F: 15, r: 12, s: 15 },
+  { F: 21, r: 18, s: 21 },
+  { F: 18, r: 10, s: 13 },
+  { F: 24, r: 14, s: 18 }
+];
+const TARIFF_TAXI_CONFIGS = [
+  { F: 4, r: 150, s: 200 },
+  { F: 6, r: 140, s: 200 },
+  { F: 3, r: 160, s: 220 },
+  { F: 9, r: 150, s: 200 },
+  { F: 8, r: 130, s: 170 },
+  { F: 5, r: 120, s: 170 }
+];
+const TARIFF_PRINT_CONFIGS = [
+  { F: 24, r: 8, s: 10 },
+  { F: 18, r: 6, s: 9 },
+  { F: 30, r: 10, s: 13 }
+];
+
+const tTariffsCompareContext = {
+  id: 'tariffs-compare-context', strand: 'G5', level: 2, difficulty: 2, isNew: true,
+  gen(){
+    const ctxKind = pick(['electric', 'taxi', 'print']);
+    let cfg, ctx;
+    if (ctxKind === 'electric'){
+      cfg = pick(TARIFF_ELEC_CONFIGS);
+      ctx = {
+        intro: 'An electricity supplier offers two tariffs:',
+        planWord: 'Tariff',
+        planA: function(F, r){ return 'Tariff A: a standing charge of £' + F + ' per month, plus ' + r + 'p per kWh.'; },
+        planB: function(s){ return 'Tariff B: no standing charge, ' + s + 'p per kWh.'; },
+        varName: 'u',
+        define: function(v){ return 'Let £$C$ be the total monthly cost when $' + v + '$ kWh are used.'; },
+        better: 'after how many kWh Tariff A becomes better value than Tariff B',
+        breakEven: 'the total monthly cost at this break-even usage',
+        answerUnit: 'kWh'
+      };
+    } else if (ctxKind === 'taxi'){
+      cfg = pick(TARIFF_TAXI_CONFIGS);
+      ctx = {
+        intro: 'A taxi firm offers two fare plans:',
+        planWord: 'Plan',
+        planA: function(F, r){ return 'Plan A: a fixed booking fee of £' + F + ', plus £' + penceRateExpr(r) + ' per mile.'; },
+        planB: function(s){ return 'Plan B: no booking fee, £' + penceRateExpr(s) + ' per mile.'; },
+        varName: 'd',
+        define: function(v){ return 'Let £$C$ be the total cost of a journey of $' + v + '$ miles.'; },
+        better: 'after how many miles Plan A becomes better value than Plan B',
+        breakEven: 'the total cost at this break-even distance',
+        answerUnit: 'miles'
+      };
+    } else {
+      cfg = pick(TARIFF_PRINT_CONFIGS);
+      ctx = {
+        intro: 'A print shop offers two pricing plans:',
+        planWord: 'Plan',
+        planA: function(F, r){ return 'Plan A: a fixed set-up charge of £' + F + ', plus ' + r + 'p per page.'; },
+        planB: function(s){ return 'Plan B: no set-up charge, ' + s + 'p per page.'; },
+        varName: 'n',
+        define: function(v){ return 'Let £$C$ be the total cost of printing $' + v + '$ pages.'; },
+        better: 'after how many pages Plan A becomes better value than Plan B',
+        breakEven: 'the total cost at this break-even number of pages',
+        answerUnit: 'pages'
+      };
+    }
+    const F = cfg.F, r = cfg.r, s = cfg.s;
+    const diff = s - r;
+    const mStar = 100 * F / diff;
+    const rateA = penceRateExpr(r), rateB = penceRateExpr(s);
+    const breakCost = F + r * mStar / 100;
+    const v = ctx.varName;
+    const sol = [
+      T('Step 1: Convert the unit rates from pence to pounds: $' + r + 'p$ is £' + rateA + ' and $' + s + 'p$ is £' + rateB + '.'),
+      T('Step 2: Write the total cost in pounds. ' + ctx.planWord + ' A: $C = ' + F + ' + ' + rateA + v + '$. ' + ctx.planWord + ' B: $C = ' + rateB + v + '$.'),
+      T('Step 3: At the break-even point the costs are equal: $' + F + ' + ' + rateA + v + ' = ' + rateB + v + '$.'),
+      T('So $' + F + ' = ' + penceRateExpr(diff) + v + '$, which gives $' + v + ' = \\frac{' + F + '}{' + penceRateExpr(diff) + '} = ' + fmtNum(mStar) + '$.'),
+      T('Step 4: ' + ctx.planWord + ' A has the lower unit rate, so it is more economical once the fixed charge is spread over enough ' + ctx.answerUnit + '. ' + ctx.planWord + ' A becomes better value for more than $' + fmtNum(mStar) + '$ ' + ctx.answerUnit + ' (the two options cost the same at exactly $' + fmtNum(mStar) + '$ ' + ctx.answerUnit + ').'),
+      T('Step 5: At the break-even point the cost is $' + F + ' + ' + rateA + ' \\times ' + fmtNum(mStar) + ' = ' + fmtNum(breakCost) + '$, that is £' + moneyStr(breakCost) + '. Checking B: $' + rateB + ' \\times ' + fmtNum(mStar) + ' = ' + fmtNum(breakCost) + '$, giving the same total cost of £' + moneyStr(breakCost) + '.')
+    ];
+    return Q('tcc|' + ctxKind + '|' + [F, r, s].join(','),
+      [ T(ctx.intro),
+        T(ctx.planA(F, r)),
+        T(ctx.planB(s)),
+        T(ctx.define(v)),
+        T('(a) Write down an equation for $C$ in terms of $' + v + '$ for each plan.'),
+        T('(b) Hence find ' + ctx.better + '.'),
+        T('(c) Find ' + ctx.breakEven + '.') ],
+      [ { text: '(a) A: $C = ' + F + ' + ' + rateA + v + '$;   B: $C = ' + rateB + v + '$' },
+        { text: '(b) more than $' + fmtNum(mStar) + '$ ' + ctx.answerUnit },
+        { text: '(c) £' + moneyStr(breakCost) } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Tiered contracts with inclusive allowances: break-even analysis
+   ------------------------------------------------------------ */
+const TIERED_TARIFF_CONFIGS = [
+  { FA: 15, incA: 200, rA: 6, FB: 25, incB: 100, rB: 2 },
+  { FA: 18, incA: 150, rA: 8, FB: 30, incB: 100, rB: 3 },
+  { FA: 12, incA: 100, rA: 5, FB: 20, incB: 50, rB: 2 },
+  { FA: 20, incA: 300, rA: 10, FB: 32, incB: 200, rB: 6 },
+  { FA: 25, incA: 400, rA: 7, FB: 40, incB: 200, rB: 3 }
+];
+
+const tTariffTieredChallenge = {
+  id: 'tariff-tiered-challenge', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const cfg = pick(TIERED_TARIFF_CONFIGS);
+    const FA = cfg.FA, incA = cfg.incA, rA = cfg.rA;
+    const FB = cfg.FB, incB = cfg.incB, rB = cfg.rB;
+    const rateA = penceRateExpr(rA), rateB = penceRateExpr(rB);
+    const cA = FA - rA * incA / 100;
+    const cB = FB - rB * incB / 100;
+    const mStar = (100 * (FB - FA) + rA * incA - rB * incB) / (rA - rB);
+    const breakCost = FA + rA * (mStar - incA) / 100;
+    const eqA = FA + ' + ' + rateA + '(m ' + MINUS + ' ' + incA + ')';
+    const eqB = FB + ' + ' + rateB + '(m ' + MINUS + ' ' + incB + ')';
+    const sol = [
+      T('(a) For $m > ' + incA + '$, both monthly allowances are exceeded. Contract A costs £' + FA + ' plus $' + rA + 'p$ (that is £' + rateA + ') for each minute beyond ' + incA + ' minutes: $C = ' + eqA + '$.'),
+      T('Contract B costs £' + FB + ' plus $' + rB + 'p$ (that is £' + rateB + ') for each minute beyond ' + incB + ' minutes: $C = ' + eqB + '$.'),
+      T('Expanding: Contract A gives $C = ' + fmtNum(cA) + ' + ' + rateA + 'm$ and contract B gives $C = ' + fmtNum(cB) + ' + ' + rateB + 'm$.'),
+      T('(b) At the break-even point the costs are equal: $' + fmtNum(cA) + ' + ' + rateA + 'm = ' + fmtNum(cB) + ' + ' + rateB + 'm$.'),
+      T('Collect the $m$ terms: $(' + rateA + ' ' + MINUS + ' ' + rateB + ')m = ' + fmtNum(cB - cA) + '$, so $' + penceRateExpr(rA - rB) + 'm = ' + fmtNum(cB - cA) + '$.'),
+      T('Hence $m = \\frac{' + fmtNum(cB - cA) + '}{' + penceRateExpr(rA - rB) + '} = ' + fmtNum(mStar) + '$ minutes. At this point each contract costs $' + FA + ' + ' + rateA + '(' + fmtNum(mStar) + ' ' + MINUS + ' ' + incA + ') = ' + fmtNum(breakCost) + '$ pounds, that is £' + moneyStr(breakCost) + '.'),
+      T('(c) For $m \\le ' + incA + '$, contract A costs £' + FA + ' while contract B costs at least £' + FB + ', so A is cheaper. For $' + incA + ' < m < ' + fmtNum(mStar) + '$, contract A is still cheaper than B (their lines cross only once, at $m = ' + fmtNum(mStar) + '$). Beyond $' + fmtNum(mStar) + '$ minutes, contract B grows more slowly because its extra-minute rate is lower ($' + rB + 'p < ' + rA + 'p$), so contract B is better value for $m > ' + fmtNum(mStar) + '$.')
+    ];
+    const q = Q('ttc|' + [FA, incA, rA, FB, incB, rB].join(','),
+      [ T('A mobile provider offers two monthly contracts:'),
+        T('Contract A: £' + FA + ' per month, which includes ' + incA + ' minutes, then ' + rA + 'p per extra minute.'),
+        T('Contract B: £' + FB + ' per month, which includes ' + incB + ' minutes, then ' + rB + 'p per extra minute.'),
+        T('(a) For $m > ' + incA + '$, write down an equation for the monthly cost, £$C$, of each contract in terms of $m$.'),
+        T('(b) Find the number of minutes for which the two contracts cost the same.'),
+        T('(c) State the range of minutes for which contract B is better value than contract A.') ],
+      [ { text: '(a) A: $C = ' + eqA + '$;   B: $C = ' + eqB + '$' },
+        { text: '(b) $m = ' + fmtNum(mStar) + '$ minutes' },
+        { text: '(c) $m > ' + fmtNum(mStar) + '$ minutes' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Inverse square law: percentage decrease
+   ------------------------------------------------------------ */
+const INVSQ_FORWARD_CONTEXTS = [
+  function(p){ return 'The strength of the Earth\'s gravitational field is inversely proportional to the square of the distance from the centre of the Earth. If a satellite is put into orbit so that its distance to the centre of the Earth increases by ' + p + '%, find the percentage decrease in the gravitational field strength.'; },
+  function(p){ return 'The strength of the Earth\'s gravitational field is inversely proportional to the square of the distance from the centre of the Earth. A satellite is moved so that its distance from the centre of the Earth is increased by ' + p + '%. Find the percentage decrease in the gravitational field strength.'; },
+  function(p){ return 'The brightness of a star is inversely proportional to the square of the distance from the star. A planet moves to a new orbit so that its distance from the star increases by ' + p + '%. Find the percentage decrease in the brightness.'; },
+  function(p){ return 'The intensity of sound is inversely proportional to the square of the distance from the source. A listener moves away so that the distance from the source increases by ' + p + '%. Find the percentage decrease in the sound intensity.'; },
+  function(p){ return 'The dose rate from a radioactive source is inversely proportional to the square of the distance from the source. A worker steps back so that the distance from the source increases by ' + p + '%. Find the percentage decrease in the dose rate.'; }
+];
+
+const tInverseSquarePercentage = {
+  id: 'inverse-square-percentage', strand: 'G5', level: 3, difficulty: 3, isNew: true,
+  gen(){
+    const p = pick([10, 20, 25, 50, 100]);
+    const text = pick(INVSQ_FORWARD_CONTEXTS)(p);
+    const factor = 1 + p / 100;
+    const factorTex = fmtNum(factor);
+    const factorSq = factor * factor;
+    const factorSqTex = fmtNum(factorSq);
+    const ratioFrac = fracTex(10000, (100 + p) * (100 + p));
+    const decFrac = fracTex((100 + p) * (100 + p) - 10000, (100 + p) * (100 + p));
+    const rawPct = (1 - 10000 / ((100 + p) * (100 + p))) * 100;
+    const rounded = pctRound(rawPct, 1);
+    const exact = Math.abs(rawPct - rounded) < 1e-9;
+    const ansPct = fmtNum(rounded);
+    const sol = [
+      T('Step 1: Let the original distance be $r$ and let the original value of the quantity be $g$. Since the quantity is inversely proportional to the square of the distance, write $g = \\frac{k}{r^{2}}$ for a constant $k > 0$.'),
+      T('Step 2: Increasing the distance by ' + p + '% multiplies it by $1 + \\frac{' + p + '}{100} = ' + factorTex + '$. So the new distance is $' + factorTex + 'r$.'),
+      T('Step 3: The new value of the quantity is $\\frac{k}{(' + factorTex + 'r)^{2}} = \\frac{k}{' + factorSqTex + 'r^{2}} = \\frac{1}{' + factorSqTex + '} \\times \\frac{k}{r^{2}} = \\frac{1}{' + factorSqTex + '}g$.'),
+      T('Step 4: As a fraction of its original value, the new quantity is $' + ratioFrac + '$. The decrease is $1 ' + MINUS + ' ' + ratioFrac + ' = ' + decFrac + '$.'),
+      T('Step 5: Converting this fraction to a percentage gives a decrease of $' + ansPct + '$%' + (exact ? '' : ' (to 3 significant figures)') + '. Note that a ' + p + '% increase in distance produces a smaller percentage decrease in the inverse-square quantity, because the quantity is divided by $' + factorSqTex + '$.')
+    ];
+    return Q('isq|' + p,
+      [ T(text) ],
+      [ { text: ansPct + '% decrease' + (exact ? '' : ' (to 3 s.f.)') } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Inverse square law: reverse percentage (find the distance change)
+   ------------------------------------------------------------ */
+const INVSQ_REVERSE_CONFIGS = [
+  { rem: 64, incPct: '25', exact: true, phrase: '25%' },
+  { rem: 25, incPct: '100', exact: true, phrase: '100%' },
+  { rem: 36, incPct: '66.7', exact: false, phrase: '66.7%' },
+  { rem: 81, incPct: '11.1', exact: false, phrase: '11.1%' },
+  { rem: 49, incPct: '42.9', exact: false, phrase: '42.9%' },
+  { rem: 16, incPct: '150', exact: true, phrase: '150%' }
+];
+const INVSQ_REVERSE_CONTEXTS = [
+  function(rem){ return 'The strength of the Earth\'s gravitational field is inversely proportional to the square of the distance from the centre of the Earth. A satellite is moved so that the gravitational field strength falls to ' + rem + '% of its original value. By what percentage must its distance from the centre of the Earth increase?'; },
+  function(rem){ return 'The brightness of a star is inversely proportional to the square of the distance from the star. A planet is moved to a new orbit where the brightness is ' + rem + '% of its original value. By what percentage must its distance from the star increase?'; },
+  function(rem){ return 'The intensity of sound is inversely proportional to the square of the distance from the source. A listener moves to a new position where the intensity is ' + rem + '% of its original value. By what percentage must the distance from the source increase?'; }
+];
+
+const tInverseSquareReverse = {
+  id: 'inverse-square-reverse', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const cfg = pick(INVSQ_REVERSE_CONFIGS);
+    const rem = cfg.rem, root = Math.sqrt(rem);
+    const text = pick(INVSQ_REVERSE_CONTEXTS)(rem);
+    const factorTex = fracTex(10, root);
+    const incFracTex = fracTex(10 - root, root);
+    const sol = [
+      T('Step 1: Let the original distance be $r$ and let the original value of the quantity be $g$. Since the quantity is inversely proportional to the square of the distance, $g = \\frac{k}{r^{2}}$ for a constant $k > 0$.'),
+      T('Step 2: The new value is ' + rem + '% of $g$, so $\\frac{k}{R^{2}} = \\frac{' + rem + '}{100} \\times \\frac{k}{r^{2}}$, where $R$ is the new distance.'),
+      T('Step 3: Cancel $k$ and rearrange: $\\frac{R^{2}}{r^{2}} = \\frac{100}{' + rem + '}$. Taking positive square roots, $\\frac{R}{r} = \\frac{10}{\\sqrt{' + rem + '}} = ' + factorTex + '$.'),
+      T('Step 4: The distance must be multiplied by $' + factorTex + '$, so the fractional increase is $' + factorTex + ' ' + MINUS + ' 1 = ' + incFracTex + '$.'),
+      T('Step 5: To convert the fractional increase to a percentage, multiply it by 100: the distance must increase by ' + cfg.incPct + '%' + (cfg.exact ? '.' : ' (to 3 significant figures).'))
+    ];
+    const q = Q('isr|' + rem,
+      [ T(text) ],
+      [ { text: cfg.incPct + '% increase' + (cfg.exact ? '' : ' (to 3 s.f.)') } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Percentage change in direct proportion to a power
+   ------------------------------------------------------------ */
+const PCT_CHANGE_CONTEXTS = [
+  { relation: 'The braking distance $d$ of a car is directly proportional to the square of its speed $v$.',
+    quantity: 'speed', subject: 'braking distance', symbol: 'd', varSym: 'v', exp: 2, pcts: [10, 20, 25, 50] },
+  { relation: 'The power $P$ generated by a wind turbine is directly proportional to the cube of the wind speed $v$.',
+    quantity: 'wind speed', subject: 'power output', symbol: 'P', varSym: 'v', exp: 3, pcts: [10, 20, 50] },
+  { relation: 'The volume $V$ of a cube is directly proportional to the cube of its side length $L$.',
+    quantity: 'side length', subject: 'volume', symbol: 'V', varSym: 'L', exp: 3, pcts: [10, 20, 50] },
+  { relation: 'The kinetic energy $E$ of a moving object is directly proportional to the square of its speed $v$.',
+    quantity: 'speed', subject: 'kinetic energy', symbol: 'E', varSym: 'v', exp: 2, pcts: [10, 20, 25, 50] }
+];
+
+const tProportionPercentageChange = {
+  id: 'proportion-percentage-change', strand: 'G5', level: 3, difficulty: 2, isNew: true,
+  gen(){
+    const ctx = pick(PCT_CHANGE_CONTEXTS);
+    const p = pick(ctx.pcts);
+    const inc = rng() < 0.5;
+    const f = 1 + (inc ? 1 : -1) * p / 100;
+    const mult = Math.pow(f, ctx.exp);
+    const changeRaw = Math.abs(mult - 1) * 100;
+    const changePct = pctNum(changeRaw, 2);
+    const dirWord = inc ? 'increased' : 'decreased';
+    const changeWord = inc ? 'increase' : 'decrease';
+    const kind = ctx.exp === 2 ? 'square' : 'cube';
+    const graphSpec = propSketchSpec(kind, 1, {
+      xLabel: ctx.varSym, yLabel: ctx.symbol, positiveOnly: true,
+      xmax: ctx.exp === 2 ? 4 : 3
+    });
+    const sketchShort = ctx.exp === 2
+      ? 'half-parabola from the origin, lying in the first quadrant for $' + ctx.varSym + ' \\ge 0$'
+      : 'curve from the origin lying in the first quadrant for $' + ctx.varSym + ' \\ge 0$, getting steeper as $' + ctx.varSym + '$ increases';
+    const sol = [
+      T('Step 1: Write the relationship as an equation: $' + ctx.symbol + ' = k' + ctx.varSym + '^{' + ctx.exp + '}$, where $k > 0$ is a constant.'),
+      T('Step 2: The ' + ctx.quantity + ' is multiplied by $1 ' + (inc ? '+' : MINUS) + ' \\frac{' + p + '}{100} = ' + fmtNum(f) + '$. So the new value of the ' + ctx.quantity + ' is $' + fmtNum(f) + ctx.varSym + '$.'),
+      T('Step 3: Substitute into the equation: the new ' + ctx.subject + ' is $k(' + fmtNum(f) + ctx.varSym + ')^{' + ctx.exp + '} = ' + fmtNum(f) + '^{' + ctx.exp + '} \\times k' + ctx.varSym + '^{' + ctx.exp + '} = ' + fmtNum(mult) + '$ times the original ' + ctx.subject + '.'),
+      T('Step 4: The multiplier is $' + fmtNum(mult) + '$. Comparing with $1$, the ' + ctx.subject + ' is ' + changeWord + 'd by $' + (inc ? '(' + fmtNum(mult) + ' ' + MINUS + ' 1)' : '(1 ' + MINUS + ' ' + fmtNum(mult) + ')') + ' \\times 100 = ' + changePct + '$%.'),
+      T('Step 5 (sketch): Since the original $' + ctx.symbol + '$ is proportional to a positive power of $' + ctx.varSym + '$, the graph is a smooth curve through the origin. For a physical quantity we take $' + ctx.varSym + ' \\ge 0$: ' + sketchShort + '.'),
+      { type: 'graph', spec: graphSpec }
+    ];
+    return Q('ppc|' + ctx.symbol + '|' + ctx.exp + '|' + p + '|' + (inc ? 'u' : 'd'),
+      [ T(ctx.relation),
+        T('The ' + ctx.quantity + ' is ' + dirWord + ' by ' + p + '%.'),
+        T('(a) Find the percentage ' + changeWord + ' in the ' + ctx.subject + '.'),
+        T('(b) Sketch the graph of $' + ctx.symbol + '$ against $' + ctx.varSym + '$.') ],
+      [ { text: '(a) ' + changePct + '% ' + changeWord },
+        { text: '(b) ' + sketchShort } ],
+      sol);
+  }
+};
+
+/* ------------------------------------------------------------
+   Combined variation: y proportional to x^2 / z
+   ------------------------------------------------------------ */
+const tProportionCombinedVariation = {
+  id: 'proportion-combined-variation', strand: 'G5', level: 4, difficulty: 3, isNew: true,
+  gen(){
+    let k, x1, z1, x2, z2, y1, y2, guard = 0;
+    while (guard++ < 600){
+      k = pick([2, 3, 4, 6, 8, 9, 12, 18, 24]);
+      x1 = ri(1, 4); z1 = ri(1, 5);
+      x2 = ri(1, 5); z2 = ri(1, 6);
+      if (x1 === x2 && z1 === z2) continue;
+      const n1 = k * x1 * x1, n2 = k * x2 * x2;
+      if (n1 % z1 !== 0 || n2 % z2 !== 0) continue;
+      y1 = n1 / z1; y2 = n2 / z2;
+      if (y1 < 1 || y1 > 100 || y2 < 1 || y2 > 150 || y1 === y2) continue;
+      break;
+    }
+    if (!y1 || !y2){
+      k = 6; x1 = 2; z1 = 3; x2 = 3; z2 = 2; y1 = 8; y2 = 27;
+    }
+    const formula = 'y = \\frac{' + k + 'x^{2}}{z}';
+    const sol = [
+      T('Step 1: Since $y$ is directly proportional to $x^{2}$ and inversely proportional to $z$, write the combined variation as $y = \\frac{kx^{2}}{z}$, where $k$ is a constant.'),
+      T('Step 2: Substitute $x = ' + x1 + '$, $z = ' + z1 + '$ and $y = ' + y1 + '$: $' + y1 + ' = \\frac{k \\times ' + x1 + '^{2}}{' + z1 + '} = \\frac{' + (x1 * x1) + 'k}{' + z1 + '}$.'),
+      T('So $' + (x1 * x1) + 'k = ' + y1 + ' \\times ' + z1 + ' = ' + (y1 * z1) + '$, giving $k = \\frac{' + (y1 * z1) + '}{' + (x1 * x1) + '} = ' + k + '$. Hence $' + formula + '$.'),
+      T('Step 3: Substitute $x = ' + x2 + '$ and $z = ' + z2 + '$: $y = \\frac{' + k + ' \\times ' + x2 + '^{2}}{' + z2 + '} = \\frac{' + (k * x2 * x2) + '}{' + z2 + '} = ' + y2 + '$.'),
+      T('Step 4: If $x$ is doubled and $z$ is unchanged, replace $x$ by $2x$: the new value is $\\frac{k(2x)^{2}}{z} = \\frac{4kx^{2}}{z} = 4y$. So $y$ is multiplied by $4$ (it becomes $4y$).')
+    ];
+    const q = Q('pcv|' + [k, x1, z1, x2, z2].join(','),
+      [ T('$y$ is directly proportional to $x^{2}$ and inversely proportional to $z$. When $x = ' + x1 + '$ and $z = ' + z1 + '$, $y = ' + y1 + '$.'),
+        T('(a) Find a formula for $y$ in terms of $x$ and $z$.'),
+        T('(b) Find the value of $y$ when $x = ' + x2 + '$ and $z = ' + z2 + '$.'),
+        T('(c) Describe how $y$ changes when $x$ is doubled and $z$ is unchanged.') ],
+      [ { text: '(a) $' + formula + '$' },
+        { text: '(b) $y = ' + y2 + '$' },
+        { text: '(c) $y$ is multiplied by $4$ (it becomes $4y$)' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Combined variation: percentage change in x and z
+   ------------------------------------------------------------ */
+const COMBINED_PCT_CONFIGS = [
+  { px: 20, qz: -10, xPhrase: 'increases by 20%', zPhrase: 'decreases by 10%' },
+  { px: 20, qz: 20, xPhrase: 'increases by 20%', zPhrase: 'increases by 20%' },
+  { px: -10, qz: -20, xPhrase: 'decreases by 10%', zPhrase: 'decreases by 20%' },
+  { px: 50, qz: 20, xPhrase: 'increases by 50%', zPhrase: 'increases by 20%' },
+  { px: 25, qz: 25, xPhrase: 'increases by 25%', zPhrase: 'increases by 25%' },
+  { px: 20, qz: 44, xPhrase: 'increases by 20%', zPhrase: 'increases by 44%' },
+  { px: 20, qz: -20, xPhrase: 'increases by 20%', zPhrase: 'decreases by 20%' },
+  { px: -20, qz: -20, xPhrase: 'decreases by 20%', zPhrase: 'decreases by 20%' }
+];
+
+const tProportionPercentageCombined = {
+  id: 'proportion-percentage-combined', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const cfg = pick(COMBINED_PCT_CONFIGS);
+    const fx = 1 + cfg.px / 100, fz = 1 + cfg.qz / 100;
+    const mult = fx * fx / fz;
+    const pct = pctRound((mult - 1) * 100, 2);
+    const pctStr = fmtNum(pct);
+    const changeWord = pct > 0 ? 'increase' : (pct < 0 ? 'decrease' : 'no change');
+    const ansPct = fmtNum(Math.abs(pct));
+    const sol = [
+      T('Step 1: Write the combined variation as $y = \\frac{kx^{2}}{z}$, where $k$ is a constant.'),
+      T('Step 2: The new value of $x$ is $' + fmtNum(fx) + 'x$ and the new value of $z$ is $' + fmtNum(fz) + 'z$.'),
+      T('Step 3: Substitute into the formula: the new value of $y$ is $\\frac{k(' + fmtNum(fx) + 'x)^{2}}{' + fmtNum(fz) + 'z} = \\frac{' + fmtNum(fx * fx) + '}{' + fmtNum(fz) + '} \\times \\frac{kx^{2}}{z} = ' + fmtNum(mult) + 'y$.'),
+      T('Step 4: The multiplier is $' + fmtNum(mult) + '$, so the percentage change is $(' + fmtNum(mult) + ' ' + MINUS + ' 1) \\times 100 = ' + pctStr + '$%.' + (pct < 0 ? ' A negative result means a decrease.' : (pct === 0 ? ' The multiplier $1$ means no change.' : ''))),
+      T('Step 5: Therefore $y$ shows ' + (pct === 0 ? 'no change: the percentage change is $0$%.' : (pct > 0 ? 'a percentage increase of $' + ansPct + '$%.' : 'a percentage decrease of $' + ansPct + '$%.')))
+    ];
+    const q = Q('ppcc|' + [cfg.px, cfg.qz].join(','),
+      [ T('$y$ is directly proportional to $x^{2}$ and inversely proportional to $z$.'),
+        T('$x$ ' + cfg.xPhrase + ' and $z$ ' + cfg.zPhrase + '.'),
+        T('(a) Find the multiplier that takes the original value of $y$ to its new value.'),
+        T('(b) Hence find the percentage change in $y$.') ],
+      [ { text: '(a) multiplied by $' + fmtNum(mult) + '$' },
+        { text: '(b) ' + (pct === 0 ? '0% (no change)' : ansPct + '% ' + changeWord) } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ------------------------------------------------------------
+   Kepler's third law: T^2 proportional to r^3
+   ------------------------------------------------------------ */
+const KEPLER_RATIOS = [
+  { ratio: 4, distTex: '4r', tTex: '8T', pow3: 64 },
+  { ratio: 9, distTex: '9r', tTex: '27T', pow3: 729 },
+  { ratio: 16, distTex: '16r', tTex: '64T', pow3: 4096 },
+  { ratio: 1 / 4, distTex: '\\frac{r}{4}', tTex: '\\frac{T}{8}', pow3: '\\frac{1}{64}' },
+  { ratio: 1 / 9, distTex: '\\frac{r}{9}', tTex: '\\frac{T}{27}', pow3: '\\frac{1}{729}' }
+];
+
+const tProportionKeplerOrbit = {
+  id: 'proportion-kepler-orbit', strand: 'G5', level: 4, difficulty: 4, isNew: true,
+  gen(){
+    const r = pick(KEPLER_RATIOS);
+    const graphSpec = {
+      w: 250, h: 168, xmin: 0, xmax: 4, ymin: 0, ymax: 4,
+      grid: false, tickLabels: false, xAxisLabel: 'r³', yAxisLabel: 'T²',
+      lines: [{ m: 0.8, b: 0, from: 0, to: 4, color: CURVE_BLUE, w: 1.9 }],
+      labels: [{ x: 2.1, y: 2.45, text: 'gradient = k', size: 8 }]
+    };
+    let ratioTex;
+    if (r.ratio === 4) ratioTex = '4^{3}';
+    else if (r.ratio === 9) ratioTex = '9^{3}';
+    else if (r.ratio === 16) ratioTex = '16^{3}';
+    else ratioTex = '\\left(\\frac{1}{' + (r.ratio === 1 / 4 ? 4 : 9) + '}\\right)^{3}';
+    const sol = [
+      T('Step 1: We are given $T^{2} = kr^{3}$ for a constant $k > 0$.'),
+      T('Step 2: For the second planet, the mean distance is $r\' = ' + r.distTex + '$, so $\\frac{r\'}{r} = ' + (r.ratio === 4 ? '4' : (r.ratio === 9 ? '9' : (r.ratio === 16 ? '16' : '\\frac{1}{' + (r.ratio === 1 / 4 ? 4 : 9) + '}'))) + '$.'),
+      T('Step 3: Using $T^{2} = kr^{3}$ for both planets and dividing the two equations gives $\\left(\\frac{T\'}{T}\\right)^{2} = \\left(\\frac{r\'}{r}\\right)^{3} = ' + ratioTex + ' = ' + r.pow3 + '$.'),
+      T('Step 4: Taking positive square roots (periods are positive): $\\frac{T\'}{T} = ' + (r.ratio === 4 ? '8' : (r.ratio === 9 ? '27' : (r.ratio === 16 ? '64' : '\\frac{1}{' + (r.ratio === 1 / 4 ? 8 : 27) + '}'))) + '$, so the second planet has orbital period $' + r.tTex + '$.'),
+      T('Step 5 (sketch): The equation $T^{2} = kr^{3}$ has the form $Y = kX$ with $Y = T^{2}$ and $X = r^{3}$. Its graph is a straight line through the origin with positive gradient $k$. The gradient is the constant of proportionality in Kepler\'s third law.'),
+      { type: 'graph', spec: graphSpec }
+    ];
+    const q = Q('pko|' + String(r.ratio),
+      [ T('Kepler\'s third law states that the square of a planet\'s orbital period $T$ is directly proportional to the cube of its mean distance $r$ from the Sun, so $T^{2} = kr^{3}$ for a constant $k > 0$.'),
+        T('A planet has orbital period $T$ and mean distance $r$. Another planet has mean distance $' + r.distTex + '$.'),
+        T('(a) Find the orbital period of the second planet in terms of $T$.'),
+        T('(b) Sketch the graph of $T^{2}$ against $r^{3}$.') ],
+      [ { text: '(a) $' + r.tTex + '$' },
+        { text: '(b) straight line through the origin with gradient $k$' } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+/* ============================================================
+   INEQUALITIES AND SHADED REGIONS
+   ============================================================ */
+const SHADE_BLUE = [166, 216, 244];
+const SHADE_RED = [246, 166, 142];
+const SHADE_PURPLE = [144, 137, 203];
+const SHADE_GREEN = [176, 224, 188];
+
+function asFn(v){ return (typeof v === 'function') ? v : function(){ return v; }; }
+function relStrict(rel){ return rel === '>' || rel === '<'; }
+function relTrue(lhs, rhs, rel){
+  if (rel === '>') return lhs > rhs + 1e-12;
+  if (rel === '<') return lhs < rhs - 1e-12;
+  if (rel === '\\ge') return lhs >= rhs - 1e-12;
+  return lhs <= rhs + 1e-12;
+}
+function relFlip(rel){
+  if (rel === '>') return '<';
+  if (rel === '<') return '>';
+  if (rel === '\\ge') return '\\le';
+  return '\\ge';
+}
+function relWord(rel){
+  if (rel === '>') return 'greater than';
+  if (rel === '<') return 'less than';
+  if (rel === '\\ge') return 'greater than or equal to';
+  return 'less than or equal to';
+}
+function betweenPolys(lowFn, highFn, xmin, xmax, ymin, ymax, samples){
+  const loFn = asFn(lowFn), hiFn = asFn(highFn);
+  const N = samples || 240;
+  const runs = []; let cur = null;
+  for (let i = 0; i <= N; i++){
+    const x = xmin + (xmax - xmin) * i / N;
+    let lo, hi;
+    try { lo = loFn(x); hi = hiFn(x); } catch(e){ lo = NaN; hi = NaN; }
+    if (!isFinite(lo)) lo = ymin;
+    if (!isFinite(hi)) hi = ymax;
+    lo = Math.max(ymin, Math.min(ymax, lo));
+    hi = Math.max(ymin, Math.min(ymax, hi));
+    if (hi - lo > 1e-7){
+      if (!cur){ cur = { lo: [], hi: [] }; runs.push(cur); }
+      cur.lo.push([x, lo]); cur.hi.push([x, hi]);
+    } else {
+      cur = null;
+    }
+  }
+  const polys = [];
+  for (const r of runs){
+    if (r.lo.length < 2) continue;
+    polys.push(r.hi.concat(r.lo.slice().reverse()));
+  }
+  return polys;
+}
+function addFillPolys(spec, polys, color){
+  spec.fills = spec.fills || [];
+  for (const p of polys) spec.fills.push({ pts:p, color:color });
+  return spec;
+}
+function addBetweenFill(spec, lowFn, highFn, color, xlo, xhi, samples){
+  const xa = (xlo != null) ? xlo : spec.xmin;
+  const xb = (xhi != null) ? xhi : spec.xmax;
+  return addFillPolys(spec, betweenPolys(lowFn, highFn, xa, xb, spec.ymin, spec.ymax, samples), color);
+}
+function rectPolyData(x1, x2, y1, y2){
+  return [[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
+}
+function addRectFill(spec, x1, x2, y1, y2, color){
+  spec.fills = spec.fills || [];
+  spec.fills.push({ pts:rectPolyData(x1,x2,y1,y2), color:color });
+  return spec;
+}
+function axByTex(a, b){
+  let s = (a === 1) ? 'x' : (a === -1 ? MINUS + 'x' : fmtNum(a) + 'x');
+  if (b > 0) s += ' + ' + (b === 1 ? '' : fmtNum(b)) + 'y';
+  else if (b < 0) s += ' ' + MINUS + ' ' + (Math.abs(b) === 1 ? '' : fmtNum(Math.abs(b))) + 'y';
+  return s;
+}
+function ratS(n, d){
+  if (d < 0){ n = -n; d = -d; }
+  const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+  return { n: n / g, d: d / g };
+}
+function ratTex(r){
+  if (r.d === 1) return fmtNum(r.n);
+  return (r.n < 0 ? MINUS : '') + '\\frac{' + Math.abs(r.n) + '}{' + r.d + '}';
+}
+function ratVal(r){ return r.n / r.d; }
+function ratAdd(a, b){ return ratS(a.n * b.d + b.n * a.d, a.d * b.d); }
+function ratTimes(a, k){ return ratS(a.n * k, a.d); }
+
+function linearIneqPart(){
+  let guard = 0;
+  while (guard++ < 100){
+    const kind = pick(['slope', 'slope', 'sum']);
+    let m, c, rel, tex, boundary, yForm, step1;
+    if (kind === 'sum'){
+      const k = ri(1, 2);
+      const d = ri(1, 6);
+      rel = pick(['>', '<', '\\ge', '\\le']);
+      const kx = (k === 1) ? 'x' : k + 'x';
+      tex = 'y + ' + kx + ' ' + rel + ' ' + fmtNum(d);
+      boundary = 'y = ' + linTex(-k, d);
+      m = -k; c = d;
+      yForm = 'y ' + rel + ' ' + linTex(m, c);
+      step1 = 'Subtract the $x$-term from both sides: $' + tex + '$ becomes $' + yForm + '$. The boundary line is $' + boundary + '$.';
+    } else {
+      m = pick([-2, -1, 1, 2]);
+      c = ri(-4, 5);
+      rel = pick(['>', '<', '\\ge', '\\le']);
+      tex = 'y ' + rel + ' ' + linTex(m, c);
+      boundary = 'y = ' + linTex(m, c);
+      yForm = tex;
+      step1 = 'Replace the inequality sign by $=$ to get the boundary line $' + boundary + '$.';
+    }
+    const key = tex;
+    if (usedLinKeys.has(key)) continue;
+    const above = (rel === '>' || rel === '\\ge');
+    const strict = relStrict(rel);
+    const testPts = [[0,0],[1,0],[0,1],[1,1],[-1,0],[0,-1]];
+    let tp = testPts[0];
+    for (const p of testPts){
+      if (Math.abs(p[1] - (m * p[0] + c)) > 1e-9){ tp = p; break; }
+    }
+    const rhs = m * tp[0] + c;
+    const truth = relTrue(tp[1], rhs, rel);
+    const spec = {
+      w:230, h:145, xmin:-3, xmax:4, ymin:-5, ymax:7, grid:false,
+      xTick:1, yTick:2,
+      lines:[{ m:m, b:c, color:strict ? LINE_RED : CURVE_BLUE, dash:strict, w:1.8 }]
+    };
+    addBetweenFill(spec, above ? (x => m * x + c) : -5, above ? 7 : (x => m * x + c), SHADE_BLUE);
+    const sol = [
+      T(step1),
+      T('The boundary is drawn ' + (strict ? 'dashed' : 'solid') + ' because the inequality is ' + (strict ? 'strict' : 'non-strict') + ' (' + relWord(rel) + ').'),
+      T('Test $(' + fmtNum(tp[0]) + ', ' + fmtNum(tp[1]) + ')$: after making $y$ the subject, the left side is $y = ' + fmtNum(tp[1]) + '$ and the right side is $' + fmtNum(rhs) + '$, so the inequality is ' + (truth ? 'true' : 'false') + '.'),
+      T('Shade the side of the line that ' + (truth ? 'contains' : 'does not contain') + ' this test point: the region ' + (above ? 'above' : 'below') + ' the line' + (strict ? ', not including the boundary.' : ', including the boundary.')),
+      T('Graph:'),
+      { type:'graph', spec:spec }
+    ];
+    return {
+      key:key, tex:tex, boundary:boundary, strict:strict, above:above,
+      ans:(strict ? 'dashed' : 'solid') + ' $' + boundary + '$, shade ' + (above ? 'above' : 'below'),
+      sol:sol
+    };
+  }
+  return null;
+}
+const usedLinKeys = new Set();
+
+const tIneqIllustrateLinear = {
+  id:'inequality-illustrate-linear', strand:'G5', level:2, difficulty:2, isNew:true,
+  gen(){
+    usedLinKeys.clear();
+    const parts = [];
+    let guard = 0;
+    while (parts.length < 3 && guard++ < 100){
+      const p = linearIneqPart();
+      if (!p) continue;
+      parts.push(p);
+    }
+    const labels = ['(a)(i)', '(a)(ii)', '(b)'];
+    const blocks = [ T('Illustrate the following inequalities on a graph.') ];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.tex + '$'));
+      answers.push({ text:lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        if (b.type === 'graph') solution.push(b);
+        else solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('iil|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+function makeQuadIneqPart(){
+  let guard = 0, res = null;
+  while (guard++ < 100 && !res){
+    const a = pick([1, 1, 1, -1]);
+    let p = ri(-3, 3), q = ri(-3, 3);
+    if (rng() >= 0.18 && p === q) q = p + pick([1, 2, 3]);
+    if (p > q){ const t = p; p = q; q = t; }
+    if (Math.abs(q - p) > 5) continue;
+    const b = -a * (p + q);
+    const c = a * p * q;
+    if (Math.abs(b) > 8 || Math.abs(c) > 12) continue;
+    const rel = pick(['>', '<', '\\ge', '\\le']);
+    const above = (rel === '>' || rel === '\\ge');
+    const strict = relStrict(rel);
+    const eq = 'y = ' + quadTex(a, b, c);
+    const xv = (p + q) / 2;
+    const yv = a * xv * xv + b * xv + c;
+    let xmin = Math.min(0, p, q) - 1;
+    let xmax = Math.max(0, p, q) + 1;
+    if (xmax - xmin < 4){ const mid = (xmin + xmax) / 2; xmin = mid - 2; xmax = mid + 2; }
+    const qfn = x => a * x * x + b * x + c;
+    const ys = [0, qfn(xmin), qfn(xmax), yv, c];
+    const ymin = Math.min.apply(null, ys) - 1.5;
+    const ymax = Math.max.apply(null, ys) + 1.5;
+    const spec = {
+      w:230, h:150, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+      xTick:1, yTick:(ymax - ymin > 8 ? 2 : 1),
+      curves:[{ fn:qfn, color:strict ? LINE_RED : CURVE_BLUE, dash:strict, w:1.7 }]
+    };
+    addBetweenFill(spec, above ? qfn : ymin, above ? ymax : qfn, SHADE_BLUE, xmin, xmax);
+    const sol = [
+      T('The boundary is the parabola $' + eq + '$, which opens ' + (a > 0 ? 'upwards' : 'downwards') + '.'),
+      T('Its $x$-intercepts are at $x = ' + fmtNum(p) + '$ and $x = ' + fmtNum(q) + '$' + (p === q ? ' (a repeated root, so the curve just touches the $x$-axis)' : '') + '. The vertex is $(' + fmtNum(xv) + ', ' + fmtNum(yv) + ')$' + (Math.abs(c) > 1e-9 ? ' and the $y$-intercept is $(0, ' + fmtNum(c) + ')$' : '') + '.'),
+      T('The boundary is ' + (strict ? 'dashed' : 'solid') + ' because the inequality is ' + (strict ? 'strict' : 'non-strict') + ' (' + relWord(rel) + ').'),
+      T('The inequality says $y$ is ' + (above ? 'greater than' : 'less than') + ' the value on the parabola, so shade the region ' + (above ? 'above' : 'below') + ' the curve' + (strict ? ', not including the curve.' : '.')),
+      T('Graph:'),
+      { type:'graph', spec:spec }
+    ];
+    res = {
+      key:[a,p,q,rel].join(','), eq:eq, a:a, strict:strict, above:above,
+      ineqTex:'y ' + rel + ' ' + quadTex(a, b, c),
+      ans:(strict ? 'dashed' : 'solid') + ' ' + (a > 0 ? 'upward' : 'downward') + ' parabola, shade ' + (above ? 'above' : 'below') + ' it',
+      sol:sol
+    };
+  }
+  return res;
+}
+
+const tIneqIllustrateQuadratic = {
+  id:'inequality-illustrate-quadratic', strand:'G5', level:3, difficulty:3, isNew:true,
+  gen(){
+    const parts = [];
+    const used = new Set();
+    let guard = 0;
+    while (parts.length < 2 && guard++ < 80){
+      const p = makeQuadIneqPart();
+      if (!p || used.has(p.key)) continue;
+      used.add(p.key); parts.push(p);
+    }
+    const labels = ['(a)(i)', '(a)(ii)'];
+    const blocks = [ T('Illustrate the following inequalities on a graph.') ];
+    const answers = [], solution = [];
+    parts.forEach(function(p, i){
+      const lab = labels[i];
+      blocks.push(T(lab + '  $' + p.ineqTex + '$'));
+      answers.push({ text:lab + ' ' + p.ans });
+      p.sol.forEach(function(b, j){
+        if (b.type === 'graph') solution.push(b);
+        else solution.push(T((j === 0 ? lab + ' ' : '') + b.text));
+      });
+    });
+    return Q('iiq|' + parts.map(function(p){ return p.key; }).join('~'),
+      blocks, answers, solution);
+  }
+};
+
+const tIneqRegionLinear = {
+  id:'inequality-region-linear', strand:'G5', level:3, difficulty:2, isNew:true,
+  gen(){
+    const configs = [
+      { a:1, b:1, c:4 }, { a:1, b:2, c:6 }, { a:2, b:1, c:8 },
+      { a:1, b:3, c:6 }, { a:2, b:3, c:12 }, { a:3, b:1, c:6 },
+      { a:1, b:2, c:8 }, { a:2, b:1, c:4 }, { a:3, b:2, c:12 },
+      { a:2, b:5, c:10 }
+    ];
+    const cf = pick(configs);
+    const rel = pick(['<', '\\le']);
+    const strict = rel === '<';
+    const a = cf.a, b = cf.b, c = cf.c;
+    const xint = c / a, yint = c / b;
+    const lineLhs = axByTex(a, b);
+    const regionTex = 'Illustrate the region $x > 0$, $y > 0$, $' + lineLhs + ' ' + rel + ' ' + fmtNum(c) + '$ on a graph.';
+    const xmax = xint + 1.6, ymax = yint + 1.6;
+    const spec = {
+      w:250, h:185, xmin:-0.5, xmax:xmax, ymin:-0.5, ymax:ymax, grid:false,
+      lines:[{ m:-a / b, b:c / b, color:strict ? LINE_RED : CURVE_BLUE, dash:strict, w:1.7 }]
+    };
+    addBetweenFill(spec, 0, function(x){ return (c - a * x) / b; }, SHADE_BLUE, 0, xint);
+    const sol = [
+      T('Step 1: The boundaries are $x = 0$ (the $y$-axis), $y = 0$ (the $x$-axis) and the line $' + lineLhs + ' = ' + fmtNum(c) + '$.'),
+      T('Step 2: Because $x > 0$ and $y > 0$ are strict, the region lies in the first quadrant and the axes are shown dashed in principle. The slanted boundary is ' + (strict ? 'dashed because the inequality is strict' : 'solid because the inequality is non-strict') + '.'),
+      T('Step 3: Find the intercepts of $' + lineLhs + ' = ' + fmtNum(c) + '$: when $y = 0$, $x = ' + fmtNum(xint) + '$; when $x = 0$, $y = ' + fmtNum(yint) + '$.'),
+      T('Step 4: Test $(0, 0)$ in $' + lineLhs + ' ' + rel + ' ' + fmtNum(c) + '$: $0 ' + rel + ' ' + fmtNum(c) + '$ is true, so the side containing the origin satisfies this inequality.'),
+      T('Step 5: Combining $x > 0$, $y > 0$ and the side containing the origin gives the triangle with vertices $(0, 0)$, $(' + fmtNum(xint) + ', 0)$ and $(0, ' + fmtNum(yint) + ')$. Shade its interior, which is the overlap of all three regions.'),
+      T('Graph of the region:'),
+      { type:'graph', spec:spec }
+    ];
+    return Q('irl|' + [a,b,c,rel].join(','),
+      [ T(regionTex) ],
+      [ { text:'Triangle with vertices $(0, 0)$, $(' + fmtNum(xint) + ', 0)$, $(0, ' + fmtNum(yint) + ')$; shade inside it.' } ],
+      sol);
+  }
+};
+
+function makeRegionCurveLinePart(){
+  const mode = pick(['bowl', 'bowl', 'cap', 'line']);
+  let guard = 0;
+  while (guard++ < 100){
+    if (mode === 'bowl'){
+      const c = pick([0, 0, -1, 1]);
+      const h = pick([2, 3]);
+      const k = c + h * h;
+      const relP = pick(['\\ge', '>']);
+      const relL = pick(['<', '\\le']);
+      const strictP = relStrict(relP), strictL = relStrict(relL);
+      const pTex = quadTex(1, 0, c);
+      const regionTex = '$y ' + relP + ' ' + pTex + '$, $y ' + relL + ' ' + fmtNum(k) + '$';
+      const spec = {
+        w:240, h:175, xmin:-h - 1.2, xmax:h + 1.2, ymin:Math.min(c, 0) - 1.5, ymax:k + 1.2, grid:false,
+        curves:[{ fn:function(x){ return x * x + c; }, color:LINE_RED, dash:strictP, w:1.7 }],
+        lines:[{ m:0, b:k, color:CURVE_BLUE, dash:strictL, w:1.7 }]
+      };
+      addBetweenFill(spec, function(x){ return x * x + c; }, k, SHADE_BLUE, -h, h);
+      const sol = [
+        T('Step 1: The boundaries are the upward parabola $y = ' + pTex + '$ (vertex $(0, ' + fmtNum(c) + ')$) and the horizontal line $y = ' + fmtNum(k) + '$.'),
+        T('Step 2: The curve is ' + (strictP ? 'dashed' : 'solid') + ' and the line is ' + (strictL ? 'dashed' : 'solid') + ', according to whether each inequality is strict or non-strict.'),
+        T('Step 3: Find where the curve meets the line: $' + pTex + ' = ' + fmtNum(k) + '$, so $x^{2} = ' + fmtNum(h * h) + '$ and $x = ' + MINUS + fmtNum(h) + '$ or $x = ' + fmtNum(h) + '$. The intersection points are $(' + MINUS + fmtNum(h) + ', ' + fmtNum(k) + ')$ and $(' + fmtNum(h) + ', ' + fmtNum(k) + ')$.'),
+        T('Step 4: We need $y$ above the parabola and below the line. This is possible only for $' + MINUS + fmtNum(h) + ' \\le x \\le ' + fmtNum(h) + '$; shade the region between the curve and the line.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+      return {
+        key:['bowl',c,h,relP,relL].join(','),
+        regionTex:regionTex,
+        ans:'Shade the region inside the parabola and below $y = ' + fmtNum(k) + '$ between $x = ' + MINUS + fmtNum(h) + '$ and $x = ' + fmtNum(h) + '$.',
+        sol:sol
+      };
+    }
+    if (mode === 'cap'){
+      const c = pick([4, 5]);
+      const hline = c - 4;
+      const relP = pick(['<', '\\le']);
+      const relL = pick(['>', '\\ge']);
+      const strictP = relStrict(relP), strictL = relStrict(relL);
+      const pTex = quadTex(-1, 0, c);
+      const regionTex = '$y ' + relP + ' ' + pTex + '$, $y ' + relL + ' ' + fmtNum(hline) + '$';
+      const spec = {
+        w:240, h:175, xmin:-3.4, xmax:3.4, ymin:Math.min(hline, 0) - 1.5, ymax:c + 1.4, grid:false,
+        curves:[{ fn:function(x){ return c - x * x; }, color:LINE_RED, dash:strictP, w:1.7 }],
+        lines:[{ m:0, b:hline, color:CURVE_BLUE, dash:strictL, w:1.7 }]
+      };
+      addBetweenFill(spec, hline, function(x){ return c - x * x; }, SHADE_BLUE, -2, 2);
+      const sol = [
+        T('Step 1: The boundaries are the downward parabola $y = ' + pTex + '$ (vertex $(0, ' + fmtNum(c) + ')$) and the horizontal line $y = ' + fmtNum(hline) + '$.'),
+        T('Step 2: The curve is ' + (strictP ? 'dashed' : 'solid') + ' and the line is ' + (strictL ? 'dashed' : 'solid') + '.'),
+        T('Step 3: Find the intersections: $' + pTex + ' = ' + fmtNum(hline) + '$, so $x^{2} = 4$ and $x = ' + MINUS + '2$ or $x = 2$. The intersection points are $(' + MINUS + '2, ' + fmtNum(hline) + ')$ and $(2, ' + fmtNum(hline) + ')$.'),
+        T('Step 4: We need $y$ below the parabola and above the line. This is possible only for $' + MINUS + '2 \\le x \\le 2$; shade the region between the line and the curve.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+      return {
+        key:['cap',c,hline,relP,relL].join(','),
+        regionTex:regionTex,
+        ans:'Shade the region between the line $y = ' + fmtNum(hline) + '$ and the parabola, for $' + MINUS + '2 \\le x \\le 2$.',
+        sol:sol
+      };
+    }
+    const p = ri(-2, 2), q = p + ri(2, 4);
+    const m = pick([-1, 1, 2]);
+    const d = ri(-1, 3);
+    const bcoef = m - p - q;
+    const ccoef = d + p * q;
+    if (Math.abs(bcoef) > 8 || Math.abs(ccoef) > 12) continue;
+    const relP = pick(['>', '\\ge']);
+    const relL = pick(['<', '\\le']);
+    const strictP = relStrict(relP), strictL = relStrict(relL);
+    const pTex = quadTex(1, bcoef, ccoef);
+    const lTex = linTex(m, d);
+    const Pfn = x => x * x + bcoef * x + ccoef;
+    const Lfn = x => m * x + d;
+    const regionTex = '$y ' + relP + ' ' + pTex + '$, $y ' + relL + ' ' + lTex + '$';
+    const xmin = p - 1.3, xmax = q + 1.3;
+    const xv = -bcoef / 2;
+    const vals = [Pfn(xmin), Pfn(xmax), Pfn(p), Pfn(q), Lfn(xmin), Lfn(xmax), Lfn(p), Lfn(q)];
+    if (xv > xmin && xv < xmax) vals.push(Pfn(xv));
+    const ymin = Math.min.apply(null, vals) - 1.2;
+    const ymax = Math.max.apply(null, vals) + 1.2;
+    const spec = {
+      w:240, h:180, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+      curves:[{ fn:Pfn, color:LINE_RED, dash:strictP, w:1.7 }],
+      lines:[{ m:m, b:d, color:CURVE_BLUE, dash:strictL, w:1.7 }]
+    };
+    addBetweenFill(spec, Pfn, Lfn, SHADE_BLUE, p, q);
+    const yp = Lfn(p), yq = Lfn(q);
+    const sol = [
+      T('Step 1: The boundaries are the parabola $y = ' + pTex + '$ and the straight line $y = ' + lTex + '$.'),
+      T('Step 2: The parabola and line are ' + (strictP ? 'dashed' : 'solid') + ' and ' + (strictL ? 'dashed' : 'solid') + ' respectively, according to the inequality signs.'),
+      T('Step 3: Subtract the line from the parabola: $' + pTex + ' ' + MINUS + ' (' + lTex + ') = ' + quadFactoredTex(1, p, q) + '$. This is negative between $x = ' + fmtNum(p) + '$ and $x = ' + fmtNum(q) + '$, so the parabola lies below the line there.'),
+      T('Step 4: The curves meet at $(' + fmtNum(p) + ', ' + fmtNum(yp) + ')$ and $(' + fmtNum(q) + ', ' + fmtNum(yq) + ')$. Shade the region above the parabola and below the line between these points.'),
+      T('Graph:'),
+      { type:'graph', spec:spec }
+    ];
+    return {
+      key:['line',p,q,m,d,relP,relL].join(','),
+      regionTex:regionTex,
+      ans:'Shade the region between the curve and the line joining $(' + fmtNum(p) + ', ' + fmtNum(yp) + ')$ and $(' + fmtNum(q) + ', ' + fmtNum(yq) + ')$.',
+      sol:sol
+    };
+  }
+  return null;
+}
+
+const tIneqRegionCurveLine = {
+  id:'inequality-region-curve-line', strand:'G5', level:3, difficulty:3, isNew:true,
+  gen(){
+    let p = null, guard = 0;
+    while (!p && guard++ < 40) p = makeRegionCurveLinePart();
+    if (!p) p = makeRegionCurveLinePart();
+    return Q('ircl|' + p.key,
+      [ T('Illustrate the region ' + p.regionTex + ' on a graph.') ],
+      [ { text:p.ans } ],
+      p.sol);
+  }
+};
+
+const tIneqRegionTwoParabolas = {
+  id:'inequality-region-two-parabolas', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    let res = null, guard = 0;
+    while (!res && guard++ < 200){
+      const p = ri(-2, 1);
+      const q = p + ri(1, 4);
+      if (q > 4) continue;
+      const a = ri(-1, 5);
+      const c = 2 * (p + q) - a;
+      const b = ri(-4, 4);
+      const d = b - 2 * p * q;
+      if (Math.abs(c) > 10 || Math.abs(d) > 15) continue;
+      const urel = pick(['>', '>', '\\ge']);
+      const drel = pick(['<', '<', '\\le']);
+      const strictU = relStrict(urel), strictD = relStrict(drel);
+      const uTex = quadTex(1, -a, b);
+      const dTex = quadTex(-1, c, d);
+      const Ufn = x => x * x - a * x + b;
+      const Dfn = x => -x * x + c * x + d;
+      const yp = Ufn(p), yq = Ufn(q);
+      const xmin = p - 1.5, xmax = q + 1.5;
+      const vals = [Ufn(xmin), Ufn(xmax), Ufn(p), Ufn(q), Dfn(xmin), Dfn(xmax), Dfn(p), Dfn(q)];
+      if (a / 2 > xmin && a / 2 < xmax) vals.push(Ufn(a / 2));
+      if (c / 2 > xmin && c / 2 < xmax) vals.push(Dfn(c / 2));
+      const ymin = Math.min.apply(null, vals) - 1.5;
+      const ymax = Math.max.apply(null, vals) + 1.5;
+      const spec = {
+        w:245, h:190, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+        curves:[
+          { fn:Ufn, color:LINE_RED, dash:strictU, w:1.7 },
+          { fn:Dfn, color:CURVE_BLUE, dash:strictD, w:1.7 }
+        ]
+      };
+      addBetweenFill(spec, Ufn, Dfn, SHADE_BLUE, p, q);
+      const sol = [
+        T('(a) The boundary curves are $y = ' + uTex + '$ and $y = ' + dTex + '$.'),
+        T('(a) Set them equal: $' + uTex + ' = ' + dTex + '$.'),
+        T('(a) Rearranging: $' + appTerm(appTerm('2x^{2}', -(a + c), 'x'), b - d, '') + ' = 0$. Dividing by $2$ and factorising gives $' + quadFactoredTex(1, p, q) + ' = 0$.'),
+        T('(a) Hence $x = ' + fmtNum(p) + '$ or $x = ' + fmtNum(q) + '$. Substituting into $y = ' + uTex + '$ gives the intersection points $(' + fmtNum(p) + ', ' + fmtNum(yp) + ')$ and $(' + fmtNum(q) + ', ' + fmtNum(yq) + ')$.'),
+        T('(b) Compute the difference: $(' + uTex + ') ' + MINUS + ' (' + dTex + ') = 2(x ' + (p >= 0 ? MINUS + ' ' + fmtNum(p) : '+ ' + fmtNum(-p)) + ')(x ' + (q >= 0 ? MINUS + ' ' + fmtNum(q) : '+ ' + fmtNum(-q)) + ')$. For $' + fmtNum(p) + ' < x < ' + fmtNum(q) + '$, one factor is positive and the other is negative, so the difference is negative: the downward parabola lies above the upward parabola.'),
+        T('(b) The boundaries are ' + (strictU ? 'dashed' : 'solid') + ' (first curve) and ' + (strictD ? 'dashed' : 'solid') + ' (second curve), according to the signs $' + urel + '$ and $' + drel + '$. Shade the lens-shaped region between the two parabolas for $' + fmtNum(p) + ' < x < ' + fmtNum(q) + '$.'),
+        T('(b) Graph of the region:'),
+        { type:'graph', spec:spec }
+      ];
+      res = Q('ir2p|' + [p,q,a,b,c,d,urel,drel].join(','),
+        [ T('(a) Find the coordinates of the two points where the boundary parabolas $y = ' + uTex + '$ and $y = ' + dTex + '$ intersect.'),
+          T('(b) Illustrate the region $y ' + urel + ' ' + uTex + '$, $y ' + drel + ' ' + dTex + '$ on a graph.') ],
+        [ { text:'(a) $(' + fmtNum(p) + ', ' + fmtNum(yp) + ')$ and $(' + fmtNum(q) + ', ' + fmtNum(yq) + ')$' },
+          { text:'(b) Shade the lens between the curves for $' + fmtNum(p) + ' < x < ' + fmtNum(q) + '$.' } ],
+        sol);
+      res.challenging = true;
+    }
+    return res;
+  }
+};
+
+const tIneqDescribeLines = {
+  id:'inequality-describe-lines', strand:'G5', level:3, difficulty:3, isNew:true,
+  gen(){
+    const configs = [
+      { a:1, b:1, t:2 }, { a:1, b:1, t:3 }, { a:1, b:2, t:2 },
+      { a:2, b:1, t:2 }, { a:2, b:2, t:1 }, { a:1, b:3, t:1 },
+      { a:3, b:1, t:1 }, { a:3, b:3, t:1 }, { a:1, b:5, t:1 },
+      { a:5, b:1, t:1 }
+    ];
+    const cf = pick(configs);
+    const a = cf.a, b = cf.b, t = cf.t;
+    const k = (a + b) * t;
+    const xstar = t, ystar = a * t;
+    const ymax = k + 0.8;
+    const xmax = Math.max(k / b, xstar * 1.8, 3.5) + 0.8;
+    const span = Math.max(xmax, ymax);
+    const le = span > 6.2 ? 2 : 1;
+    const spec = {
+      w:245, h:205, xmin:0, xmax:xmax, ymin:0, ymax:ymax, grid:false,
+      xTick:1, yTick:1, xLabelEvery:le, yLabelEvery:le, yLabelsLeft:true,
+      originLabel:'0',
+      lines:[
+        { m:a, b:0, color:LINE_RED, dash:true, w:1.7 },
+        { m:-b, b:k, color:CURVE_BLUE, dash:false, w:1.7 }
+      ]
+    };
+    addBetweenFill(spec, 0, function(x){ return a * x; }, SHADE_RED, 0, xmax);
+    addBetweenFill(spec, function(x){ return k - b * x; }, ymax, SHADE_BLUE, 0, xmax);
+    addBetweenFill(spec, function(x){ return k - b * x; }, function(x){ return a * x; }, SHADE_PURPLE, 0, xmax);
+    const redEq = 'y = ' + linTex(a, 0);
+    const blueEq = 'y = ' + linTex(-b, k);
+    const area = k * t / 2;
+    const solSpec = {
+      w:265, h:215, xmin:0, xmax:xmax, ymin:0, ymax:ymax, grid:false,
+      xTick:1, yTick:1, xLabelEvery:le, yLabelEvery:le, yLabelsLeft:true,
+      originLabel:'0',
+      lines:[
+        { m:a, b:0, color:LINE_RED, dash:true, w:1.7 },
+        { m:-b, b:k, color:CURVE_BLUE, dash:false, w:1.7 }
+      ]
+    };
+    addBetweenFill(solSpec, function(x){ return a * x; }, function(x){ return k - b * x; }, SHADE_BLUE, 0, xstar);
+    const sol = [
+      T('(a) Step 1: The red dashed line passes through $(0, 0)$ and has gradient $' + fmtNum(a) + '$, so its equation is $' + redEq + '$.'),
+      T('(a) Step 2: The blue solid line crosses the $y$-axis at $(0, ' + fmtNum(k) + ')$ and the $x$-axis at $(' + fmtNum(k / b) + ', 0)$, so its equation is $' + blueEq + '$.'),
+      T('(a) Step 3: The unshaded region is above the red dashed line and below the blue solid line. It also lies to the right of the $y$-axis.'),
+      T('(a) Step 4: A dashed boundary gives a strict inequality, while a solid boundary includes the boundary. Since the region is above $' + redEq + '$ and below $' + blueEq + '$, the inequalities are $x \\ge 0$, $y > ' + linTex(a, 0) + '$, $y \\le ' + linTex(-b, k) + '$.'),
+      T('(a) Check: the two lines meet where $' + linTex(a, 0) + ' = ' + linTex(-b, k) + '$, giving $x = ' + fmtNum(xstar) + '$ and $y = ' + fmtNum(ystar) + '$, the right-hand vertex of the unshaded triangle.'),
+      T('(b) Step 1: The unshaded region is the triangle with vertices $(0, 0)$, $(0, ' + fmtNum(k) + ')$ and $(' + fmtNum(xstar) + ', ' + fmtNum(ystar) + ')$.'),
+      T('(b) Step 2: Taking the side on the $y$-axis as the base, its length is $' + fmtNum(k) + '$. The perpendicular height is the $x$-coordinate of the opposite vertex, namely $' + fmtNum(xstar) + '$.'),
+      T('(b) Step 3: Area $= \\frac{1}{2} \\times ' + fmtNum(k) + ' \\times ' + fmtNum(xstar) + ' = ' + fmtNum(area) + '$.'),
+      T('Graph with the unshaded region highlighted in blue:'),
+      { type:'graph', spec:solSpec }
+    ];
+    return Q('idl|' + [a,b,t].join(','),
+      [ T('(a) Describe using inequalities the unshaded region in this graph.'),
+        { type:'graph', spec:spec },
+        T('(b) Find the area of the unshaded region.') ],
+      [ { text:'(a) $x \\ge 0$, $y > ' + linTex(a, 0) + '$, $y \\le ' + linTex(-b, k) + '$' },
+        { text:'(b) $' + fmtNum(area) + '$ square units' } ],
+      sol);
+  }
+};
+
+const tIneqDescribeParabola = {
+  id:'inequality-describe-parabola', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const configs = [
+      { a:1, b:-3, c:2, m:0, d:2, p:0, q:3, r1:1, r2:2 },
+      { a:1, b:-1, c:0, m:0, d:2, p:-1, q:2, r1:0, r2:1 },
+      { a:1, b:1, c:0, m:0, d:2, p:-2, q:1, r1:-1, r2:0 },
+      { a:1, b:-4, c:3, m:0, d:3, p:0, q:4, r1:1, r2:3 },
+      { a:1, b:-2, c:0, m:0, d:3, p:-1, q:3, r1:0, r2:2 },
+      { a:1, b:-3, c:2, m:0, d:6, p:-1, q:4, r1:1, r2:2 },
+      { a:-1, b:2, c:3, m:0, d:3, p:0, q:2, r1:-1, r2:3 },
+      { a:-1, b:0, c:4, m:0, d:3, p:-1, q:1, r1:-2, r2:2 },
+      { a:-1, b:-2, c:3, m:0, d:3, p:-2, q:0, r1:-3, r2:1 },
+      { a:1, b:-2, c:0, m:1, d:0, p:0, q:3, r1:0, r2:2, slant:true },
+      { a:1, b:-4, c:4, m:1, d:0, p:1, q:4, r1:2, r2:2, slant:true },
+      { a:1, b:-2, c:1, m:1, d:1, p:0, q:3, r1:1, r2:1, slant:true },
+      { a:1, b:-4, c:3, m:1, d:-1, p:1, q:4, r1:1, r2:3, slant:true }
+    ];
+    const cf = pick(configs);
+    const a = cf.a, b = cf.b, c = cf.c, m = cf.m, d = cf.d, p = cf.p, q = cf.q;
+    const up = a > 0;
+    const slant = !!cf.slant;
+    const Pfn = x => a * x * x + b * x + c;
+    const Lfn = x => m * x + d;
+    const yp = Lfn(p), yq = Lfn(q);
+    const xmin = Math.min(0, p, q, cf.r1, cf.r2) - 0.55;
+    const xmax = Math.max(0, p, q, cf.r1, cf.r2) + 0.55;
+    const xv = -b / (2 * a);
+    const coreVals = [0, Pfn(xv), Lfn(xmin), Lfn(xmax), Lfn(p), Lfn(q)];
+    const ymin = Math.min.apply(null, coreVals) - 1.2;
+    const ymax = Math.max.apply(null, coreVals) + 1.4;
+    const xspan = xmax - xmin, yspan = ymax - ymin;
+    const xLe = xspan > 7 ? 2 : 1, yLe = yspan > 7 ? 2 : 1;
+    const baseSpec = {
+      w:245, h:205, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+      xTick:1, yTick:1, xLabelEvery:xLe, yLabelEvery:yLe, originLabel:'0',
+      curves:[{ fn:Pfn, color:LINE_RED, dash:true, w:1.7 }],
+      lines:[{ m:m, b:d, color:CURVE_BLUE, dash:true, w:1.7 }]
+    };
+    if (up){
+      addBetweenFill(baseSpec, ymin, Pfn, SHADE_RED, xmin, xmax);
+      addBetweenFill(baseSpec, Lfn, ymax, SHADE_BLUE, xmin, xmax);
+      addBetweenFill(baseSpec, Lfn, Pfn, SHADE_PURPLE, xmin, xmax);
+    } else {
+      addBetweenFill(baseSpec, ymin, Lfn, SHADE_RED, xmin, xmax);
+      addBetweenFill(baseSpec, Pfn, ymax, SHADE_BLUE, xmin, xmax);
+      addBetweenFill(baseSpec, Pfn, Lfn, SHADE_PURPLE, xmin, xmax);
+    }
+    const solSpec = {
+      w:245, h:205, xmin:xmin, xmax:xmax, ymin:ymin, ymax:ymax, grid:false,
+      xTick:1, yTick:1, xLabelEvery:xLe, yLabelEvery:yLe, originLabel:'0',
+      curves:[{ fn:Pfn, color:LINE_RED, dash:true, w:1.7 }],
+      lines:[{ m:m, b:d, color:CURVE_BLUE, dash:true, w:1.7 }]
+    };
+    if (up) addBetweenFill(solSpec, Pfn, Lfn, SHADE_BLUE, p, q);
+    else addBetweenFill(solSpec, Lfn, Pfn, SHADE_BLUE, p, q);
+    const pTex = quadTex(a, b, c);
+    const lTex = linTex(m, d);
+    const rootFeat = (cf.r1 === cf.r2)
+      ? 'it touches the $x$-axis at $x = ' + fmtNum(cf.r1) + '$ (repeated root)'
+      : 'it crosses the $x$-axis at $x = ' + fmtNum(cf.r1) + '$ and $x = ' + fmtNum(cf.r2) + '$';
+    const relP = up ? '>' : '<';
+    const relL = up ? '<' : '>';
+    const lineType = (m === 0) ? 'horizontal' : 'slanted';
+    const sol = [
+      T('Step 1: The red dashed curve is a parabola opening ' + (up ? 'upwards' : 'downwards') + '; ' + rootFeat + '. Its equation is $y = ' + pTex + '$ (vertex $(' + fmtNum(xv) + ', ' + fmtNum(Pfn(xv)) + ')$).'),
+      T('Step 2: The blue dashed line is the ' + lineType + ' line $y = ' + lTex + '$.'),
+      T('Step 3: Set the parabola equal to the line: $' + pTex + ' = ' + lTex + '$. Rearranging gives $' + quadFactoredTex(1, p, q) + ' = 0$, so the intersections are at $x = ' + fmtNum(p) + '$ and $x = ' + fmtNum(q) + '$.'),
+      T('Step 3 (continued): The intersection points are $(' + fmtNum(p) + ', ' + fmtNum(yp) + ')$ and $(' + fmtNum(q) + ', ' + fmtNum(yq) + ')$.'),
+      T('Step 4: Between $x = ' + fmtNum(p) + '$ and $x = ' + fmtNum(q) + '$, the parabola lies ' + (up ? 'below' : 'above') + ' the line. The unshaded region is ' + (up ? 'above the parabola and below the line' : 'below the parabola and above the line') + '.'),
+      T('Step 5: Both boundary curves are dashed, so both inequalities are strict: $y ' + relP + ' ' + pTex + '$ and $y ' + relL + ' ' + lTex + '$.'),
+      T('Graph with the unshaded region shaded in blue:'),
+      { type:'graph', spec:solSpec }
+    ];
+    const qq = Q('idp|' + [a,b,c,m,d,p,q].join(','),
+      [ T('This region is bounded by a parabola and a straight line. Describe using inequalities the unshaded region in this graph.'),
+        { type:'graph', spec:baseSpec } ],
+      [ { text:'$y ' + relP + ' ' + pTex + '$ and $y ' + relL + ' ' + lTex + '$' } ],
+      sol);
+    if (slant) qq.challenging = true;
+    return qq;
+  }
+};
+
+const tIneqLargestInteger = {
+  id:'inequality-largest-integer', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const mode = pick(['real', 'real', 'real', 'intY']);
+    if (mode === 'real'){
+      let A, B, C, guard = 0, ans; let rootRat;
+      do {
+        A = pick([24, 30, 36, 40, 48, 60, 80, 120]);
+        B = pick([1, 2, 3, 4]);
+        C = ri(2, 15);
+        if (A <= C + 2 * B){ continue; }
+        rootRat = ratS(A - C, B);
+        ans = Math.ceil(ratVal(rootRat) - 1e-9) - 1;
+      } while (ans < 3 && guard++ < 100);
+      const M = A - C;
+      const upperTex = fmtNum(A) + 'x ' + MINUS + ' ' + (B === 1 ? '' : fmtNum(B)) + 'x^{2}';
+      const factorInner = fmtNum(M) + ' ' + MINUS + ' ' + (B === 1 ? 'x' : fmtNum(B) + 'x');
+      const sol = [
+        T('Step 1: For a fixed $x$, a real value of $y$ can satisfy both inequalities exactly when the lower bound is less than the upper bound: $' + fmtNum(C) + 'x < ' + upperTex + '$.'),
+        T('Step 2: Rearrange: $0 < ' + fmtNum(M) + 'x ' + MINUS + ' ' + (B === 1 ? '' : fmtNum(B)) + 'x^{2}$. Factorise: $0 < x(' + factorInner + ')$.'),
+        T('Step 3: The expression has roots $x = 0$ and $x = ' + ratTex(rootRat) + '$. Its $x^{2}$-coefficient is negative, so it is positive strictly between the roots: $0 < x < ' + ratTex(rootRat) + '$.'),
+        T('Step 4: The largest integer strictly less than $' + ratTex(rootRat) + '$ is $x = ' + ans + '$. Therefore the largest integer value is $' + ans + '$.')
+      ];
+      const qq = Q('ili|real|' + [A,B,C].join(','),
+        [ T('Find the largest integer value of $x$ for which there is a real value of $y$ satisfying $y < ' + upperTex + '$ and $y > ' + fmtNum(C) + 'x$.') ],
+        [ { text:'$x = ' + ans + '$' } ],
+        sol);
+      return qq;
+    }
+    const kk = pick([4, 5, 6, 8, 10]);
+    const D = 2 * kk;
+    const C = ri(2, 15);
+    const A = C + 1;
+    const ans = D - 2;
+    const upperTex = fmtNum(A) + 'x ' + MINUS + ' \\frac{x^{2}}{' + D + '}';
+    const sol = [
+      T('Step 1: For a fixed integer $x$, the two inequalities give $' + fmtNum(C) + 'x < y < ' + upperTex + '$. The lower bound $' + fmtNum(C) + 'x$ is an integer.'),
+      T('Step 2: An integer $y$ exists strictly between these bounds exactly when the gap $' + upperTex + ' ' + MINUS + ' ' + fmtNum(C) + 'x = x ' + MINUS + ' \\frac{x^{2}}{' + D + '}$ is greater than $1$. (If the gap is greater than $1$, $y = ' + fmtNum(C) + 'x + 1$ works; if it is at most $1$, no integer fits strictly between.)'),
+      T('Step 3: First, the gap must be positive: $x ' + MINUS + ' \\frac{x^{2}}{' + D + '} > 0$, so $0 < x < ' + D + '$.'),
+      T('Step 4: Test the largest integer candidates. At $x = ' + (D - 1) + '$: gap $= ' + (D - 1) + ' ' + MINUS + ' \\frac{' + ((D - 1) * (D - 1)) + '}{' + D + '} = \\frac{' + (D - 1) + '}{' + D + '} < 1$, so no integer $y$ works.'),
+      T('Step 4 (continued): At $x = ' + (D - 2) + '$: gap $= ' + (D - 2) + ' ' + MINUS + ' \\frac{' + ((D - 2) * (D - 2)) + '}{' + D + '} = ' + fmtNum(2 - 2 / kk) + ' > 1$, so an integer $y$ does exist.'),
+      T('Step 5: The gap increases up to $x = ' + kk + '$ and then decreases, so the largest integer $x$ with gap greater than $1$ is $x = ' + ans + '$.')
+    ];
+    const qq = Q('ili|intY|' + [A,C,D].join(','),
+      [ T('Find the largest integer value of $x$ for which there is an integer value of $y$ satisfying $y < ' + upperTex + '$ and $y > ' + fmtNum(C) + 'x$.') ],
+      [ { text:'$x = ' + ans + '$' } ],
+      sol);
+    qq.challenging = true;
+    return qq;
+  }
+};
+
+const tIneqFactorSketch = {
+  id:'inequality-factor-sketch', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const variant = pick(['A','B','C','D','E','F']);
+    let tex, ineqTex, ans, sol, spec;
+    if (variant === 'A'){
+      tex = 'y > xy';
+      spec = { w:240, h:180, xmin:-2.2, xmax:3.2, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O', lines:[{ verticalX:1, color:LINE_RED, dash:true, w:1.6 }] };
+      addRectFill(spec, -2.2, 1, 0, 2.2, SHADE_BLUE);
+      addRectFill(spec, 1, 3.2, -2.2, 0, SHADE_BLUE);
+      ans = '($y > 0$, $x < 1$) or ($y < 0$, $x > 1$)';
+      sol = [
+        T('Step 1: Bring all terms to one side: $y > xy \\Rightarrow y ' + MINUS + ' xy > 0$.'),
+        T('Step 2: Factorise: $y(1 ' + MINUS + ' x) > 0$. The critical boundaries are $y = 0$ (the $x$-axis) and $x = 1$.'),
+        T('Step 3: A product is positive when both factors have the same sign. Case 1: $y > 0$ and $1 ' + MINUS + ' x > 0$, so $y > 0$ and $x < 1$.'),
+        T('Step 3 (continued): Case 2: $y < 0$ and $1 ' + MINUS + ' x < 0$, so $y < 0$ and $x > 1$.'),
+        T('Step 4: The inequalities are strict, so draw $x = 1$ dashed and do not include the $x$-axis. Shade the region above the $x$-axis to the left of $x = 1$, and the region below the $x$-axis to the right of $x = 1$.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    } else if (variant === 'B'){
+      tex = 'y \\le xy';
+      spec = { w:240, h:180, xmin:-2.2, xmax:3.2, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O', lines:[{ verticalX:1, color:LINE_RED, dash:false, w:1.6 }] };
+      addRectFill(spec, 1, 3.2, 0, 2.2, SHADE_BLUE);
+      addRectFill(spec, -2.2, 1, -2.2, 0, SHADE_BLUE);
+      ans = '$y = 0$, or ($y > 0$, $x \\ge 1$), or ($y < 0$, $x \\le 1$)';
+      sol = [
+        T('Step 1: Bring all terms to one side: $y \\le xy \\Rightarrow y(1 ' + MINUS + ' x) \\le 0$.'),
+        T('Step 2: A product is negative or zero when the factors have opposite signs, or when one factor is zero. The boundary $x = 1$ is solid, and $y = 0$ is included.'),
+        T('Step 3: Case 1: $y > 0$ and $1 ' + MINUS + ' x \\le 0$, giving $y > 0$ and $x \\ge 1$. Case 2: $y < 0$ and $1 ' + MINUS + ' x \\ge 0$, giving $y < 0$ and $x \\le 1$.'),
+        T('Step 3 (continued): If $y = 0$, the inequality becomes $0 \\le 0$, which is true for every $x$; so the whole $x$-axis is included.'),
+        T('Step 4: Shade above the $x$-axis for $x \\ge 1$, and below the $x$-axis for $x \\le 1$, including the boundary line $x = 1$ and the $x$-axis.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    } else if (variant === 'C'){
+      tex = 'y > x^{2}y';
+      spec = { w:240, h:180, xmin:-2.3, xmax:2.3, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O', lines:[
+          { verticalX:1, color:LINE_RED, dash:true, w:1.6 },
+          { verticalX:-1, color:LINE_RED, dash:true, w:1.6 }
+        ] };
+      addRectFill(spec, -1, 1, 0, 2.2, SHADE_BLUE);
+      addRectFill(spec, -2.3, -1, -2.2, 0, SHADE_BLUE);
+      addRectFill(spec, 1, 2.3, -2.2, 0, SHADE_BLUE);
+      ans = '($y > 0$, $-1 < x < 1$) or ($y < 0$, $|x| > 1$)';
+      sol = [
+        T('Step 1: Rearrange: $y ' + MINUS + ' x^{2}y > 0$, so $y(1 ' + MINUS + ' x^{2}) > 0$.'),
+        T('Step 2: Factorise the bracket: $y(1 ' + MINUS + ' x)(1 + x) > 0$. The critical lines are $x = 1$, $x = ' + MINUS + '1$ and $y = 0$.'),
+        T('Step 3: Case 1: $y > 0$ and $1 ' + MINUS + ' x^{2} > 0$. Since $x^{2} < 1$, this gives $-1 < x < 1$ and $y > 0$.'),
+        T('Step 3 (continued): Case 2: $y < 0$ and $1 ' + MINUS + ' x^{2} < 0$. Since $x^{2} > 1$, this gives $x < ' + MINUS + '1$ or $x > 1$, with $y < 0$.'),
+        T('Step 4: All boundaries are excluded (strict inequalities), so draw $x = ' + MINUS + '1$ and $x = 1$ dashed. Shade the strip above the $x$-axis between $x = ' + MINUS + '1$ and $x = 1$, and the two regions below the $x$-axis outside that strip.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    } else if (variant === 'D'){
+      tex = 'y^{2} < xy';
+      spec = { w:240, h:180, xmin:-2.2, xmax:2.2, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O', lines:[{ m:1, b:0, color:LINE_RED, dash:true, w:1.6 }] };
+      addBetweenFill(spec, 0, function(x){ return x; }, SHADE_BLUE, 0, 2.2);
+      addBetweenFill(spec, function(x){ return x; }, 0, SHADE_BLUE, -2.2, 0);
+      ans = '($y > 0$, $y < x$) or ($y < 0$, $y > x$)';
+      sol = [
+        T('Step 1: Rearrange: $y^{2} ' + MINUS + ' xy < 0$, then factorise: $y(y ' + MINUS + ' x) < 0$.'),
+        T('Step 2: The boundaries are $y = 0$ (the $x$-axis) and the line $y = x$. Both are dashed because the inequality is strict.'),
+        T('Step 3: A product is negative when the factors have opposite signs. Case 1: $y > 0$ and $y ' + MINUS + ' x < 0$, so $y > 0$ and $y < x$ (the wedge between the $x$-axis and $y = x$ for $x > 0$).'),
+        T('Step 3 (continued): Case 2: $y < 0$ and $y ' + MINUS + ' x > 0$, so $y < 0$ and $y > x$ (the wedge between $y = x$ and the $x$-axis for $x < 0$).'),
+        T('Step 4: Shade the two wedges lying between the line $y = x$ and the $x$-axis, one to the right of the $y$-axis and one to the left.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    } else if (variant === 'E'){
+      tex = 'y > xy + y';
+      spec = { w:240, h:180, xmin:-2.2, xmax:2.2, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O' };
+      addRectFill(spec, -2.2, 0, 0, 2.2, SHADE_BLUE);
+      addRectFill(spec, 0, 2.2, -2.2, 0, SHADE_BLUE);
+      ans = '$xy < 0$ (that is, $x$ and $y$ have opposite signs)';
+      sol = [
+        T('Step 1: Subtract $y$ from both sides: $y > xy + y \\Rightarrow 0 > xy$, which is the same as $xy < 0$.'),
+        T('Step 2: A product $xy$ is negative exactly when $x$ and $y$ have opposite signs.'),
+        T('Step 3: Case 1: $x < 0$ and $y > 0$ (the second quadrant). Case 2: $x > 0$ and $y < 0$ (the fourth quadrant).'),
+        T('Step 4: The inequality is strict, so the axes are not included. Shade the whole of the second and fourth quadrants, bounded by dashed axes.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    } else {
+      const kk = pick([2, 3]);
+      tex = 'y > ' + kk + 'xy';
+      const xb = 1 / kk;
+      spec = { w:240, h:180, xmin:-1.2, xmax:2.2, ymin:-2.2, ymax:2.2, grid:false, xTick:1, yTick:1,
+        originLabel:'O', lines:[{ verticalX:xb, color:LINE_RED, dash:true, w:1.6 }] };
+      addRectFill(spec, -1.2, xb, 0, 2.2, SHADE_BLUE);
+      addRectFill(spec, xb, 2.2, -2.2, 0, SHADE_BLUE);
+      ans = '($y > 0$, $x < \\frac{1}{' + kk + '}$) or ($y < 0$, $x > \\frac{1}{' + kk + '}$)';
+      sol = [
+        T('Step 1: Rearrange: $y ' + MINUS + ' ' + kk + 'xy > 0$, so $y(1 ' + MINUS + ' ' + kk + 'x) > 0$.'),
+        T('Step 2: The critical boundaries are $y = 0$ (the $x$-axis) and $1 ' + MINUS + ' ' + kk + 'x = 0$, i.e. $x = \\frac{1}{' + kk + '}$.'),
+        T('Step 3: Case 1: $y > 0$ and $1 ' + MINUS + ' ' + kk + 'x > 0$, giving $y > 0$ and $x < \\frac{1}{' + kk + '}$.'),
+        T('Step 3 (continued): Case 2: $y < 0$ and $1 ' + MINUS + ' ' + kk + 'x < 0$, giving $y < 0$ and $x > \\frac{1}{' + kk + '}$.'),
+        T('Step 4: The boundaries are excluded because the inequality is strict. Draw $x = \\frac{1}{' + kk + '}$ dashed and shade the region above the $x$-axis to its left, and the region below the $x$-axis to its right.'),
+        T('Graph:'),
+        { type:'graph', spec:spec }
+      ];
+    }
+    const q = Q('ifs|' + variant + '|' + tex,
+      [ T('Sketch $' + tex + '$.') ],
+      [ { text:ans } ],
+      sol);
+    q.challenging = true;
+    return q;
+  }
+};
+
+const tIneqParameterNonEmpty = {
+  id:'inequality-parameter-nonempty', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    let guard = 0, res = null;
+    while (!res && guard++ < 200){
+      const m = pick([-3, -2, -1, 1, 2, 3]);
+      const h = ri(-2, 2);
+      const d = ri(-3, 4);
+      const num = 4 * (h - d) - m * m;
+      const den = 4 * m;
+      const thrVal = num / den;
+      const thrRat = ratS(num, den);
+      const mode = pick(['set', 'set', 'empty', 'int']);
+      const parTex = '(x ' + MINUS + ' k)^{2}' + sp(h);
+      const lineTex = linTex(m, d);
+      const baseQ = 'The region defined by $y > ' + parTex + '$ and $y < ' + lineTex + '$ ';
+      let question, ans;
+      if (mode === 'set'){
+        question = baseQ + 'contains at least one point. Find the set of values of $k$.';
+        ans = '$k ' + (m > 0 ? '>' : '<') + ' ' + ratTex(thrRat) + '$';
+      } else if (mode === 'empty'){
+        question = baseQ + 'contains no points. Find the set of values of $k$.';
+        ans = '$k ' + (m > 0 ? '\\le' : '\\ge') + ' ' + ratTex(thrRat) + '$';
+      } else if (m > 0){
+        const ai = Math.floor(thrVal + 1e-9) + 1;
+        question = baseQ + 'contains at least one point. Find the smallest integer value of $k$.';
+        ans = '$k = ' + ai + '$';
+      } else {
+        const ai = Math.ceil(thrVal - 1e-9) - 1;
+        question = baseQ + 'contains at least one point. Find the largest integer value of $k$.';
+        ans = '$k = ' + ai + '$';
+      }
+      const inner = '2k ' + (m >= 0 ? '+ ' + fmtNum(m) : MINUS + ' ' + fmtNum(-m));
+      const quadX = 'x^{2} ' + MINUS + ' (' + inner + ')x + k^{2}' + sp(h - d);
+      const deltaLin = linTex(4 * m, m * m - 4 * h + 4 * d, 'k');
+      const nonEmpty = mode !== 'empty';
+      const sol = [
+        nonEmpty
+          ? T('Step 1: The region contains at least one point exactly when, for some real $x$, the parabola lies below the line: $(x ' + MINUS + ' k)^{2}' + sp(h) + ' < ' + lineTex + '$. Then any $y$ strictly between them belongs to the region.')
+          : T('Step 1: The region contains no points when the parabola is never strictly below the line. If the line touches the parabola, there is still no room strictly between them, so the discriminant may be zero.'),
+        T('Step 2: Expand and collect: $' + quadX + ' ' + (nonEmpty ? '<' : '\\ge') + ' 0$.'),
+        T('Step 3: This is a quadratic in $x$ with positive leading coefficient. ' + (nonEmpty ? 'It takes negative values for some real $x$ exactly when its discriminant is positive: $\\Delta > 0$.' : 'It is non-negative for every real $x$ exactly when its discriminant is non-positive: $\\Delta \\le 0$.')),
+        T('Step 4: Calculate the discriminant: $\\Delta = (' + inner + ')^{2} ' + MINUS + ' 4(k^{2}' + sp(h - d) + ') = ' + deltaLin + '$.'),
+        T('Step 5: Solve $' + deltaLin + ' ' + (nonEmpty ? '>' : '\\le') + ' 0$. ' + (m > 0 ? 'Dividing by $' + fmtNum(4 * m) + '$ (positive) gives $k ' + (nonEmpty ? '>' : '\\le') + ' ' + ratTex(thrRat) + '$.' : 'Dividing by $' + fmtNum(4 * m) + '$ (negative) reverses the inequality, giving $k ' + (nonEmpty ? '<' : '\\ge') + ' ' + ratTex(thrRat) + '$.')),
+        T('Step 6: ' + (mode === 'int' ? 'The required integer value is therefore ' + ans.replace(/\$/g, '') + '.' : 'Hence the answer is ' + ans + '.'))
+      ];
+      res = Q('ipn|' + [m,h,d,mode].join(','),
+        [ T(question) ],
+        [ { text:ans } ],
+        sol);
+      if (mode !== 'set') res.challenging = true;
+    }
+    return res;
+  }
+};
+
+const tIneqLinearProgramming = {
+  id:'inequality-linear-programming', strand:'G5', level:4, difficulty:4, isNew:true,
+  gen(){
+    const templates = [
+      { id:'birdboxes', a1:2, b1:1, c1:12, a2:1, b2:2, c2:12, P:5, Q:7,
+        xName:'small birdboxes', yName:'large birdboxes',
+        intro:'A workshop makes $x$ small birdboxes and $y$ large birdboxes. Each small birdbox needs 2 hours of cutting and 1 hour of painting; each large birdbox needs 1 hour of cutting and 2 hours of painting. There are at most 12 cutting hours and 12 painting hours available. The profit, in pounds, is $P = 5x + 7y$.' },
+      { id:'garden', a1:3, b1:1, c1:18, a2:1, b2:2, c2:16, P:4, Q:5,
+        xName:'trays of bedding plants', yName:'trays of shrubs',
+        intro:'A garden centre prepares $x$ trays of bedding plants and $y$ trays of shrubs. Each tray of bedding plants needs 3 hours of staff time and 1 unit of van space; each tray of shrubs needs 1 hour of staff time and 2 units of van space. At most 18 hours of staff time and 16 units of van space are available. The profit, in pounds, is $P = 4x + 5y$.' },
+      { id:'courier', a1:1, b1:1, c1:10, a2:2, b2:3, c2:24, P:7, Q:9,
+        xName:'van deliveries', yName:'lorry deliveries',
+        intro:'A courier company plans $x$ van deliveries and $y$ lorry deliveries. The depot can handle at most 10 deliveries in total. Each van delivery uses 2 units of fuel and each lorry delivery uses 3 units, with at most 24 units of fuel available. The profit, in pounds, is $P = 7x + 9y$.' },
+      { id:'cafe', a1:2, b1:1, c1:16, a2:1, b2:1, c2:10, P:5, Q:6,
+        xName:'standard platters', yName:'deluxe platters',
+        intro:'A cafe prepares $x$ standard platters and $y$ deluxe platters. Each standard platter needs 2 units of kitchen time and 1 unit of counter space; each deluxe platter needs 1 unit of kitchen time and 1 unit of counter space. At most 16 units of kitchen time and 10 units of counter space are available. The profit, in pounds, is $P = 5x + 6y$.' },
+      { id:'potter', a1:3, b1:1, c1:14, a2:1, b2:2, c2:11, P:5, Q:7,
+        xName:'mugs', yName:'bowls',
+        intro:'A potter makes $x$ mugs and $y$ bowls. Each mug needs 3 units of clay and 1 unit of glaze; each bowl needs 1 unit of clay and 2 units of glaze. There are 14 units of clay and 11 units of glaze available. The profit, in pounds, is $P = 5x + 7y$. Mugs and bowls are made in whole numbers.',
+        whole:true, challenging:true }
+    ];
+    const tpl = pick(templates);
+    const a1 = tpl.a1, b1 = tpl.b1, c1 = tpl.c1;
+    const a2 = tpl.a2, b2 = tpl.b2, c2 = tpl.c2;
+    const Pcoef = tpl.P, Qcoef = tpl.Q;
+    const det = a1 * b2 - a2 * b1;
+    const v0 = { x:ratS(0, 1), y:ratS(0, 1) };
+    const xint1 = ratS(c1, a1), xint2 = ratS(c2, a2);
+    const yint1 = ratS(c1, b1), yint2 = ratS(c2, b2);
+    const vx = ratVal(xint1) <= ratVal(xint2) ? { x:xint1, y:ratS(0, 1) } : { x:xint2, y:ratS(0, 1) };
+    const vy = ratVal(yint1) <= ratVal(yint2) ? { x:ratS(0, 1), y:yint1 } : { x:ratS(0, 1), y:yint2 };
+    const vi = { x:ratS(c1 * b2 - c2 * b1, det), y:ratS(a1 * c2 - a2 * c1, det) };
+    const verts = [v0, vx, vi, vy];
+    const pvals = verts.map(function(v){ return ratAdd(ratTimes(v.x, Pcoef), ratTimes(v.y, Qcoef)); });
+    let best = verts[0], bestP = pvals[0];
+    for (let i = 1; i < verts.length; i++){
+      if (ratVal(pvals[i]) > ratVal(bestP)){ best = verts[i]; bestP = pvals[i]; }
+    }
+    const xmaxFeas = Math.min(ratVal(xint1), ratVal(xint2));
+    const ymaxFeas = Math.min(ratVal(yint1), ratVal(yint2));
+    const gx = xmaxFeas + 1.6, gy = ymaxFeas + 1.6;
+    const step = Math.max(xmaxFeas, ymaxFeas, ratVal(vi.x), ratVal(vi.y)) <= 7 ? 1 : 2;
+    const spec = {
+      w:250, h:195, xmin:-0.4, xmax:gx, ymin:-0.4, ymax:gy, grid:false,
+      xTick:step, yTick:step, yLabelsLeft:true, originLabel:'0',
+      lines:[
+        { m:-a1 / b1, b:c1 / b1, color:CURVE_BLUE, w:1.7 },
+        { m:-a2 / b2, b:c2 / b2, color:LINE_RED, w:1.7 }
+      ],
+      points:verts.map(function(v){ return { x:ratVal(v.x), y:ratVal(v.y), r:2.4, color:CURVE_BLUE }; })
+    };
+    addBetweenFill(spec, 0, function(x){ return Math.min((c1 - a1 * x) / b1, (c2 - a2 * x) / b2); }, SHADE_BLUE, 0, xmaxFeas);
+    const inv1 = axByTex(a1, b1) + ' \\le ' + fmtNum(c1);
+    const inv2 = axByTex(a2, b2) + ' \\le ' + fmtNum(c2);
+    const vTex = function(v){ return '$(' + ratTex(v.x) + ', ' + ratTex(v.y) + ')$'; };
+    const sol = [
+      T('(a) Let $x$ be the number of ' + tpl.xName + ' and $y$ the number of ' + tpl.yName + '. The two resource limits give $' + inv1 + '$ and $' + inv2 + '$. Since the numbers cannot be negative, $x \\ge 0$ and $y \\ge 0$.'),
+      T('(b) Step 1: The boundary lines are $' + axByTex(a1, b1) + ' = ' + fmtNum(c1) + '$ (intercepts $(' + ratTex(xint1) + ', 0)$ and $(0, ' + ratTex(yint1) + ')$) and $' + axByTex(a2, b2) + ' = ' + fmtNum(c2) + '$ (intercepts $(' + ratTex(xint2) + ', 0)$ and $(0, ' + ratTex(yint2) + ')$).'),
+      T('(b) Step 2: Solving the two boundary equations simultaneously gives the intersection $' + vTex(vi) + '$.'),
+      T('(b) Step 3: The feasible region is the shaded polygon with vertices $(0, 0)$, $(' + ratTex(vx.x) + ', 0)$, $(' + ratTex(vi.x) + ', ' + ratTex(vi.y) + ')$ and $(0, ' + ratTex(vy.y) + ')$.'),
+      T('(b) Step 4: Evaluate $P = ' + fmtNum(Pcoef) + 'x + ' + fmtNum(Qcoef) + 'y$ at each vertex:'),
+      T('At $(0, 0)$: $P = 0$.'),
+      T('At $(' + ratTex(vx.x) + ', 0)$: $P = ' + ratTex(pvals[1]) + '$.'),
+      T('At $(' + ratTex(vi.x) + ', ' + ratTex(vi.y) + ')$: $P = ' + ratTex(pvals[2]) + '$.'),
+      T('At $(0, ' + ratTex(vy.y) + ')$: $P = ' + ratTex(pvals[3]) + '$.')
+    ];
+    if (tpl.whole){
+      sol.push(T('(b) Step 5: The continuous maximum is $' + ratTex(pvals[2]) + ' = ' + fmtNum(Math.round(ratVal(pvals[2]) * 100) / 100) + '$ at the intersection, but $x$ and $y$ must be whole numbers. Since the profit is an integer for whole-number $x$ and $y$, the profit can be at most $43$. The point $(3, 4)$ is feasible: $3(3) + 4 = 13 \\le 14$ and $3 + 2(4) = 11 \\le 11$, and it gives $P = 5(3) + 7(4) = 43$.'));
+      sol.push(T('(b) Step 6: Hence the maximum profit is $43$, achieved by making $3$ mugs and $4$ bowls.'));
+      sol.push(T('Graph of the feasible region:'));
+      sol.push({ type:'graph', spec:spec });
+      const q = Q('ilp|' + tpl.id,
+        [ T(tpl.intro),
+          T('(a) Write down the inequalities that define the feasible region.'),
+          T('(b) Find the values of $x$ and $y$ that maximise the profit, remembering that $x$ and $y$ must be whole numbers, and state the maximum profit.') ],
+        [ { text:'(a) $x \\ge 0$, $y \\ge 0$, $' + inv1 + '$, $' + inv2 + '$' },
+          { text:'(b) $x = 3$, $y = 4$, maximum profit $= 43$' } ],
+        sol);
+      q.challenging = true;
+      return q;
+    }
+    sol.push(T('(b) Step 5: The largest of these values is $' + ratTex(bestP) + '$, at $' + vTex(best) + '$.'));
+    sol.push(T('(b) Step 6: Therefore the maximum profit is $' + ratTex(bestP) + '$, obtained by choosing $x = ' + ratTex(best.x) + '$ and $y = ' + ratTex(best.y) + '$.'));
+    sol.push(T('Graph of the feasible region:'));
+    sol.push({ type:'graph', spec:spec });
+    return Q('ilp|' + tpl.id,
+      [ T(tpl.intro),
+        T('(a) Write down the inequalities that define the feasible region.'),
+        T('(b) By considering the vertices of the feasible region, find the values of $x$ and $y$ that maximise the profit, and state the maximum profit.') ],
+      [ { text:'(a) $x \\ge 0$, $y \\ge 0$, $' + inv1 + '$, $' + inv2 + '$' },
+        { text:'(b) $x = ' + ratTex(best.x) + '$, $y = ' + ratTex(best.y) + '$, maximum profit $= ' + ratTex(bestP) + '$' } ],
+      sol);
+  }
+};
+
 const TOPICS = [
   tQuadLine,
   tQuadLineRearranged,
@@ -5775,6 +8711,17 @@ const TOPICS = [
   tSimultaneousSymmetric,
   tParameterRangeIntersections,
   tGraphInequalitySketch,
+  tIneqIllustrateLinear,
+  tIneqIllustrateQuadratic,
+  tIneqRegionLinear,
+  tIneqRegionCurveLine,
+  tIneqRegionTwoParabolas,
+  tIneqDescribeLines,
+  tIneqDescribeParabola,
+  tIneqLargestInteger,
+  tIneqFactorSketch,
+  tIneqParameterNonEmpty,
+  tIneqLinearProgramming,
   tQuadraticReciprocal,
   tCubicHorizontalOneSolution,
   tCubicThreeSolutions,
@@ -5791,6 +8738,15 @@ const TOPICS = [
   tLineParabolaAlwaysTwo,
   tTangentsFromPointParabola,
   tCommonTangentTwoParabolas,
+  tReciprocalShiftAsymptotes,
+  tReciprocalSecondStretch,
+  tReciprocalGraphAsymptotesRead,
+  tReciprocalIntersectionRectangle,
+  tReciprocalTangentCondition,
+  tReciprocalTangentAxisTriangle,
+  tReciprocalCommonTangent,
+  tCubicReciprocalIntersections,
+  tCubicReciprocalFourPoints,
   tTransformSketchTranslate,
   tTransformSketchStretch,
   tTransformSketchReflect,
@@ -5811,7 +8767,24 @@ const TOPICS = [
   tTransformEquationReflectHard,
   tTransformReflectionSymmetry,
   tTransformReflectInverse,
-  tTransformGraphReflectLine
+  tTransformGraphReflectLine,
+  tProportionDirectPower,
+  tProportionDirectShift,
+  tProportionInversePower,
+  tProportionInverseShift,
+  tProportionNestedSketch,
+  tProportionGraphRead,
+  tSupplyDemandEquilibrium,
+  tSupplyDemandTaxChallenge,
+  tPhoneContractsCompare,
+  tTariffsCompareContext,
+  tTariffTieredChallenge,
+  tInverseSquarePercentage,
+  tInverseSquareReverse,
+  tProportionPercentageChange,
+  tProportionCombinedVariation,
+  tProportionPercentageCombined,
+  tProportionKeplerOrbit
 ];
 
 
@@ -6113,7 +9086,8 @@ function drawHTML(pagesItems){
           'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
           '<polyline points="' + pts + '" fill="none" stroke="' + color +
           '" stroke-width="' + it.w.toFixed(2) +
-          '" stroke-linejoin="round" stroke-linecap="round"/></svg>');
+          '" stroke-linejoin="round" stroke-linecap="round"' +
+          (it.dash ? ' stroke-dasharray="3 2"' : '') + '/></svg>');
       } else if (it.t === 'poly') {
         const color = cssColor(it.color);
         const pts = it.pts.map(function(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
