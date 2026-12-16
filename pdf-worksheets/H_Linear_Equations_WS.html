@@ -1,0 +1,3693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+      rel="stylesheet">
+<title>GCSE Higher — Linear Equations Worksheet Generator</title>
+<style>
+  :root{
+    --ink:#0f172a;
+    --muted:#64748b;
+    --accent:#2563eb;
+    --accent-dark:#1d4ed8;
+    --page-bg:#eef2f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--page-bg);
+    color:var(--ink);
+    font-size:16px;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  .toolbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+    padding:12px 20px;
+    background:#0f172a; color:#f8fafc;
+    box-shadow:0 2px 10px rgba(15,23,42,.25);
+    font-size:14px;
+  }
+  .tb-title{font-weight:800; font-size:15px; letter-spacing:.3px; white-space:nowrap}
+  .toolbar label{display:flex; align-items:center; gap:6px; color:#e2e8f0; white-space:nowrap}
+  .toolbar input[type=number],
+  .toolbar input[type=text],
+  .toolbar select{
+    padding:7px 9px; border-radius:8px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit;
+  }
+  .toolbar input[type=number]{width:118px}
+  .toolbar input[type=text]{width:215px}
+  .toolbar button{
+    padding:8px 15px; border-radius:9px; border:1px solid #334155;
+    background:#1e293b; color:#f8fafc; font:inherit; font-weight:700;
+    cursor:pointer; white-space:nowrap;
+  }
+  .toolbar button:hover{background:#334155}
+  .toolbar button.primary{background:var(--accent); border-color:var(--accent)}
+  .toolbar button.primary:hover{background:var(--accent-dark)}
+  .toolbar button.reveal-on{background:#15803d; border-color:#16a34a}
+  .toolbar button.reveal-on:hover{background:#166534}
+
+  .viewport{padding:28px 0 6px;}
+  .pages{
+    display:flex; flex-direction:column; align-items:center; gap:24px;
+  }
+  .page-wrap{
+    position:relative; overflow:hidden;
+  }
+  .page{
+    position:absolute; top:0; left:0;
+    width:210mm; height:297mm;
+    background:#fff;
+    box-shadow:0 6px 26px rgba(15,23,42,.16);
+    transform-origin:top left;
+    font-family:Helvetica,Arial,sans-serif;
+    color:#000;
+  }
+  .page .tx{
+    position:absolute; white-space:pre; line-height:1;
+    font-family:Helvetica,Arial,sans-serif;
+  }
+  .page .ans{
+  visibility:hidden;
+  color:var(--accent);
+  font-family:'Comic Neue','Comic Sans MS',cursive;
+  font-weight:700;
+}
+.page .sol{
+  color:var(--accent);
+  font-family:'Comic Neue','Comic Sans MS',cursive;
+  font-style:italic;
+}
+  .pages.revealed .ans{visibility:visible;}
+
+  .hint{
+    text-align:center; color:var(--muted);
+    font-size:13px; line-height:1.5;
+    padding:4px 16px 34px;
+  }
+  .hint kbd{background:#e2e8f0; border-radius:5px; padding:1px 6px; font-family:inherit; font-size:12px;}
+
+  /* Topics panel */
+  .topics-panel{
+    position:fixed; top:0; right:0; bottom:0;
+    width:420px; max-width:92vw;
+    background:#fff; color:var(--ink);
+    box-shadow:-4px 0 24px rgba(15,23,42,.25);
+    transform:translateX(100%);
+    transition:transform .22s ease;
+    z-index:100;
+    display:flex; flex-direction:column;
+    font-size:14px;
+  }
+  .topics-panel.open{ transform:translateX(0); }
+  .tp-head{
+    padding:14px 18px; border-bottom:1px solid #e2e8f0;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px;
+  }
+  .tp-head h2{ margin:0; font-size:15px; }
+  .tp-head .count{ color:var(--muted); font-size:13px; margin-top:2px; }
+  .tp-head button{
+    background:none; border:none; font-size:22px; line-height:1;
+    cursor:pointer; color:var(--muted); padding:0 4px;
+  }
+  .tp-body{ overflow-y:auto; padding:4px 0 24px; flex:1; }
+  .tp-strand{
+    padding:12px 18px 4px; font-weight:700; font-size:12px;
+    letter-spacing:.6px; text-transform:uppercase; color:var(--muted);
+  }
+  .tp-item{
+    display:flex; align-items:center; gap:10px;
+    padding:7px 18px; cursor:pointer; user-select:none;
+  }
+  .tp-item:hover{ background:#f1f5f9; }
+  .tp-item input{ flex:none; margin:0; width:16px; height:16px; cursor:pointer; }
+  .tp-item .name{ flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  .tp-foot{
+    padding:12px 18px; border-top:1px solid #e2e8f0;
+    display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;
+  }
+  .tp-foot button{
+    padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:var(--ink); font:inherit; font-weight:600;
+    cursor:pointer;
+  }
+  .tp-foot button:hover{ background:#e2e8f0; }
+  .backdrop{
+    position:fixed; inset:0; background:rgba(15,23,42,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:99;
+  }
+  .backdrop.open{ opacity:1; pointer-events:auto; }
+
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .viewport{padding:0 !important;}
+    .pages{display:block;}
+    .page-wrap{
+      width:auto !important;
+      height:auto !important;
+      overflow:visible !important;
+      page-break-after:always;
+      break-after:page;
+    }
+    .page-wrap:last-child{page-break-after:auto; break-after:auto;}
+    .page{
+      position:relative !important;
+      transform:none !important;
+      width:210mm !important;
+      height:296.9mm !important;
+      box-shadow:none !important;
+    }
+    .pages .ans{ visibility: hidden !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <span class="tb-title">GCSE Higher — Linear Equations</span>
+
+  <label>Sheet title
+    <input id="titleInput" type="text" value="Linear Equations" spellcheck="false">
+  </label>
+
+  <label>Seed
+    <input id="seedInput" type="number" min="0" step="1" value="">
+  </label>
+
+  <label>Currency
+    <select id="curSel">
+      <option value="£" selected>£</option>
+      <option value="$">$</option>
+      <option value="€">€</option>
+    </select>
+  </label>
+
+  <button id="revealBtn">👁 Reveal answers</button>
+  <button id="revealSolutionsBtn">📖 Reveal solutions</button>
+  <button id="topicsBtn">📋 Topics</button>
+  <button id="regenBtn" class="primary">🎲 Generate New</button>
+  <button id="dlBtn">⬇️ Worksheet PDF</button>
+  <button id="dlAnsBtn">⬇️ Answers PDF</button>
+  <button id="printBtn">🖨️ Print</button>
+</div>
+
+<div class="backdrop no-print" id="backdrop"></div>
+<aside class="topics-panel no-print" id="topicsPanel" aria-hidden="true">
+  <div class="tp-head">
+    <div>
+      <h2>Topic bank</h2>
+      <div class="count" id="tpCount"></div>
+    </div>
+    <button id="tpClose" title="Close">×</button>
+  </div>
+  <div class="tp-body" id="tpBody"></div>
+  <div class="tp-foot">
+    <button id="tpAll">All on</button>
+    <button id="tpNone">All off</button>
+    <button id="tpReset">Reset</button>
+  </div>
+</aside>
+
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages"></div>
+</div>
+
+<p class="hint no-print">
+  <b>Reveal answers</b> shows the short answers in blue on the right of the sheet.<br>
+  <b>Reveal solutions</b> switches to a worked-solutions view; clicking it again returns to the sheet without regenerating questions.<br>
+  <b>Worksheet PDF</b> saves the questions only. <b>Answers PDF</b> saves a separate key.<br>
+  Add <kbd>?seed=12345</kbd> to reproduce a sheet, or <kbd>?seed=12345&amp;answers=1</kbd> to open with answers shown.
+</p>
+
+<script src="../banks.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     RNG + small helpers
+     ============================================================ */
+  let rng = Math.random;
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = a => a[Math.floor(rng() * a.length)];
+  const ri   = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+  function sup(n) { return n <= 1 ? '' : n === 2 ? '²' : n === 3 ? '³' : '^' + n; }
+  function roundSF(x, sf) {
+    if (x === 0) return '0';
+    const d = Math.floor(Math.log10(Math.abs(x))) + 1;
+    const p = sf - d;
+    const r = Math.round(x * Math.pow(10, p)) / Math.pow(10, p);
+    return p >= 0 ? String(r) : r.toFixed(0);
+  }
+  function fracStr(n, d) { return d === 1 ? String(n) : '\\frac{' + n + '}{' + d + '}'; }
+  function mixedStr(n, d) {
+    if (n % d === 0) return String(n / d);
+    const w = Math.floor(n / d), r = n - w * d;
+    return w > 0 ? (w + '\\frac{' + r + '}{' + d + '}') : ('\\frac{' + r + '}{' + d + '}');
+  }
+  let CUR = '£';
+  function money(x) {
+    const r = Math.round(x * 100) / 100;
+    return CUR + (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(2));
+  }
+  function toSF(x) {
+    if (x === 0) return '0';
+    const e = Math.floor(Math.log10(Math.abs(x)));
+    const m = Math.round((x / Math.pow(10, e)) * 1000) / 1000;
+    return m + ' × 10^' + e;
+  }
+    /* Proper minus sign (U+2212) used in arithmetic expressions.
+     The browser renders it natively; the PDF writer translates it
+     to a WinAnsi en-dash (0x96), which reads as a minus in Helvetica
+     and is wider and better-positioned than a hyphen. */
+  const MINUS = '\u2212';
+
+  function T(text) {
+    return { type: 'text', text: text.replace(/ - /g, ' ' + MINUS + ' ') };
+  }
+  function Q(key, blocks, answers, solution, opts) {
+    const q = { key: key, blocks: blocks, answers: answers, solution: solution || null };
+    if (opts) {
+      for (const k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) q[k] = opts[k];
+    }
+    return q;
+  }
+  
+  function nStr(x) {
+    return x < 0 ? '\u2212' + Math.abs(x) : String(x);
+  }
+  
+  function randomName() {
+    const list = (window.BANKS && window.BANKS.names) || null;
+    if (list && list.length) return pick(list);
+    return pick(['Alex', 'Sam', 'Jamie', 'Chris', 'Jordan',
+                 'Morgan', 'Taylor', 'Casey', 'Riley', 'Avery']);
+  }
+
+  /* Gendered name pool.  Prefers window.BANKS.people when present;
+   falls back to a built-in set so the sheet still renders if
+   banks.js hasn't been updated yet.  Returns
+     { name, gender, pronoun, possessive, object }
+   where gender is 'f' | 'm' and the pronouns are already lowercase. */
+const FALLBACK_FEMALE = [
+  'Sofia', 'Amelia', 'Isla', 'Grace', 'Maya', 'Priya', 'Aisha',
+  'Hannah', 'Leila', 'Nadia', 'Chloe', 'Daisy', 'Fatima', 'Megan',
+  'Bella', 'Abena', 'Natalie', 'Jasmine', 'Ella', 'Emily'
+];
+const FALLBACK_MALE = [
+  'Marcus', 'Oliver', 'Yusuf', 'Callum', 'Dev', 'Freddie', 'Ben',
+  'Andrew', 'Chris', 'Daniel', 'Ellis', 'Finn', 'Hassan', 'Isaac',
+  'Jordan', 'Leo', 'Mohammed', 'Noah', 'Owen', 'Raj'
+];
+
+function makePerson(name, gender) {
+  const f = (gender === 'f');
+  return {
+    name: name,
+    gender: f ? 'f' : 'm',
+    pronoun:    f ? 'she' : 'he',
+    possessive: f ? 'her' : 'his',
+    object:     f ? 'her' : 'him'
+  };
+}
+
+function randomPerson() {
+  const b = window.BANKS && window.BANKS.people;
+
+  /* Form 1: array of { name, gender } objects */
+  if (Array.isArray(b) && b.length) {
+    const e = pick(b);
+    return makePerson(e.name, e.gender === 'f' ? 'f' : 'm');
+  }
+
+  /* Form 2: { female: [...], male: [...] } */
+  const fList = (b && Array.isArray(b.female) && b.female.length)
+    ? b.female : FALLBACK_FEMALE;
+  const mList = (b && Array.isArray(b.male) && b.male.length)
+    ? b.male : FALLBACK_MALE;
+
+  const gender = rng() < 0.5 ? 'f' : 'm';
+  return makePerson(pick(gender === 'f' ? fList : mList), gender);
+}
+
+/* Convenience: capitalise a pronoun when it starts a sentence. */
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    function opName(op) {
+    if (op === '+') return 'sum';
+    if (op === '×') return 'product';
+    if (op === '-') return 'difference';
+    return 'outcome';
+  }
+
+  function pickProbabilityQuestion(outcomes, op, freq) {
+    const m = outcomes.length;
+    const N = freq.reduce(function (a, b) { return a + b; }, 0);
+    const total = N * N;
+
+    /* Weight each table cell by (row-frequency × column-frequency). */
+    const cells = [];
+    for (let i = 0; i < m; i++) {
+      for (let j = 0; j < m; j++) {
+        cells.push({ v: outcomes[i][j], w: freq[i] * freq[j] });
+      }
+    }
+
+    const allVals = cells.map(function (c) { return c.v; });
+    const maxV = Math.max.apply(null, allVals);
+    const minV = Math.min.apply(null, allVals);
+
+    const candidates = [];
+
+    function add(desc, weight) {
+      if (weight <= 0 || weight >= total) return;
+      if (weight < total * 0.1 || weight > total * 0.9) return;
+      candidates.push({ desc: desc, weight: weight });
+    }
+
+    function weightWhere(pred) {
+      let w = 0;
+      for (let i = 0; i < cells.length; i++) {
+        if (pred(cells[i].v)) w += cells[i].w;
+      }
+      return w;
+    }
+
+    for (const k of [2, 3, 4, 5]) {
+      add('the ' + opName(op) + ' is a multiple of ' + k,
+          weightWhere(function (v) { return v % k === 0; }));
+    }
+
+    for (let k = minV; k <= maxV - 1; k++) {
+      add('the ' + opName(op) + ' is greater than ' + k,
+          weightWhere(function (v) { return v > k; }));
+    }
+
+    add('the ' + opName(op) + ' is a square number',
+        weightWhere(function (v) {
+          return v >= 0 && Number.isInteger(Math.sqrt(v));
+        }));
+
+    if (op === '+' || op === '×') {
+      add('the ' + opName(op) + ' is even',
+          weightWhere(function (v) { return v % 2 === 0; }));
+    }
+
+    if (!candidates.length) {
+      return { question: 'the ' + opName(op) + ' is greater than 0', answer: '1' };
+    }
+
+    const c = pick(candidates);
+    const g = gcd(c.weight, total);
+    const num = c.weight / g;
+    const den = total / g;
+    return {
+      question: c.desc,
+      answer: den === 1 ? String(num) : '\\frac{' + num + '}{' + den + '}'
+    };
+  }
+
+  /* ============================================================
+     DIGIT GROUPING
+     ------------------------------------------------------------
+     Groups long digit strings with a thin space marker (\uE000).
+     Integer part: groups of 3 from the right (4+ digits).
+     Decimal part: groups of 3 from the left  (5+ digits).
+     \frac{...}{...} contents are left alone.
+     ============================================================ */
+  const THIN_MARK = '\uE000';
+  const THIN_SPACE_FACTOR = 0.55;
+  const BOX_MARK  = '\uE001';
+  const BOX_SIZE_FACTOR = 0.9;
+
+  function groupDigitsInText(text) {
+    return text.replace(/(\\frac\{[^}]*\}\{[^}]*\})|(\d+(?:\.\d+)?)/g,
+      function (full, frac, num) {
+        if (frac !== undefined) return frac;
+        if (num.indexOf('.') >= 0) {
+          const parts = num.split('.');
+          const ip = parts[0], dp = parts[1];
+          const gip = ip.length >= 4
+            ? ip.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_MARK)
+            : ip;
+          const gdp = dp.length >= 5
+            ? dp.replace(/(\d{3})(?=\d)/g, '$1' + THIN_MARK)
+            : dp;
+          return gip + '.' + gdp;
+        }
+        if (num.length >= 4) {
+          return num.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_MARK);
+        }
+        return num;
+      });
+  }
+
+  /* ============================================================
+     THE TOPIC BANK
+     ============================================================ */
+  /* ============================================================
+     LINEAR EQUATIONS — shared helpers
+     ============================================================ */
+  const VAR_SRC = ['x', 'y', 't', 'n', 'm', 'p', 'k', 'w', 'r', 'h',
+                   'd', 's', 'q', 'u', 'v', 'z', 'g', 'f', 'b', 'c', 'j'];
+  let varBag = [];
+  function pickVar() {
+    if (!varBag.length) varBag = shuffle(VAR_SRC.slice());
+    return varBag.pop();
+  }
+  function fmtTerm(coef, v) {
+    if (coef === 0) return '0';
+    if (coef === 1) return v;
+    if (coef === -1) return '−' + v;
+    if (coef < 0) return '−' + Math.abs(coef) + v;
+    return coef + v;
+  }
+  function fmtExpr(a, v, b) {
+    if (a === 0) return b < 0 ? '−' + Math.abs(b) : String(b);
+    const term = fmtTerm(a, v);
+    if (b === 0) return term;
+    return term + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b);
+  }
+  function fmtConstMinusVar(c, a, v) {
+    return c + ' − ' + fmtTerm(a, v);
+  }
+  function multBracket(coef, inner) {
+    if (coef === 1) return '(' + inner + ')';
+    if (coef === -1) return '−(' + inner + ')';
+    return coef + '(' + inner + ')';
+  }
+  function moveVarPhrase(coef, v) {
+    if (coef > 0) return 'Subtract ' + fmtTerm(coef, v) + ' from both sides';
+    return 'Add ' + fmtTerm(-coef, v) + ' to both sides';
+  }
+  function moveConstPhrase(c) {
+    if (c > 0) return 'Subtract ' + c + ' from both sides';
+    return 'Add ' + (-c) + ' to both sides';
+  }
+  function evalExpr(a, v, x, b) {
+    let term;
+    if (a === 1) term = String(x);
+    else if (a === -1) term = '−' + x;
+    else if (a < 0) term = '−' + Math.abs(a) + ' × ' + x;
+    else term = a + ' × ' + x;
+    if (b < 0) return term + ' − ' + Math.abs(b);
+    if (b > 0) return term + ' + ' + b;
+    return term;
+  }
+  function attempt(make, fallback) {
+    for (let i = 0; i < 400; i++) {
+      const r = make();
+      if (r) return r;
+    }
+    return fallback;
+  }
+  function solveEqSteps(v, A, B, C, D, x, preSteps) {
+    const steps = preSteps ? preSteps.slice() : [];
+    if (!steps.length) {
+      steps.push('Start with  ' + fmtExpr(A, v, B) + ' = ' + fmtExpr(C, v, D));
+    }
+    if (A > C) {
+      const k = A - C;
+      steps.push(moveVarPhrase(C, v) + ':  ' + fmtExpr(k, v, B) + ' = ' + nStr(D));
+      if (B !== 0) {
+        steps.push(moveConstPhrase(B) + ':  ' + fmtExpr(k, v, 0) + ' = ' + nStr(D - B));
+      }
+      if (k !== 1) steps.push('Divide both sides by ' + k + ':  ' + v + ' = ' + x);
+    } else {
+      const k = C - A;
+      steps.push(moveVarPhrase(A, v) + ':  ' + nStr(B) + ' = ' + fmtExpr(k, v, D));
+      if (D !== 0) {
+        steps.push(moveConstPhrase(D) + ':  ' + fmtExpr(k, v, 0) + ' = ' + nStr(B - D));
+      } else {
+        steps.push('Swap the sides:  ' + fmtExpr(k, v, 0) + ' = ' + nStr(B));
+      }
+      if (k !== 1) steps.push('Divide both sides by ' + k + ':  ' + v + ' = ' + x);
+    }
+    const lv = A * x + B, rv = C * x + D;
+    steps.push('Check: substitute ' + v + ' = ' + x + ' into the simplified equation.');
+    steps.push('Left side: ' + evalExpr(A, v, x, B) + ' = ' + nStr(lv) +
+               '     Right side: ' + evalExpr(C, v, x, D) + ' = ' + nStr(rv));
+    steps.push('Both sides equal ' + nStr(lv) + ', so ' + v + ' = ' + x + ' is correct.');
+    return steps;
+  }
+  function solutionBlocks(steps) {
+    return steps.map(function (s) { return { type: 'text', text: s }; });
+  }
+  function makeEqQ(key, v, x, promptBlocks, ansIndex, steps) {
+    return Q(key, promptBlocks.map(function (s) { return T(s); }),
+      [{ blockIndex: ansIndex === undefined ? promptBlocks.length - 1 : ansIndex,
+         text: v + ' = ' + x }],
+      solutionBlocks(steps),
+      { badge: 'NON-CALCULATOR' });
+  }
+
+  /* ============================================================
+     THE TOPIC BANK — LINEAR EQUATIONS
+     ============================================================ */
+  const TOPICS = [
+
+  {
+    id: 'both-sides-plus', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(3, 9), C = ri(1, A - 2);
+        const x = ri(2, 10), B = ri(1, 9);
+        const D = (A - C) * x + B;
+        if (D < 2 || D > 40) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 7, B: 4, C: 3, D: 12, x: 2 });
+      const prompt = 'Solve  ' + fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.C, v, p.D) + '.';
+      const steps = solveEqSteps(v, p.A, p.B, p.C, p.D, p.x,
+        ['Start with  ' + fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.C, v, p.D)]);
+      return makeEqQ('l-bsp|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, [prompt], 0, steps);
+    }
+  },
+
+  {
+    id: 'both-sides-minus-lhs', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(3, 9), C = ri(1, A - 2);
+        const x = ri(2, 10), B = ri(2, 16);
+        const D = (A - C) * x - B;
+        if (D < 1 || D > 35) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 7, B: 4, C: 3, D: 8, x: 3 });
+      const prompt = 'Solve  ' + fmtExpr(p.A, v, -p.B) + ' = ' + fmtExpr(p.C, v, p.D) + '.';
+      const steps = solveEqSteps(v, p.A, -p.B, p.C, p.D, p.x,
+        ['Start with  ' + fmtExpr(p.A, v, -p.B) + ' = ' + fmtExpr(p.C, v, p.D)]);
+      return makeEqQ('l-bsm|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, [prompt], 0, steps);
+    }
+  },
+
+  {
+    id: 'both-sides-both-minus', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(3, 9), C = ri(1, A - 2);
+        const x = ri(2, 10), D = ri(1, 18);
+        const B = D + (A - C) * x;
+        if (B > 40) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 5, B: 11, C: 3, D: 3, x: 4 });
+      const prompt = 'Solve  ' + fmtExpr(p.A, v, -p.B) + ' = ' + fmtExpr(p.C, v, -p.D) + '.';
+      const steps = solveEqSteps(v, p.A, -p.B, p.C, -p.D, p.x,
+        ['Start with  ' + fmtExpr(p.A, v, -p.B) + ' = ' + fmtExpr(p.C, v, -p.D)]);
+      return makeEqQ('l-bsbm|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, [prompt], 0, steps);
+    }
+  },
+
+  {
+    id: 'const-first-minus-rhs', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(2, 5), C = A + ri(2, 4);
+        const x = ri(4, 11), B = ri(2, 12);
+        const D = (C - A) * x - B;
+        if (D < 2 || D > 35) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 3, B: 5, C: 7, D: 15, x: 5 });
+      const prompt = 'Solve  ' + p.B + ' + ' + fmtTerm(p.A, v) + ' = ' + fmtExpr(p.C, v, -p.D) + '.';
+      const steps = solveEqSteps(v, p.A, p.B, p.C, -p.D, p.x,
+        ['Start with  ' + p.B + ' + ' + fmtTerm(p.A, v) + ' = ' + fmtExpr(p.C, v, -p.D)]);
+      return makeEqQ('l-cfm|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, [prompt], 0, steps);
+    }
+  },
+
+  {
+    id: 'both-sides-negative-coeff', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(2, 6), E = ri(2, 6), x = ri(2, 10);
+        let B = ri(2, 12);
+        if (rng() < 0.5) B = -B;
+        const D = (A + E) * x + B;
+        if (D < 1 || D > 50) return null;
+        return { A: A, B: B, E: E, D: D, x: x };
+      }, { A: 3, B: -4, E: 3, D: 14, x: 3 });
+      const prompt = 'Solve  ' + fmtExpr(p.A, v, p.B) + ' = ' + fmtConstMinusVar(p.D, p.E, v) + '.';
+      const steps = solveEqSteps(v, p.A, p.B, -p.E, p.D, p.x,
+        ['Start with  ' + fmtExpr(p.A, v, p.B) + ' = ' + fmtConstMinusVar(p.D, p.E, v)]);
+      return makeEqQ('l-bsn|' + v + '|' + p.A + '|' + p.B + '|' + p.E + '|' + p.D + '|' + p.x,
+        v, p.x, [prompt], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-one-side-plus', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(3, 7), c = ri(1, a - 2), b = ri(1, 7), x = ri(2, 10);
+        const D = (a - c) * x + a * b;
+        if (D < 2 || D > 55) return null;
+        return { a: a, b: b, c: c, D: D, x: x };
+      }, { a: 3, b: 2, c: 1, D: 16, x: 5 });
+      const orig = p.a + '(' + fmtExpr(1, v, p.b) + ') = ' + fmtExpr(p.c, v, p.D);
+      const expanded = fmtExpr(p.a, v, p.a * p.b) + ' = ' + fmtExpr(p.c, v, p.D);
+      const steps = solveEqSteps(v, p.a, p.a * p.b, p.c, p.D, p.x,
+        ['Start with  ' + orig, 'Expand the bracket:  ' + expanded]);
+      return makeEqQ('l-bop|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.D + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-one-side-minus', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(3, 7), c = ri(1, a - 2), b = ri(1, 5), x = ri(3, 12);
+        const D = (a - c) * x - a * b;
+        if (D < 1 || D > 45) return null;
+        return { a: a, b: b, c: c, D: D, x: x };
+      }, { a: 5, b: 2, c: 3, D: 2, x: 6 });
+      const orig = p.a + '(' + fmtExpr(1, v, -p.b) + ') = ' + fmtExpr(p.c, v, p.D);
+      const expanded = fmtExpr(p.a, v, -p.a * p.b) + ' = ' + fmtExpr(p.c, v, p.D);
+      const steps = solveEqSteps(v, p.a, -p.a * p.b, p.c, p.D, p.x,
+        ['Start with  ' + orig, 'Expand the bracket:  ' + expanded]);
+      return makeEqQ('l-bom|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.D + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-coeff-inside', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(2, 5), k = ri(2, 4);
+        const A = a * k;
+        const d = ri(1, A - 2);
+        const c = pick([-3, -2, -1, 1, 2, 3, 4, 5]);
+        const x = ri(2, 10);
+        const B = a * c;
+        const D = (A - d) * x + B;
+        if (D < 1 || D > 55) return null;
+        return { a: a, k: k, c: c, d: d, A: A, B: B, D: D, x: x };
+      }, { a: 3, k: 2, c: 1, d: 4, A: 6, B: 3, D: 13, x: 5 });
+      const orig = p.a + '(' + fmtExpr(p.k, v, p.c) + ') = ' + fmtExpr(p.d, v, p.D);
+      const expanded = fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.d, v, p.D);
+      const steps = solveEqSteps(v, p.A, p.B, p.d, p.D, p.x,
+        ['Start with  ' + orig, 'Expand the bracket:  ' + expanded]);
+      return makeEqQ('l-bci|' + v + '|' + p.a + '|' + p.k + '|' + p.c + '|' + p.d + '|' + p.D + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-both-sides', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(3, 7), c = ri(1, a - 2);
+        const b = pick([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]);
+        const d = pick([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        if (b === d) return null;
+        const num = c * d - a * b;
+        const den = a - c;
+        if (num <= 0 || num % den !== 0) return null;
+        const x = num / den;
+        if (x < 1 || x > 12) return null;
+        if (Math.abs(a * b) > 60 || Math.abs(c * d) > 60) return null;
+        return { a: a, b: b, c: c, d: d, x: x };
+      }, { a: 4, b: 1, c: 2, d: 5, x: 3 });
+      const orig = multBracket(p.a, fmtExpr(1, v, p.b)) + ' = ' +
+                   multBracket(p.c, fmtExpr(1, v, p.d));
+      const expanded = fmtExpr(p.a, v, p.a * p.b) + ' = ' + fmtExpr(p.c, v, p.c * p.d);
+      const steps = solveEqSteps(v, p.a, p.a * p.b, p.c, p.c * p.d, p.x,
+        ['Start with  ' + orig, 'Multiply out both brackets:  ' + expanded]);
+      return makeEqQ('l-bbs|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-both-sides-minus', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(3, 7), c = ri(1, a - 2);
+        const b = ri(1, 8), d = ri(1, 8);
+        if (b === d) return null;
+        const num = a * b - c * d;
+        const den = a - c;
+        if (num <= 0 || num % den !== 0) return null;
+        const x = num / den;
+        if (x < 1 || x > 12) return null;
+        if (Math.abs(a * b) > 60 || Math.abs(c * d) > 60) return null;
+        return { a: a, b: b, c: c, d: d, x: x };
+      }, { a: 5, b: 4, c: 3, d: 2, x: 7 });
+      const orig = multBracket(p.a, fmtExpr(1, v, -p.b)) + ' = ' +
+                   multBracket(p.c, fmtExpr(1, v, -p.d));
+      const expanded = fmtExpr(p.a, v, -p.a * p.b) + ' = ' + fmtExpr(p.c, v, -p.c * p.d);
+      const steps = solveEqSteps(v, p.a, -p.a * p.b, p.c, -p.c * p.d, p.x,
+        ['Start with  ' + orig, 'Multiply out both brackets:  ' + expanded]);
+      return makeEqQ('l-bbm|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-both-sides-right-variable', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(2, 6), c = ri(2, 4), e = ri(1, 3), x = ri(2, 10);
+        let B = ri(2, 12);
+        if (rng() < 0.4) B = -B;
+        const total = (A + c * e) * x + B;
+        if (total <= 0 || total % c !== 0) return null;
+        const d = total / c;
+        if (d < 2 || d > 15) return null;
+        return { A: A, B: B, c: c, d: d, e: e, x: x };
+      }, { A: 4, B: 5, c: 3, d: 11, e: 1, x: 4 });
+      const orig = fmtExpr(p.A, v, p.B) + ' = ' + p.c + '(' + fmtConstMinusVar(p.d, p.e, v) + ')';
+      const expanded = fmtExpr(p.A, v, p.B) + ' = ' + fmtConstMinusVar(p.c * p.d, p.c * p.e, v);
+      const steps = solveEqSteps(v, p.A, p.B, -p.c * p.e, p.c * p.d, p.x,
+        ['Start with  ' + orig, 'Expand the bracket:  ' + expanded]);
+      return makeEqQ('l-bbrv|' + v + '|' + p.A + '|' + p.B + '|' + p.c + '|' + p.d + '|' + p.e + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-and-like-term', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(2, 5), k = ri(2, 4);
+        const q = pick([-3, -2, -1, 1, 2, 3, 4, 5]);
+        const d = ri(1, 5);
+        const A = a * k + d;
+        const f = ri(1, A - 2);
+        const B = a * q;
+        const x = ri(2, 10);
+        const g = (A - f) * x + B;
+        if (g < 1 || g > 65) return null;
+        return { a: a, k: k, q: q, d: d, A: A, B: B, f: f, g: g, x: x };
+      }, { a: 3, k: 2, q: 1, d: 2, A: 8, B: 3, f: 5, g: 15, x: 4 });
+      const orig = p.a + '(' + fmtExpr(p.k, v, p.q) + ') + ' + fmtTerm(p.d, v) +
+                   ' = ' + fmtExpr(p.f, v, p.g);
+      const simplified = fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.f, v, p.g);
+      const steps = solveEqSteps(v, p.A, p.B, p.f, p.g, p.x,
+        ['Start with  ' + orig,
+         'Expand the bracket and collect like terms:  ' + simplified]);
+      return makeEqQ('l-blt|' + v + '|' + p.a + '|' + p.k + '|' + p.q + '|' + p.d + '|' + p.f + '|' + p.g + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'two-brackets-simplify', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(4, 8);
+        const c = ri(1, a - 3);
+        const A = a - c;
+        const e = ri(1, A - 2);
+        const b = ri(1, 6), d = ri(1, 6), x = ri(2, 10);
+        const B = a * b + c * d;
+        const f = (A - e) * x + B;
+        if (f < 1 || f > 75) return null;
+        return { a: a, b: b, c: c, d: d, e: e, f: f, A: A, B: B, x: x };
+      }, { a: 5, b: 1, c: 2, d: 3, e: 1, f: 19, A: 3, B: 11, x: 4 });
+      const orig = multBracket(p.a, fmtExpr(1, v, p.b)) + ' − ' +
+                   multBracket(p.c, fmtExpr(1, v, -p.d)) + ' = ' + fmtExpr(p.e, v, p.f);
+      const simplified = fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.e, v, p.f);
+      const steps = solveEqSteps(v, p.A, p.B, p.e, p.f, p.x,
+        ['Start with  ' + orig,
+         'Expand both brackets and collect like terms:  ' + simplified]);
+      return makeEqQ('l-tbs|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.e + '|' + p.f + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'constants-first', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(3, 8), C = ri(1, A - 2);
+        const x = ri(2, 10), B = ri(1, 20);
+        const D = (A - C) * x + B;
+        if (D < 2 || D > 50) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 3, B: 5, C: 1, D: 9, x: 2 });
+      const orig = p.B + ' + ' + fmtTerm(p.A, v) + ' = ' + fmtExpr(p.C, v, p.D);
+      const steps = solveEqSteps(v, p.A, p.B, p.C, p.D, p.x,
+        ['Start with  ' + orig]);
+      return makeEqQ('l-cf|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'bracket-one-side-right', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(3, 7), c = ri(1, a - 2), b = ri(1, 7), x = ri(2, 10);
+        const D = (a - c) * x + a * b;
+        if (D < 2 || D > 55) return null;
+        return { a: a, b: b, c: c, D: D, x: x };
+      }, { a: 4, b: 3, c: 2, D: 22, x: 5 });
+      const orig = fmtExpr(p.c, v, p.D) + ' = ' + p.a + '(' + fmtExpr(1, v, p.b) + ')';
+      const expanded = fmtExpr(p.c, v, p.D) + ' = ' + fmtExpr(p.a, v, p.a * p.b);
+      const steps = solveEqSteps(v, p.c, p.D, p.a, p.a * p.b, p.x,
+        ['Start with  ' + orig, 'Multiply out the bracket:  ' + expanded]);
+      return makeEqQ('l-bor|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.D + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'fraction-equals-linear', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const k = ri(2, 5), b = ri(2, 4), x = ri(2, 10), a = ri(1, 9);
+        if ((x + a) % k !== 0) return null;
+        const q = (x + a) / k;
+        const c = b * x - q;
+        if (c < 1 || c > 30) return null;
+        return { a: a, b: b, k: k, c: c, x: x };
+      }, { a: 1, b: 2, k: 3, c: 8, x: 5 });
+      const frac = '\\frac{' + fmtExpr(1, v, p.a) + '}{' + p.k + '}';
+      const orig = frac + ' = ' + fmtExpr(p.b, v, -p.c);
+      const mult = fmtExpr(1, v, p.a) + ' = ' + p.k + '(' + fmtExpr(p.b, v, -p.c) + ')';
+      const expanded = fmtExpr(1, v, p.a) + ' = ' + fmtExpr(p.k * p.b, v, -p.k * p.c);
+      const steps = solveEqSteps(v, 1, p.a, p.k * p.b, -p.k * p.c, p.x,
+        ['Start with  ' + orig,
+         'Multiply both sides by ' + p.k + ':  ' + mult,
+         'Multiply out the bracket:  ' + expanded]);
+      return makeEqQ('l-fel|' + v + '|' + p.a + '|' + p.b + '|' + p.k + '|' + p.c + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'fraction-both-sides', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const leftDen = ri(2, 4);
+        const rightDen = ri(leftDen + 1, 5);
+        const a = ri(1, 7), b = ri(1, 7);
+        const num = leftDen * b + rightDen * a;
+        const den = rightDen - leftDen;
+        if (num % den !== 0) return null;
+        const x = num / den;
+        if (x < 2 || x > 15) return null;
+        return { p: leftDen, q: rightDen, a: a, b: b, x: x };
+      }, { p: 3, q: 5, a: 2, b: 4, x: 11 });
+      const left = '\\frac{' + fmtExpr(1, v, -p.a) + '}{' + p.p + '}';
+      const right = '\\frac{' + fmtExpr(1, v, p.b) + '}{' + p.q + '}';
+      const orig = left + ' = ' + right;
+      const cross = p.q + '(' + fmtExpr(1, v, -p.a) + ') = ' + p.p + '(' + fmtExpr(1, v, p.b) + ')';
+      const expanded = fmtExpr(p.q, v, -p.q * p.a) + ' = ' + fmtExpr(p.p, v, p.p * p.b);
+      const steps = solveEqSteps(v, p.q, -p.q * p.a, p.p, p.p * p.b, p.x,
+        ['Start with  ' + orig,
+         'Cross-multiply (multiply by ' + p.p + ' × ' + p.q + '):  ' + cross,
+         'Multiply out both brackets:  ' + expanded]);
+      return makeEqQ('l-fbs|' + v + '|' + p.p + '|' + p.q + '|' + p.a + '|' + p.b + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'fraction-coefficients', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const pair = pick([[2, 3], [2, 4], [2, 5], [3, 4], [3, 6], [4, 6]]);
+        const leftDen = pair[0], rightDen = pair[1];
+        const l = leftDen * rightDen / gcd(leftDen, rightDen);
+        const x = l * (l <= 6 ? ri(1, 2) : 1);
+        if (x > 18) return null;
+        const b = ri(1, 9);
+        const d = b + x / leftDen - x / rightDen;
+        if (d < 1 || d > 25) return null;
+        return { p: leftDen, q: rightDen, l: l, b: b, d: d, x: x };
+      }, { p: 2, q: 3, l: 6, b: 3, d: 5, x: 12 });
+      const left = '\\frac{' + v + '}{' + p.p + '}';
+      const right = '\\frac{' + v + '}{' + p.q + '}';
+      const orig = left + ' + ' + p.b + ' = ' + right + ' + ' + p.d;
+      const scaled = fmtExpr(p.l / p.p, v, p.l * p.b) + ' = ' + fmtExpr(p.l / p.q, v, p.l * p.d);
+      const steps = solveEqSteps(v, p.l / p.p, p.l * p.b, p.l / p.q, p.l * p.d, p.x,
+        ['Start with  ' + orig,
+         'Multiply every term by ' + p.l + ', the lowest common multiple of ' +
+           p.p + ' and ' + p.q + ':  ' + scaled]);
+      return makeEqQ('l-fc|' + v + '|' + p.p + '|' + p.q + '|' + p.b + '|' + p.d + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'fraction-binomial', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(2, 4), k = ri(2, 4), c = ri(2, 4), x = ri(2, 10);
+        const b = ri(1, 9);
+        if ((a * x + b) % k !== 0) return null;
+        const q = (a * x + b) / k;
+        const d = c * x - q;
+        if (d < 1 || d > 30) return null;
+        return { a: a, b: b, k: k, c: c, d: d, x: x };
+      }, { a: 2, b: 1, k: 3, c: 2, d: 5, x: 4 });
+      const left = '\\frac{' + fmtExpr(p.a, v, p.b) + '}{' + p.k + '}';
+      const orig = left + ' = ' + fmtExpr(p.c, v, -p.d);
+      const mult = fmtExpr(p.a, v, p.b) + ' = ' + p.k + '(' + fmtExpr(p.c, v, -p.d) + ')';
+      const expanded = fmtExpr(p.a, v, p.b) + ' = ' + fmtExpr(p.k * p.c, v, -p.k * p.d);
+      const steps = solveEqSteps(v, p.a, p.b, p.k * p.c, -p.k * p.d, p.x,
+        ['Start with  ' + orig,
+         'Multiply both sides by ' + p.k + ':  ' + mult,
+         'Multiply out the bracket:  ' + expanded]);
+      return makeEqQ('l-fbi|' + v + '|' + p.a + '|' + p.b + '|' + p.k + '|' + p.c + '|' + p.d + '|' + p.x,
+        v, p.x, ['Solve  ' + orig + '.'], 0, steps);
+    }
+  },
+
+  {
+    id: 'word-number', strand: 'A', diff: 1,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(2, 6), x = ri(2, 10), B = ri(2, 12);
+        const D = (A + 1) * x + B;
+        if (D > 90) return null;
+        return { A: A, B: B, D: D, x: x };
+      }, { A: 3, B: 7, D: 31, x: 6 });
+      const eq = fmtExpr(p.A, v, p.B) + ' = ' + fmtConstMinusVar(p.D, 1, v);
+      const prompt = [
+        'I think of a number, call it ' + v + '. I multiply it by ' + p.A +
+          ' and add ' + p.B + '.',
+        'The result is the same as subtracting ' + v + ' from ' + p.D +
+          '. Form an equation and solve it to find ' + v + '.'
+      ];
+      const steps = solveEqSteps(v, p.A, p.B, -1, p.D, p.x,
+        ['Let ' + v + ' be the number I am thinking of.',
+         'Translate the words into an equation:  ' + eq]);
+      return makeEqQ('l-wn|' + v + '|' + p.A + '|' + p.B + '|' + p.D + '|' + p.x,
+        v, p.x, prompt, 1, steps);
+    }
+  },
+
+  {
+    id: 'word-ages', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const M = ri(3, 5);
+        const R = ri(2, M - 1);
+        const child = ri(3, 12);
+        const num = (M - R) * child;
+        const den = R - 1;
+        if (num % den !== 0) return null;
+        const k = num / den;
+        if (k < 2 || k > 12) return null;
+        if (M * child > 50) return null;
+        return { M: M, R: R, child: child, k: k };
+      }, { M: 4, R: 2, child: 6, k: 12 });
+      const prompt = [
+        'A parent is currently ' + p.M + ' times as old as their child.',
+        'In ' + p.k + " years' time, the parent will be " + p.R +
+          " times as old as the child. Let " + v +
+          " be the child's current age. Form an equation and solve it to find their current ages."
+      ];
+      const eq = fmtExpr(p.M, v, p.k) + ' = ' + p.R + '(' + fmtExpr(1, v, p.k) + ')';
+      const expanded = fmtExpr(p.M, v, p.k) + ' = ' + fmtExpr(p.R, v, p.R * p.k);
+      const steps = solveEqSteps(v, p.M, p.k, p.R, p.R * p.k, p.child,
+        ['Let ' + v + " be the child's current age, so the parent is " + fmtTerm(p.M, v) + ' years old.',
+         'In ' + p.k + ' years, the parent will be ' + fmtExpr(p.M, v, p.k) +
+           ' and the child will be ' + fmtExpr(1, v, p.k) + '.',
+         'The equation is:  ' + eq,
+         'Multiply out the bracket:  ' + expanded]);
+      steps.push('So the child is ' + p.child + ' years old and the parent is ' +
+                 (p.M * p.child) + ' years old.');
+      return makeEqQ('l-wa|' + v + '|' + p.M + '|' + p.R + '|' + p.k + '|' + p.child,
+        v, p.child, prompt, 1, steps);
+    }
+  },
+
+  {
+    id: 'word-compare-plans', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(2, 6), C = A + ri(2, 5);
+        const x = ri(3, 10), D = ri(3, 15);
+        const B = D + (C - A) * x;
+        if (B > 55) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 2, B: 17, C: 4, D: 5, x: 6 });
+      const prompt = [
+        'A hire company has two payment options.',
+        'Option A charges a fixed fee of ' + CUR + p.B + ' plus ' + CUR + p.A + ' per hour.',
+        'Option B charges a fixed fee of ' + CUR + p.D + ' plus ' + CUR + p.C + ' per hour.',
+        'After how many hours do the two options cost the same? Let ' + v +
+          ' be the number of hours.'
+      ];
+      const eq = fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.C, v, p.D);
+      const steps = solveEqSteps(v, p.A, p.B, p.C, p.D, p.x,
+        ['Let ' + v + ' be the number of hours.',
+         'Cost of Option A = ' + CUR + '(' + fmtExpr(p.A, v, p.B) + ')',
+         'Cost of Option B = ' + CUR + '(' + fmtExpr(p.C, v, p.D) + ')',
+         'Set the two costs equal:  ' + eq]);
+      steps.push('So the two options cost the same after ' + p.x + ' hours.');
+      return makeEqQ('l-wcp|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, prompt, 3, steps);
+    }
+  },
+
+  {
+    id: 'word-sequences', strand: 'A', diff: 2,
+    gen() {
+      const p = attempt(function () {
+        const A = ri(2, 5), C = A + ri(2, 5);
+        const x = ri(3, 10), B = ri(2, 12);
+        const D = (C - A) * x - B;
+        if (D < 1 || D > 35) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 3, B: 5, C: 5, D: 7, x: 6 });
+      const prompt = [
+        'The nth term of sequence P is ' + fmtExpr(p.A, 'n', p.B) + '.',
+        'The nth term of sequence Q is ' + fmtExpr(p.C, 'n', -p.D) + '.',
+        'Find the value of n for which both sequences have the same value.'
+      ];
+      const eq = fmtExpr(p.A, 'n', p.B) + ' = ' + fmtExpr(p.C, 'n', -p.D);
+      const steps = solveEqSteps('n', p.A, p.B, p.C, -p.D, p.x,
+        ['Let the term number be n.',
+         'Set the two nth-term expressions equal:  ' + eq]);
+      const val = p.A * p.x + p.B;
+      steps.push('When n = ' + p.x + ', both sequences give ' + val + '.');
+      return makeEqQ('l-ws|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        'n', p.x, prompt, 2, steps);
+    }
+  },
+
+  {
+    id: 'word-rect-perimeter', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const x = ri(2, 9);
+        const a = ri(1, 4), c = ri(1, 4), e = ri(1, 4);
+        const b = ri(1, 9), d = ri(1, 9);
+        const A = 2 * (a + c);
+        const B = 2 * (b + d);
+        const C = 4 * e;
+        const D = (A - C) * x + B;
+        if (A === C) return null;
+        if (D < 4 || D > 60) return null;
+        if (D % 4 !== 0) return null;
+        const f = D / 4;
+        if (f < 1 || f > 12) return null;
+        if (a * x + b < c * x + d) return null;
+        return { a: a, b: b, c: c, d: d, e: e, f: f, A: A, B: B, C: C, D: D, x: x };
+      }, { a: 2, b: 3, c: 1, d: 1, e: 2, f: 1, A: 6, B: 8, C: 8, D: 4, x: 2 });
+      const prompt = [
+        'A rectangle has length (' + fmtExpr(p.a, v, p.b) +
+          ') cm and width (' + fmtExpr(p.c, v, p.d) + ') cm.',
+        'A square has side length (' + fmtExpr(p.e, v, p.f) + ') cm.',
+        'The rectangle and the square have the same perimeter. Form an equation and solve it to find ' + v + '.'
+      ];
+      const eq = '2((' + fmtExpr(p.a, v, p.b) + ') + (' + fmtExpr(p.c, v, p.d) +
+                 ')) = 4(' + fmtExpr(p.e, v, p.f) + ')';
+      const inside = fmtExpr(p.a + p.c, v, p.b + p.d);
+      const expanded = fmtExpr(p.A, v, p.B) + ' = ' + fmtExpr(p.C, v, p.D);
+      const steps = solveEqSteps(v, p.A, p.B, p.C, p.D, p.x,
+        ['Let ' + v + ' be the unknown number.',
+         'Perimeter of the rectangle = 2(length + width).',
+         'Perimeter of the square = 4 × side = 4(' + fmtExpr(p.e, v, p.f) + ').',
+         'Equal perimeters give:  ' + eq,
+         'Collect like terms inside the bracket:  2(' + inside + ') = 4(' + fmtExpr(p.e, v, p.f) + ')',
+         'Multiply out both sides:  ' + expanded]);
+      return makeEqQ('l-wrp|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.e + '|' + p.f + '|' + p.x,
+        v, p.x, prompt, 2, steps);
+    }
+  },
+
+  {
+    id: 'word-triangle-angles', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const a = ri(1, 4), c = ri(1, 4), e = ri(1, 4);
+        const b = ri(3, 25), d = ri(3, 25), f = ri(3, 25);
+        const K = a + c + e, S = b + d + f;
+        if (180 - S <= 0) return null;
+        if ((180 - S) % K !== 0) return null;
+        const x = (180 - S) / K;
+        if (x < 2 || x > 16) return null;
+        const A1 = a * x + b, A2 = c * x + d, A3 = e * x + f;
+        if (A1 < 15 || A2 < 15 || A3 < 15) return null;
+        if (A1 > 110 || A2 > 110 || A3 > 110) return null;
+        if (A1 + A2 + A3 !== 180) return null;
+        return { a: a, b: b, c: c, d: d, e: e, f: f, K: K, S: S, x: x };
+      }, { a: 2, b: 10, c: 3, d: 15, e: 4, f: 20, K: 9, S: 45, x: 15 });
+      const prompt = [
+        'The three angles of a triangle are (' + fmtExpr(p.a, v, p.b) + ')°, (' +
+          fmtExpr(p.c, v, p.d) + ')° and (' + fmtExpr(p.e, v, p.f) + ')°.',
+        'The angles in a triangle add up to 180°. Form an equation and solve it to find ' + v + '.'
+      ];
+      const sumExpr = '(' + fmtExpr(p.a, v, p.b) + ') + (' + fmtExpr(p.c, v, p.d) +
+                      ') + (' + fmtExpr(p.e, v, p.f) + ') = 180';
+      const steps = [
+        'Let ' + v + ' be the unknown number.',
+        'The angles in a triangle add up to 180°, so:  ' + sumExpr,
+        'Collect the ' + v + ' terms and the numbers:  ' + fmtExpr(p.K, v, p.S) + ' = 180'
+      ];
+      if (p.S !== 0) {
+        steps.push(moveConstPhrase(p.S) + ':  ' + fmtTerm(p.K, v) + ' = ' + (180 - p.S));
+      }
+      if (p.K === 1) steps.push('So  ' + v + ' = ' + p.x);
+      else steps.push('Divide both sides by ' + p.K + ':  ' + v + ' = ' + p.x);
+      const A1 = p.a * p.x + p.b, A2 = p.c * p.x + p.d, A3 = p.e * p.x + p.f;
+      steps.push('Check: the angles are ' + A1 + '°, ' + A2 + '° and ' + A3 +
+                 '°. They add to ' + (A1 + A2 + A3) + '°, so ' + v + ' = ' + p.x + ' is correct.');
+      return makeEqQ('l-wta|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.e + '|' + p.f + '|' + p.x,
+        v, p.x, prompt, 1, steps);
+    }
+  },
+
+  {
+    id: 'word-exterior-angle', strand: 'A', diff: 3,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const x = ri(2, 12);
+        const a = ri(2, 4), c = ri(2, 4), e = ri(1, 5);
+        const b = ri(5, 25), d = ri(5, 25);
+        const sumA = a + c;
+        if (e === sumA) return null;
+        const f = (sumA - e) * x + b + d;
+        if (f < 5 || f > 60) return null;
+        const ext = e * x + f, i1 = a * x + b, i2 = c * x + d;
+        if (i1 < 10 || i2 < 10 || ext < 20 || ext > 150) return null;
+        if (i1 + i2 !== ext) return null;
+        return { a: a, b: b, c: c, d: d, e: e, f: f, x: x };
+      }, { a: 2, b: 10, c: 3, d: 5, e: 4, f: 20, x: 5 });
+      const prompt = [
+        'The exterior angle of a triangle is (' + fmtExpr(p.e, v, p.f) + ')°.',
+        'The two opposite interior angles are (' + fmtExpr(p.a, v, p.b) + ')° and (' +
+          fmtExpr(p.c, v, p.d) + ')°.',
+        'The exterior angle equals the sum of the two opposite interior angles. Form an equation and solve it to find ' + v + '.'
+      ];
+      const eq = fmtExpr(p.e, v, p.f) + ' = (' + fmtExpr(p.a, v, p.b) + ') + (' +
+                 fmtExpr(p.c, v, p.d) + ')';
+      const simplified = fmtExpr(p.e, v, p.f) + ' = ' + fmtExpr(p.a + p.c, v, p.b + p.d);
+      const steps = solveEqSteps(v, p.e, p.f, p.a + p.c, p.b + p.d, p.x,
+        ['Let ' + v + ' be the unknown number.',
+         'The exterior angle equals the sum of the two opposite interior angles:  ' + eq,
+         'Simplify the right-hand side:  ' + simplified]);
+      steps.push('So the exterior angle is ' + (p.e * p.x + p.f) + '°.');
+      return makeEqQ('l-wea|' + v + '|' + p.a + '|' + p.b + '|' + p.c + '|' + p.d + '|' + p.e + '|' + p.f + '|' + p.x,
+        v, p.x, prompt, 2, steps);
+    }
+  },
+
+  {
+    id: 'word-number-statements', strand: 'A', diff: 2,
+    gen() {
+      const v = pickVar();
+      const p = attempt(function () {
+        const A = ri(4, 8), D = ri(1, A - 2);
+        const x = ri(2, 10), C = ri(2, 12);
+        const B = (A - D) * x - C;
+        if (B < 2 || B > 40) return null;
+        return { A: A, B: B, C: C, D: D, x: x };
+      }, { A: 5, B: 9, C: 3, D: 2, x: 4 });
+      const prompt = [
+        'When ' + p.B + ' is subtracted from ' + p.A + ' times a number ' + v +
+          ', the result is the same as ' + p.D + ' times the number plus ' + p.C + '.',
+        'Form an equation and solve it to find ' + v + '.'
+      ];
+      const eq = fmtExpr(p.A, v, -p.B) + ' = ' + fmtExpr(p.D, v, p.C);
+      const steps = solveEqSteps(v, p.A, -p.B, p.D, p.C, p.x,
+        ['Let ' + v + ' be the number.',
+         'Translate the words into an equation:  ' + eq]);
+      return makeEqQ('l-wns|' + v + '|' + p.A + '|' + p.B + '|' + p.C + '|' + p.D + '|' + p.x,
+        v, p.x, prompt, 1, steps);
+    }
+  }
+
+  ];
+
+
+  /* ============================================================
+     TEXT MEASUREMENT / RUN PARSING
+     ============================================================ */
+  const W_REG = [
+    278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+    556,556,556,556,556,556,556,556,556,556,
+    278,278,584,584,584,556,1015,
+    667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+    278,278,278,469,556,333,
+    556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+    334,260,334,584
+  ];
+  const W_BOLD = [
+    278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+    556,556,556,556,556,556,556,556,556,556,
+    333,333,584,584,584,611,975,
+    722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+    333,278,333,584,556,333,
+    556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+    389,280,389,584
+  ];
+  function textWidth(str, size, bold) {
+    const t = bold ? W_BOLD : W_REG;
+    let w = 0;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      if (c === 96) continue;
+      if (c === 0xE000) { w += t[0] * THIN_SPACE_FACTOR; continue; }
+      if (c === 0xE001) { w += 1000; continue; }
+      w += (c >= 32 && c <= 126) ? t[c - 32] : 556;
+    }
+    return w * size / 1000;
+  }
+  function parseRuns(text) {
+    text = groupDigitsInText(text);
+    const runs = [];
+    let i = 0;
+    while (i < text.length) {
+      const tick = text.indexOf('`', i);
+      const frac = text.indexOf('\\frac{', i);
+      if (tick === -1 && frac === -1) {
+        if (i < text.length) runs.push({ kind: 'text', text: text.slice(i), italic: false });
+        break;
+      }
+      const isFrac = (frac !== -1) && (tick === -1 || frac < tick);
+      const next = isFrac ? frac : tick;
+      if (next > i) runs.push({ kind: 'text', text: text.slice(i, next), italic: false });
+      if (!isFrac) {
+        const close = text.indexOf('`', next + 1);
+        if (close === -1) {
+          runs.push({ kind: 'text', text: text.slice(next), italic: false });
+          break;
+        }
+        runs.push({ kind: 'text', text: text.slice(next + 1, close), italic: true });
+        i = close + 1;
+      } else {
+        const open1 = text.indexOf('{', next);
+        const close1 = open1 === -1 ? -1 : text.indexOf('}', open1);
+        const open2 = close1 === -1 ? -1 : text.indexOf('{', close1);
+        const close2 = open2 === -1 ? -1 : text.indexOf('}', open2);
+        if (open1 === -1 || close1 === -1 || open2 === -1 || close2 === -1) {
+          runs.push({ kind: 'text', text: text.slice(next), italic: false });
+          break;
+        }
+        runs.push({ kind: 'frac',
+                    num: text.slice(open1 + 1, close1),
+                    den: text.slice(open2 + 1, close2) });
+        i = close2 + 1;
+      }
+    }
+    const merged = [];
+    for (const r of runs) {
+      const last = merged[merged.length - 1];
+      if (r.kind === 'text' && last && last.kind === 'text' && last.italic === r.italic) {
+        last.text += r.text;
+      } else {
+        merged.push(r);
+      }
+    }
+    return merged.filter(r => r.kind === 'frac' || r.text.length > 0);
+  }
+  function textToTokens(text) {
+    const runs = parseRuns(text);
+    const tokens = [];
+    let pendingSpace = false;
+    for (const r of runs) {
+      if (r.kind === 'frac') {
+        tokens.push({ kind: 'frac', num: r.num, den: r.den, space: pendingSpace });
+        pendingSpace = false;
+        continue;
+      }
+      const parts = r.text.split(/(\s+)/);
+      for (const p of parts) {
+        if (p === '') continue;
+        if (/^\s+$/.test(p)) { pendingSpace = true; continue; }
+        tokens.push({ kind: 'word', word: p, italic: r.italic, space: pendingSpace });
+        pendingSpace = false;
+      }
+    }
+    return tokens;
+  }
+  function tokenWidth(tok, size, bold) {
+    if (tok.kind === 'frac') {
+      const sub = size * 0.7;
+      const nw = textWidth(tok.num, sub, bold);
+      const dw = textWidth(tok.den, sub, bold);
+      return Math.max(nw, dw) + 0.20 * size;
+    }
+    return textWidth(tok.word, size, bold);
+  }
+  function wrapTokens(tokens, size, bold, maxW) {
+    const lines = [];
+    let cur = [];
+    let curW = 0;
+    for (const tok of tokens) {
+      const spaceW = (tok.space && cur.length) ? textWidth(' ', size, bold) : 0;
+      const w = spaceW + tokenWidth(tok, size, bold);
+      if (cur.length && curW + w > maxW) {
+        lines.push(cur);
+        cur = [{ kind: tok.kind, num: tok.num, den: tok.den,
+                 word: tok.word, italic: tok.italic, space: false }];
+        curW = tokenWidth(tok, size, bold);
+      } else {
+        cur.push(tok);
+        curW += w;
+      }
+    }
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  function lineToRuns(lineTokens) {
+    const runs = [];
+    for (let i = 0; i < lineTokens.length; i++) {
+      const tok = lineTokens[i];
+      const prefix = (i === 0) ? '' : (tok.space ? ' ' : '');
+      if (tok.kind === 'frac') {
+        runs.push({ kind: 'frac', num: tok.num, den: tok.den, prefix });
+      } else {
+        const last = runs[runs.length - 1];
+        if (last && last.kind === 'text' && last.italic === tok.italic) {
+          last.text += prefix + tok.word;
+        } else {
+          runs.push({ kind: 'text', text: prefix + tok.word, italic: tok.italic });
+        }
+      }
+    }
+    return runs;
+  }
+
+    /* Emits marked text. Handles two inline markers:
+       \uE000 — thin space (rendered as a small-font space)
+       \uE001 — empty answer box (drawn as a square at superscript position)
+     Everything else is emitted as ordinary text runs. */
+  function emitMarkedText(x0, y, size, text, italic, bold, items, type) {
+    const parts = text.split(/([\uE000\uE001])/);
+    let rx = x0;
+    for (let pi = 0; pi < parts.length; pi++) {
+      const part = parts[pi];
+      if (part === '') continue;
+      if (part === '\uE000') {
+        const thinSize = size * THIN_SPACE_FACTOR;
+        items.push({ t: type, x: rx, y: y, size: thinSize,
+                     bold: false, italic: false, s: ' ' });
+        rx += textWidth(' ', thinSize, false);
+            } else if (part === '\uE001') {
+        const boxSize   = size * BOX_SIZE_FACTOR;
+        const boxBottom = y - size * 0.25;
+        const boxTop    = boxBottom - boxSize;
+        const gap       = size * 0.18;
+        const bx        = rx + gap;
+        items.push({ t: 'line', x1: bx,             y1: boxTop,    x2: bx + boxSize, y2: boxTop,    w: 0.8 });
+        items.push({ t: 'line', x1: bx,             y1: boxBottom, x2: bx + boxSize, y2: boxBottom, w: 0.8 });
+        items.push({ t: 'line', x1: bx,             y1: boxTop,    x2: bx,            y2: boxBottom, w: 0.8 });
+        items.push({ t: 'line', x1: bx + boxSize,   y1: boxTop,    x2: bx + boxSize,  y2: boxBottom, w: 0.8 });
+        rx = bx + boxSize + size * 0.1;
+      } else {
+        items.push({ t: type, x: rx, y: y, size: size,
+                     bold: bold, italic: italic, s: part });
+        rx += textWidth(part, size, bold);
+      }
+    }
+    return rx;
+  }
+
+  function emitRuns(runs, x0, y, size, items, variant) {
+    let textType, barType;
+    if (variant === 'answer')        { textType = 'answer';   barType = 'answer-line'; }
+    else if (variant === 'solution') { textType = 'solution'; barType = 'line'; }
+    else                             { textType = 'run';      barType = 'line'; }
+    let rx = x0;
+    for (const run of runs) {
+      if (run.kind === 'frac') {
+        if (run.prefix) rx += textWidth(' ', size, false);
+        const sub = size * 0.7;
+        const nw = textWidth(run.num, sub, false);
+        const dw = textWidth(run.den, sub, false);
+        const innerW = Math.max(nw, dw);
+        const totalW = innerW + 0.20 * size;
+        const barW = innerW + 0.08 * size;
+        items.push({ t: textType, x: rx + (totalW - nw) / 2,
+                   y: y - 0.32 * size, size: sub, bold: false, italic: false, s: run.num });
+        items.push({ t: barType,
+                   x1: rx + (totalW - barW) / 2, y1: y - 0.12 * size,
+                   x2: rx + (totalW + barW) / 2, y2: y - 0.12 * size, w: 0.5 });
+        items.push({ t: textType, x: rx + (totalW - dw) / 2,
+                   y: y + 0.44 * size, size: sub, bold: false, italic: false, s: run.den });
+        rx += totalW;
+      } else {
+      rx = emitMarkedText(rx, y, size, run.text, run.italic, false, items, textType);
+    }
+  }
+  return rx;
+}
+
+  /* ============================================================
+     LAYOUT ENGINE
+     ============================================================ */
+  const PW = 595.276;
+  const PH = 841.890;
+  const MG = 42.52;
+  const FIXED_FS = 11;
+
+  const CALC_BADGE_FS   = 7;
+  const CALC_BADGE_PADX = 4;
+  const CALC_BADGE_PADY = 2;
+  const CALC_BADGE_H    = 14;   /* reserved vertical strip above the question */
+
+  const HEADER_H = 19 * 0.78 + 19 * 0.32 + 6 + 17 + 10.5 * 0.78 + 26;
+  const CONT_HEADER_H = 9 * 1.4 + 8 + 14;
+  const QUESTION_GAP = 14;
+
+  function columnRuleX() { return MG + (PW - 2 * MG) * 0.60; }
+  function promptWidth(fs) {
+    const numColW = fs * 1.9;
+    return columnRuleX() - (MG + numColW);
+  }
+
+  function layoutTable(x, y, block, fs, maxW) {
+    const cols = block.cols;
+    const rows = block.rows;
+    const colW = Math.min(fs * 4.5, maxW / cols);
+    const cellH = fs * 1.8;
+    const totalW = colW * cols;
+    const totalH = cellH * rows.length;
+
+    const boldFirstCol = block.boldFirstCol !== false;
+    const boldRowSet = new Set(block.boldRows || []);
+
+    const items = [];
+    for (let r = 0; r <= rows.length; r++) {
+      items.push({ t: 'line', x1: x, y1: y + r * cellH,
+                   x2: x + totalW, y2: y + r * cellH, w: 0.5 });
+    }
+    for (let c = 0; c <= cols; c++) {
+      items.push({ t: 'line', x1: x + c * colW, y1: y,
+                   x2: x + c * colW, y2: y + totalH, w: 0.5 });
+    }
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < cols; c++) {
+        const raw = rows[r][c];
+        if (!raw) continue;
+        const runs = parseRuns(raw);
+        const cellBold = (boldFirstCol && c === 0) || boldRowSet.has(r);
+        let cellW = 0;
+        for (const run of runs) {
+          if (run.kind === 'frac') {
+            const sub = fs * 0.7;
+            cellW += Math.max(textWidth(run.num, sub, cellBold),
+                              textWidth(run.den, sub, cellBold)) + 0.20 * fs;
+          } else {
+            cellW += textWidth(run.text, fs, cellBold);
+          }
+        }
+        let cx = x + c * colW + (colW - cellW) / 2;
+        const cy = y + r * cellH + cellH * 0.5 + fs * 0.35;
+        for (const run of runs) {
+          if (run.kind === 'frac') {
+            const sub = fs * 0.7;
+            const nw = textWidth(run.num, sub, cellBold);
+            const dw = textWidth(run.den, sub, cellBold);
+            const innerW = Math.max(nw, dw);
+            const totalW2 = innerW + 0.20 * fs;
+            const barW = innerW + 0.08 * fs;
+            items.push({ t: 'text', x: cx + (totalW2 - nw) / 2,
+                         y: cy - 0.32 * fs, size: sub, bold: cellBold,
+                         italic: false, s: run.num });
+            items.push({ t: 'line',
+                         x1: cx + (totalW2 - barW) / 2, y1: cy - 0.12 * fs,
+                         x2: cx + (totalW2 + barW) / 2, y2: cy - 0.12 * fs, w: 0.5 });
+            items.push({ t: 'text', x: cx + (totalW2 - dw) / 2,
+                         y: cy + 0.44 * fs, size: sub, bold: cellBold,
+                         italic: false, s: run.den });
+            cx += totalW2;
+          } else {
+            cx = emitMarkedText(cx, cy, fs, run.text, run.italic, cellBold, items, 'run');
+          }
+        }
+      }
+    }
+    return { items, height: totalH };
+  }
+
+  function layoutBox(x, y, block, fs, maxW) {
+    const padX = 12, padY = 8;
+    const lineH = fs * 1.55;
+    const titleLines = block.title || [];
+    const rows = block.lines || [];
+    const colGap = 12;
+
+    let maxTitleW = 0;
+    for (const t of titleLines) maxTitleW = Math.max(maxTitleW, textWidth(t, fs, true));
+    let maxAmountW = 0, maxItemW = 0;
+    for (const r of rows) {
+      maxAmountW = Math.max(maxAmountW, textWidth(r[0], fs, false));
+      maxItemW   = Math.max(maxItemW,   textWidth(r[1], fs, false));
+    }
+    const contentW = maxAmountW + colGap + maxItemW;
+    const boxW = Math.min(maxW, Math.max(maxTitleW, contentW) + padX * 2);
+    const boxH = padY * 2 + titleLines.length * lineH +
+                 (rows.length ? lineH * 0.4 : 0) + rows.length * lineH;
+
+    const items = [];
+    items.push({ t: 'line', x1: x,        y1: y,        x2: x + boxW, y2: y,        w: 1 });
+    items.push({ t: 'line', x1: x,        y1: y + boxH, x2: x + boxW, y2: y + boxH, w: 1 });
+    items.push({ t: 'line', x1: x,        y1: y,        x2: x,        y2: y + boxH, w: 1 });
+    items.push({ t: 'line', x1: x + boxW, y1: y,        x2: x + boxW, y2: y + boxH, w: 1 });
+
+    let cursor = y + padY + fs * 0.78;
+    for (const t of titleLines) {
+      const w = textWidth(t, fs, true);
+      emitMarkedText(x + (boxW - w) / 2, cursor, fs, t, false, true, items, 'run');
+      cursor += lineH;
+    }
+
+    if (rows.length) cursor += lineH * 0.4;
+    const amountX = x + padX;
+    const itemX   = x + padX + maxAmountW + colGap;
+    for (const r of rows) {
+      emitMarkedText(amountX, cursor, fs, r[0], false, false, items, 'run');
+      emitMarkedText(itemX,   cursor, fs, r[1], false, false, items, 'run');
+      cursor += lineH;
+    }
+
+    return { items: items, height: boxH };
+  }
+
+    function layoutRectShape(x, y, block, fs, maxW) {
+    const labelFs = fs * 0.95;
+    const width = block.width;
+    const height = block.height;
+    const scale = Math.min(110 / width, 70 / height);
+    const drawW = width * scale;
+    const drawH = height * scale;
+
+    const leftPad  = labelFs * 2.8;
+    const labelPad = labelFs * 1.3;
+    const rectX  = x + leftPad;
+    const rectY  = y + 4;
+    const rectX2 = rectX + drawW;
+    const rectY2 = rectY + drawH;
+
+    const items = [];
+    items.push({ t: 'line', x1: rectX,  y1: rectY,  x2: rectX2, y2: rectY,  w: 0.9 });
+    items.push({ t: 'line', x1: rectX,  y1: rectY2, x2: rectX2, y2: rectY2, w: 0.9 });
+    items.push({ t: 'line', x1: rectX,  y1: rectY,  x2: rectX,  y2: rectY2, w: 0.9 });
+    items.push({ t: 'line', x1: rectX2, y1: rectY,  x2: rectX2, y2: rectY2, w: 0.9 });
+
+    const wLabel = width + ' ' + block.unit;
+    const wLabelW = textWidth(wLabel, labelFs, false);
+    items.push({ t: 'run', x: rectX + (drawW - wLabelW) / 2,
+                 y: rectY2 + labelPad, size: labelFs,
+                 bold: false, italic: false, s: wLabel });
+
+    const hLabel = height + ' ' + block.unit;
+    const hLabelW = textWidth(hLabel, labelFs, false);
+    items.push({ t: 'run', x: rectX - hLabelW - 5,
+                 y: rectY + drawH / 2 + labelFs * 0.35,
+                 size: labelFs, bold: false, italic: false, s: hLabel });
+
+    const figH = drawH + labelPad + labelFs * 0.5 + 6;
+    return { items: items, height: figH };
+  }
+
+  function layoutTriShape(x, y, block, fs, maxW) {
+    const labelFs = fs * 0.95;
+    const width = block.width;
+    const height = block.height;
+    const scale = Math.min(110 / width, 70 / height);
+    const drawW = width * scale;
+    const drawH = height * scale;
+
+    const leftPad  = labelFs * 2.8;
+    const labelPad = labelFs * 1.3;
+    const tlX = x + leftPad;
+    const tlY = y + 4;
+    const blX = tlX;
+    const blY = tlY + drawH;
+    const brX = tlX + drawW;
+    const brY = blY;
+
+    const items = [];
+    items.push({ t: 'line', x1: tlX, y1: tlY, x2: blX, y2: blY, w: 0.9 });
+    items.push({ t: 'line', x1: blX, y1: blY, x2: brX, y2: brY, w: 0.9 });
+    items.push({ t: 'line', x1: tlX, y1: tlY, x2: brX, y2: brY, w: 0.9 });
+
+    const raSize = 6.5;
+    items.push({ t: 'line', x1: blX, y1: blY - raSize,
+                 x2: blX + raSize, y2: blY - raSize, w: 0.7 });
+    items.push({ t: 'line', x1: blX + raSize, y1: blY - raSize,
+                 x2: blX + raSize, y2: blY, w: 0.7 });
+
+    const wLabel = width + ' ' + block.unit;
+    const wLabelW = textWidth(wLabel, labelFs, false);
+    items.push({ t: 'run', x: blX + (drawW - wLabelW) / 2,
+                 y: blY + labelPad, size: labelFs,
+                 bold: false, italic: false, s: wLabel });
+
+    const hLabel = height + ' ' + block.unit;
+    const hLabelW = textWidth(hLabel, labelFs, false);
+    items.push({ t: 'run', x: blX - hLabelW - 5,
+                 y: tlY + drawH / 2 + labelFs * 0.35,
+                 size: labelFs, bold: false, italic: false, s: hLabel });
+
+    const figH = drawH + labelPad + labelFs * 0.5 + 6;
+    return { items: items, height: figH };
+  }
+
+    function layoutCuboid3D(x, y, block, fs, maxW) {
+    const labelFs = fs * 0.95;
+    const w = block.w, h = block.h, d = block.d;
+    const unit = block.unit || 'cm';
+
+    const maxDim = Math.max(w, h, d);
+    const scale = Math.min(100 / maxDim, 26);
+    const dw = w * scale, dh = h * scale, dd = d * scale;
+
+    const dx = dd * 0.55;
+    const dy = dd * 0.45;
+
+    const leftPad = labelFs * 3;
+    const topPad  = labelFs * 1.2;
+
+    const FBLx = x + leftPad, FBLy = y + topPad + dh + dy;
+    const FBRx = FBLx + dw,  FBRy = FBLy;
+    const FTRx = FBRx,       FTRy = FBLy - dh;
+    const FTLx = FBLx,       FTLy = FTRy;
+    const BBRx = FBRx + dx,  BBRy = FBRy - dy;
+    const BTRx = FTRx + dx,  BTRy = FTRy - dy;
+    const BTLx = FTLx + dx,  BTLy = FTLy - dy;
+
+    const items = [];
+    function edge(x1, y1, x2, y2) {
+      items.push({ t: 'line', x1: x1, y1: y1, x2: x2, y2: y2, w: 0.9 });
+    }
+    edge(FBLx, FBLy, FBRx, FBRy);
+    edge(FBRx, FBRy, FTRx, FTRy);
+    edge(FTRx, FTRy, FTLx, FTLy);
+    edge(FTLx, FTLy, FBLx, FBLy);
+    edge(FTLx, FTLy, BTLx, BTLy);
+    edge(FTRx, FTRy, BTRx, BTRy);
+    edge(FBRx, FBRy, BBRx, BBRy);
+    edge(BTLx, BTLy, BTRx, BTRy);
+    edge(BTRx, BTRy, BBRx, BBRy);
+
+    const wLabel = w + ' ' + unit;
+    const wLabelW = textWidth(wLabel, labelFs, false);
+    items.push({ t: 'run', x: (FBLx + FBRx) / 2 - wLabelW / 2,
+                 y: FBLy + labelFs * 1.3, size: labelFs,
+                 bold: false, italic: false, s: wLabel });
+
+    const hLabel = h + ' ' + unit;
+    const hLabelW = textWidth(hLabel, labelFs, false);
+    items.push({ t: 'run', x: FTLx - hLabelW - 5,
+                 y: (FTLy + FBLy) / 2 + labelFs * 0.35,
+                 size: labelFs, bold: false, italic: false, s: hLabel });
+
+    const dLabel = d + ' ' + unit;
+    const dMidX = (FBRx + BBRx) / 2;
+    const dMidY = (FBRy + BBRy) / 2;
+    items.push({ t: 'run', x: dMidX + 4, y: dMidY + labelFs * 0.5,
+                 size: labelFs, bold: false, italic: false, s: dLabel });
+
+    const figH = topPad + dh + dy + labelFs * 1.6;
+    return { items: items, height: figH };
+  }
+
+  function layoutGridLine(x, y, block, fs, maxW) {
+    const cellsW = block.cellsW;
+    const cellsH = block.cellsH;
+    const cellSize = Math.min(28, (maxW - 20) / cellsW, 160 / cellsH);
+
+    const gridW = cellsW * cellSize;
+    const gridH = cellsH * cellSize;
+
+    const topPad  = 4;
+    const leftPad = 6;
+
+    const gx = x + leftPad;
+    const gy = y + topPad;
+
+    const items = [];
+    for (let i = 0; i <= cellsW; i++) {
+      const isEdge = (i === 0 || i === cellsW);
+      items.push({ t: 'line', x1: gx + i * cellSize, y1: gy,
+                   x2: gx + i * cellSize, y2: gy + gridH,
+                   w: isEdge ? 0.7 : 0.4, grey: true });
+    }
+    for (let j = 0; j <= cellsH; j++) {
+      const isEdge = (j === 0 || j === cellsH);
+      items.push({ t: 'line', x1: gx, y1: gy + j * cellSize,
+                   x2: gx + gridW, y2: gy + j * cellSize,
+                   w: isEdge ? 0.7 : 0.4, grey: true });
+    }
+
+    const px = function (gxu) { return gx + gxu * cellSize; };
+    const py = function (gyu) { return gy + gridH - gyu * cellSize; };
+
+    items.push({ t: 'line',
+                 x1: px(block.x1), y1: py(block.y1),
+                 x2: px(block.x2), y2: py(block.y2),
+                 w: 1.6 });
+
+    const figH = gridH + topPad + 6;
+    return { items: items, height: figH };
+  }
+
+    function layoutFunctionMachine(x, y, block, fs, maxW) {
+    const labelFs = fs * 0.98;
+    const rows = block.rows || [];
+    if (!rows.length) return { items: [], height: 0 };
+
+    const boxH      = fs * 2.4;
+    const boxBodyW  = fs * 2.8;
+    const boxTipW   = fs * 0.95;
+    const boxUnitW  = boxBodyW + boxTipW;
+    const arrowLen  = fs * 1.7;
+    const headW     = fs * 0.5;
+    const headH     = fs * 0.3;
+    const labelPad  = fs * 0.5;
+    const rowGap    = fs * 1.0;
+
+    const items = [];
+
+    function drawChevronRight(bx, by) {
+      items.push({ t: 'line', x1: bx, y1: by, x2: bx, y2: by + boxH, w: 1 });
+      items.push({ t: 'line', x1: bx, y1: by, x2: bx + boxBodyW, y2: by, w: 1 });
+      items.push({ t: 'line', x1: bx + boxBodyW, y1: by,
+                   x2: bx + boxUnitW, y2: by + boxH / 2, w: 1 });
+      items.push({ t: 'line', x1: bx + boxUnitW, y1: by + boxH / 2,
+                   x2: bx + boxBodyW, y2: by + boxH, w: 1 });
+      items.push({ t: 'line', x1: bx + boxBodyW, y1: by + boxH,
+                   x2: bx, y2: by + boxH, w: 1 });
+    }
+    function drawChevronLeft(bx, by) {
+      items.push({ t: 'line', x1: bx + boxUnitW, y1: by,
+                   x2: bx + boxUnitW, y2: by + boxH, w: 1 });
+      items.push({ t: 'line', x1: bx + boxUnitW, y1: by,
+                   x2: bx + boxTipW, y2: by, w: 1 });
+      items.push({ t: 'line', x1: bx + boxTipW, y1: by,
+                   x2: bx, y2: by + boxH / 2, w: 1 });
+      items.push({ t: 'line', x1: bx, y1: by + boxH / 2,
+                   x2: bx + boxTipW, y2: by + boxH, w: 1 });
+      items.push({ t: 'line', x1: bx + boxTipW, y1: by + boxH,
+                   x2: bx + boxUnitW, y2: by + boxH, w: 1 });
+    }
+    function arrowRight(x1, x2, ay) {
+      items.push({ t: 'line', x1: x1, y1: ay, x2: x2 - headW, y2: ay, w: 1 });
+      items.push({ t: 'poly', grey: 0, pts: [
+        [x2, ay],
+        [x2 - headW, ay - headH],
+        [x2 - headW, ay + headH]
+      ]});
+    }
+    function arrowLeft(x1, x2, ay) {
+      items.push({ t: 'line', x1: x1 + headW, y1: ay, x2: x2, y2: ay, w: 1 });
+      items.push({ t: 'poly', grey: 0, pts: [
+        [x1, ay],
+        [x1 + headW, ay - headH],
+        [x1 + headW, ay + headH]
+      ]});
+    }
+
+        /* Compute a common left pad so the boxes line up across rows. */
+    let commonLeft = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const isForward = row.direction !== 'backward';
+      const leftLabel = isForward ? (row.inputLabel || '') : (row.outputLabel || '');
+      if (leftLabel) {
+        const w = textWidth(leftLabel, labelFs, false) + labelPad;
+        if (w > commonLeft) commonLeft = w;
+      }
+    }
+
+    let cy = y;
+    for (let ri = 0; ri < rows.length; ri++) {
+      const row = rows[ri];
+      const forward     = row.direction !== 'backward';
+      const inputLabel  = row.inputLabel  || '';
+      const outputLabel = row.outputLabel || '';
+      const inputItalic  = row.inputItalic  || false;
+      const outputItalic = row.outputItalic || false;
+      const ops = row.ops || [];
+      const arrowY = cy + boxH / 2;
+
+      if (forward) {
+        if (inputLabel) {
+          const lw = textWidth(inputLabel, labelFs, false);
+          items.push({ t: 'run', x: x + commonLeft - labelPad - lw,
+                       y: arrowY + labelFs * 0.34, size: labelFs,
+                       bold: false, italic: inputItalic, s: inputLabel });
+        }
+        let cx = x + commonLeft;
+        for (let i = 0; i < ops.length; i++) {
+          arrowRight(cx, cx + arrowLen, arrowY);
+          cx += arrowLen;
+          drawChevronRight(cx, cy);
+          if (ops[i]) {
+            const tw = textWidth(ops[i], fs, false);
+            items.push({ t: 'run', x: cx + (boxBodyW - tw) / 2, y: arrowY + fs * 0.34,
+                         size: fs, bold: false, italic: false, s: ops[i] });
+          }
+          cx += boxUnitW;
+        }
+        arrowRight(cx, cx + arrowLen, arrowY);
+        cx += arrowLen;
+        if (outputLabel) {
+          items.push({ t: 'run', x: cx, y: arrowY + labelFs * 0.34, size: labelFs,
+                       bold: false, italic: outputItalic, s: outputLabel });
+        }
+      } else {
+        if (outputLabel) {
+          const lw = textWidth(outputLabel, labelFs, false);
+          items.push({ t: 'run', x: x + commonLeft - labelPad - lw,
+                       y: arrowY + labelFs * 0.34, size: labelFs,
+                       bold: false, italic: outputItalic, s: outputLabel });
+        }
+        let cx = x + commonLeft;
+        for (let i = 0; i < ops.length; i++) {
+          arrowLeft(cx, cx + arrowLen, arrowY);
+          cx += arrowLen;
+          drawChevronLeft(cx, cy);
+          if (ops[i]) {
+            const tw = textWidth(ops[i], fs, false);
+            items.push({ t: 'run', x: cx + boxTipW + (boxBodyW - tw) / 2,
+                         y: arrowY + fs * 0.34,
+                         size: fs, bold: false, italic: false, s: ops[i] });
+          }
+          cx += boxUnitW;
+        }
+        arrowLeft(cx, cx + arrowLen, arrowY);
+        cx += arrowLen;
+        if (inputLabel) {
+          items.push({ t: 'run', x: cx, y: arrowY + labelFs * 0.34, size: labelFs,
+                       bold: false, italic: inputItalic, s: inputLabel });
+        }
+      }
+
+      cy += boxH;
+      if (ri < rows.length - 1) cy += rowGap;
+    }
+
+    const figH = (cy - y) + fs * 0.3;
+    return { items: items, height: figH };
+  }
+
+    function layoutSpinner(x, y, block, fs, maxW) {
+    const numFs = fs * 1.1;
+    const n = block.values.length;
+    const R = Math.min(52, maxW * 0.24);
+    const cx = x + R + 6;
+    const cy = y + R + 6;
+
+    const items = [];
+
+    const verts = [];
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 + 2 * Math.PI * k / n;
+      verts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+    }
+
+    for (let k = 0; k < n; k++) {
+      items.push({ t: 'line', x1: cx, y1: cy,
+                   x2: verts[k][0], y2: verts[k][1], w: 0.7 });
+    }
+
+    for (let k = 0; k < n; k++) {
+      const v1 = verts[k];
+      const v2 = verts[(k + 1) % n];
+      items.push({ t: 'line', x1: v1[0], y1: v1[1],
+                   x2: v2[0], y2: v2[1], w: 1 });
+    }
+
+    const rl = R * (n <= 6 ? 0.58 : 0.54);
+    for (let k = 0; k < n; k++) {
+      const val = block.values[k];
+      if (val === '' || val === null || val === undefined) continue;
+      const a = -Math.PI / 2 + 2 * Math.PI * (k + 0.5) / n;
+      const lx = cx + rl * Math.cos(a);
+      const ly = cy + rl * Math.sin(a);
+      const s = String(val);
+      const tw = textWidth(s, numFs, false);
+      items.push({ t: 'run', x: lx - tw / 2, y: ly + numFs * 0.36,
+                   size: numFs, bold: false, italic: false, s: s });
+    }
+
+    const figH = 2 * R + 12;
+    return { items: items, height: figH };
+  }
+
+    function layoutSpinTable(x, y, block, fs, maxW) {
+    const labelFs = fs * 0.85;
+    const numFs = fs * 0.95;
+    const n = block.colValues.length;
+
+    const vw = 20;
+    const cw = Math.min(30, (maxW - 76) / n);
+    const ch = 19;
+
+    const gridW = vw + n * cw;
+    const gridH = (n + 1) * ch;
+
+    const gx = x + 56;
+    const gy = y + 14;
+
+    const items = [];
+
+    for (let r = 0; r <= n + 1; r++) {
+      items.push({ t: 'line', x1: gx, y1: gy + r * ch,
+                   x2: gx + gridW, y2: gy + r * ch,
+                   w: (r === 0 || r === n + 1) ? 1 : 0.5 });
+    }
+    for (let c = 0; c <= n + 1; c++) {
+      const colX = gx + (c === 0 ? 0 : vw + (c - 1) * cw);
+      const isMajor = (c === 0 || c === 1 || c === n + 1);
+      items.push({ t: 'line', x1: colX, y1: gy, x2: colX, y2: gy + gridH,
+                   w: isMajor ? 1 : 0.5 });
+    }
+
+    const op = block.operation;
+    const opW = textWidth(op, numFs, false);
+    items.push({ t: 'run', x: gx + (vw - opW) / 2,
+                 y: gy + ch * 0.5 + numFs * 0.36,
+                 size: numFs, bold: false, italic: false, s: op });
+
+    for (let c = 0; c < n; c++) {
+      const s = String(block.colValues[c]);
+      const tw = textWidth(s, numFs, false);
+      items.push({ t: 'run', x: gx + vw + c * cw + (cw - tw) / 2,
+                   y: gy + ch * 0.5 + numFs * 0.36,
+                   size: numFs, bold: false, italic: false, s: s });
+    }
+
+    const shownSet = new Set((block.shownCells || []).map(function (p) {
+      return p[0] + ',' + p[1];
+    }));
+    for (let r = 0; r < n; r++) {
+      const rowBaseY = gy + (r + 1) * ch + ch * 0.5 + numFs * 0.36;
+      const rv = String(block.rowValues[r]);
+      const rvW = textWidth(rv, numFs, false);
+      items.push({ t: 'run', x: gx + (vw - rvW) / 2, y: rowBaseY,
+                   size: numFs, bold: false, italic: false, s: rv });
+      for (let c = 0; c < n; c++) {
+        if (!shownSet.has(r + ',' + c)) continue;
+        const v = String(block.outcomes[r][c]);
+        const tw = textWidth(v, numFs, false);
+        items.push({ t: 'run', x: gx + vw + c * cw + (cw - tw) / 2,
+                     y: rowBaseY, size: numFs, bold: false, italic: false, s: v });
+      }
+    }
+
+    const firstSpinLbl = 'First spin';
+    const fsW = textWidth(firstSpinLbl, labelFs, false);
+    items.push({ t: 'run',
+                 x: gx + vw + (gridW - vw) / 2 - fsW / 2,
+                 y: gy - 4,
+                 size: labelFs, bold: false, italic: false, s: firstSpinLbl });
+
+    const ss1 = 'Second';
+    const ss2 = 'spin';
+    const ss1W = textWidth(ss1, labelFs, false);
+    const ss2W = textWidth(ss2, labelFs, false);
+    const bodyMidY = gy + ch + (n * ch) / 2;
+    items.push({ t: 'run', x: gx - 6 - ss1W, y: bodyMidY - labelFs * 0.55,
+                 size: labelFs, bold: false, italic: false, s: ss1 });
+    items.push({ t: 'run', x: gx - 6 - ss2W, y: bodyMidY + labelFs * 0.55,
+                 size: labelFs, bold: false, italic: false, s: ss2 });
+
+    const figH = gridH + 24;
+    return { items: items, height: figH };
+  }
+
+  function layoutSpinTableAnswer(x, y, spec, fs, maxW) {
+  /* Draws the fully-filled-in version of a spin table using the
+     `answer` / `answer-line` item types, so the whole thing is hidden
+     on screen until "Reveal answers" is clicked, and is skipped when
+     the worksheet PDF is generated. */
+  const n = spec.colValues.length;
+  const allCells = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      allCells.push([r, c]);
+    }
+  }
+  const result = layoutSpinTable(x, y, {
+    operation: spec.operation,
+    colValues: spec.colValues,
+    rowValues: spec.rowValues,
+    outcomes: spec.outcomes,
+    shownCells: allCells
+  }, fs, maxW);
+  for (const it of result.items) {
+    if (it.t === 'run') it.t = 'answer';
+    else if (it.t === 'line') it.t = 'answer-line';
+  }
+  return result;
+}
+
+  function layoutPatternRow(x, y, block, fs, maxW) {
+    const kind = block.kind;
+    const terms = block.terms || [1, 2, 3];
+    const rows = block.rows || 3;
+
+    const dotGap = 7.2;
+    const dotR = 1.6;
+    const matchLen = 13;
+
+    function patternW(n) {
+      if (kind === 'L-dots') return (n + 1) * dotGap;
+      if (kind === 'row-dots') return (2 * n + 1) * dotGap;
+      if (kind === 'rect-dots') return n * dotGap;
+      if (kind === 'plus-dots') return (2 * n + 1) * dotGap;
+      if (kind === 'T-dots') return (2 * n + 1) * dotGap;
+      if (kind === 'square-dots') return n * dotGap;
+      if (kind === 'squares-lines') return (n + 1) * matchLen;
+      return 50;
+    }
+    function patternH(n) {
+      if (kind === 'L-dots') return (n + 1) * dotGap;
+      if (kind === 'row-dots') return dotGap;
+      if (kind === 'rect-dots') return rows * dotGap;
+      if (kind === 'plus-dots') return (2 * n + 1) * dotGap;
+      if (kind === 'T-dots') return (n + 1) * dotGap;
+      if (kind === 'square-dots') return n * dotGap;
+      if (kind === 'squares-lines') return matchLen;
+      return 50;
+    }
+
+    const items = [];
+
+    function drawDot(cx, cy) {
+      const pts = [];
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        pts.push([cx + dotR * Math.cos(a), cy + dotR * Math.sin(a)]);
+      }
+      items.push({ t: 'poly', grey: 0, pts: pts });
+    }
+    function drawMatch(x1, y1, x2, y2) {
+      items.push({ t: 'line', x1: x1, y1: y1, x2: x2, y2: y2, w: 1 });
+    }
+
+    function drawOne(px, py, n) {
+      if (kind === 'L-dots') {
+        for (let i = 0; i <= n; i++) {
+          drawDot(px + dotR, py + dotR + i * dotGap);
+        }
+        for (let i = 1; i <= n; i++) {
+          drawDot(px + dotR + i * dotGap, py + dotR);
+        }
+      } else if (kind === 'row-dots') {
+        for (let i = 0; i < 2 * n + 1; i++) {
+          drawDot(px + dotR + i * dotGap, py + dotR);
+        }
+      } else if (kind === 'rect-dots') {
+        for (let c = 0; c < n; c++) {
+          for (let r = 0; r < rows; r++) {
+            drawDot(px + dotR + c * dotGap, py + dotR + r * dotGap);
+          }
+        }
+      } else if (kind === 'plus-dots') {
+        const ccx = px + n * dotGap + dotR;
+        const ccy = py + n * dotGap + dotR;
+        drawDot(ccx, ccy);
+        for (let i = 1; i <= n; i++) {
+          drawDot(ccx + i * dotGap, ccy);
+          drawDot(ccx - i * dotGap, ccy);
+          drawDot(ccx, ccy + i * dotGap);
+          drawDot(ccx, ccy - i * dotGap);
+        }
+      } else if (kind === 'T-dots') {
+        const ccx = px + n * dotGap + dotR;
+        for (let i = -n; i <= n; i++) {
+          drawDot(ccx + i * dotGap, py + dotR);
+        }
+        for (let i = 1; i <= n; i++) {
+          drawDot(ccx, py + dotR + i * dotGap);
+        }
+      } else if (kind === 'square-dots') {
+        for (let c = 0; c < n; c++) {
+          for (let r = 0; r < n; r++) {
+            drawDot(px + dotR + c * dotGap, py + dotR + r * dotGap);
+          }
+        }
+      } else if (kind === 'squares-lines') {
+        const L = matchLen;
+        for (let i = 0; i < n; i++) {
+          const lx = px + i * L;
+          drawMatch(lx, py, lx + L, py);
+          drawMatch(lx, py + L, lx + L, py + L);
+        }
+        for (let i = 0; i <= n; i++) {
+          drawMatch(px + i * L, py, px + i * L, py + L);
+        }
+      }
+    }
+
+    const gap = 32;
+    const widths = terms.map(patternW);
+    const heights = terms.map(patternH);
+    const totalW = widths.reduce(function (a, b) { return a + b; }, 0)
+                 + gap * (terms.length - 1);
+    const maxH = Math.max.apply(null, heights);
+
+    const startX = x + Math.max(0, (maxW - totalW) / 2);
+    const startY = y + 8;
+
+    let cx = startX;
+    for (let i = 0; i < terms.length; i++) {
+      const n = terms[i];
+      const h = heights[i];
+      const py = startY + maxH - h;
+      drawOne(cx, py, n);
+      cx += widths[i] + gap;
+    }
+
+    return { items: items, height: maxH + 16 };
+  }
+
+/* ============================================================
+   CARD ROW  (numbered cards laid face down)
+   ============================================================ */
+function layoutCardRow(x, y, block, fs, maxW) {
+  const values = block.values;
+  const n = values.length;
+
+  const gap = 5;
+  const availW = maxW - 20;
+  const cardW = Math.min(30, (availW - (n - 1) * gap) / n);
+  const cardH = cardW * 1.35;
+  const numFs = cardW * 0.6;
+
+  const totalW = n * cardW + (n - 1) * gap;
+  const startX = x + Math.max(0, (maxW - totalW) / 2);
+  const startY = y + 4;
+
+  const items = [];
+  for (let i = 0; i < n; i++) {
+    const cx = startX + i * (cardW + gap);
+    const cy = startY;
+    items.push({ t: 'rect', x: cx, y: cy, w: cardW, h: cardH, grey: 0.92 });
+    items.push({ t: 'line', x1: cx, y1: cy, x2: cx + cardW, y2: cy, w: 0.9 });
+    items.push({ t: 'line', x1: cx, y1: cy + cardH, x2: cx + cardW, y2: cy + cardH, w: 0.9 });
+    items.push({ t: 'line', x1: cx, y1: cy, x2: cx, y2: cy + cardH, w: 0.9 });
+    items.push({ t: 'line', x1: cx + cardW, y1: cy, x2: cx + cardW, y2: cy + cardH, w: 0.9 });
+    const v = String(values[i]);
+    const vw = textWidth(v, numFs, false);
+    items.push({ t: 'run', x: cx + (cardW - vw) / 2,
+                 y: cy + cardH / 2 + numFs * 0.36,
+                 size: numFs, bold: false, italic: false, s: v });
+  }
+  return { items: items, height: cardH + 10 };
+}
+
+/* ============================================================
+   PROBABILITY SCALE  (0 to 1 with optional arrow answers)
+   ------------------------------------------------------------
+   arrowMode:
+     'reveal' (default) — arrows drawn as `answer` / `answer-line`
+                          (hidden on screen until reveal, skipped
+                          in the worksheet PDF)
+     'print'            — arrows drawn as ordinary `run` / `line`
+                          (used for the answer-key PDF)
+   ============================================================ */
+function layoutProbScale(x, y, block, fs, maxW, arrowMode, asAnswer) {
+  const isPrint = (arrowMode === 'print');
+  const lineType = isPrint ? 'line' : 'answer-line';
+  const textType = isPrint ? 'run' : 'answer';
+
+  const labelFs = fs * 0.85;
+  const numFs   = fs * 0.9;
+  const scaleW  = Math.min(220, maxW - 40);
+  const scaleX  = x + 20;
+  /* The scale line sits 30 pt below the top of the block.  Previously
+     this was 55 pt, which left a large blank band between the
+     "Copy this probability scale." prompt and the "Impossible / Certain"
+     caption.  30 pt gives a small breathing gap above the arrows'
+     (a)/(b)/(c) labels while keeping the caption close to the text. */
+  const lineY   = y + 30;
+
+  const items = [];
+
+  /* Number of intervals on the scale.  Falls back to 10 if the block
+     doesn't specify (keeps any other users of prob-scale unchanged). */
+  const N = Math.max(2, block.intervals || 10);
+
+  items.push({ t: 'line', x1: scaleX, y1: lineY, x2: scaleX + scaleW, y2: lineY, w: 1 });
+
+  /* N intervals => N+1 ticks at k/N.  A tick is "major" (taller, heavier)
+     when it lands on 0, 0.5 or 1 — i.e. k=0, k=N, or (when N is even)
+     k=N/2.  So for 8 cards you get ticks at 1/8, 2/8, …, 8/8 with a taller
+     one at 4/8 (the 0.5 mark).  For an odd N the 0.5 label sits between
+     two ticks, which reads naturally as a midpoint reference. */
+  for (let k = 0; k <= N; k++) {
+    const tx = scaleX + scaleW * k / N;
+    const frac = k / N;
+    const isMajor = (k === 0 || k === N || Math.abs(frac - 0.5) < 1e-9);
+    const tickH = isMajor ? 5.5 : 3.5;
+    items.push({ t: 'line', x1: tx, y1: lineY, x2: tx, y2: lineY + tickH,
+                 w: isMajor ? 0.9 : 0.5 });
+  }
+
+  const numY = lineY + 5.5 + numFs * 1.1;
+  const nums = [{ v: '0', pos: 0 }, { v: '0.5', pos: 0.5 }, { v: '1', pos: 1 }];
+  for (const n of nums) {
+    const tx = scaleX + scaleW * n.pos;
+    const w = textWidth(n.v, numFs, false);
+    items.push({ t: 'run', x: tx - w / 2, y: numY,
+                 size: numFs, bold: false, italic: false, s: n.v });
+  }
+
+  const impLabel = 'Impossible', cerLabel = 'Certain';
+  const impW = textWidth(impLabel, labelFs, false);
+  const cerW = textWidth(cerLabel, labelFs, false);
+  /* Centre each label over its endpoint tick — the tick ends up under
+     the middle of the word, matching the "0" / "0.5" / "1" numbers,
+     which are also centred on their ticks. */
+  items.push({ t: 'run', x: scaleX - impW / 2, y: lineY - 12, size: labelFs,
+               bold: false, italic: false, s: impLabel });
+  items.push({ t: 'run', x: scaleX + scaleW - cerW / 2, y: lineY - 12, size: labelFs,
+               bold: false, italic: false, s: cerLabel });
+
+    if (block.arrows && block.arrows.length) {
+    /* Merge arrows that sit at the same position so they share a single
+       shaft with a combined label, e.g. "(a), (c)". */
+    const arrowGroups = [];
+    for (const a of block.arrows) {
+      let g = null;
+      for (const existing of arrowGroups) {
+        if (Math.abs(existing.pos - a.pos) < 1e-6) { g = existing; break; }
+      }
+      if (!g) { g = { pos: a.pos, labels: [] }; arrowGroups.push(g); }
+      g.labels.push(a.label || '');
+    }
+
+    for (const g of arrowGroups) {
+      const ax = scaleX + scaleW * g.pos;
+      const tipY = lineY - 3;
+      const shaftTopY = y + 10;
+      const headSize = 4;
+
+      items.push({ t: lineType, x1: ax - headSize, y1: tipY - headSize,
+                   x2: ax, y2: tipY, w: 1 });
+      items.push({ t: lineType, x1: ax, y1: tipY,
+                   x2: ax + headSize, y2: tipY - headSize, w: 1 });
+      items.push({ t: lineType, x1: ax, y1: tipY - headSize,
+                   x2: ax, y2: shaftTopY, w: 0.9 });
+
+      const lbl = g.labels.filter(function (s) { return s.length > 0; }).join(', ');
+      const w = textWidth(lbl, numFs, false);
+            items.push({ t: textType, x: ax - w / 2, y: shaftTopY - 3,
+                   size: numFs, bold: false, italic: false, s: lbl });
+    }
+  }
+
+  /* When requested, convert every item in the scale to answer styling
+     so the whole scale renders in blue (and is hidden until the
+     "Reveal answers" button is clicked). */
+  if (asAnswer && arrowMode !== 'print') {
+    for (const it of items) {
+      if (it.t === 'run') it.t = 'answer';
+      else if (it.t === 'line') it.t = 'answer-line';
+    }
+  }
+
+  return { items: items, height: numY - y + 12 };
+}
+
+  /* ============================================================
+     ANGLE DIAGRAM
+     ------------------------------------------------------------
+     Draws one of:
+       - 'triangle' : three angles at the vertices of a triangle
+       - 'straight' : angles on a straight line
+       - 'point'    : angles meeting at a point (full circle)
+     Each entry of `angles` is a number (rendered with °) or the
+     string '?' (rendered as a question mark).
+     ============================================================ */
+
+  /* Convert a math-convention angle (y up) to a screen point
+     (y down), given the centre and radius. */
+  function anglePt(cx, cy, r, a) {
+    return { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) };
+  }
+
+  /* Draw an arc between two math angles as a chain of short segments. */
+  function drawAngleArc(cx, cy, r, a1, a2, items) {
+    let da = a2 - a1;
+    while (da >  Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    const steps = 14;
+    let p = anglePt(cx, cy, r, a1);
+    for (let k = 1; k <= steps; k++) {
+      const a = a1 + da * k / steps;
+      const n = anglePt(cx, cy, r, a);
+      items.push({ t: 'line', x1: p.x, y1: p.y, x2: n.x, y2: n.y, w: 0.7 });
+      p = n;
+    }
+  }
+
+  function angleLabel(x, y, size, text, items) {
+    const w = textWidth(text, size, false);
+    items.push({ t: 'run', x: x - w / 2, y: y + size * 0.36,
+                 size: size, bold: false, italic: false, s: text });
+  }
+
+  function angleText(v, isUnknown) {
+    return isUnknown ? '?' : (v + '°');
+  }
+
+  function layoutAngleTriangle(x, y, block, fs, maxW) {
+    const angles = block.angles;
+    const w = 96, h = 78;
+    const cx = x + w / 2 + 12;
+    const cy = y + h / 2 + 8;
+
+    const A = { x: cx,         y: cy - h * 0.55 };
+    const B = { x: cx - w / 2, y: cy + h * 0.45 };
+    const C = { x: cx + w / 2, y: cy + h * 0.45 };
+
+    const items = [];
+    items.push({ t: 'line', x1: A.x, y1: A.y, x2: B.x, y2: B.y, w: 1 });
+    items.push({ t: 'line', x1: B.x, y1: B.y, x2: C.x, y2: C.y, w: 1 });
+    items.push({ t: 'line', x1: C.x, y1: C.y, x2: A.x, y2: A.y, w: 1 });
+
+    const verts  = [A, B, C];
+    const neigh  = [[B, C], [A, C], [A, B]];
+    const angleFs = fs * 0.92;
+    const arcR    = 15;
+
+    for (let i = 0; i < 3; i++) {
+      const V = verts[i], P = neigh[i][0], Q = neigh[i][1];
+
+      /* Math angles of the two sides from V. */
+      const uAng = Math.atan2(-(P.y - V.y), P.x - V.x);
+      const vAng = Math.atan2(-(Q.y - V.y), Q.x - V.x);
+
+      drawAngleArc(V.x, V.y, arcR, uAng, vAng, items);
+
+      /* Label on the bisector of the interior angle. */
+      const bx = Math.cos(uAng) + Math.cos(vAng);
+      const by = Math.sin(uAng) + Math.sin(vAng);
+      const bl = Math.hypot(bx, by) || 1;
+      const lR = arcR * 1.85;
+      const lx = V.x + bx / bl * lR;
+      const ly = V.y - by / bl * lR;
+
+      angleLabel(lx, ly, angleFs, angleText(angles[i], i === block.unknown), items);
+    }
+    return { items: items, height: h + 24 };
+  }
+
+  function layoutAngleStraight(x, y, block, fs, maxW) {
+    const angles = block.angles;
+    const n = angles.length;
+
+    const lineW = 138;
+    const cx = x + lineW / 2 + 10;
+    const cy = y + 72;                     /* the baseline */
+    const rayLen = 58;
+    const arcR = 22;
+
+    const items = [];
+    items.push({ t: 'line', x1: cx - lineW / 2, y1: cy,
+                 x2: cx + lineW / 2, y2: cy, w: 1 });
+
+    /* Cumulative angles from 0° (right) up to 180° (left). */
+    const cum = [0];
+    let s = 0;
+    for (let i = 0; i < n; i++) { s += angles[i]; cum.push(s); }
+
+    /* Rays for the intermediate angles (skip 0 and 180 — those are
+       already provided by the line itself). */
+    for (let i = 1; i < n; i++) {
+      const a = cum[i] * Math.PI / 180;
+      const p = anglePt(cx, cy, rayLen, a);
+      items.push({ t: 'line', x1: cx, y1: cy, x2: p.x, y2: p.y, w: 0.9 });
+    }
+
+    /* Arcs and labels for each sector. */
+    const angleFs = fs * 0.92;
+    for (let i = 0; i < n; i++) {
+      const a1 = cum[i]     * Math.PI / 180;
+      const a2 = cum[i + 1] * Math.PI / 180;
+      drawAngleArc(cx, cy, arcR, a1, a2, items);
+      const aMid = (a1 + a2) / 2;
+      const lR = arcR * 1.85;
+      const lx = cx + lR * Math.cos(aMid);
+      const ly = cy - lR * Math.sin(aMid);
+      angleLabel(lx, ly, angleFs, angleText(angles[i], i === block.unknown), items);
+    }
+    return { items: items, height: 110 };
+  }
+
+  function layoutAnglePoint(x, y, block, fs, maxW) {
+    const angles = block.angles;
+    const n = angles.length;
+
+    const rayLen = 56;
+    const R = rayLen + 14;
+    const cx = x + R + 6;
+    const cy = y + R + 4;
+    const arcR = 18;
+
+    const items = [];
+
+    /* Cumulative angles 0..360. */
+    const cum = [0];
+    let s = 0;
+    for (let i = 0; i < n; i++) { s += angles[i]; cum.push(s); }
+
+    /* Rays: n of them, one at each cumulative angle. */
+    for (let i = 0; i < n; i++) {
+      const a = cum[i] * Math.PI / 180;
+      const p = anglePt(cx, cy, rayLen, a);
+      items.push({ t: 'line', x1: cx, y1: cy, x2: p.x, y2: p.y, w: 0.9 });
+    }
+
+    const angleFs = fs * 0.92;
+    for (let i = 0; i < n; i++) {
+      const a1 = cum[i]     * Math.PI / 180;
+      const a2 = cum[i + 1] * Math.PI / 180;
+      drawAngleArc(cx, cy, arcR, a1, a2, items);
+      const aMid = (a1 + a2) / 2;
+      const lR = arcR * 1.85;
+      const lx = cx + lR * Math.cos(aMid);
+      const ly = cy - lR * Math.sin(aMid);
+      angleLabel(lx, ly, angleFs, angleText(angles[i], i === block.unknown), items);
+    }
+    return { items: items, height: 2 * R + 8 };
+  }
+
+  function layoutAngleDiagram(x, y, block, fs, maxW) {
+    if (block.kind === 'triangle') return layoutAngleTriangle(x, y, block, fs, maxW);
+    if (block.kind === 'straight') return layoutAngleStraight(x, y, block, fs, maxW);
+    if (block.kind === 'point')    return layoutAnglePoint(x, y, block, fs, maxW);
+    return { items: [], height: 0 };
+  }
+
+  function drawQuestionBlocks(blocks, x, y, fs, maxW, items, variant, baselines, arrowMode) {
+  const lineH = fs * 1.42;
+  let cursor = y;
+  for (const block of blocks) {
+    if (baselines) baselines.push(cursor);
+    if (block.type === 'text') {
+      const lines = wrapTokens(textToTokens(block.text), fs, false, maxW);
+      for (let j = 0; j < lines.length; j++) {
+        emitRuns(lineToRuns(lines[j]), x, cursor + j * lineH, fs, items, variant);
+      }
+      cursor += lines.length * lineH;
+    } else if (block.type === 'table') {
+      const tl = layoutTable(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of tl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + tl.height + fs * 1.0;
+    } else if (block.type === 'card-row') {
+      const cr = layoutCardRow(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of cr.items) items.push(it);
+      cursor = cursor - fs * 0.4 + cr.height + fs * 1.0;
+    } else if (block.type === 'prob-scale') {
+      if (block.rightSide && arrowMode !== 'print') {
+        /* Drawn later, in the right-hand answer column.
+           Reserve a small vertical gap here so the flow stays tidy. */
+        cursor += fs * 0.4;
+      } else {
+        const ps = layoutProbScale(x, cursor - fs * 0.4, block, fs, maxW, arrowMode);
+        for (const it of ps.items) items.push(it);
+        cursor = cursor - fs * 0.4 + ps.height + fs * 1.0;
+      }
+    } else if (block.type === 'box') {
+      const bl = layoutBox(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of bl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + bl.height + fs * 1.0;
+    } else if (block.type === 'rect-shape') {
+      const rl = layoutRectShape(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of rl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + rl.height + fs * 1.0;
+    } else if (block.type === 'tri-shape') {
+      const tl = layoutTriShape(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of tl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + tl.height + fs * 1.0;
+    } else if (block.type === 'cuboid-3d') {
+      const cl = layoutCuboid3D(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of cl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + cl.height + fs * 1.0;
+    } else if (block.type === 'grid-line') {
+      const gl = layoutGridLine(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of gl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + gl.height + fs * 1.0;
+    } else if (block.type === 'function-machine') {
+      const fl = layoutFunctionMachine(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of fl.items) items.push(it);
+      cursor = cursor - fs * 0.4 + fl.height + fs * 1.0;
+    } else if (block.type === 'spinner') {
+      const sp = layoutSpinner(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of sp.items) items.push(it);
+      cursor = cursor - fs * 0.4 + sp.height + fs * 1.0;
+    } else if (block.type === 'spin-table') {
+      const st = layoutSpinTable(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of st.items) items.push(it);
+      cursor = cursor - fs * 0.4 + st.height + fs * 1.0;
+    } else if (block.type === 'pattern-row') {
+      const pr = layoutPatternRow(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of pr.items) items.push(it);
+      cursor = cursor - fs * 0.4 + pr.height + fs * 1.0;
+    } else if (block.type === 'angle-diagram') {
+      const al = layoutAngleDiagram(x, cursor - fs * 0.4, block, fs, maxW);
+      for (const it of al.items) items.push(it);
+      cursor = cursor - fs * 0.4 + al.height + fs * 1.0;
+    }
+  }
+  return cursor;
+}
+
+function measureQuestion(q, fs, includeSolutions) {
+  const maxW = promptWidth(fs);
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX;
+  const lineH = fs * 1.42;
+
+  const baseOffset = (q.badge || q.calculator) ? CALC_BADGE_H : 0;
+  let h = baseOffset;
+  let rightSideScaleH = 0;
+
+  for (const b of q.blocks) {
+    if (b.type === 'text') {
+      const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+      h += lines.length * lineH;
+    } else if (b.type === 'table') {
+      h += b.rows.length * fs * 1.8 + fs * 0.6;
+    } else if (b.type === 'box') {
+      const bl = layoutBox(0, 0, b, fs, maxW); h += bl.height + fs * 0.6;
+    } else if (b.type === 'rect-shape') {
+      const rl = layoutRectShape(0, 0, b, fs, maxW); h += rl.height + fs * 0.6;
+    } else if (b.type === 'tri-shape') {
+      const tl = layoutTriShape(0, 0, b, fs, maxW); h += tl.height + fs * 0.6;
+    } else if (b.type === 'cuboid-3d') {
+      const cl = layoutCuboid3D(0, 0, b, fs, maxW); h += cl.height + fs * 0.6;
+    } else if (b.type === 'grid-line') {
+      const gl = layoutGridLine(0, 0, b, fs, maxW); h += gl.height + fs * 0.6;
+    } else if (b.type === 'function-machine') {
+      const fl = layoutFunctionMachine(0, 0, b, fs, maxW); h += fl.height + fs * 0.6;
+    } else if (b.type === 'spinner') {
+      const sp = layoutSpinner(0, 0, b, fs, maxW); h += sp.height + fs * 0.6;
+    } else if (b.type === 'spin-table') {
+      const st = layoutSpinTable(0, 0, b, fs, maxW); h += st.height + fs * 0.6;
+    } else if (b.type === 'pattern-row') {
+      const pr = layoutPatternRow(0, 0, b, fs, maxW); h += pr.height + fs * 0.6;
+    } else if (b.type === 'angle-diagram') {
+      const al = layoutAngleDiagram(0, 0, b, fs, maxW); h += al.height + fs * 0.6;
+    } else if (b.type === 'card-row') {
+      const cr = layoutCardRow(0, 0, b, fs, maxW); h += cr.height + fs * 0.6;
+    } else if (b.type === 'prob-scale') {
+      if (b.rightSide) {
+        /* Right-side scales live in the right-hand column and do not
+           contribute to the left column's height. */
+        const ps = layoutProbScale(0, 0, b, fs, rightW);
+        if (ps.height > rightSideScaleH) rightSideScaleH = ps.height;
+      } else {
+        const ps = layoutProbScale(0, 0, b, fs, maxW);
+        h += ps.height + fs * 0.6;
+      }
+    }
+  }
+
+  /* Compute the vertical extent of everything that will be drawn in
+     the right-hand column.  The right column begins at
+     contentTop + fs*0.78 below qTop; the offsets below add up to the
+     total height from qTop that the right side requires. */
+    let rightExtent = 0;
+  if (rightSideScaleH > 0) {
+    /* The right-side scale is drawn below the last answer baseline,
+       which sits roughly at the bottom of the left column.  So the
+       total extent of the right column is the full height of the
+       left column plus the scale below it. */
+    rightExtent = (h - baseOffset) + lineH * 0.5 + rightSideScaleH;
+  }
+  if (includeSolutions && q.solution && q.solution.length) {
+    if (rightSideScaleH > 0 || (q.answers && q.answers.length)) {
+      rightExtent += lineH * 1.2;
+    }
+    for (const b of q.solution) {
+      if (b.type === 'text') {
+        const lines = wrapTokens(textToTokens(b.text), fs, false, rightW);
+        rightExtent += lines.length * lineH;
+      }
+    }
+  }
+  if (rightExtent > 0) {
+    const rightTotal = baseOffset + fs * 0.78 + rightExtent;
+    if (rightTotal > h) h = rightTotal;
+  }
+
+  return h;
+}
+
+  function drawHeader(items, title) {
+    const innerW = PW - 2 * MG;
+    const ts = 19;
+    const tw = textWidth(title, ts, true);
+    let bl = MG + ts * 0.78;
+    items.push({ t: 'text', x: MG + Math.max(0, (innerW - tw) / 2), y: bl,
+                 size: ts, bold: true, s: title });
+    let top = bl + ts * 0.32 + 6;
+    items.push({ t: 'line', x1: MG, y1: top, x2: PW - MG, y2: top, w: 1.1 });
+    top += 17;
+    const ns = 10.5;
+    bl = top + ns * 0.78;
+    items.push({ t: 'text', x: MG, y: bl, size: ns, bold: false, s: 'Name:' });
+    const nlw = textWidth('Name:', ns, false);
+    items.push({ t: 'line', x1: MG + nlw + 6, y1: bl + 2.2,
+                 x2: MG + innerW * 0.46, y2: bl + 2.2, w: 0.6 });
+    items.push({ t: 'text', x: MG + innerW * 0.60, y: bl, size: ns, bold: false, s: 'Date:' });
+    const dlw = textWidth('Date:', ns, false);
+    items.push({ t: 'line', x1: MG + innerW * 0.60 + dlw + 6, y1: bl + 2.2,
+                 x2: PW - MG, y2: bl + 2.2, w: 0.6 });
+  }
+  function drawContinuationHeader(items, title) {
+    items.push({ t: 'text', x: MG, y: MG + 9 * 0.78, size: 9, bold: false,
+                 s: title + ' (continued)' });
+    const ruleY = MG + 9 * 1.4 + 8;
+    items.push({ t: 'line', x1: MG, y1: ruleY, x2: PW - MG, y2: ruleY,
+                 w: 0.4, grey: true });
+  }
+
+  function drawQuestion(q, index, fs, qTop, items, includeSolutions) {
+  const lineH = fs * 1.42;
+  const numColW = fs * 1.9;
+  const textX = MG + numColW;
+  const ruleX = columnRuleX();
+  const rightX = ruleX + 8;
+  const rightW = PW - MG - rightX;
+  const maxW = ruleX - textX;
+
+  /* A question may carry either a CALCULATOR or NON-CALCULATOR badge,
+     drawn in the top-right of the question column.  A strip of height
+     CALC_BADGE_H is reserved above the content so the badge never
+     collides with the first line of text. */
+  const badgeText = q.badge || (q.calculator ? 'CALCULATOR' : null);
+  const contentTop = badgeText ? qTop + CALC_BADGE_H : qTop;
+
+  if (badgeText) {
+    const badgeW = textWidth(badgeText, CALC_BADGE_FS, true) + CALC_BADGE_PADX * 2;
+    const badgeH = CALC_BADGE_FS + CALC_BADGE_PADY * 2;
+    const badgeX = ruleX - badgeW - 2;
+    const badgeY = qTop + 1;
+    items.push({ t: 'line', x1: badgeX,          y1: badgeY,          x2: badgeX + badgeW, y2: badgeY,          w: 0.7 });
+    items.push({ t: 'line', x1: badgeX,          y1: badgeY + badgeH, x2: badgeX + badgeW, y2: badgeY + badgeH, w: 0.7 });
+    items.push({ t: 'line', x1: badgeX,          y1: badgeY,          x2: badgeX,          y2: badgeY + badgeH, w: 0.7 });
+    items.push({ t: 'line', x1: badgeX + badgeW, y1: badgeY,          x2: badgeX + badgeW, y2: badgeY + badgeH, w: 0.7 });
+    items.push({ t: 'text', x: badgeX + CALC_BADGE_PADX,
+                 y: badgeY + badgeH / 2 + CALC_BADGE_FS * 0.36,
+                 size: CALC_BADGE_FS, bold: true, s: badgeText });
+  }
+
+  items.push({ t: 'text', x: MG, y: contentTop + fs * 0.78,
+               size: fs + 1, bold: true, s: (index + 1) + '.' });
+
+  const baselines = [];
+  const cursor = drawQuestionBlocks(q.blocks, textX, contentTop + fs * 0.78,
+                                    fs, maxW, items, 'normal', baselines);
+
+  let maxAnswerY = contentTop + fs * 0.78;
+  let hasRightContent = false;
+
+  if (q.answers && q.answers.length) {
+    hasRightContent = true;
+    for (const a of q.answers) {
+      const ay = baselines[a.blockIndex] !== undefined
+                 ? baselines[a.blockIndex]
+                 : baselines[baselines.length - 1];
+
+      /* If the answer carries a filled-in table, draw it above the
+         answer text so that the answer itself stays exactly at its
+         usual baseline.  The table is only drawn on the "Reveal
+         answers" view — the CSS hides `answer` / `answer-line` items
+         until the sheet is revealed, and the PDF writer skips them
+         entirely. */
+      if (a.answerTable) {
+        const measured = layoutSpinTableAnswer(rightX, 0, a.answerTable, fs, rightW);
+        const tableY = ay - measured.height - lineH * 0.4;
+        const placed = layoutSpinTableAnswer(rightX, tableY, a.answerTable, fs, rightW);
+        for (const it of placed.items) items.push(it);
+      }
+
+      emitRuns(parseRuns(a.text), rightX, ay, fs, items, 'answer');
+      if (ay > maxAnswerY) maxAnswerY = ay;
+    }
+  }
+
+  /* Right-side prob-scale blocks (currently only the card/scale
+     question uses this) are drawn on the right, below the answers. */
+  let rightSideY = maxAnswerY;
+  for (const b of q.blocks) {
+    if (b.type === 'prob-scale' && b.rightSide) {
+      rightSideY += lineH * 0.5;
+      const ps = layoutProbScale(rightX, rightSideY, b, fs, rightW, 'reveal', true);
+      for (const it of ps.items) items.push(it);
+      rightSideY += ps.height;
+      hasRightContent = true;
+    }
+  }
+  if (rightSideY > maxAnswerY) maxAnswerY = rightSideY;
+
+  let rightBottom;
+  if (includeSolutions && q.solution && q.solution.length) {
+    let solY = hasRightContent ? maxAnswerY + lineH * 1.2
+                               : contentTop + fs * 0.78;
+    for (const b of q.solution) {
+      if (b.type === 'text') {
+        const lines = wrapTokens(textToTokens(b.text), fs, false, rightW);
+        for (let j = 0; j < lines.length; j++) {
+          emitRuns(lineToRuns(lines[j]), rightX, solY + j * lineH,
+                   fs, items, 'solution');
+        }
+        solY += lines.length * lineH;
+      }
+    }
+  rightBottom = solY - lineH * 0.3;
+    } else {
+    rightBottom = hasRightContent ? maxAnswerY + lineH * 0.3
+                                  : contentTop + fs * 0.78;
+  }
+
+  const leftBottom = cursor - lineH * 0.5;
+  const qBottom = Math.max(leftBottom, rightBottom);
+
+  items.push({ t: 'line', x1: ruleX, y1: qTop + 2, x2: ruleX, y2: qBottom,
+               w: 0.5, grey: true });
+  return qBottom;
+}
+
+  function orderQuestions(questions, fs) {
+    /* Simulate a page layout with tight packing, returning the questions
+       in the order that minimises wasted space at the foot of each page.
+       Uses only the no-solutions heights, matching the worksheet PDF. */
+    const pending = questions.slice();
+    const placed  = [];
+    let y = MG + HEADER_H;
+    let placedOnPage = 0;
+
+    while (pending.length > 0) {
+      if (placedOnPage === 0) {
+        /* The lead question on a fresh page always gets placed. */
+        const q = pending.shift();
+        placed.push(q);
+        y += measureQuestion(q, fs, false) + QUESTION_GAP;
+        placedOnPage = 1;
+        continue;
+      }
+
+      const qH = measureQuestion(pending[0], fs, false);
+      const availH = PH - MG - y;
+
+      if (qH <= availH) {
+        placed.push(pending.shift());
+        y += qH + QUESTION_GAP;
+        placedOnPage++;
+        continue;
+      }
+
+      /* The front question doesn't fit — look for the largest one that does. */
+      let chosen = -1;
+      let chosenH = 0;
+      for (let k = 1; k < pending.length; k++) {
+        const h = measureQuestion(pending[k], fs, false);
+        if (h <= availH && h > chosenH) {
+          chosen = k;
+          chosenH = h;
+        }
+      }
+      if (chosen > 0) {
+        placed.push(pending.splice(chosen, 1)[0]);
+        y += chosenH + QUESTION_GAP;
+        placedOnPage++;
+        continue;
+      }
+
+      /* Nothing fits — simulate a page break. */
+      y = MG + CONT_HEADER_H;
+      placedOnPage = 0;
+    }
+
+    return placed;
+  }
+
+  function layoutSheet(opts) {
+    const title = opts.title;
+    const questions = opts.questions;
+    const includeSolutions = !!opts.includeSolutions;
+    const fs = FIXED_FS;
+
+    const pages = [];
+    let items = [];
+    let y = MG;
+
+    drawHeader(items, title);
+    y = MG + HEADER_H;
+
+    let placedOnPage = 0;
+
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      const qH = measureQuestion(q, fs, includeSolutions);
+
+      if (placedOnPage > 0 && y + qH > PH - MG) {
+        pages.push(items);
+        items = [];
+        y = MG + CONT_HEADER_H;
+        drawContinuationHeader(items, title);
+        placedOnPage = 0;
+      }
+      if (placedOnPage > 0) {
+        items.push({ t: 'line', x1: MG, y1: y - 7, x2: PW - MG, y2: y - 7,
+                     w: 0.4, grey: true });
+      }
+      drawQuestion(q, i, fs, y, items, includeSolutions);
+      y += qH + QUESTION_GAP;
+      placedOnPage++;
+    }
+    if (items.length) pages.push(items);
+
+    if (pages.length > 1) {
+      for (let i = 0; i < pages.length; i++) {
+        const s = 'Page ' + (i + 1) + ' of ' + pages.length;
+        const w = textWidth(s, 8, false);
+        pages[i].push({ t: 'text', x: PW - MG - w, y: PH - MG + 12,
+                        size: 8, bold: false, s: s });
+      }
+    }
+    return pages;
+  }
+
+    function layoutCompactAnswers(opts) {
+    const title = opts.title;
+    const questions = opts.questions;
+    const seed = opts.seed;
+
+    const items = [];
+    const innerW = PW - 2 * MG;
+    let top = MG;
+
+    const ts = 17;
+    const heading = title + ' — Answers';
+    const tw = textWidth(heading, ts, true);
+    let bl = top + ts * 0.78;
+    items.push({ t: 'text', x: MG + Math.max(0, (innerW - tw) / 2), y: bl,
+                 size: ts, bold: true, s: heading });
+    top = bl + ts * 0.32 + 6;
+    items.push({ t: 'line', x1: MG, y1: top, x2: PW - MG, y2: top, w: 1.1 });
+    top += 24;
+
+    const fs = 11;
+    const lineH = fs * 2.2;
+    const colW = innerW / 2;
+    const perCol = Math.ceil(questions.length / 2);
+
+    for (let i = 0; i < questions.length; i++) {
+      const col = Math.floor(i / perCol);
+      const row = i % perCol;
+      const x0 = MG + col * colW;
+      const yy = top + row * lineH + fs * 0.78;
+
+      items.push({ t: 'text', x: x0, y: yy, size: fs, bold: true, s: (i + 1) + '.' });
+      const numW = textWidth((i + 1) + '.', fs, true) + 5;
+
+      const ansJoined = (questions[i].answers || []).map(a => a.text).join('   ');
+      emitRuns(parseRuns(ansJoined), x0 + numW, yy, fs, items, 'normal');
+    }
+
+    const note = 'Seed: ' + seed;
+    const noteSize = 8.5;
+    const noteW = textWidth(note, noteSize, false);
+    items.push({ t: 'text', x: PW - MG - noteW, y: PH - MG + 2,
+                 size: noteSize, bold: false, s: note });
+    return [items];
+  }
+
+  function layoutAnswerKey(opts) {
+    const hasSolutions = opts.questions.some(function (q) {
+      return q.solution && q.solution.length > 0;
+    });
+    return hasSolutions ? layoutWorkedAnswers(opts) : layoutCompactAnswers(opts);
+  }
+
+
+function layoutWorkedAnswers(opts) {
+  const title = opts.title;
+  const questions = opts.questions;
+  const seed = opts.seed;
+  const fs = FIXED_FS;
+  const lineH = fs * 1.42;
+  const numColW = fs * 1.9;
+  const textX = MG + numColW;
+  const maxW = PW - MG - textX;
+
+  const pages = [];
+  let items = [];
+  let y = MG;
+
+  const innerW = PW - 2 * MG;
+  const ts = 17;
+  const heading = title + ' — Worked Solutions';
+  const tw = textWidth(heading, ts, true);
+  const bl = y + ts * 0.78;
+  items.push({ t: 'text', x: MG + Math.max(0, (innerW - tw) / 2), y: bl,
+               size: ts, bold: true, s: heading });
+  const ruleY = bl + ts * 0.32 + 6;
+  items.push({ t: 'line', x1: MG, y1: ruleY, x2: PW - MG, y2: ruleY, w: 1.1 });
+  y = ruleY + 20;
+
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    const qh = (function () {
+      let h = 0;
+      for (const b of q.blocks) {
+        if (b.type === 'text') {
+          const lines = wrapTokens(textToTokens(b.text), fs, false, maxW);
+          h += lines.length * lineH;
+        } else {
+          h += 60;
+        }
+      }
+      return h;
+    })();
+    const solH = (q.solution && q.solution.length)
+      ? fs * 1.4 + q.solution.reduce(function (acc, b) {
+          if (b.type !== 'text') return acc + 40;
+          return acc + wrapTokens(textToTokens(b.text), fs, false, maxW).length * lineH;
+        }, 0)
+      : 0;
+    const totalH = qh + fs * 1.5 + solH + 24;
+
+    if (y + totalH > PH - MG && items.length > 0) {
+      pages.push(items);
+      items = [];
+      y = MG + CONT_HEADER_H;
+      items.push({ t: 'text', x: MG, y: MG + 9 * 0.78, size: 9, bold: false,
+                   s: title + ' — Worked Solutions (continued)' });
+      const y2 = MG + 9 * 1.4 + 8;
+      items.push({ t: 'line', x1: MG, y1: y2, x2: PW - MG, y2: y2,
+                   w: 0.4, grey: true });
+    }
+
+    items.push({ t: 'text', x: MG, y: y + fs * 0.78,
+                 size: fs + 1, bold: true, s: (i + 1) + '.' });
+
+    let cursor = drawQuestionBlocks(q.blocks, textX, y + fs * 0.78,
+      fs, maxW, items, 'normal', null, 'print');
+
+    if (q.answers && q.answers.length) {
+      cursor += fs * 0.2;
+      const ansJoined = q.answers.map(function (a) { return a.text; }).join('   ');
+      emitRuns(parseRuns('Answer:  ' + ansJoined), textX, cursor, fs, items, 'normal');
+      cursor += lineH;
+    }
+
+    if (q.solution && q.solution.length) {
+      cursor += fs * 0.4;
+      const first = q.solution[0];
+      const solBlocks = q.solution.slice();
+      if (first.type === 'text') {
+        solBlocks[0] = { type: 'text', text: 'Solution:  ' + first.text };
+      }
+      cursor = drawQuestionBlocks(solBlocks, textX, cursor, fs, maxW,
+                                  items, 'normal', null);
+    }
+
+    y = cursor + 8;
+    items.push({ t: 'line', x1: MG, y1: y, x2: PW - MG, y2: y,
+                 w: 0.3, grey: true });
+    y += 8;
+  }
+
+  if (items.length) pages.push(items);
+
+  if (pages.length > 1) {
+    for (let i = 0; i < pages.length; i++) {
+      const s = 'Page ' + (i + 1) + ' of ' + pages.length;
+      const w = textWidth(s, 8, false);
+      pages[i].push({ t: 'text', x: PW - MG - w, y: PH - MG + 12,
+                      size: 8, bold: false, s: s });
+    }
+  }
+
+  const note = 'Seed: ' + seed;
+  const noteSize = 8.5;
+  const noteW = textWidth(note, noteSize, false);
+  if (pages.length) {
+    pages[pages.length - 1].push({ t: 'text', x: PW - MG - noteW, y: PH - MG + 2,
+                                    size: noteSize, bold: false, s: note });
+  }
+
+  return pages;
+}
+
+  /* Topics disabled out-of-the-box.  Add or remove IDs here and the
+   next page load will use the new defaults (see the sanity check
+   inside loadDisabledFromStore). */
+const DISABLED = [];
+
+/* Bumping the key discards any previously-persisted state — useful
+   when the topic bank changes shape and old IDs may no longer exist. */
+const STORE_KEY = 'h-linear-equations-disabled-v1';
+
+function loadDisabledFromStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return null;
+
+    /* Sanity check: if the stored list disables more than half the
+       topic bank, treat it as corrupt (almost always an accidental
+       "All off" click) and fall back to the defaults.  A deliberate
+       selection of a handful of topics is preserved as normal. */
+    if (arr.length > TOPICS.length * 0.5) return null;
+
+    /* Drop any IDs that no longer exist in the current topic bank so
+       stale entries from earlier versions don't linger. */
+    const known = new Set(TOPICS.map(function (t) { return t.id; }));
+    return arr.filter(function (id) { return known.has(id); });
+  } catch (e) { return null; }
+}
+
+function saveDisabledToStore(arr) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+
+function disabledSet() {
+  const stored = loadDisabledFromStore();
+  return new Set(stored !== null ? stored : DISABLED);
+}
+  function activeTopics() {
+    const off = disabledSet();
+    if (!off.size) return TOPICS;
+    return TOPICS.filter(function (t) { return !off.has(t.id); });
+  }
+
+  const STRAND_LABEL = {
+    N: 'Number', A: 'Algebra', R: 'Ratio & proportion',
+    G: 'Geometry', P: 'Probability', S: 'Statistics'
+  };
+
+  /* ============================================================
+     COMPOSITION
+     ============================================================ */
+  const STRAND_W = { N: 5, A: 5, R: 3, G: 5, P: 2, S: 2 };
+
+  function strandOrder() {
+    const pool = activeTopics();
+    const byStrand = {};
+    for (const t of shuffle(pool.slice())) {
+      (byStrand[t.strand] = byStrand[t.strand] || []).push(t);
+    }
+    const idx = {}, seen = {};
+    for (const s in byStrand) { idx[s] = 0; seen[s] = 0; }
+
+    const order = [];
+    while (order.length < pool.length) {
+      const avail = Object.keys(byStrand).filter(s => idx[s] < byStrand[s].length);
+      if (!avail.length) break;
+      const weights = avail.map(s => (STRAND_W[s] || 1) / (1 + seen[s] * 0.6));
+      let tot = weights.reduce((a, b) => a + b, 0);
+      let r = rng() * tot;
+      let chosen = avail[avail.length - 1];
+      for (let i = 0; i < avail.length; i++) {
+        r -= weights[i];
+        if (r <= 0) { chosen = avail[i]; break; }
+      }
+      order.push(byStrand[chosen][idx[chosen]++]);
+      seen[chosen]++;
+    }
+    return order;
+  }
+
+  function generateSheet() {
+    const usedTopics = new Set();
+    const usedKeys = new Set();
+    const out = [];
+
+    const order = strandOrder();
+
+    for (const topic of order) {
+      if (usedTopics.has(topic.id)) continue;
+
+      let cand = null;
+      for (let t = 0; t < 25; t++) {
+        const c = topic.gen();
+        if (c && !usedKeys.has(c.key)) { cand = c; break; }
+      }
+      if (!cand) continue;
+
+      out.push(cand);
+      usedTopics.add(topic.id);
+      usedKeys.add(cand.key);
+
+      const ordered = orderQuestions(out, FIXED_FS);
+      const test = layoutSheet({ title: 'Test', questions: ordered });
+
+      /* Stop when we've filled the sheet, but never let a single
+         mis-measured question truncate the whole worksheet.  The
+         MIN_QUESTIONS guard means we always render at least that many
+         questions, even if the layout spills onto extra pages. */
+      const MIN_QUESTIONS = 10;
+      if (test.length > 2 && out.length >= MIN_QUESTIONS) { out.pop(); break; }
+      if (out.length >= 30) { out.pop(); break; }
+    }
+    return out;
+  }
+
+  /* ============================================================
+     HTML RENDERER
+     ============================================================ */
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function greyToColour(g) {
+    const shade = Math.round(g * 255);
+    return 'rgb(' + shade + ',' + shade + ',' + shade + ')';
+  }
+  function rgbColour(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+
+  function drawHTML(pagesItems) {
+    const pagesEl = document.getElementById('pages');
+    pagesEl.innerHTML = '';
+    for (const items of pagesItems) {
+      const wrap = document.createElement('div');
+      wrap.className = 'page-wrap';
+      const pg = document.createElement('div');
+      pg.className = 'page';
+      const parts = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.t === 'text' || it.t === 'run' || it.t === 'answer' || it.t === 'solution') {
+          const t = it.y - it.size * 0.755;
+          const cls = it.t === 'answer' ? 'tx ans'
+            : it.t === 'solution' ? 'tx sol'
+            : 'tx';
+          parts.push('<span class="' + cls + '" style="left:' + it.x.toFixed(2) +
+          'pt;top:' + t.toFixed(2) + 'pt;font-size:' + it.size.toFixed(2) + 'pt;' +
+          (it.bold ? 'font-weight:700;' : '') +
+          (it.italic ? 'font-style:italic;' : '') + '">' + esc(it.s) + '</span>');
+        } else if (it.t === 'line' || it.t === 'answer-line') {
+          const color = it.col ? rgbColour(it.col) : (it.grey ? '#94a3b8' : '#000');
+          const cls = it.t === 'answer-line' ? 'ans' : '';
+          parts.push(
+            '<svg class="' + cls + '" ' +
+            'style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" ' +
+            'viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg">' +
+            '<line x1="' + it.x1.toFixed(2) + '" y1="' + it.y1.toFixed(2) +
+            '" x2="' + it.x2.toFixed(2) + '" y2="' + it.y2.toFixed(2) +
+            '" stroke="' + color + '" stroke-width="' + it.w.toFixed(2) +
+            '" stroke-linecap="butt"/></svg>');
+        } else if (it.t === 'rect') {
+          const g = it.grey !== undefined ? it.grey : 0;
+          const bg = it.col ? rgbColour(it.col) : greyToColour(g);
+          parts.push('<span style="position:absolute;left:' + it.x.toFixed(2) +
+            'pt;top:' + it.y.toFixed(2) + 'pt;width:' + it.w.toFixed(2) +
+            'pt;height:' + it.h.toFixed(2) + 'pt;background:' + bg + ';"></span>');
+        } else if (it.t === 'poly') {
+          const g = it.grey !== undefined ? it.grey : 0;
+          const fill = it.col ? rgbColour(it.col) : greyToColour(g);
+          const ptsStr = it.pts.map(function (p) {
+            return p[0].toFixed(2) + ',' + p[1].toFixed(2);
+          }).join(' ');
+          parts.push('<svg style="position:absolute;left:0;top:0;width:595.28pt;height:841.89pt;overflow:visible;pointer-events:none;" viewBox="0 0 595.28 841.89" xmlns="http://www.w3.org/2000/svg"><polygon points="' + ptsStr + '" fill="' + fill + '"/></svg>');
+        }
+      }
+      pg.innerHTML = parts.join('');
+      wrap.appendChild(pg);
+      pagesEl.appendChild(wrap);
+    }
+  }
+
+  /* ============================================================
+     PDF WRITER
+     ============================================================ */
+  const WINANSI = {
+    0x20AC:0x80, 0x201A:0x82, 0x0192:0x83, 0x201E:0x84,
+    0x2026:0x85, 0x2020:0x86, 0x2021:0x87, 0x02C6:0x88,
+    0x2030:0x89, 0x0160:0x8A, 0x2039:0x8B, 0x0152:0x8C,
+    0x017D:0x8E, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93,
+    0x201D:0x94, 0x2022:0x95, 0x2013:0x96, 0x2014:0x97,
+    0x02DC:0x98, 0x2122:0x99, 0x0161:0x9A, 0x203A:0x9B,
+    0x0153:0x9C, 0x017E:0x9E, 0x0178:0x9F
+  };
+  function pdfEsc(s) {
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      const code = ch.charCodeAt(0);
+      if (ch === '\\') out += '\\\\';
+      else if (ch === '(') out += '\\(';
+      else if (ch === ')') out += '\\)';
+      else if (code === 0x2212) out += '\\226';  // U+2212 minus → WinAnsi 0x96 en-dash
+      else if (code >= 32 && code <= 126) out += ch;
+      else if (code >= 0xA0 && code <= 0xFF) out += '\\' + code.toString(8).padStart(3, '0');
+      else if (WINANSI[code] !== undefined) out += '\\' + WINANSI[code].toString(8).padStart(3, '0');
+      else out += '?';
+    }
+    return out;
+  }
+  function pdfStrokeColourOp(it) {
+    if (it.col) {
+      return (it.col[0] / 255).toFixed(3) + ' ' + (it.col[1] / 255).toFixed(3) +
+             ' ' + (it.col[2] / 255).toFixed(3) + ' RG';
+    }
+    return (it.grey ? '0.58' : '0') + ' G';
+  }
+  function pdfFillColourOp(it) {
+    if (it.col) {
+      return (it.col[0] / 255).toFixed(3) + ' ' + (it.col[1] / 255).toFixed(3) +
+             ' ' + (it.col[2] / 255).toFixed(3) + ' rg';
+    }
+    return (it.grey !== undefined ? it.grey : 0) + ' g';
+  }
+  function contentStream(items) {
+    const ops = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.t === 'answer' || it.t === 'answer-line' || it.t === 'solution') continue;
+      if (it.t === 'text' || it.t === 'run') {
+        let font = 'F1';
+        if (it.bold && it.italic) font = 'F4';
+        else if (it.bold) font = 'F2';
+        else if (it.italic) font = 'F3';
+        ops.push('BT /' + font + ' ' + it.size.toFixed(2) + ' Tf ' +
+          it.x.toFixed(2) + ' ' + (PH - it.y).toFixed(2) + ' Td (' +
+          pdfEsc(it.s) + ') Tj ET');
+      } else if (it.t === 'line') {
+        ops.push(pdfStrokeColourOp(it) + ' ' + it.w.toFixed(2) + ' w ' +
+          it.x1.toFixed(2) + ' ' + (PH - it.y1).toFixed(2) + ' m ' +
+          it.x2.toFixed(2) + ' ' + (PH - it.y2).toFixed(2) + ' l S');
+      } else if (it.t === 'rect') {
+        ops.push(pdfFillColourOp(it) + ' ' + it.x.toFixed(2) + ' ' +
+          (PH - it.y - it.h).toFixed(2) + ' ' + it.w.toFixed(2) + ' ' +
+          it.h.toFixed(2) + ' re f');
+      } else if (it.t === 'poly') {
+        const pts = it.pts;
+        let s = pdfFillColourOp(it);
+        s += ' ' + pts[0][0].toFixed(2) + ' ' + (PH - pts[0][1]).toFixed(2) + ' m';
+        for (let k = 1; k < pts.length; k++) {
+          s += ' ' + pts[k][0].toFixed(2) + ' ' + (PH - pts[k][1]).toFixed(2) + ' l';
+        }
+        s += ' h f';
+        ops.push(s);
+      }
+    }
+    return ops.join('\n');
+  }
+  function assemblePDF(pagesItems) {
+    const N = pagesItems.length;
+    const maxObj = 6 + 2 * N;
+    const objects = [];
+    const kidRefs = [];
+    for (let i = 0; i < N; i++) kidRefs.push((8 + 2 * i) + ' 0 R');
+
+    objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objects[2] = '<< /Type /Pages /Kids [' + kidRefs.join(' ') + '] /Count ' + N + ' >>';
+    objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+    objects[6] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+
+    for (let i = 0; i < N; i++) {
+      const stream = contentStream(pagesItems[i]);
+      const streamObj = 7 + 2 * i;
+      const pageObj = 8 + 2 * i;
+      objects[streamObj] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+      objects[pageObj] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+                         '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> ' +
+                         '/Contents ' + streamObj + ' 0 R >>';
+    }
+
+    let out = '%PDF-1.4\n';
+    const offsets = [];
+    for (let i = 1; i <= maxObj; i++) {
+      offsets[i] = out.length;
+      out += i + ' 0 obj\n' + objects[i] + '\nendobj\n';
+    }
+    const xrefPos = out.length;
+    out += 'xref\n0 ' + (maxObj + 1) + '\n';
+    out += '0000000000 65535 f \n';
+    for (let i = 1; i <= maxObj; i++) {
+      out += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    out += 'trailer\n<< /Size ' + (maxObj + 1) + ' /Root 1 0 R >>\n';
+    out += 'startxref\n' + xrefPos + '\n%%EOF\n';
+    return out;
+  }
+  function downloadPDF(pagesItems, filename) {
+    const pdfStr = assemblePDF(pagesItems);
+    const bytes = new Uint8Array(pdfStr.length);
+    for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  /* ============================================================
+     UI WIRING
+     ============================================================ */
+  const titleInput = document.getElementById('titleInput');
+  const seedInput = document.getElementById('seedInput');
+  const curSel = document.getElementById('curSel');
+  const revealBtn = document.getElementById('revealBtn');
+  const pagesEl = document.getElementById('pages');
+
+    let currentQuestions = [];
+  let lastSheetPages = [];
+  let lastAnswerPages = [];
+
+  function sheetTitle() {
+    const t = titleInput.value.trim();
+    return t || 'Linear Equations';
+  }
+  let revealState = false;
+  let revealSolutionsState = false;
+
+function renderSheet() {
+  /* Preserve the current scroll position across the re-render */
+  const savedX = window.scrollX;
+  const savedY = window.scrollY;
+
+  /* Reorder to pack each page tightly */
+  currentQuestions = orderQuestions(currentQuestions, FIXED_FS);
+
+  /* Worksheet PDF — never with solutions. */
+  lastSheetPages = layoutSheet({
+    title: sheetTitle(),
+    questions: currentQuestions,
+    includeSolutions: false
+  });
+
+  /* Answer-key PDF — solution-aware. */
+  lastAnswerPages = layoutAnswerKey({
+    title: sheetTitle(),
+    questions: currentQuestions,
+    seed: seedInput.value
+  });
+
+  /* On-screen view: either the standard worksheet (with optional
+     inline blue answers) or the worked-solutions view. */
+  let screenPages;
+  if (revealSolutionsState) {
+    screenPages = layoutWorkedAnswers({
+      title: sheetTitle(),
+      questions: currentQuestions,
+      seed: seedInput.value
+    });
+  } else {
+    /* We pass includeSolutions: false here because we don't want the
+       long-form solution text cluttering the standard sheet. The short
+       blue answers ARE still generated, and are toggled via the
+       .revealed CSS class below. */
+    screenPages = layoutSheet({
+      title: sheetTitle(),
+      questions: currentQuestions,
+      includeSolutions: false
+    });
+  }
+  drawHTML(screenPages);
+
+  /* This class makes the .ans spans (the blue answers) visible or
+     invisible on the standard worksheet. It does nothing on the
+     worked-solutions view, which doesn't use that class. */
+  pagesEl.classList.toggle('revealed', revealState);
+
+  fitPage();
+  window.scrollTo(savedX, savedY);
+}
+
+  function regenerate() {
+    currentQuestions = generateSheet();
+    renderSheet();
+  }
+  function fitPage() {
+    const vp = document.getElementById('viewport');
+    const pw = 210 * 96 / 25.4;
+    const ph = 297 * 96 / 25.4;
+    const avail = vp.clientWidth - 40;
+    const z = Math.max(0.22, Math.min(1, avail / pw));
+    document.querySelectorAll('.page-wrap').forEach(function (w) {
+      w.style.width = (pw * z) + 'px';
+      w.style.height = (ph * z) + 'px';
+    });
+    document.querySelectorAll('.page').forEach(function (p) {
+      p.style.transform = 'scale(' + z + ')';
+    });
+  }
+    function setRevealed(on) {
+    revealState = !!on;
+    pagesEl.classList.toggle('revealed', revealState);
+    revealBtn.textContent = on ? '🙈 Hide answers' : '👁 Reveal answers';
+    revealBtn.classList.toggle('reveal-on', revealState);
+    renderSheet();
+  }
+
+    function setSolutionsMode(on) {
+    revealSolutionsState = !!on;
+    revealSolutionsBtn.textContent = on
+      ? '📝 Back to worksheet'
+      : '📖 Reveal solutions';
+    revealSolutionsBtn.classList.toggle('reveal-on', revealSolutionsState);
+    renderSheet();
+  }
+
+  function applySeed() {
+    const s = parseInt(seedInput.value, 10);
+    rng = mulberry32(isNaN(s) ? 1 : (s >>> 0));
+  }
+  function getSeedFromURL() {
+    const p = new URLSearchParams(window.location.search).get('seed');
+    if (p === null) return null;
+    const n = parseInt(p, 10);
+    return isNaN(n) ? null : n;
+  }
+  function getAnswersFromURL() {
+    const p = new URLSearchParams(window.location.search).get('answers');
+    return p === '1' || p === 'true';
+  }
+  function setSeedInURL(seed) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', seed);
+      window.history.replaceState({}, '', url);
+    } catch (e) { /* ignore on file:// */ }
+  }
+  function dateSeed() {
+    const d = new Date();
+    return parseInt(
+      d.getFullYear() +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      String(d.getDate()).padStart(2, '0') +
+      String(d.getHours()).padStart(2, '0') +
+      String(d.getMinutes()).padStart(2, '0') +
+      String(d.getSeconds()).padStart(2, '0'), 10);
+  }
+  function safeFilename(s) {
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  revealBtn.addEventListener('click', function () {
+    setRevealed(!revealState);
+  });
+
+  revealSolutionsBtn.addEventListener('click', function () {
+    setSolutionsMode(!revealSolutionsState);
+  });
+
+  document.getElementById('regenBtn').addEventListener('click', function () {
+    seedInput.value = dateSeed();
+    applySeed(); regenerate(); setSeedInURL(seedInput.value);
+  });
+  document.getElementById('dlBtn').addEventListener('click', function () {
+    if (!lastSheetPages.length) return;
+    downloadPDF(lastSheetPages, 'gcse-higher-' + safeFilename(sheetTitle()) +
+                 '-' + seedInput.value + '.pdf');
+  });
+  document.getElementById('dlAnsBtn').addEventListener('click', function () {
+    if (!lastAnswerPages.length) return;
+    downloadPDF(lastAnswerPages, 'gcse-higher-' + safeFilename(sheetTitle()) +
+                 '-ANSWERS-' + seedInput.value + '.pdf');
+  });
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+  seedInput.addEventListener('change', function () {
+    applySeed(); regenerate(); setSeedInURL(seedInput.value);
+  });
+  curSel.addEventListener('change', function () {
+    CUR = curSel.value; applySeed(); regenerate();
+  });
+  titleInput.addEventListener('input', renderSheet);
+  window.addEventListener('resize', fitPage);
+
+  /* --- Topics panel --- */
+  function buildTopicsPanel() {
+    const body = document.getElementById('tpBody');
+    body.innerHTML = '';
+    const off = disabledSet();
+
+    const byStrand = {};
+    for (const t of TOPICS) {
+      (byStrand[t.strand] = byStrand[t.strand] || []).push(t);
+    }
+
+    Object.keys(byStrand).sort().forEach(function (s) {
+      const head = document.createElement('div');
+      head.className = 'tp-strand';
+      head.textContent = (STRAND_LABEL[s] || s) + ' (' + byStrand[s].length + ')';
+      body.appendChild(head);
+
+      byStrand[s].forEach(function (t) {
+        const row = document.createElement('label');
+        row.className = 'tp-item';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !off.has(t.id);
+        cb.addEventListener('change', function () {
+          const current = disabledSet();
+          if (cb.checked) current.delete(t.id);
+          else current.add(t.id);
+          saveDisabledToStore(Array.from(current));
+          refreshCount();
+          scheduleRegen();
+        });
+
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = t.id;
+
+        row.appendChild(cb);
+        row.appendChild(name);
+        body.appendChild(row);
+      });
+    });
+
+    refreshCount();
+  }
+
+  function refreshCount() {
+    const off = disabledSet();
+    document.getElementById('tpCount').textContent =
+      (TOPICS.length - off.size) + ' of ' + TOPICS.length + ' topics enabled';
+  }
+
+  let regenTimer = null;
+  function scheduleRegen() {
+    if (regenTimer) clearTimeout(regenTimer);
+    regenTimer = setTimeout(function () { regenerate(); }, 120);
+  }
+
+  function openTopicsPanel() {
+    buildTopicsPanel();
+    document.getElementById('topicsPanel').classList.add('open');
+    document.getElementById('topicsPanel').setAttribute('aria-hidden', 'false');
+    document.getElementById('backdrop').classList.add('open');
+  }
+  function closeTopicsPanel() {
+    document.getElementById('topicsPanel').classList.remove('open');
+    document.getElementById('topicsPanel').setAttribute('aria-hidden', 'true');
+    document.getElementById('backdrop').classList.remove('open');
+  }
+
+  document.getElementById('topicsBtn').addEventListener('click', openTopicsPanel);
+  document.getElementById('tpClose').addEventListener('click', closeTopicsPanel);
+  document.getElementById('backdrop').addEventListener('click', closeTopicsPanel);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeTopicsPanel();
+  });
+
+  document.getElementById('tpAll').addEventListener('click', function () {
+    saveDisabledToStore([]);
+    buildTopicsPanel();
+    scheduleRegen();
+  });
+  document.getElementById('tpNone').addEventListener('click', function () {
+    saveDisabledToStore(TOPICS.map(function (t) { return t.id; }));
+    buildTopicsPanel();
+    scheduleRegen();
+  });
+  document.getElementById('tpReset').addEventListener('click', function () {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    buildTopicsPanel();
+    scheduleRegen();
+  });
+
+  function boot() {
+  CUR = curSel.value || '£';
+  const urlSeed = getSeedFromURL();
+  seedInput.value = (urlSeed !== null) ? urlSeed : Date.now() % 100000;
+  applySeed();
+  revealState = getAnswersFromURL();
+  pagesEl.classList.toggle('revealed', revealState);
+  revealBtn.textContent = revealState ? '🙈 Hide answers' : '👁 Reveal answers';
+  revealBtn.classList.toggle('reveal-on', revealState);
+  regenerate();
+  setSeedInURL(seedInput.value);
+  fitPage();
+}
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot, { once: true });
+
+})();
+</script>
+</body>
+</html>
